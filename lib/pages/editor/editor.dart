@@ -27,7 +27,7 @@ import 'package:saber/components/canvas/canvas_gesture_detector.dart';
 import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/editable_shapes.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
-import 'package:saber/components/canvas/micro_gesture_ai.dart';
+import 'package:saber/components/canvas/gesture_eraser.dart';
 import 'package:saber/components/canvas/save_indicator.dart';
 import 'package:saber/components/canvas/shape_recognizer.dart';
 import 'package:saber/components/editor/read_only_banner.dart';
@@ -1648,13 +1648,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         if (newStroke == null) return;
         if (newStroke.isEmpty) return;
 
-        // Micro-IA MLP Scratch-to-Erase (only for normal Pen, never Highlighter/ShapePen)
+        // Geometric Scratch-to-Erase (only on pen-up for normal Pen, never Highlighter/ShapePen)
         if (stows.evoruMicroGesturesEnabled.value &&
             currentTool is! Highlighter &&
             currentTool is! ShapePen &&
             (page.strokes.isNotEmpty ||
                 page.editableShapesController.shapes.isNotEmpty)) {
-          final res = MicroGestureAI.evaluateScratch(
+          final res = GestureEraser.evaluate(
             scratchRawPoints: newStroke.rawCenterPoints,
             existingStrokePolylines: [
               for (final s in page.strokes)
@@ -1666,9 +1666,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               for (final s in page.strokes) s.highQualityPath.getBounds(),
             ],
             existingShapes: page.editableShapesController.shapes,
-            confidenceThreshold: MicroGestureAI.thresholdForSensitivity(
-              stows.evoruScribbleSensitivity.value,
-            ),
+            scratchStrokeWidth: newStroke.options.size,
+            existingStrokeWidths: [
+              for (final s in page.strokes) s.options.size,
+            ],
+            sensitivity: stows.evoruScribbleSensitivity.value,
           );
           if (res.isScratch) {
             final scratchErased = <Stroke>[
@@ -1686,19 +1688,16 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               }
               page.redrawStrokes();
               HapticFeedback.lightImpact();
-              if (scratchErased.isNotEmpty) {
-                history.recordChange(
-                  HistoricDelete(strokes: scratchErased, images: []),
-                );
-              }
-              if (erasedShapes.isNotEmpty) {
-                history.recordChange(
-                  HistoricShapeDelete(
-                    pageIndex: dragPageIndex!,
-                    shapes: erasedShapes,
-                  ),
-                );
-              }
+              // Una sola operación atómica y reversible en el historial (descarta el tachón)
+              history.recordChange(
+                HistoricDelete(
+                  strokes: scratchErased,
+                  images: const [],
+                  shapes: erasedShapes,
+                  shapesPageIndex:
+                      erasedShapes.isNotEmpty ? dragPageIndex : null,
+                ),
+              );
               shouldSave = true;
               return;
             }

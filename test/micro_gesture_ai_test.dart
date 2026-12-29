@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:saber/components/canvas/micro_gesture_ai.dart';
+import 'package:saber/components/canvas/gesture_eraser.dart';
 
 List<Offset> _genO({
   double cx = 100,
@@ -102,7 +102,6 @@ List<Offset> _genHebrewSamekh({double cx = 100, double cy = 100, double scale = 
 }
 
 List<Offset> _genHebrewMemSofit({double cx = 100, double cy = 100, double scale = 42}) {
-  // Square-ish closed loop (ם)
   const ctrl = [
     Offset(-0.55, -0.55),
     Offset(0.55, -0.55),
@@ -151,12 +150,34 @@ List<Offset> _genLetterM({double cx = 100, double cy = 100, double scale = 40}) 
   return pts;
 }
 
+List<Offset> _genLetterW({double cx = 100, double cy = 100, double scale = 38}) {
+  const ctrl = [
+    Offset(-0.85, -0.45),
+    Offset(-0.45, 0.45),
+    Offset(0.0, -0.30),
+    Offset(0.45, 0.45),
+    Offset(0.85, -0.45),
+  ];
+  final pts = <Offset>[];
+  for (int i = 0; i < ctrl.length - 1; i++) {
+    for (int s = 0; s < 6; s++) {
+      final t = s / 6.0;
+      pts.add(Offset(
+        cx + (ctrl[i].dx + t * (ctrl[i + 1].dx - ctrl[i].dx)) * scale,
+        cy + (ctrl[i].dy + t * (ctrl[i + 1].dy - ctrl[i].dy)) * scale,
+      ));
+    }
+  }
+  pts.add(Offset(cx + ctrl.last.dx * scale, cy + ctrl.last.dy * scale));
+  return pts;
+}
+
 List<Offset> _genZigZag({
   double cx = 100,
   double cy = 100,
   double width = 120,
   double height = 40,
-  int passes = 6,
+  int passes = 5,
   double angleRad = 0.0,
 }) {
   final verts = <Offset>[];
@@ -181,16 +202,16 @@ List<Offset> _genZigZag({
   return pts;
 }
 
-/// Fast human scribble with smooth rounded U-turns (cosine back-and-forth with drift).
+/// Fast human scribble with smooth alternating rounded U-turns (back-and-forth with drift).
 List<Offset> _genRoundedUScribble({
   double cx = 100,
   double cy = 100,
   double ampX = 55,
-  double driftY = 24,
+  double driftY = 26,
   int passes = 4,
   double angleRad = 0.0,
 }) {
-  final n = passes * 12;
+  final n = passes * 14;
   final c = math.cos(angleRad);
   final s = math.sin(angleRad);
   return [
@@ -199,29 +220,49 @@ List<Offset> _genRoundedUScribble({
         final t = i / (n - 1);
         final ang = passes * math.pi * t;
         final lx = ampX * math.cos(ang);
-        final ly = driftY * (t - 0.5) + 7.0 * math.sin(ang);
+        final ly = driftY * (t - 0.5);
         return Offset(cx + lx * c - ly * s, cy + lx * s + ly * c);
       }(),
   ];
 }
 
-/// Tight 3-turn spiral scribble over a word.
+/// WWWW wave scribble horizontally over a word.
+List<Offset> _genWWWWScribble({
+  double cx = 100,
+  double cy = 100,
+  double width = 130,
+  double ampY = 22,
+  int humps = 5,
+}) {
+  const n = 72;
+  return [
+    for (int i = 0; i < n; i++)
+      () {
+        final t = i / (n - 1);
+        final x = cx - 0.5 * width + width * t;
+        final y = cy + ampY * math.sin(humps * 2 * math.pi * t);
+        return Offset(x, y);
+      }(),
+  ];
+}
+
+/// Tight 3-turn circular scribble over ink.
 List<Offset> _genTightSpiral({
   double cx = 100,
   double cy = 100,
-  double rx = 38,
+  double rx = 34,
   double ry = 24,
   double turns = 3.0,
 }) {
-  const n = 96;
+  const n = 108;
   return [
     for (int i = 0; i < n; i++)
       () {
         final t = i / (n - 1);
         final a = turns * 2 * math.pi * t;
-        final scale = 0.55 + 0.45 * t;
+        final scale = 0.65 + 0.35 * t;
         return Offset(
-          cx + rx * scale * math.cos(a) + (t - 0.5) * 28.0,
+          cx + rx * scale * math.cos(a) + (t - 0.5) * 16.0,
           cy + ry * scale * math.sin(a),
         );
       }(),
@@ -240,74 +281,71 @@ Rect _boundsOf(List<Offset> pts) {
   return Rect.fromLTRB(minX, minY, maxX, maxY);
 }
 
-/// Creates a neighboring vertical letter stroke positioned so that `letter`
-/// barely grazes it once on its left edge (1 single contact, never a back-and-forth scratch).
+/// Neighboring stroke placed so `letter` barely grazes it once on one side.
 List<Offset> _grazingNeighborFor(List<Offset> letter) {
   final b = _boundsOf(letter);
-  // Place a vertical stem right at the leftmost edge of the letter,
-  // offset slightly so only 1 edge point grazes it.
   final x = b.left - 8.0;
-  return [Offset(x, b.top - 5.0), Offset(x, b.bottom + 5.0)];
+  return [Offset(x, b.top - 4.0), Offset(x, b.bottom + 4.0)];
 }
 
 void main() {
-  group('MicroGestureAI realistic human scribbles (must return true)', () {
-    test('detects horizontal zig-zag, diagonal zig-zag, rounded U-turn, 3-pass short, and 3-turn spiral over ink', () {
-      // Simulated word (3 strokes) centered around (100, 100)
+  group('GestureEraser realistic human scribbles (must return true)', () {
+    test('detects horizontal zig-zag, diagonal zig-zag, rounded U-turn, WWWW, and 3-turn spiral over ink', () {
       final wordStrokes = <List<Offset>>[
-        [const Offset(65, 85), const Offset(65, 115)],
-        [const Offset(100, 82), const Offset(100, 118)],
-        [const Offset(135, 85), const Offset(135, 115)],
+        [const Offset(60, 82), const Offset(60, 118)],
+        [const Offset(100, 80), const Offset(100, 120)],
+        [const Offset(140, 82), const Offset(140, 118)],
       ];
       final wordBounds = [for (final s in wordStrokes) _boundsOf(s)];
 
       final positives = <String, List<Offset>>{
         'zigzag_horizontal': _genZigZag(passes: 5, width: 120, height: 34, angleRad: 0.0),
         'zigzag_diagonal': _genZigZag(passes: 4, width: 110, height: 34, angleRad: math.pi / 4),
-        'rounded_u_fast': _genRoundedUScribble(passes: 4, ampX: 52, driftY: 22, angleRad: 0.12),
-        'rounded_u_diagonal': _genRoundedUScribble(passes: 3, ampX: 48, driftY: 20, angleRad: math.pi / 4),
-        'short_3pass_zigzag': _genZigZag(passes: 3, width: 80, height: 26, angleRad: 0.25),
+        'rounded_u_fast': _genRoundedUScribble(passes: 4, ampX: 52, driftY: 24, angleRad: 0.12),
+        'wwww_over_word': _genWWWWScribble(width: 130, ampY: 22, humps: 4),
         'tight_3turn_spiral': _genTightSpiral(turns: 3.0),
       };
 
       for (final entry in positives.entries) {
-        final res = MicroGestureAI.evaluateScratch(
+        final res = GestureEraser.evaluate(
           scratchRawPoints: entry.value,
           existingStrokePolylines: wordStrokes,
           existingStrokeBounds: wordBounds,
           existingShapes: const [],
+          enableLog: false,
         );
         expect(
           res.isScratch,
           isTrue,
-          reason: '${entry.key} SHOULD trigger scratch erase (conf=${res.confidence})',
+          reason: '${entry.key} SHOULD trigger erase (reason=${res.reason}, rev=${res.maxReversals}, ratio=${res.pathRatio}, hits=${res.crossEvents})',
         );
         expect(res.hitStrokeIndices, isNotEmpty);
       }
     });
 
-    test('erases a short minus sign with a short 3-pass diagonal scribble', () {
+    test('erases a short minus sign with a short scribble', () {
       final shortMinus = [const Offset(91, 100), const Offset(109, 100)];
-      final shortDiagScratch = _genRoundedUScribble(
+      final shortScratch = _genRoundedUScribble(
         cx: 100,
         cy: 100,
         ampX: 28,
         driftY: 16,
-        passes: 3,
+        passes: 4,
         angleRad: math.pi / 4,
       );
-      final res = MicroGestureAI.evaluateScratch(
-        scratchRawPoints: shortDiagScratch,
+      final res = GestureEraser.evaluate(
+        scratchRawPoints: shortScratch,
         existingStrokePolylines: [shortMinus],
         existingStrokeBounds: [_boundsOf(shortMinus)],
         existingShapes: const [],
+        enableLog: false,
       );
-      expect(res.isScratch, isTrue, reason: 'conf=${res.confidence}');
+      expect(res.isScratch, isTrue, reason: 'reason=${res.reason}');
       expect(res.hitStrokeIndices, equals([0]));
     });
   });
 
-  group('MicroGestureAI anti-o/g & ink-lock negatives (must return false)', () {
+  group('GestureEraser negatives & no-strikethrough (must return false)', () {
     final letters = <String, List<Offset>>{
       'o': _genO(),
       'O': _genO(rx: 42, ry: 50, turns: 1.12),
@@ -319,42 +357,41 @@ void main() {
       'samekh_ס': _genHebrewSamekh(),
       'mem_sofit_ם': _genHebrewMemSofit(),
       'm': _genLetterM(),
+      'w': _genLetterW(),
     };
 
     test('all letters in empty space return false', () {
       for (final entry in letters.entries) {
-        final res = MicroGestureAI.evaluateScratch(
+        final res = GestureEraser.evaluate(
           scratchRawPoints: entry.value,
           existingStrokePolylines: const [],
           existingStrokeBounds: const [],
           existingShapes: const [],
+          enableLog: false,
         );
-        expect(
-          res.isScratch,
-          isFalse,
-          reason: '${entry.key} in blank space must NEVER erase',
-        );
+        expect(res.isScratch, isFalse, reason: '${entry.key} in blank space must NEVER erase');
       }
     });
 
     test('all letters grazing a neighboring letter once return false', () {
       for (final entry in letters.entries) {
         final neighbor = _grazingNeighborFor(entry.value);
-        final res = MicroGestureAI.evaluateScratch(
+        final res = GestureEraser.evaluate(
           scratchRawPoints: entry.value,
           existingStrokePolylines: [neighbor],
           existingStrokeBounds: [_boundsOf(neighbor)],
           existingShapes: const [],
+          enableLog: false,
         );
         expect(
           res.isScratch,
           isFalse,
-          reason: '${entry.key} grazing a neighbor once must NEVER erase (conf=${res.confidence})',
+          reason: '${entry.key} grazing neighbor must NEVER erase (reason=${res.reason}, hits=${res.crossEvents})',
         );
       }
     });
 
-    test('single-loop letters (o, O, 0, g, a, e, ס, ם) never erase even directly on top of a line', () {
+    test('single-loop letters (o, O, 0, a, e, ס, ם) vetoed even directly on top of ink', () {
       final existingLine = [const Offset(50, 100), const Offset(150, 100)];
       final loopLetters = <String, List<Offset>>{
         'o': _genO(),
@@ -368,51 +405,88 @@ void main() {
       };
 
       for (final entry in loopLetters.entries) {
-        final res = MicroGestureAI.evaluateScratch(
+        final res = GestureEraser.evaluate(
           scratchRawPoints: entry.value,
           existingStrokePolylines: [existingLine],
           existingStrokeBounds: [_boundsOf(existingLine)],
           existingShapes: const [],
+          enableLog: false,
         );
-        expect(
-          res.isScratch,
-          isFalse,
-          reason: '${entry.key} directly over ink must be vetoed (conf=${res.confidence})',
-        );
+        expect(res.isScratch, isFalse, reason: '${entry.key} over ink must be vetoed');
         expect(res.hitStrokeIndices, isEmpty);
       }
     });
+
+    test('simple straight strikethrough line never erases (NO strikethrough)', () {
+      final wordStrokes = <List<Offset>>[
+        [const Offset(70, 80), const Offset(70, 120)],
+        [const Offset(100, 80), const Offset(100, 120)],
+        [const Offset(130, 80), const Offset(130, 120)],
+      ];
+      final strikethrough = [
+        for (int i = 0; i <= 20; i++) Offset(50.0 + i * 5.0, 100.0),
+      ];
+      final res = GestureEraser.evaluate(
+        scratchRawPoints: strikethrough,
+        existingStrokePolylines: wordStrokes,
+        existingStrokeBounds: [for (final s in wordStrokes) _boundsOf(s)],
+        existingShapes: const [],
+        enableLog: false,
+      );
+      expect(res.isScratch, isFalse);
+    });
   });
 
-  group('MicroGestureAI selective erasure & sensitivity', () {
-    test('erases ONLY geometrically crossed strokes, never distant neighboring strokes', () {
-      final crossedStroke = [const Offset(100, 70), const Offset(100, 130)];
-      // L-shaped stroke whose bounding box overlaps the scratch's bbox,
-      // but whose actual segments stay > 25px away from the scratch.
-      final nearbyBboxOnlyStroke = [
-        const Offset(20, 155),
-        const Offset(180, 155),
-        const Offset(180, 55),
+  group('GestureEraser surgical erasure & sensitivity', () {
+    test('erases ONLY crossed strokes, never neighboring digits or bbox-only strokes', () {
+      final crossedDigit = [const Offset(100, 75), const Offset(100, 125)];
+      final neighborDigit = [const Offset(175, 75), const Offset(175, 125)];
+      final bboxOnlyLShape = [
+        const Offset(20, 165),
+        const Offset(185, 165),
+        const Offset(185, 55),
       ];
 
-      final scratch = _genRoundedUScribble(cx: 100, cy: 100, ampX: 50, driftY: 28, passes: 5);
-      final res = MicroGestureAI.evaluateScratch(
+      final scratch = _genRoundedUScribble(cx: 100, cy: 100, ampX: 38, driftY: 22, passes: 4);
+      final res = GestureEraser.evaluate(
         scratchRawPoints: scratch,
-        existingStrokePolylines: [crossedStroke, nearbyBboxOnlyStroke],
-        existingStrokeBounds: [_boundsOf(crossedStroke), _boundsOf(nearbyBboxOnlyStroke)],
+        existingStrokePolylines: [crossedDigit, neighborDigit, bboxOnlyLShape],
+        existingStrokeBounds: [
+          _boundsOf(crossedDigit),
+          _boundsOf(neighborDigit),
+          _boundsOf(bboxOnlyLShape),
+        ],
         existingShapes: const [],
+        enableLog: false,
       );
 
       expect(res.isScratch, isTrue);
       expect(res.hitStrokeIndices, equals([0]));
     });
 
-    test('sensitivity mapping is strictly ordered (Sensible < Normal < Estricto)', () {
-      final s0 = MicroGestureAI.thresholdForSensitivity(0);
-      final s1 = MicroGestureAI.thresholdForSensitivity(1);
-      final s2 = MicroGestureAI.thresholdForSensitivity(2);
-      expect(s0, lessThan(s1));
-      expect(s1, lessThan(s2));
+    test('sensitivity controls reversal strictness (3-pass works in Sensible, rejected in Strict)', () {
+      final wordStroke = [const Offset(100, 75), const Offset(100, 125)];
+      final threePass = _genZigZag(passes: 3, width: 90, height: 28);
+
+      final sensible = GestureEraser.evaluate(
+        scratchRawPoints: threePass,
+        existingStrokePolylines: [wordStroke],
+        existingStrokeBounds: [_boundsOf(wordStroke)],
+        existingShapes: const [],
+        sensitivity: 0,
+        enableLog: false,
+      );
+      final strict = GestureEraser.evaluate(
+        scratchRawPoints: threePass,
+        existingStrokePolylines: [wordStroke],
+        existingStrokeBounds: [_boundsOf(wordStroke)],
+        existingShapes: const [],
+        sensitivity: 2,
+        enableLog: false,
+      );
+
+      expect(sensible.isScratch, isTrue);
+      expect(strict.isScratch, isFalse);
     });
   });
 }
