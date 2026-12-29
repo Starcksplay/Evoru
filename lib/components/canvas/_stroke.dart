@@ -156,6 +156,9 @@ class Stroke {
     _livePreviewPath = null;
   }
 
+  /// Releases rebuildable polygon/Path caches while keeping raw [points] intact.
+  void clearDerivedCaches() => markPolygonNeedsUpdating();
+
   new({
     required this.color,
     required this.pressureEnabled,

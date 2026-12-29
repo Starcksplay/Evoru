@@ -293,6 +293,14 @@ class EditorPage extends ChangeNotifier implements HasSize {
     notifyListeners();
   }
 
+  /// Releases rebuildable Path/polygon caches for all strokes on this page
+  /// while keeping original points and EditableShapes intact.
+  void releaseDerivedCaches() {
+    for (final stroke in strokes) {
+      stroke.clearDerivedCaches();
+    }
+  }
+
   /// Updates the `pageIndex` fields of this page's strokes/images.
   void updatePageIndex(int pageIndex) {
     for (final stroke in strokes) stroke.pageIndex = pageIndex;

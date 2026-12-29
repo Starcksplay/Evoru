@@ -104,7 +104,7 @@ class Editor extends StatefulWidget {
   State<Editor> createState() => EditorState();
 }
 
-class EditorState extends State<Editor> {
+class EditorState extends State<Editor> with WidgetsBindingObserver {
   final log = Logger('EditorState');
 
   late var coreInfo = EditorCoreInfo.placeholder;
@@ -223,6 +223,48 @@ class EditorState extends State<Editor> {
   double _dynamicEraserRadius = 10.0;
   final Set<EditorPage> _dirtyPagesForFrame = {};
   bool _frameRedrawScheduled = false;
+  int _lastEvictedCenterPage = -1;
+
+  void _onViewportTransformChanged() {
+    if (!mounted || coreInfo.pages.length <= 5) return;
+    final center = currentPageIndex;
+    if (center == _lastEvictedCenterPage) return;
+    _lastEvictedCenterPage = center;
+    _evictDerivedCachesOutsideWindow(center, windowRadius: 2);
+  }
+
+  void _evictDerivedCachesOutsideWindow(
+    int centerPageIndex, {
+    int windowRadius = 2,
+  }) {
+    for (int i = 0; i < coreInfo.pages.length; i++) {
+      if ((i - centerPageIndex).abs() > windowRadius) {
+        coreInfo.pages[i].releaseDerivedCaches();
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      unawaited(_handleAppPaused());
+    }
+  }
+
+  Future<void> _handleAppPaused() async {
+    if (!coreInfo.readOnly && savingState.value == SavingState.waitingToSave) {
+      await saveToFile();
+    }
+    PaintingBinding.instance.imageCache.clear();
+    if (mounted && coreInfo.pages.isNotEmpty) {
+      final activePage = currentPageIndex;
+      for (int i = 0; i < coreInfo.pages.length; i++) {
+        if (i != activePage && !coreInfo.pages[i].isRendered) {
+          coreInfo.pages[i].releaseDerivedCaches();
+        }
+      }
+    }
+  }
 
   void _schedulePageRedraw(EditorPage page) {
     _dirtyPagesForFrame.add(page);
@@ -335,6 +377,8 @@ class EditorState extends State<Editor> {
 
   @override
   void initState() {
+    WidgetsBinding.instance.addObserver(this);
+    _transformationController.addListener(_onViewportTransformChanged);
     DynamicMaterialApp.addFullscreenListener(_setState);
 
     _initAsync();
@@ -3259,6 +3303,8 @@ class EditorState extends State<Editor> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _transformationController.removeListener(_onViewportTransformChanged);
     unawaited(_cleanUpAsync());
 
     DynamicMaterialApp.removeFullscreenListener(_setState);
