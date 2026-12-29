@@ -518,3 +518,27 @@ evoru:
     circle: Kör
     triangle: Háromszög
     rhombus: Rombusz
+  editor:
+    loadingNote: "Jegyzet betöltése..."
+    tableChip: "Táblázat"
+    insertTableTitle: "Táblázat beszúrása"
+    rowsLabel: "Sorok:"
+    columnsLabel: "Oszlopok:"
+    insertButton: "Beszúrás"
+    eraserStroke: "Vonás"
+    eraserPrecise: "Pontos"
+    resizeTooltip: "Átméretezés"
+    hideToolbarTooltip: "Eszköztár elrejtése"
+  exportPdf:
+    title: "Exportálás PDF-be"
+    pageCount: "Ez a dokumentum $n oldalas."
+    pagesHint: "Oldalak (pl. 1, 3, 5-8)"
+    currentPageOnly: "Csak a(z) $n. oldal"
+    exportButton: "Exportálás"
+  cover:
+    title: "Borító testreszabása"
+    colorLabel: "Borító színe:"
+    pickPhoto: "Fotó választása"
+    removePhoto: "Fotó eltávolítása"
+    closeButton: "Bezárás"
+    notebookBadge: "FÜZET"

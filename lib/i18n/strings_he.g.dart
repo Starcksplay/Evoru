@@ -250,6 +250,9 @@ class _Translations$evoru$he extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$he settings = _Translations$evoru$settings$he._(_root);
 	@override late final _Translations$evoru$patterns$he patterns = _Translations$evoru$patterns$he._(_root);
 	@override late final _Translations$evoru$shapes$he shapes = _Translations$evoru$shapes$he._(_root);
+	@override late final _Translations$evoru$editor$he editor = _Translations$evoru$editor$he._(_root);
+	@override late final _Translations$evoru$exportPdf$he exportPdf = _Translations$evoru$exportPdf$he._(_root);
+	@override late final _Translations$evoru$cover$he cover = _Translations$evoru$cover$he._(_root);
 }
 
 // Path: home.tabs
@@ -1057,6 +1060,54 @@ class _Translations$evoru$shapes$he extends Translations$evoru$shapes$en {
 	@override String get circle => 'עיגול';
 	@override String get triangle => 'משולש';
 	@override String get rhombus => 'מעוין';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$he extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'טוען פתק...';
+	@override String get tableChip => 'טבלה';
+	@override String get insertTableTitle => 'הוספת טבלה';
+	@override String get rowsLabel => 'שורות:';
+	@override String get columnsLabel => 'עמודות:';
+	@override String get insertButton => 'הוסף';
+	@override String get eraserStroke => 'קו';
+	@override String get eraserPrecise => 'מדויק';
+	@override String get resizeTooltip => 'שינוי גודל';
+	@override String get hideToolbarTooltip => 'הסתר סרגל';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$he extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'ייצוא ל-PDF';
+	@override String pageCount({required Object n}) => 'למסמך זה יש ${n} עמודים.';
+	@override String get pagesHint => 'עמודים (למשל: 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'עמוד ${n} בלבד';
+	@override String get exportButton => 'ייצא';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$he extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'התאמת כריכה';
+	@override String get colorLabel => 'צבע כריכה:';
+	@override String get pickPhoto => 'בחר תמונה';
+	@override String get removePhoto => 'הסר תמונה';
+	@override String get closeButton => 'סגור';
+	@override String get notebookBadge => 'מחברת';
 }
 
 // Path: sentry.consent.description

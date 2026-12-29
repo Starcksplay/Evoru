@@ -518,3 +518,27 @@ evoru:
     circle: Krog
     triangle: Trikotnik
     rhombus: Romb
+  editor:
+    loadingNote: "Nalaganje zapiska..."
+    tableChip: "Tabela"
+    insertTableTitle: "Vstavi tabelo"
+    rowsLabel: "Vrstice:"
+    columnsLabel: "Stolpci:"
+    insertButton: "Vstavi"
+    eraserStroke: "Poteza"
+    eraserPrecise: "Natančno"
+    resizeTooltip: "Spremeni velikost"
+    hideToolbarTooltip: "Skrij orodno vrstico"
+  exportPdf:
+    title: "Izvozi v PDF"
+    pageCount: "Ta dokument ima $n strani."
+    pagesHint: "Strani (npr. 1, 3, 5-8)"
+    currentPageOnly: "Samo str. $n"
+    exportButton: "Izvozi"
+  cover:
+    title: "Prilagodi platnico"
+    colorLabel: "Barva platnice:"
+    pickPhoto: "Izberi fotografijo"
+    removePhoto: "Odstrani fotografijo"
+    closeButton: "Zapri"
+    notebookBadge: "ZVEZEK"

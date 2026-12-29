@@ -249,6 +249,9 @@ class _Translations$evoru$th extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$th settings = _Translations$evoru$settings$th._(_root);
 	@override late final _Translations$evoru$patterns$th patterns = _Translations$evoru$patterns$th._(_root);
 	@override late final _Translations$evoru$shapes$th shapes = _Translations$evoru$shapes$th._(_root);
+	@override late final _Translations$evoru$editor$th editor = _Translations$evoru$editor$th._(_root);
+	@override late final _Translations$evoru$exportPdf$th exportPdf = _Translations$evoru$exportPdf$th._(_root);
+	@override late final _Translations$evoru$cover$th cover = _Translations$evoru$cover$th._(_root);
 }
 
 // Path: home.tabs
@@ -1055,6 +1058,54 @@ class _Translations$evoru$shapes$th extends Translations$evoru$shapes$en {
 	@override String get circle => 'วงกลม';
 	@override String get triangle => 'สามเหลี่ยม';
 	@override String get rhombus => 'สี่เหลี่ยมขนมเปียกปูน';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$th extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'กำลังโหลดบันทึก...';
+	@override String get tableChip => 'ตาราง';
+	@override String get insertTableTitle => 'แทรกตาราง';
+	@override String get rowsLabel => 'แถว:';
+	@override String get columnsLabel => 'คอลัมน์:';
+	@override String get insertButton => 'แทรก';
+	@override String get eraserStroke => 'เส้น';
+	@override String get eraserPrecise => 'แม่นยำ';
+	@override String get resizeTooltip => 'ปรับขนาด';
+	@override String get hideToolbarTooltip => 'ซ่อนแถบเครื่องมือ';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$th extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'ส่งออกเป็น PDF';
+	@override String pageCount({required Object n}) => 'เอกสารนี้มี ${n} หน้า';
+	@override String get pagesHint => 'หน้า (เช่น 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'เฉพาะหน้า ${n}';
+	@override String get exportButton => 'ส่งออก';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$th extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'ปรับแต่งปก';
+	@override String get colorLabel => 'สีปก:';
+	@override String get pickPhoto => 'เลือกรูปภาพ';
+	@override String get removePhoto => 'ลบรูปภาพ';
+	@override String get closeButton => 'ปิด';
+	@override String get notebookBadge => 'สมุดโน้ต';
 }
 
 // Path: sentry.consent.description

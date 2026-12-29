@@ -250,6 +250,9 @@ class _Translations$evoru$ar extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$ar settings = _Translations$evoru$settings$ar._(_root);
 	@override late final _Translations$evoru$patterns$ar patterns = _Translations$evoru$patterns$ar._(_root);
 	@override late final _Translations$evoru$shapes$ar shapes = _Translations$evoru$shapes$ar._(_root);
+	@override late final _Translations$evoru$editor$ar editor = _Translations$evoru$editor$ar._(_root);
+	@override late final _Translations$evoru$exportPdf$ar exportPdf = _Translations$evoru$exportPdf$ar._(_root);
+	@override late final _Translations$evoru$cover$ar cover = _Translations$evoru$cover$ar._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$ar extends Translations$evoru$shapes$en {
 	@override String get circle => 'دائرة';
 	@override String get triangle => 'مثلث';
 	@override String get rhombus => 'معيّن';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$ar extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$ar._(TranslationsAr root) : this._root = root, super.internal(root);
+
+	final TranslationsAr _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'جارٍ تحميل الملاحظة...';
+	@override String get tableChip => 'جدول';
+	@override String get insertTableTitle => 'إدراج جدول';
+	@override String get rowsLabel => 'الصفوف:';
+	@override String get columnsLabel => 'الأعمدة:';
+	@override String get insertButton => 'إدراج';
+	@override String get eraserStroke => 'خط';
+	@override String get eraserPrecise => 'دقيق';
+	@override String get resizeTooltip => 'تغيير الحجم';
+	@override String get hideToolbarTooltip => 'إخفاء الشريط';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$ar extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$ar._(TranslationsAr root) : this._root = root, super.internal(root);
+
+	final TranslationsAr _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'تصدير إلى PDF';
+	@override String pageCount({required Object n}) => 'يحتوي هذا المستند على ${n} صفحات.';
+	@override String get pagesHint => 'الصفحات (مثال: 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'الصفحة ${n} فقط';
+	@override String get exportButton => 'تصدير';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$ar extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$ar._(TranslationsAr root) : this._root = root, super.internal(root);
+
+	final TranslationsAr _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'تخصيص الغلاف';
+	@override String get colorLabel => 'لون الغلاف:';
+	@override String get pickPhoto => 'اختيار صورة';
+	@override String get removePhoto => 'إزالة الصورة';
+	@override String get closeButton => 'إغلاق';
+	@override String get notebookBadge => 'دفتر';
 }
 
 // Path: sentry.consent.description

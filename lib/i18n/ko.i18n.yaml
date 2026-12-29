@@ -518,3 +518,27 @@ evoru:
     circle: 원
     triangle: 삼각형
     rhombus: 마름모
+  editor:
+    loadingNote: "노트 불러오는 중..."
+    tableChip: "표"
+    insertTableTitle: "표 삽입"
+    rowsLabel: "행:"
+    columnsLabel: "열:"
+    insertButton: "삽입"
+    eraserStroke: "획"
+    eraserPrecise: "정밀"
+    resizeTooltip: "크기 조절"
+    hideToolbarTooltip: "도구 모음 숨기기"
+  exportPdf:
+    title: "PDF로 내보내기"
+    pageCount: "이 문서는 총 $n페이지입니다."
+    pagesHint: "페이지 (예: 1, 3, 5-8)"
+    currentPageOnly: "$n페이지만"
+    exportButton: "내보내기"
+  cover:
+    title: "표지 꾸미기"
+    colorLabel: "표지 색상:"
+    pickPhoto: "사진 선택"
+    removePhoto: "사진 제거"
+    closeButton: "닫기"
+    notebookBadge: "노트북"

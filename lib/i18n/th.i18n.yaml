@@ -518,3 +518,27 @@ evoru:
     circle: วงกลม
     triangle: สามเหลี่ยม
     rhombus: สี่เหลี่ยมขนมเปียกปูน
+  editor:
+    loadingNote: "กำลังโหลดบันทึก..."
+    tableChip: "ตาราง"
+    insertTableTitle: "แทรกตาราง"
+    rowsLabel: "แถว:"
+    columnsLabel: "คอลัมน์:"
+    insertButton: "แทรก"
+    eraserStroke: "เส้น"
+    eraserPrecise: "แม่นยำ"
+    resizeTooltip: "ปรับขนาด"
+    hideToolbarTooltip: "ซ่อนแถบเครื่องมือ"
+  exportPdf:
+    title: "ส่งออกเป็น PDF"
+    pageCount: "เอกสารนี้มี $n หน้า"
+    pagesHint: "หน้า (เช่น 1, 3, 5-8)"
+    currentPageOnly: "เฉพาะหน้า $n"
+    exportButton: "ส่งออก"
+  cover:
+    title: "ปรับแต่งปก"
+    colorLabel: "สีปก:"
+    pickPhoto: "เลือกรูปภาพ"
+    removePhoto: "ลบรูปภาพ"
+    closeButton: "ปิด"
+    notebookBadge: "สมุดโน้ต"

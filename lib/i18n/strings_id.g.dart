@@ -250,6 +250,9 @@ class _Translations$evoru$id extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$id settings = _Translations$evoru$settings$id._(_root);
 	@override late final _Translations$evoru$patterns$id patterns = _Translations$evoru$patterns$id._(_root);
 	@override late final _Translations$evoru$shapes$id shapes = _Translations$evoru$shapes$id._(_root);
+	@override late final _Translations$evoru$editor$id editor = _Translations$evoru$editor$id._(_root);
+	@override late final _Translations$evoru$exportPdf$id exportPdf = _Translations$evoru$exportPdf$id._(_root);
+	@override late final _Translations$evoru$cover$id cover = _Translations$evoru$cover$id._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$id extends Translations$evoru$shapes$en {
 	@override String get circle => 'Lingkaran';
 	@override String get triangle => 'Segitiga';
 	@override String get rhombus => 'Belah ketupat';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$id extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'Memuat catatan...';
+	@override String get tableChip => 'Tabel';
+	@override String get insertTableTitle => 'Sisipkan tabel';
+	@override String get rowsLabel => 'Baris:';
+	@override String get columnsLabel => 'Kolom:';
+	@override String get insertButton => 'Sisipkan';
+	@override String get eraserStroke => 'Goresan';
+	@override String get eraserPrecise => 'Presisi';
+	@override String get resizeTooltip => 'Ubah ukuran';
+	@override String get hideToolbarTooltip => 'Sembunyikan bilah';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$id extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Ekspor ke PDF';
+	@override String pageCount({required Object n}) => 'Dokumen ini memiliki ${n} halaman.';
+	@override String get pagesHint => 'Halaman (mis. 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'Hanya hal. ${n}';
+	@override String get exportButton => 'Ekspor';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$id extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Sesuaikan sampul';
+	@override String get colorLabel => 'Warna sampul:';
+	@override String get pickPhoto => 'Pilih foto';
+	@override String get removePhoto => 'Hapus foto';
+	@override String get closeButton => 'Tutup';
+	@override String get notebookBadge => 'BUKU CATATAN';
 }
 
 // Path: sentry.consent.description

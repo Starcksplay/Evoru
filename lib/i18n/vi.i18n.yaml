@@ -518,3 +518,27 @@ evoru:
     circle: Hình tròn
     triangle: Hình tam giác
     rhombus: Hình thoi
+  editor:
+    loadingNote: "Đang tải ghi chú..."
+    tableChip: "Bảng"
+    insertTableTitle: "Chèn bảng"
+    rowsLabel: "Hàng:"
+    columnsLabel: "Cột:"
+    insertButton: "Chèn"
+    eraserStroke: "Nét"
+    eraserPrecise: "Chính xác"
+    resizeTooltip: "Đổi kích thước"
+    hideToolbarTooltip: "Ẩn thanh công cụ"
+  exportPdf:
+    title: "Xuất sang PDF"
+    pageCount: "Tài liệu này có $n trang."
+    pagesHint: "Trang (vd: 1, 3, 5-8)"
+    currentPageOnly: "Chỉ trang $n"
+    exportButton: "Xuất"
+  cover:
+    title: "Tùy chỉnh bìa"
+    colorLabel: "Màu bìa:"
+    pickPhoto: "Chọn ảnh"
+    removePhoto: "Xóa ảnh"
+    closeButton: "Đóng"
+    notebookBadge: "SỔ TAY"

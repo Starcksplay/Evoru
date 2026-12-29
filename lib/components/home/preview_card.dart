@@ -56,12 +56,15 @@ class _PreviewCardState extends State<PreviewCard> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Personalizar portada'),
+        title: Text(t.evoru.cover.title),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Color de tapa:', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              t.evoru.cover.colorLabel,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 10),
             Wrap(
               spacing: 10,
@@ -108,7 +111,7 @@ class _PreviewCardState extends State<PreviewCard> {
                       if (ctx.mounted) Navigator.of(ctx).pop();
                     },
                     icon: const Icon(Icons.photo),
-                    label: const Text('Elegir foto'),
+                    label: Text(t.evoru.cover.pickPhoto),
                   ),
                 ),
                 if (_coverImageFile.existsSync()) ...[
@@ -119,7 +122,7 @@ class _PreviewCardState extends State<PreviewCard> {
                       setState(() => _coverVersion++);
                       Navigator.of(ctx).pop();
                     },
-                    child: const Text('Quitar foto'),
+                    child: Text(t.evoru.cover.removePhoto),
                   ),
                 ],
               ],
@@ -129,7 +132,7 @@ class _PreviewCardState extends State<PreviewCard> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cerrar'),
+            child: Text(t.evoru.cover.closeButton),
           ),
         ],
       ),
@@ -310,9 +313,9 @@ class _PreviewCardState extends State<PreviewCard> {
                                             color: Colors.black.withValues(alpha: 0.35),
                                             borderRadius: BorderRadius.circular(6),
                                           ),
-                                          child: const Text(
-                                            'CUADERNO',
-                                            style: TextStyle(
+                                          child: Text(
+                                            t.evoru.cover.notebookBadge,
+                                            style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 10,
                                               fontWeight: FontWeight.bold,

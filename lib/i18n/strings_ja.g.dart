@@ -250,6 +250,9 @@ class _Translations$evoru$ja extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$ja settings = _Translations$evoru$settings$ja._(_root);
 	@override late final _Translations$evoru$patterns$ja patterns = _Translations$evoru$patterns$ja._(_root);
 	@override late final _Translations$evoru$shapes$ja shapes = _Translations$evoru$shapes$ja._(_root);
+	@override late final _Translations$evoru$editor$ja editor = _Translations$evoru$editor$ja._(_root);
+	@override late final _Translations$evoru$exportPdf$ja exportPdf = _Translations$evoru$exportPdf$ja._(_root);
+	@override late final _Translations$evoru$cover$ja cover = _Translations$evoru$cover$ja._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$ja extends Translations$evoru$shapes$en {
 	@override String get circle => '円';
 	@override String get triangle => '三角形';
 	@override String get rhombus => 'ひし形';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$ja extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'ノートを読み込み中...';
+	@override String get tableChip => '表';
+	@override String get insertTableTitle => '表を挿入';
+	@override String get rowsLabel => '行:';
+	@override String get columnsLabel => '列:';
+	@override String get insertButton => '挿入';
+	@override String get eraserStroke => 'ストローク';
+	@override String get eraserPrecise => '精密';
+	@override String get resizeTooltip => 'サイズ変更';
+	@override String get hideToolbarTooltip => 'ツールバーを隠す';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$ja extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'PDFにエクスポート';
+	@override String pageCount({required Object n}) => 'このドキュメントは ${n} ページです。';
+	@override String get pagesHint => 'ページ（例: 1, 3, 5-8）';
+	@override String currentPageOnly({required Object n}) => '${n} ページのみ';
+	@override String get exportButton => 'エクスポート';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$ja extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '表紙をカスタマイズ';
+	@override String get colorLabel => '表紙の色:';
+	@override String get pickPhoto => '写真を選択';
+	@override String get removePhoto => '写真を削除';
+	@override String get closeButton => '閉じる';
+	@override String get notebookBadge => 'ノート';
 }
 
 // Path: sentry.consent.description

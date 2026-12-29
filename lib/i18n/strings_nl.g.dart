@@ -250,6 +250,9 @@ class _Translations$evoru$nl extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$nl settings = _Translations$evoru$settings$nl._(_root);
 	@override late final _Translations$evoru$patterns$nl patterns = _Translations$evoru$patterns$nl._(_root);
 	@override late final _Translations$evoru$shapes$nl shapes = _Translations$evoru$shapes$nl._(_root);
+	@override late final _Translations$evoru$editor$nl editor = _Translations$evoru$editor$nl._(_root);
+	@override late final _Translations$evoru$exportPdf$nl exportPdf = _Translations$evoru$exportPdf$nl._(_root);
+	@override late final _Translations$evoru$cover$nl cover = _Translations$evoru$cover$nl._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$nl extends Translations$evoru$shapes$en {
 	@override String get circle => 'Cirkel';
 	@override String get triangle => 'Driehoek';
 	@override String get rhombus => 'Ruit';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$nl extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'Notitie laden...';
+	@override String get tableChip => 'Tabel';
+	@override String get insertTableTitle => 'Tabel invoegen';
+	@override String get rowsLabel => 'Rijen:';
+	@override String get columnsLabel => 'Kolommen:';
+	@override String get insertButton => 'Invoegen';
+	@override String get eraserStroke => 'Lijn';
+	@override String get eraserPrecise => 'Precies';
+	@override String get resizeTooltip => 'Formaat wijzigen';
+	@override String get hideToolbarTooltip => 'Werkbalk verbergen';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$nl extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Exporteren naar PDF';
+	@override String pageCount({required Object n}) => 'Dit document heeft ${n} pagina\'s.';
+	@override String get pagesHint => 'Pagina\'s (bijv. 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'Alleen pag. ${n}';
+	@override String get exportButton => 'Exporteren';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$nl extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Omslag aanpassen';
+	@override String get colorLabel => 'Omslagkleur:';
+	@override String get pickPhoto => 'Foto kiezen';
+	@override String get removePhoto => 'Foto verwijderen';
+	@override String get closeButton => 'Sluiten';
+	@override String get notebookBadge => 'NOTITIEBOEK';
 }
 
 // Path: sentry.consent.description

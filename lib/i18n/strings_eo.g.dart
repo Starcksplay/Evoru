@@ -250,6 +250,9 @@ class _Translations$evoru$eo extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$eo settings = _Translations$evoru$settings$eo._(_root);
 	@override late final _Translations$evoru$patterns$eo patterns = _Translations$evoru$patterns$eo._(_root);
 	@override late final _Translations$evoru$shapes$eo shapes = _Translations$evoru$shapes$eo._(_root);
+	@override late final _Translations$evoru$editor$eo editor = _Translations$evoru$editor$eo._(_root);
+	@override late final _Translations$evoru$exportPdf$eo exportPdf = _Translations$evoru$exportPdf$eo._(_root);
+	@override late final _Translations$evoru$cover$eo cover = _Translations$evoru$cover$eo._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$eo extends Translations$evoru$shapes$en {
 	@override String get circle => 'Cirklo';
 	@override String get triangle => 'Triangulo';
 	@override String get rhombus => 'Rombo';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$eo extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'Ŝargante noton...';
+	@override String get tableChip => 'Tabelo';
+	@override String get insertTableTitle => 'Enmeti tabelon';
+	@override String get rowsLabel => 'Vicoj:';
+	@override String get columnsLabel => 'Kolumnoj:';
+	@override String get insertButton => 'Enmeti';
+	@override String get eraserStroke => 'Streko';
+	@override String get eraserPrecise => 'Preciza';
+	@override String get resizeTooltip => 'Regrandigi';
+	@override String get hideToolbarTooltip => 'Kaŝi ilbreton';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$eo extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Eksporti al PDF';
+	@override String pageCount({required Object n}) => 'Ĉi tiu dokumento havas ${n} paĝojn.';
+	@override String get pagesHint => 'Paĝoj (ekz. 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'Nur paĝo ${n}';
+	@override String get exportButton => 'Eksporti';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$eo extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Agordi kovrilon';
+	@override String get colorLabel => 'Koloro de kovrilo:';
+	@override String get pickPhoto => 'Elekti foton';
+	@override String get removePhoto => 'Forigi foton';
+	@override String get closeButton => 'Fermi';
+	@override String get notebookBadge => 'KAJERO';
 }
 
 // Path: sentry.consent.description

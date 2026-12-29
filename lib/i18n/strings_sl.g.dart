@@ -250,6 +250,9 @@ class _Translations$evoru$sl extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$sl settings = _Translations$evoru$settings$sl._(_root);
 	@override late final _Translations$evoru$patterns$sl patterns = _Translations$evoru$patterns$sl._(_root);
 	@override late final _Translations$evoru$shapes$sl shapes = _Translations$evoru$shapes$sl._(_root);
+	@override late final _Translations$evoru$editor$sl editor = _Translations$evoru$editor$sl._(_root);
+	@override late final _Translations$evoru$exportPdf$sl exportPdf = _Translations$evoru$exportPdf$sl._(_root);
+	@override late final _Translations$evoru$cover$sl cover = _Translations$evoru$cover$sl._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$sl extends Translations$evoru$shapes$en {
 	@override String get circle => 'Krog';
 	@override String get triangle => 'Trikotnik';
 	@override String get rhombus => 'Romb';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$sl extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'Nalaganje zapiska...';
+	@override String get tableChip => 'Tabela';
+	@override String get insertTableTitle => 'Vstavi tabelo';
+	@override String get rowsLabel => 'Vrstice:';
+	@override String get columnsLabel => 'Stolpci:';
+	@override String get insertButton => 'Vstavi';
+	@override String get eraserStroke => 'Poteza';
+	@override String get eraserPrecise => 'Natančno';
+	@override String get resizeTooltip => 'Spremeni velikost';
+	@override String get hideToolbarTooltip => 'Skrij orodno vrstico';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$sl extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Izvozi v PDF';
+	@override String pageCount({required Object n}) => 'Ta dokument ima ${n} strani.';
+	@override String get pagesHint => 'Strani (npr. 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'Samo str. ${n}';
+	@override String get exportButton => 'Izvozi';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$sl extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Prilagodi platnico';
+	@override String get colorLabel => 'Barva platnice:';
+	@override String get pickPhoto => 'Izberi fotografijo';
+	@override String get removePhoto => 'Odstrani fotografijo';
+	@override String get closeButton => 'Zapri';
+	@override String get notebookBadge => 'ZVEZEK';
 }
 
 // Path: sentry.consent.description

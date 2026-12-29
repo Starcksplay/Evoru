@@ -250,6 +250,9 @@ class _Translations$evoru$pl extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$pl settings = _Translations$evoru$settings$pl._(_root);
 	@override late final _Translations$evoru$patterns$pl patterns = _Translations$evoru$patterns$pl._(_root);
 	@override late final _Translations$evoru$shapes$pl shapes = _Translations$evoru$shapes$pl._(_root);
+	@override late final _Translations$evoru$editor$pl editor = _Translations$evoru$editor$pl._(_root);
+	@override late final _Translations$evoru$exportPdf$pl exportPdf = _Translations$evoru$exportPdf$pl._(_root);
+	@override late final _Translations$evoru$cover$pl cover = _Translations$evoru$cover$pl._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$pl extends Translations$evoru$shapes$en {
 	@override String get circle => 'Koło';
 	@override String get triangle => 'Trójkąt';
 	@override String get rhombus => 'Romb';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$pl extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$pl._(TranslationsPl root) : this._root = root, super.internal(root);
+
+	final TranslationsPl _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'Ładowanie notatki...';
+	@override String get tableChip => 'Tabela';
+	@override String get insertTableTitle => 'Wstaw tabelę';
+	@override String get rowsLabel => 'Wiersze:';
+	@override String get columnsLabel => 'Kolumny:';
+	@override String get insertButton => 'Wstaw';
+	@override String get eraserStroke => 'Kreska';
+	@override String get eraserPrecise => 'Precyzyjny';
+	@override String get resizeTooltip => 'Zmień rozmiar';
+	@override String get hideToolbarTooltip => 'Ukryj pasek';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$pl extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$pl._(TranslationsPl root) : this._root = root, super.internal(root);
+
+	final TranslationsPl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Eksportuj do PDF';
+	@override String pageCount({required Object n}) => 'Ten dokument ma ${n} stron.';
+	@override String get pagesHint => 'Strony (np. 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'Tylko str. ${n}';
+	@override String get exportButton => 'Eksportuj';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$pl extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$pl._(TranslationsPl root) : this._root = root, super.internal(root);
+
+	final TranslationsPl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Dostosuj okładkę';
+	@override String get colorLabel => 'Kolor okładki:';
+	@override String get pickPhoto => 'Wybierz zdjęcie';
+	@override String get removePhoto => 'Usuń zdjęcie';
+	@override String get closeButton => 'Zamknij';
+	@override String get notebookBadge => 'ZESZYT';
 }
 
 // Path: sentry.consent.description

@@ -518,3 +518,27 @@ evoru:
     circle: Koło
     triangle: Trójkąt
     rhombus: Romb
+  editor:
+    loadingNote: "Ładowanie notatki..."
+    tableChip: "Tabela"
+    insertTableTitle: "Wstaw tabelę"
+    rowsLabel: "Wiersze:"
+    columnsLabel: "Kolumny:"
+    insertButton: "Wstaw"
+    eraserStroke: "Kreska"
+    eraserPrecise: "Precyzyjny"
+    resizeTooltip: "Zmień rozmiar"
+    hideToolbarTooltip: "Ukryj pasek"
+  exportPdf:
+    title: "Eksportuj do PDF"
+    pageCount: "Ten dokument ma $n stron."
+    pagesHint: "Strony (np. 1, 3, 5-8)"
+    currentPageOnly: "Tylko str. $n"
+    exportButton: "Eksportuj"
+  cover:
+    title: "Dostosuj okładkę"
+    colorLabel: "Kolor okładki:"
+    pickPhoto: "Wybierz zdjęcie"
+    removePhoto: "Usuń zdjęcie"
+    closeButton: "Zamknij"
+    notebookBadge: "ZESZYT"

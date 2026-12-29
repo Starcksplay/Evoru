@@ -518,3 +518,27 @@ evoru:
     circle: Kruh
     triangle: Trojúhelník
     rhombus: Kosočtverec
+  editor:
+    loadingNote: "Načítání poznámky..."
+    tableChip: "Tabulka"
+    insertTableTitle: "Vložit tabulku"
+    rowsLabel: "Řádky:"
+    columnsLabel: "Sloupce:"
+    insertButton: "Vložit"
+    eraserStroke: "Tah"
+    eraserPrecise: "Přesný"
+    resizeTooltip: "Změnit velikost"
+    hideToolbarTooltip: "Skrýt lištu"
+  exportPdf:
+    title: "Exportovat do PDF"
+    pageCount: "Tento dokument má $n stran."
+    pagesHint: "Strany (např. 1, 3, 5-8)"
+    currentPageOnly: "Pouze str. $n"
+    exportButton: "Exportovat"
+  cover:
+    title: "Upravit obal"
+    colorLabel: "Barva obalu:"
+    pickPhoto: "Vybrat fotku"
+    removePhoto: "Odebrat fotku"
+    closeButton: "Zavřít"
+    notebookBadge: "SEŠIT"

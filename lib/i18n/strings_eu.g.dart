@@ -249,6 +249,9 @@ class _Translations$evoru$eu extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$eu settings = _Translations$evoru$settings$eu._(_root);
 	@override late final _Translations$evoru$patterns$eu patterns = _Translations$evoru$patterns$eu._(_root);
 	@override late final _Translations$evoru$shapes$eu shapes = _Translations$evoru$shapes$eu._(_root);
+	@override late final _Translations$evoru$editor$eu editor = _Translations$evoru$editor$eu._(_root);
+	@override late final _Translations$evoru$exportPdf$eu exportPdf = _Translations$evoru$exportPdf$eu._(_root);
+	@override late final _Translations$evoru$cover$eu cover = _Translations$evoru$cover$eu._(_root);
 }
 
 // Path: home.tabs
@@ -1055,6 +1058,54 @@ class _Translations$evoru$shapes$eu extends Translations$evoru$shapes$en {
 	@override String get circle => 'Zirkulua';
 	@override String get triangle => 'Triangelua';
 	@override String get rhombus => 'Erronboa';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$eu extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'Oharra kargatzen...';
+	@override String get tableChip => 'Taula';
+	@override String get insertTableTitle => 'Txertatu taula';
+	@override String get rowsLabel => 'Errenkadak:';
+	@override String get columnsLabel => 'Zutabeak:';
+	@override String get insertButton => 'Txertatu';
+	@override String get eraserStroke => 'Trazua';
+	@override String get eraserPrecise => 'Zehatza';
+	@override String get resizeTooltip => 'Aldatu tamaina';
+	@override String get hideToolbarTooltip => 'Ezkutatu barra';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$eu extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Esportatu PDFra';
+	@override String pageCount({required Object n}) => 'Dokumentu honek ${n} orri ditu.';
+	@override String get pagesHint => 'Orriak (adib. 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => '${n}. orria bakarrik';
+	@override String get exportButton => 'Esportatu';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$eu extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Pertsonalizatu azala';
+	@override String get colorLabel => 'Azalaren kolorea:';
+	@override String get pickPhoto => 'Aukeratu argazkia';
+	@override String get removePhoto => 'Kendu argazkia';
+	@override String get closeButton => 'Itxi';
+	@override String get notebookBadge => 'KOADERNOA';
 }
 
 // Path: sentry.consent.description

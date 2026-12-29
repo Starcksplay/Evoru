@@ -283,7 +283,7 @@ class _ToolbarState extends State<Toolbar> {
                         padding: const EdgeInsets.symmetric(horizontal: 3),
                         child: ActionChip(
                           avatar: const Icon(Icons.table_chart, size: 16),
-                          label: const Text('Tabla'),
+                          label: Text(t.evoru.editor.tableChip),
                           onPressed: widget.onInsertTable,
                         ),
                       ),
@@ -325,14 +325,14 @@ class _ToolbarState extends State<Toolbar> {
                                   const EdgeInsets.symmetric(horizontal: 10),
                                 ),
                               ),
-                              segments: const [
+                              segments: [
                                 ButtonSegment(
                                   value: EraserMode.stroke,
-                                  label: Text('Trazo'),
+                                  label: Text(t.evoru.editor.eraserStroke),
                                 ),
                                 ButtonSegment(
                                   value: EraserMode.precise,
-                                  label: Text('Preciso'),
+                                  label: Text(t.evoru.editor.eraserPrecise),
                                 ),
                               ],
                               selected: {mode},
@@ -641,7 +641,7 @@ class _ToolbarState extends State<Toolbar> {
                 ),
               if (widget.onToggleCollapse != null)
                 ToolbarIconButton(
-                  tooltip: 'Guardar barra',
+                  tooltip: t.evoru.editor.hideToolbarTooltip,
                   enabled: true,
                   onPressed: widget.onToggleCollapse!,
                   padding: buttonPadding,

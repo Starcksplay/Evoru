@@ -518,3 +518,27 @@ evoru:
     circle: Circle
     triangle: Triangle
     rhombus: Rhombus
+  editor:
+    loadingNote: "Loading note..."
+    tableChip: "Table"
+    insertTableTitle: "Insert table"
+    rowsLabel: "Rows:"
+    columnsLabel: "Columns:"
+    insertButton: "Insert"
+    eraserStroke: "Stroke"
+    eraserPrecise: "Precise"
+    resizeTooltip: "Resize"
+    hideToolbarTooltip: "Hide toolbar"
+  exportPdf:
+    title: "Export to PDF"
+    pageCount: "This document has $n pages."
+    pagesHint: "Pages (e.g. 1, 3, 5-8)"
+    currentPageOnly: "Page $n only"
+    exportButton: "Export"
+  cover:
+    title: "Customize cover"
+    colorLabel: "Cover color:"
+    pickPhoto: "Choose photo"
+    removePhoto: "Remove photo"
+    closeButton: "Close"
+    notebookBadge: "NOTEBOOK"

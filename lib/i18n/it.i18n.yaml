@@ -518,3 +518,27 @@ evoru:
     circle: Cerchio
     triangle: Triangolo
     rhombus: Rombo
+  editor:
+    loadingNote: "Caricamento nota..."
+    tableChip: "Tabella"
+    insertTableTitle: "Inserisci tabella"
+    rowsLabel: "Righe:"
+    columnsLabel: "Colonne:"
+    insertButton: "Inserisci"
+    eraserStroke: "Tratto"
+    eraserPrecise: "Preciso"
+    resizeTooltip: "Ridimensiona"
+    hideToolbarTooltip: "Nascondi barra"
+  exportPdf:
+    title: "Esporta in PDF"
+    pageCount: "Questo documento ha $n pagine."
+    pagesHint: "Pagine (es. 1, 3, 5-8)"
+    currentPageOnly: "Solo pag. $n"
+    exportButton: "Esporta"
+  cover:
+    title: "Personalizza copertina"
+    colorLabel: "Colore copertina:"
+    pickPhoto: "Scegli foto"
+    removePhoto: "Rimuovi foto"
+    closeButton: "Chiudi"
+    notebookBadge: "QUADERNO"

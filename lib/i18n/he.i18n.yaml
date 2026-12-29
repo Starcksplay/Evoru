@@ -518,3 +518,27 @@ evoru:
     circle: עיגול
     triangle: משולש
     rhombus: מעוין
+  editor:
+    loadingNote: "טוען פתק..."
+    tableChip: "טבלה"
+    insertTableTitle: "הוספת טבלה"
+    rowsLabel: "שורות:"
+    columnsLabel: "עמודות:"
+    insertButton: "הוסף"
+    eraserStroke: "קו"
+    eraserPrecise: "מדויק"
+    resizeTooltip: "שינוי גודל"
+    hideToolbarTooltip: "הסתר סרגל"
+  exportPdf:
+    title: "ייצוא ל-PDF"
+    pageCount: "למסמך זה יש $n עמודים."
+    pagesHint: "עמודים (למשל: 1, 3, 5-8)"
+    currentPageOnly: "עמוד $n בלבד"
+    exportButton: "ייצא"
+  cover:
+    title: "התאמת כריכה"
+    colorLabel: "צבע כריכה:"
+    pickPhoto: "בחר תמונה"
+    removePhoto: "הסר תמונה"
+    closeButton: "סגור"
+    notebookBadge: "מחברת"

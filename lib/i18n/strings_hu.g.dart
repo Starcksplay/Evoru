@@ -250,6 +250,9 @@ class _Translations$evoru$hu extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$hu settings = _Translations$evoru$settings$hu._(_root);
 	@override late final _Translations$evoru$patterns$hu patterns = _Translations$evoru$patterns$hu._(_root);
 	@override late final _Translations$evoru$shapes$hu shapes = _Translations$evoru$shapes$hu._(_root);
+	@override late final _Translations$evoru$editor$hu editor = _Translations$evoru$editor$hu._(_root);
+	@override late final _Translations$evoru$exportPdf$hu exportPdf = _Translations$evoru$exportPdf$hu._(_root);
+	@override late final _Translations$evoru$cover$hu cover = _Translations$evoru$cover$hu._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$hu extends Translations$evoru$shapes$en {
 	@override String get circle => 'Kör';
 	@override String get triangle => 'Háromszög';
 	@override String get rhombus => 'Rombusz';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$hu extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'Jegyzet betöltése...';
+	@override String get tableChip => 'Táblázat';
+	@override String get insertTableTitle => 'Táblázat beszúrása';
+	@override String get rowsLabel => 'Sorok:';
+	@override String get columnsLabel => 'Oszlopok:';
+	@override String get insertButton => 'Beszúrás';
+	@override String get eraserStroke => 'Vonás';
+	@override String get eraserPrecise => 'Pontos';
+	@override String get resizeTooltip => 'Átméretezés';
+	@override String get hideToolbarTooltip => 'Eszköztár elrejtése';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$hu extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Exportálás PDF-be';
+	@override String pageCount({required Object n}) => 'Ez a dokumentum ${n} oldalas.';
+	@override String get pagesHint => 'Oldalak (pl. 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'Csak a(z) ${n}. oldal';
+	@override String get exportButton => 'Exportálás';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$hu extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Borító testreszabása';
+	@override String get colorLabel => 'Borító színe:';
+	@override String get pickPhoto => 'Fotó választása';
+	@override String get removePhoto => 'Fotó eltávolítása';
+	@override String get closeButton => 'Bezárás';
+	@override String get notebookBadge => 'FÜZET';
 }
 
 // Path: sentry.consent.description

@@ -250,6 +250,9 @@ class _Translations$evoru$vi extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$vi settings = _Translations$evoru$settings$vi._(_root);
 	@override late final _Translations$evoru$patterns$vi patterns = _Translations$evoru$patterns$vi._(_root);
 	@override late final _Translations$evoru$shapes$vi shapes = _Translations$evoru$shapes$vi._(_root);
+	@override late final _Translations$evoru$editor$vi editor = _Translations$evoru$editor$vi._(_root);
+	@override late final _Translations$evoru$exportPdf$vi exportPdf = _Translations$evoru$exportPdf$vi._(_root);
+	@override late final _Translations$evoru$cover$vi cover = _Translations$evoru$cover$vi._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$vi extends Translations$evoru$shapes$en {
 	@override String get circle => 'Hình tròn';
 	@override String get triangle => 'Hình tam giác';
 	@override String get rhombus => 'Hình thoi';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$vi extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'Đang tải ghi chú...';
+	@override String get tableChip => 'Bảng';
+	@override String get insertTableTitle => 'Chèn bảng';
+	@override String get rowsLabel => 'Hàng:';
+	@override String get columnsLabel => 'Cột:';
+	@override String get insertButton => 'Chèn';
+	@override String get eraserStroke => 'Nét';
+	@override String get eraserPrecise => 'Chính xác';
+	@override String get resizeTooltip => 'Đổi kích thước';
+	@override String get hideToolbarTooltip => 'Ẩn thanh công cụ';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$vi extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Xuất sang PDF';
+	@override String pageCount({required Object n}) => 'Tài liệu này có ${n} trang.';
+	@override String get pagesHint => 'Trang (vd: 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'Chỉ trang ${n}';
+	@override String get exportButton => 'Xuất';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$vi extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Tùy chỉnh bìa';
+	@override String get colorLabel => 'Màu bìa:';
+	@override String get pickPhoto => 'Chọn ảnh';
+	@override String get removePhoto => 'Xóa ảnh';
+	@override String get closeButton => 'Đóng';
+	@override String get notebookBadge => 'SỔ TAY';
 }
 
 // Path: sentry.consent.description

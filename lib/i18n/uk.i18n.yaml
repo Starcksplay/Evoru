@@ -518,3 +518,27 @@ evoru:
     circle: Коло
     triangle: Трикутник
     rhombus: Ромб
+  editor:
+    loadingNote: "Завантаження нотатки..."
+    tableChip: "Таблиця"
+    insertTableTitle: "Вставити таблицю"
+    rowsLabel: "Рядки:"
+    columnsLabel: "Стовпці:"
+    insertButton: "Вставити"
+    eraserStroke: "Штрих"
+    eraserPrecise: "Точний"
+    resizeTooltip: "Змінити розмір"
+    hideToolbarTooltip: "Сховати панель"
+  exportPdf:
+    title: "Експорт у PDF"
+    pageCount: "У цьому документі $n стор."
+    pagesHint: "Сторінки (напр. 1, 3, 5-8)"
+    currentPageOnly: "Лише стор. $n"
+    exportButton: "Експорт"
+  cover:
+    title: "Налаштувати обкладинку"
+    colorLabel: "Колір обкладинки:"
+    pickPhoto: "Вибрати фото"
+    removePhoto: "Видалити фото"
+    closeButton: "Закрити"
+    notebookBadge: "ЗОШИТ"

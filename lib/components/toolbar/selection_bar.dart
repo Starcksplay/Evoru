@@ -35,7 +35,7 @@ class SelectionBar extends StatelessWidget {
                   : Colors.transparent,
               shape: const CircleBorder(),
             ),
-            tooltip: 'Redimensionar',
+            tooltip: t.evoru.editor.resizeTooltip,
             icon: const Icon(Icons.open_in_full),
           ),
         IconButton(

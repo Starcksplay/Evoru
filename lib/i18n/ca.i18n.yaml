@@ -505,3 +505,27 @@ evoru:
     circle: Cercle
     triangle: Triangle
     rhombus: Rombe
+  editor:
+    loadingNote: "Carregant nota..."
+    tableChip: "Taula"
+    insertTableTitle: "Insereix taula"
+    rowsLabel: "Files:"
+    columnsLabel: "Columnes:"
+    insertButton: "Insereix"
+    eraserStroke: "Traç"
+    eraserPrecise: "Precís"
+    resizeTooltip: "Redimensiona"
+    hideToolbarTooltip: "Amaga la barra"
+  exportPdf:
+    title: "Exporta a PDF"
+    pageCount: "Aquest document té $n pàgines."
+    pagesHint: "Pàgines (ex: 1, 3, 5-8)"
+    currentPageOnly: "Només pàg. $n"
+    exportButton: "Exporta"
+  cover:
+    title: "Personalitza la portada"
+    colorLabel: "Color de tapa:"
+    pickPhoto: "Tria foto"
+    removePhoto: "Treu foto"
+    closeButton: "Tanca"
+    notebookBadge: "QUADERN"

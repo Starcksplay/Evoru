@@ -62,29 +62,29 @@ class _NewNoteButtonState extends State<NewNoteButton> {
       children: [
         SpeedDialChild(
           child: const Icon(Icons.menu_book),
-          label: 'Nuevo cuaderno',
+          label: t.evoru.notebook.newNotebookTitle,
           onTap: () async {
             final controller = TextEditingController();
             final name = await showDialog<String>(
               context: context,
               builder: (ctx) => AlertDialog(
-                title: const Text('Nuevo cuaderno'),
+                title: Text(t.evoru.notebook.newNotebookTitle),
                 content: TextField(
                   controller: controller,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    hintText: 'Nombre del cuaderno (ej: Física)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    hintText: t.evoru.notebook.newNotebookHint,
+                    border: const OutlineInputBorder(),
                   ),
                 ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(ctx).pop(),
-                    child: const Text('Cancelar'),
+                    child: Text(t.common.cancel),
                   ),
                   FilledButton(
                     onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-                    child: const Text('Crear'),
+                    child: Text(t.evoru.notebook.create),
                   ),
                 ],
               ),

@@ -249,6 +249,9 @@ class _Translations$evoru$ko extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$ko settings = _Translations$evoru$settings$ko._(_root);
 	@override late final _Translations$evoru$patterns$ko patterns = _Translations$evoru$patterns$ko._(_root);
 	@override late final _Translations$evoru$shapes$ko shapes = _Translations$evoru$shapes$ko._(_root);
+	@override late final _Translations$evoru$editor$ko editor = _Translations$evoru$editor$ko._(_root);
+	@override late final _Translations$evoru$exportPdf$ko exportPdf = _Translations$evoru$exportPdf$ko._(_root);
+	@override late final _Translations$evoru$cover$ko cover = _Translations$evoru$cover$ko._(_root);
 }
 
 // Path: home.tabs
@@ -1055,6 +1058,54 @@ class _Translations$evoru$shapes$ko extends Translations$evoru$shapes$en {
 	@override String get circle => '원';
 	@override String get triangle => '삼각형';
 	@override String get rhombus => '마름모';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$ko extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => '노트 불러오는 중...';
+	@override String get tableChip => '표';
+	@override String get insertTableTitle => '표 삽입';
+	@override String get rowsLabel => '행:';
+	@override String get columnsLabel => '열:';
+	@override String get insertButton => '삽입';
+	@override String get eraserStroke => '획';
+	@override String get eraserPrecise => '정밀';
+	@override String get resizeTooltip => '크기 조절';
+	@override String get hideToolbarTooltip => '도구 모음 숨기기';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$ko extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'PDF로 내보내기';
+	@override String pageCount({required Object n}) => '이 문서는 총 ${n}페이지입니다.';
+	@override String get pagesHint => '페이지 (예: 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => '${n}페이지만';
+	@override String get exportButton => '내보내기';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$ko extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '표지 꾸미기';
+	@override String get colorLabel => '표지 색상:';
+	@override String get pickPhoto => '사진 선택';
+	@override String get removePhoto => '사진 제거';
+	@override String get closeButton => '닫기';
+	@override String get notebookBadge => '노트북';
 }
 
 // Path: sentry.consent.description

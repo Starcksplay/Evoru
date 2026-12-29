@@ -250,6 +250,9 @@ class Translations$evoru$zh_Hant_TW extends Translations$evoru$en {
 	@override late final Translations$evoru$settings$zh_Hant_TW settings = Translations$evoru$settings$zh_Hant_TW.internal(_root);
 	@override late final Translations$evoru$patterns$zh_Hant_TW patterns = Translations$evoru$patterns$zh_Hant_TW.internal(_root);
 	@override late final Translations$evoru$shapes$zh_Hant_TW shapes = Translations$evoru$shapes$zh_Hant_TW.internal(_root);
+	@override late final Translations$evoru$editor$zh_Hant_TW editor = Translations$evoru$editor$zh_Hant_TW.internal(_root);
+	@override late final Translations$evoru$exportPdf$zh_Hant_TW exportPdf = Translations$evoru$exportPdf$zh_Hant_TW.internal(_root);
+	@override late final Translations$evoru$cover$zh_Hant_TW cover = Translations$evoru$cover$zh_Hant_TW.internal(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class Translations$evoru$shapes$zh_Hant_TW extends Translations$evoru$shapes$en 
 	@override String get circle => '圓形';
 	@override String get triangle => '三角形';
 	@override String get rhombus => '菱形';
+}
+
+// Path: evoru.editor
+class Translations$evoru$editor$zh_Hant_TW extends Translations$evoru$editor$en {
+	Translations$evoru$editor$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => '正在載入筆記...';
+	@override String get tableChip => '表格';
+	@override String get insertTableTitle => '插入表格';
+	@override String get rowsLabel => '列數：';
+	@override String get columnsLabel => '欄數：';
+	@override String get insertButton => '插入';
+	@override String get eraserStroke => '整筆';
+	@override String get eraserPrecise => '精確';
+	@override String get resizeTooltip => '調整大小';
+	@override String get hideToolbarTooltip => '隱藏工具列';
+}
+
+// Path: evoru.exportPdf
+class Translations$evoru$exportPdf$zh_Hant_TW extends Translations$evoru$exportPdf$en {
+	Translations$evoru$exportPdf$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '匯出為 PDF';
+	@override String pageCount({required Object n}) => '此文件共有 ${n} 頁。';
+	@override String get pagesHint => '頁碼（例如：1, 3, 5-8）';
+	@override String currentPageOnly({required Object n}) => '僅第 ${n} 頁';
+	@override String get exportButton => '匯出';
+}
+
+// Path: evoru.cover
+class Translations$evoru$cover$zh_Hant_TW extends Translations$evoru$cover$en {
+	Translations$evoru$cover$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '自訂封面';
+	@override String get colorLabel => '封面顏色：';
+	@override String get pickPhoto => '選擇圖片';
+	@override String get removePhoto => '移除圖片';
+	@override String get closeButton => '關閉';
+	@override String get notebookBadge => '筆記本';
 }
 
 // Path: sentry.consent.description

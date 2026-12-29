@@ -250,6 +250,9 @@ class _Translations$evoru$tr extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$tr settings = _Translations$evoru$settings$tr._(_root);
 	@override late final _Translations$evoru$patterns$tr patterns = _Translations$evoru$patterns$tr._(_root);
 	@override late final _Translations$evoru$shapes$tr shapes = _Translations$evoru$shapes$tr._(_root);
+	@override late final _Translations$evoru$editor$tr editor = _Translations$evoru$editor$tr._(_root);
+	@override late final _Translations$evoru$exportPdf$tr exportPdf = _Translations$evoru$exportPdf$tr._(_root);
+	@override late final _Translations$evoru$cover$tr cover = _Translations$evoru$cover$tr._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$tr extends Translations$evoru$shapes$en {
 	@override String get circle => 'Daire';
 	@override String get triangle => 'Üçgen';
 	@override String get rhombus => 'Eşkenar dörtgen';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$tr extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'Not yükleniyor...';
+	@override String get tableChip => 'Tablo';
+	@override String get insertTableTitle => 'Tablo ekle';
+	@override String get rowsLabel => 'Satırlar:';
+	@override String get columnsLabel => 'Sütunlar:';
+	@override String get insertButton => 'Ekle';
+	@override String get eraserStroke => 'Çizgi';
+	@override String get eraserPrecise => 'Hassas';
+	@override String get resizeTooltip => 'Yeniden boyutlandır';
+	@override String get hideToolbarTooltip => 'Çubuğu gizle';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$tr extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'PDF olarak dışa aktar';
+	@override String pageCount({required Object n}) => 'Bu belgede ${n} sayfa var.';
+	@override String get pagesHint => 'Sayfalar (örn. 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'Yalnızca sayfa ${n}';
+	@override String get exportButton => 'Dışa aktar';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$tr extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Kapağı özelleştir';
+	@override String get colorLabel => 'Kapak rengi:';
+	@override String get pickPhoto => 'Fotoğraf seç';
+	@override String get removePhoto => 'Fotoğrafı kaldır';
+	@override String get closeButton => 'Kapat';
+	@override String get notebookBadge => 'DEFTER';
 }
 
 // Path: sentry.consent.description

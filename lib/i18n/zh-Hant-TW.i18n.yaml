@@ -518,3 +518,27 @@ evoru:
     circle: 圓形
     triangle: 三角形
     rhombus: 菱形
+  editor:
+    loadingNote: "正在載入筆記..."
+    tableChip: "表格"
+    insertTableTitle: "插入表格"
+    rowsLabel: "列數："
+    columnsLabel: "欄數："
+    insertButton: "插入"
+    eraserStroke: "整筆"
+    eraserPrecise: "精確"
+    resizeTooltip: "調整大小"
+    hideToolbarTooltip: "隱藏工具列"
+  exportPdf:
+    title: "匯出為 PDF"
+    pageCount: "此文件共有 $n 頁。"
+    pagesHint: "頁碼（例如：1, 3, 5-8）"
+    currentPageOnly: "僅第 $n 頁"
+    exportButton: "匯出"
+  cover:
+    title: "自訂封面"
+    colorLabel: "封面顏色："
+    pickPhoto: "選擇圖片"
+    removePhoto: "移除圖片"
+    closeButton: "關閉"
+    notebookBadge: "筆記本"

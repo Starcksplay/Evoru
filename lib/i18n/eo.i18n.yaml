@@ -518,3 +518,27 @@ evoru:
     circle: Cirklo
     triangle: Triangulo
     rhombus: Rombo
+  editor:
+    loadingNote: "Ŝargante noton..."
+    tableChip: "Tabelo"
+    insertTableTitle: "Enmeti tabelon"
+    rowsLabel: "Vicoj:"
+    columnsLabel: "Kolumnoj:"
+    insertButton: "Enmeti"
+    eraserStroke: "Streko"
+    eraserPrecise: "Preciza"
+    resizeTooltip: "Regrandigi"
+    hideToolbarTooltip: "Kaŝi ilbreton"
+  exportPdf:
+    title: "Eksporti al PDF"
+    pageCount: "Ĉi tiu dokumento havas $n paĝojn."
+    pagesHint: "Paĝoj (ekz. 1, 3, 5-8)"
+    currentPageOnly: "Nur paĝo $n"
+    exportButton: "Eksporti"
+  cover:
+    title: "Agordi kovrilon"
+    colorLabel: "Koloro de kovrilo:"
+    pickPhoto: "Elekti foton"
+    removePhoto: "Forigi foton"
+    closeButton: "Fermi"
+    notebookBadge: "KAJERO"

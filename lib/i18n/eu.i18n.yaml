@@ -539,3 +539,27 @@ evoru:
     circle: Zirkulua
     triangle: Triangelua
     rhombus: Erronboa
+  editor:
+    loadingNote: "Oharra kargatzen..."
+    tableChip: "Taula"
+    insertTableTitle: "Txertatu taula"
+    rowsLabel: "Errenkadak:"
+    columnsLabel: "Zutabeak:"
+    insertButton: "Txertatu"
+    eraserStroke: "Trazua"
+    eraserPrecise: "Zehatza"
+    resizeTooltip: "Aldatu tamaina"
+    hideToolbarTooltip: "Ezkutatu barra"
+  exportPdf:
+    title: "Esportatu PDFra"
+    pageCount: "Dokumentu honek $n orri ditu."
+    pagesHint: "Orriak (adib. 1, 3, 5-8)"
+    currentPageOnly: "$n. orria bakarrik"
+    exportButton: "Esportatu"
+  cover:
+    title: "Pertsonalizatu azala"
+    colorLabel: "Azalaren kolorea:"
+    pickPhoto: "Aukeratu argazkia"
+    removePhoto: "Kendu argazkia"
+    closeButton: "Itxi"
+    notebookBadge: "KOADERNOA"

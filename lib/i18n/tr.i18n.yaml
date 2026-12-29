@@ -518,3 +518,27 @@ evoru:
     circle: Daire
     triangle: Üçgen
     rhombus: Eşkenar dörtgen
+  editor:
+    loadingNote: "Not yükleniyor..."
+    tableChip: "Tablo"
+    insertTableTitle: "Tablo ekle"
+    rowsLabel: "Satırlar:"
+    columnsLabel: "Sütunlar:"
+    insertButton: "Ekle"
+    eraserStroke: "Çizgi"
+    eraserPrecise: "Hassas"
+    resizeTooltip: "Yeniden boyutlandır"
+    hideToolbarTooltip: "Çubuğu gizle"
+  exportPdf:
+    title: "PDF olarak dışa aktar"
+    pageCount: "Bu belgede $n sayfa var."
+    pagesHint: "Sayfalar (örn. 1, 3, 5-8)"
+    currentPageOnly: "Yalnızca sayfa $n"
+    exportButton: "Dışa aktar"
+  cover:
+    title: "Kapağı özelleştir"
+    colorLabel: "Kapak rengi:"
+    pickPhoto: "Fotoğraf seç"
+    removePhoto: "Fotoğrafı kaldır"
+    closeButton: "Kapat"
+    notebookBadge: "DEFTER"

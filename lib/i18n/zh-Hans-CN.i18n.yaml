@@ -518,3 +518,27 @@ evoru:
     circle: 圆形
     triangle: 三角形
     rhombus: 菱形
+  editor:
+    loadingNote: "正在加载笔记..."
+    tableChip: "表格"
+    insertTableTitle: "插入表格"
+    rowsLabel: "行数："
+    columnsLabel: "列数："
+    insertButton: "插入"
+    eraserStroke: "整笔"
+    eraserPrecise: "精确"
+    resizeTooltip: "调整大小"
+    hideToolbarTooltip: "隐藏工具栏"
+  exportPdf:
+    title: "导出为 PDF"
+    pageCount: "此文档共有 $n 页。"
+    pagesHint: "页码（例如：1, 3, 5-8）"
+    currentPageOnly: "仅第 $n 页"
+    exportButton: "导出"
+  cover:
+    title: "自定义封面"
+    colorLabel: "封面颜色："
+    pickPhoto: "选择图片"
+    removePhoto: "移除图片"
+    closeButton: "关闭"
+    notebookBadge: "笔记本"

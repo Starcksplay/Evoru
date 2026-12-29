@@ -345,6 +345,9 @@ class Translations$evoru$en {
 	late final Translations$evoru$settings$en settings = Translations$evoru$settings$en.internal(_root);
 	late final Translations$evoru$patterns$en patterns = Translations$evoru$patterns$en.internal(_root);
 	late final Translations$evoru$shapes$en shapes = Translations$evoru$shapes$en.internal(_root);
+	late final Translations$evoru$editor$en editor = Translations$evoru$editor$en.internal(_root);
+	late final Translations$evoru$exportPdf$en exportPdf = Translations$evoru$exportPdf$en.internal(_root);
+	late final Translations$evoru$cover$en cover = Translations$evoru$cover$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -1870,6 +1873,96 @@ class Translations$evoru$shapes$en {
 
 	/// en: 'Rhombus'
 	String get rhombus => 'Rhombus';
+}
+
+// Path: evoru.editor
+class Translations$evoru$editor$en {
+	Translations$evoru$editor$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Loading note...'
+	String get loadingNote => 'Loading note...';
+
+	/// en: 'Table'
+	String get tableChip => 'Table';
+
+	/// en: 'Insert table'
+	String get insertTableTitle => 'Insert table';
+
+	/// en: 'Rows:'
+	String get rowsLabel => 'Rows:';
+
+	/// en: 'Columns:'
+	String get columnsLabel => 'Columns:';
+
+	/// en: 'Insert'
+	String get insertButton => 'Insert';
+
+	/// en: 'Stroke'
+	String get eraserStroke => 'Stroke';
+
+	/// en: 'Precise'
+	String get eraserPrecise => 'Precise';
+
+	/// en: 'Resize'
+	String get resizeTooltip => 'Resize';
+
+	/// en: 'Hide toolbar'
+	String get hideToolbarTooltip => 'Hide toolbar';
+}
+
+// Path: evoru.exportPdf
+class Translations$evoru$exportPdf$en {
+	Translations$evoru$exportPdf$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Export to PDF'
+	String get title => 'Export to PDF';
+
+	/// en: 'This document has $n pages.'
+	String pageCount({required Object n}) => 'This document has ${n} pages.';
+
+	/// en: 'Pages (e.g. 1, 3, 5-8)'
+	String get pagesHint => 'Pages (e.g. 1, 3, 5-8)';
+
+	/// en: 'Page $n only'
+	String currentPageOnly({required Object n}) => 'Page ${n} only';
+
+	/// en: 'Export'
+	String get exportButton => 'Export';
+}
+
+// Path: evoru.cover
+class Translations$evoru$cover$en {
+	Translations$evoru$cover$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Customize cover'
+	String get title => 'Customize cover';
+
+	/// en: 'Cover color:'
+	String get colorLabel => 'Cover color:';
+
+	/// en: 'Choose photo'
+	String get pickPhoto => 'Choose photo';
+
+	/// en: 'Remove photo'
+	String get removePhoto => 'Remove photo';
+
+	/// en: 'Close'
+	String get closeButton => 'Close';
+
+	/// en: 'NOTEBOOK'
+	String get notebookBadge => 'NOTEBOOK';
 }
 
 // Path: sentry.consent.description

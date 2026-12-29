@@ -512,3 +512,27 @@ evoru:
     circle: دایره
     triangle: مثلث
     rhombus: لوزی
+  editor:
+    loadingNote: "در حال بارگذاری یادداشت..."
+    tableChip: "جدول"
+    insertTableTitle: "درج جدول"
+    rowsLabel: "ردیف‌ها:"
+    columnsLabel: "ستون‌ها:"
+    insertButton: "درج"
+    eraserStroke: "خط"
+    eraserPrecise: "دقیق"
+    resizeTooltip: "تغییر اندازه"
+    hideToolbarTooltip: "پنهان کردن نوار"
+  exportPdf:
+    title: "خروجی PDF"
+    pageCount: "این سند $n صفحه دارد."
+    pagesHint: "صفحات (مثلاً 1, 3, 5-8)"
+    currentPageOnly: "فقط صفحه $n"
+    exportButton: "خروجی"
+  cover:
+    title: "سفارشی‌سازی جلد"
+    colorLabel: "رنگ جلد:"
+    pickPhoto: "انتخاب عکس"
+    removePhoto: "حذف عکس"
+    closeButton: "بستن"
+    notebookBadge: "دفترچه"

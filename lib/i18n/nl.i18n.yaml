@@ -518,3 +518,27 @@ evoru:
     circle: Cirkel
     triangle: Driehoek
     rhombus: Ruit
+  editor:
+    loadingNote: "Notitie laden..."
+    tableChip: "Tabel"
+    insertTableTitle: "Tabel invoegen"
+    rowsLabel: "Rijen:"
+    columnsLabel: "Kolommen:"
+    insertButton: "Invoegen"
+    eraserStroke: "Lijn"
+    eraserPrecise: "Precies"
+    resizeTooltip: "Formaat wijzigen"
+    hideToolbarTooltip: "Werkbalk verbergen"
+  exportPdf:
+    title: "Exporteren naar PDF"
+    pageCount: "Dit document heeft $n pagina's."
+    pagesHint: "Pagina's (bijv. 1, 3, 5-8)"
+    currentPageOnly: "Alleen pag. $n"
+    exportButton: "Exporteren"
+  cover:
+    title: "Omslag aanpassen"
+    colorLabel: "Omslagkleur:"
+    pickPhoto: "Foto kiezen"
+    removePhoto: "Foto verwijderen"
+    closeButton: "Sluiten"
+    notebookBadge: "NOTITIEBOEK"

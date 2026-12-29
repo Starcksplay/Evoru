@@ -518,3 +518,27 @@ evoru:
     circle: Lingkaran
     triangle: Segitiga
     rhombus: Belah ketupat
+  editor:
+    loadingNote: "Memuat catatan..."
+    tableChip: "Tabel"
+    insertTableTitle: "Sisipkan tabel"
+    rowsLabel: "Baris:"
+    columnsLabel: "Kolom:"
+    insertButton: "Sisipkan"
+    eraserStroke: "Goresan"
+    eraserPrecise: "Presisi"
+    resizeTooltip: "Ubah ukuran"
+    hideToolbarTooltip: "Sembunyikan bilah"
+  exportPdf:
+    title: "Ekspor ke PDF"
+    pageCount: "Dokumen ini memiliki $n halaman."
+    pagesHint: "Halaman (mis. 1, 3, 5-8)"
+    currentPageOnly: "Hanya hal. $n"
+    exportButton: "Ekspor"
+  cover:
+    title: "Sesuaikan sampul"
+    colorLabel: "Warna sampul:"
+    pickPhoto: "Pilih foto"
+    removePhoto: "Hapus foto"
+    closeButton: "Tutup"
+    notebookBadge: "BUKU CATATAN"

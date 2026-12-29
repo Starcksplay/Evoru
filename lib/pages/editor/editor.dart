@@ -1501,14 +1501,14 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
-          title: const Text('Insertar tabla'),
+          title: Text(t.evoru.editor.insertTableTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Filas:'),
+                  Text(t.evoru.editor.rowsLabel),
                   Row(
                     children: [
                       IconButton(
@@ -1527,7 +1527,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Columnas:'),
+                  Text(t.evoru.editor.columnsLabel),
                   Row(
                     children: [
                       IconButton(
@@ -1548,11 +1548,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancelar'),
+              child: Text(t.common.cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Insertar'),
+              child: Text(t.evoru.editor.insertButton),
             ),
           ],
         ),
@@ -2486,18 +2486,18 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       final choice = await showDialog<List<int>?>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Exportar a PDF'),
+          title: Text(t.evoru.exportPdf.title),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Este documento tiene $nonEmptyCount páginas.'),
+              Text(t.evoru.exportPdf.pageCount(n: nonEmptyCount)),
               const SizedBox(height: 12),
               TextField(
                 controller: rangeController,
-                decoration: const InputDecoration(
-                  labelText: 'Páginas (ej: 1, 3, 5-8)',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: t.evoru.exportPdf.pagesHint,
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -2505,11 +2505,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(const <int>[]),
-              child: const Text('Cancelar'),
+              child: Text(t.common.cancel),
             ),
             TextButton(
               onPressed: () => Navigator.of(ctx).pop([currentPageIndex]),
-              child: Text('Solo pág. ${currentPageIndex + 1}'),
+              child: Text(
+                t.evoru.exportPdf.currentPageOnly(n: currentPageIndex + 1),
+              ),
             ),
             FilledButton(
               onPressed: () {
@@ -2519,7 +2521,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 );
                 Navigator.of(ctx).pop(parsed);
               },
-              child: const Text('Exportar'),
+              child: Text(t.evoru.exportPdf.exportButton),
             ),
           ],
         ),
@@ -3135,13 +3137,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               Positioned.fill(
                 child: ColoredBox(
                   color: colorScheme.surface.withValues(alpha: 0.85),
-                  child: const Center(
+                  child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 12),
-                        Text('Cargando nota...'),
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 12),
+                        Text(t.evoru.editor.loadingNote),
                       ],
                     ),
                   ),

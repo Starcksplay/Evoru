@@ -250,6 +250,9 @@ class _Translations$evoru$uk extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$uk settings = _Translations$evoru$settings$uk._(_root);
 	@override late final _Translations$evoru$patterns$uk patterns = _Translations$evoru$patterns$uk._(_root);
 	@override late final _Translations$evoru$shapes$uk shapes = _Translations$evoru$shapes$uk._(_root);
+	@override late final _Translations$evoru$editor$uk editor = _Translations$evoru$editor$uk._(_root);
+	@override late final _Translations$evoru$exportPdf$uk exportPdf = _Translations$evoru$exportPdf$uk._(_root);
+	@override late final _Translations$evoru$cover$uk cover = _Translations$evoru$cover$uk._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$uk extends Translations$evoru$shapes$en {
 	@override String get circle => 'Коло';
 	@override String get triangle => 'Трикутник';
 	@override String get rhombus => 'Ромб';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$uk extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$uk._(TranslationsUk root) : this._root = root, super.internal(root);
+
+	final TranslationsUk _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'Завантаження нотатки...';
+	@override String get tableChip => 'Таблиця';
+	@override String get insertTableTitle => 'Вставити таблицю';
+	@override String get rowsLabel => 'Рядки:';
+	@override String get columnsLabel => 'Стовпці:';
+	@override String get insertButton => 'Вставити';
+	@override String get eraserStroke => 'Штрих';
+	@override String get eraserPrecise => 'Точний';
+	@override String get resizeTooltip => 'Змінити розмір';
+	@override String get hideToolbarTooltip => 'Сховати панель';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$uk extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$uk._(TranslationsUk root) : this._root = root, super.internal(root);
+
+	final TranslationsUk _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Експорт у PDF';
+	@override String pageCount({required Object n}) => 'У цьому документі ${n} стор.';
+	@override String get pagesHint => 'Сторінки (напр. 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'Лише стор. ${n}';
+	@override String get exportButton => 'Експорт';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$uk extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$uk._(TranslationsUk root) : this._root = root, super.internal(root);
+
+	final TranslationsUk _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Налаштувати обкладинку';
+	@override String get colorLabel => 'Колір обкладинки:';
+	@override String get pickPhoto => 'Вибрати фото';
+	@override String get removePhoto => 'Видалити фото';
+	@override String get closeButton => 'Закрити';
+	@override String get notebookBadge => 'ЗОШИТ';
 }
 
 // Path: sentry.consent.description

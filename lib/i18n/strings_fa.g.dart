@@ -248,6 +248,9 @@ class _Translations$evoru$fa extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$fa settings = _Translations$evoru$settings$fa._(_root);
 	@override late final _Translations$evoru$patterns$fa patterns = _Translations$evoru$patterns$fa._(_root);
 	@override late final _Translations$evoru$shapes$fa shapes = _Translations$evoru$shapes$fa._(_root);
+	@override late final _Translations$evoru$editor$fa editor = _Translations$evoru$editor$fa._(_root);
+	@override late final _Translations$evoru$exportPdf$fa exportPdf = _Translations$evoru$exportPdf$fa._(_root);
+	@override late final _Translations$evoru$cover$fa cover = _Translations$evoru$cover$fa._(_root);
 }
 
 // Path: home.tabs
@@ -1054,6 +1057,54 @@ class _Translations$evoru$shapes$fa extends Translations$evoru$shapes$en {
 	@override String get circle => 'دایره';
 	@override String get triangle => 'مثلث';
 	@override String get rhombus => 'لوزی';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$fa extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'در حال بارگذاری یادداشت...';
+	@override String get tableChip => 'جدول';
+	@override String get insertTableTitle => 'درج جدول';
+	@override String get rowsLabel => 'ردیف‌ها:';
+	@override String get columnsLabel => 'ستون‌ها:';
+	@override String get insertButton => 'درج';
+	@override String get eraserStroke => 'خط';
+	@override String get eraserPrecise => 'دقیق';
+	@override String get resizeTooltip => 'تغییر اندازه';
+	@override String get hideToolbarTooltip => 'پنهان کردن نوار';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$fa extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'خروجی PDF';
+	@override String pageCount({required Object n}) => 'این سند ${n} صفحه دارد.';
+	@override String get pagesHint => 'صفحات (مثلاً 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'فقط صفحه ${n}';
+	@override String get exportButton => 'خروجی';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$fa extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'سفارشی‌سازی جلد';
+	@override String get colorLabel => 'رنگ جلد:';
+	@override String get pickPhoto => 'انتخاب عکس';
+	@override String get removePhoto => 'حذف عکس';
+	@override String get closeButton => 'بستن';
+	@override String get notebookBadge => 'دفترچه';
 }
 
 // Path: sentry.consent.description

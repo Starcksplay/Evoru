@@ -50,18 +50,18 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
             final choice = await showDialog<List<int>?>(
               context: context,
               builder: (ctx) => AlertDialog(
-                title: const Text('Exportar a PDF'),
+                title: Text(t.evoru.exportPdf.title),
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Este documento tiene $nonEmptyCount páginas.'),
+                    Text(t.evoru.exportPdf.pageCount(n: nonEmptyCount)),
                     const SizedBox(height: 12),
                     TextField(
                       controller: rangeController,
-                      decoration: const InputDecoration(
-                        labelText: 'Páginas (ej: 1, 3, 5-8)',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: t.evoru.exportPdf.pagesHint,
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ],
@@ -69,7 +69,7 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(ctx).pop(const <int>[]),
-                    child: const Text('Cancelar'),
+                    child: Text(t.common.cancel),
                   ),
                   FilledButton(
                     onPressed: () {
@@ -79,7 +79,7 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
                       );
                       Navigator.of(ctx).pop(parsed);
                     },
-                    child: const Text('Exportar'),
+                    child: Text(t.evoru.exportPdf.exportButton),
                   ),
                 ],
               ),

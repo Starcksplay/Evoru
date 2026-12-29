@@ -517,3 +517,27 @@ evoru:
     circle: Круг
     triangle: Треугольник
     rhombus: Ромб
+  editor:
+    loadingNote: "Загрузка заметки..."
+    tableChip: "Таблица"
+    insertTableTitle: "Вставить таблицу"
+    rowsLabel: "Строки:"
+    columnsLabel: "Столбцы:"
+    insertButton: "Вставить"
+    eraserStroke: "Штрих"
+    eraserPrecise: "Точный"
+    resizeTooltip: "Изменить размер"
+    hideToolbarTooltip: "Скрыть панель"
+  exportPdf:
+    title: "Экспорт в PDF"
+    pageCount: "В этом документе $n стр."
+    pagesHint: "Страницы (напр. 1, 3, 5-8)"
+    currentPageOnly: "Только стр. $n"
+    exportButton: "Экспорт"
+  cover:
+    title: "Настроить обложку"
+    colorLabel: "Цвет обложки:"
+    pickPhoto: "Выбрать фото"
+    removePhoto: "Удалить фото"
+    closeButton: "Закрыть"
+    notebookBadge: "ТЕТРАДЬ"

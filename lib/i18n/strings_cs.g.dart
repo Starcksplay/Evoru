@@ -250,6 +250,9 @@ class _Translations$evoru$cs extends Translations$evoru$en {
 	@override late final _Translations$evoru$settings$cs settings = _Translations$evoru$settings$cs._(_root);
 	@override late final _Translations$evoru$patterns$cs patterns = _Translations$evoru$patterns$cs._(_root);
 	@override late final _Translations$evoru$shapes$cs shapes = _Translations$evoru$shapes$cs._(_root);
+	@override late final _Translations$evoru$editor$cs editor = _Translations$evoru$editor$cs._(_root);
+	@override late final _Translations$evoru$exportPdf$cs exportPdf = _Translations$evoru$exportPdf$cs._(_root);
+	@override late final _Translations$evoru$cover$cs cover = _Translations$evoru$cover$cs._(_root);
 }
 
 // Path: home.tabs
@@ -1056,6 +1059,54 @@ class _Translations$evoru$shapes$cs extends Translations$evoru$shapes$en {
 	@override String get circle => 'Kruh';
 	@override String get triangle => 'Trojúhelník';
 	@override String get rhombus => 'Kosočtverec';
+}
+
+// Path: evoru.editor
+class _Translations$evoru$editor$cs extends Translations$evoru$editor$en {
+	_Translations$evoru$editor$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get loadingNote => 'Načítání poznámky...';
+	@override String get tableChip => 'Tabulka';
+	@override String get insertTableTitle => 'Vložit tabulku';
+	@override String get rowsLabel => 'Řádky:';
+	@override String get columnsLabel => 'Sloupce:';
+	@override String get insertButton => 'Vložit';
+	@override String get eraserStroke => 'Tah';
+	@override String get eraserPrecise => 'Přesný';
+	@override String get resizeTooltip => 'Změnit velikost';
+	@override String get hideToolbarTooltip => 'Skrýt lištu';
+}
+
+// Path: evoru.exportPdf
+class _Translations$evoru$exportPdf$cs extends Translations$evoru$exportPdf$en {
+	_Translations$evoru$exportPdf$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Exportovat do PDF';
+	@override String pageCount({required Object n}) => 'Tento dokument má ${n} stran.';
+	@override String get pagesHint => 'Strany (např. 1, 3, 5-8)';
+	@override String currentPageOnly({required Object n}) => 'Pouze str. ${n}';
+	@override String get exportButton => 'Exportovat';
+}
+
+// Path: evoru.cover
+class _Translations$evoru$cover$cs extends Translations$evoru$cover$en {
+	_Translations$evoru$cover$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Upravit obal';
+	@override String get colorLabel => 'Barva obalu:';
+	@override String get pickPhoto => 'Vybrat fotku';
+	@override String get removePhoto => 'Odebrat fotku';
+	@override String get closeButton => 'Zavřít';
+	@override String get notebookBadge => 'SEŠIT';
 }
 
 // Path: sentry.consent.description

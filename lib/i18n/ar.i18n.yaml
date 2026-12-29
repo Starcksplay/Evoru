@@ -517,3 +517,27 @@ evoru:
     circle: دائرة
     triangle: مثلث
     rhombus: معيّن
+  editor:
+    loadingNote: "جارٍ تحميل الملاحظة..."
+    tableChip: "جدول"
+    insertTableTitle: "إدراج جدول"
+    rowsLabel: "الصفوف:"
+    columnsLabel: "الأعمدة:"
+    insertButton: "إدراج"
+    eraserStroke: "خط"
+    eraserPrecise: "دقيق"
+    resizeTooltip: "تغيير الحجم"
+    hideToolbarTooltip: "إخفاء الشريط"
+  exportPdf:
+    title: "تصدير إلى PDF"
+    pageCount: "يحتوي هذا المستند على $n صفحات."
+    pagesHint: "الصفحات (مثال: 1, 3, 5-8)"
+    currentPageOnly: "الصفحة $n فقط"
+    exportButton: "تصدير"
+  cover:
+    title: "تخصيص الغلاف"
+    colorLabel: "لون الغلاف:"
+    pickPhoto: "اختيار صورة"
+    removePhoto: "إزالة الصورة"
+    closeButton: "إغلاق"
+    notebookBadge: "دفتر"
