@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Revenir automatiquement à la dernière page et position de défilement dans chaque cahier
     openLastNoteTitle: Ouvrir le dernier cahier au démarrage
     openLastNoteSubtitle: Reprendre automatiquement là où vous vous êtes arrêté
+    showTopSyncButtonTitle: Bouton de synchronisation supérieur
+    showTopSyncButtonSubtitle: Afficher le bouton de synchronisation rapide Google Drive dans la barre supérieure
     defaultTemplateTitle: Modèle par défaut
     defaultTemplateSubtitle: Motif de papier automatique pour les nouveaux cahiers
     patternNone: Vierge

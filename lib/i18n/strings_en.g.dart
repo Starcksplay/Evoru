@@ -1730,6 +1730,12 @@ class Translations$evoru$settings$en {
 	/// en: 'Automatically resume where you left off'
 	String get openLastNoteSubtitle => 'Automatically resume where you left off';
 
+	/// en: 'Top sync button'
+	String get showTopSyncButtonTitle => 'Top sync button';
+
+	/// en: 'Show the Google Drive quick sync button in the top bar'
+	String get showTopSyncButtonSubtitle => 'Show the Google Drive quick sync button in the top bar';
+
 	/// en: 'Default template'
 	String get defaultTemplateTitle => 'Default template';
 

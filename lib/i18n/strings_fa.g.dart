@@ -995,6 +995,8 @@ class _Translations$evoru$settings$fa extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'بازگشت خودکار به آخرین صفحه و موقعیت پیمایش در هر دفترچه';
 	@override String get openLastNoteTitle => 'باز کردن آخرین دفترچه در هنگام اجرا';
 	@override String get openLastNoteSubtitle => 'ادامه خودکار از جایی که متوقف شده بودید';
+	@override String get showTopSyncButtonTitle => 'دکمه همگام‌سازی بالا';
+	@override String get showTopSyncButtonSubtitle => 'نمایش دکمه همگام‌سازی سریع Google Drive در نوار بالا';
 	@override String get defaultTemplateTitle => 'قالب پیش‌فرض';
 	@override String get defaultTemplateSubtitle => 'الگوی کاغذ خودکار برای دفترچه‌های جدید';
 	@override String get patternNone => 'خالی';

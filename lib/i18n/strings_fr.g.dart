@@ -997,6 +997,8 @@ class _Translations$evoru$settings$fr extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Revenir automatiquement à la dernière page et position de défilement dans chaque cahier';
 	@override String get openLastNoteTitle => 'Ouvrir le dernier cahier au démarrage';
 	@override String get openLastNoteSubtitle => 'Reprendre automatiquement là où vous vous êtes arrêté';
+	@override String get showTopSyncButtonTitle => 'Bouton de synchronisation supérieur';
+	@override String get showTopSyncButtonSubtitle => 'Afficher le bouton de synchronisation rapide Google Drive dans la barre supérieure';
 	@override String get defaultTemplateTitle => 'Modèle par défaut';
 	@override String get defaultTemplateSubtitle => 'Motif de papier automatique pour les nouveaux cahiers';
 	@override String get patternNone => 'Vierge';

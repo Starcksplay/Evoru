@@ -997,6 +997,8 @@ class _Translations$evoru$settings$eo extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Aŭtomate reveni al la lasta paĝo kaj rulumpozicio en ĉiu kajero';
 	@override String get openLastNoteTitle => 'Malfermi lastan kajeron ĉe starto';
 	@override String get openLastNoteSubtitle => 'Aŭtomate daŭrigi de kie vi ĉesis';
+	@override String get showTopSyncButtonTitle => 'Supra sinkroniga butono';
+	@override String get showTopSyncButtonSubtitle => 'Montri la rapidan sinkronigan butonon de Google Drive en la supra stango';
 	@override String get defaultTemplateTitle => 'Defaŭlta ŝablono';
 	@override String get defaultTemplateSubtitle => 'Aŭtomata papera padrono por novaj kajeroj';
 	@override String get patternNone => 'Malplena';

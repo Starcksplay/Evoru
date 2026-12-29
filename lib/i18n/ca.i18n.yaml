@@ -462,6 +462,8 @@ evoru:
     rememberLastPageSubtitle: Torna automàticament a l'última pàgina i posició de desplaçament de cada quadern
     openLastNoteTitle: Obre l'últim quadern en iniciar
     openLastNoteSubtitle: Reprèn automàticament on ho vas deixar
+    showTopSyncButtonTitle: Botó de sincronització superior
+    showTopSyncButtonSubtitle: Mostra el botó de sincronització de Google Drive a la barra superior
     defaultTemplateTitle: Plantilla predeterminada
     defaultTemplateSubtitle: Patró de paper automàtic per als quaderns nous
     patternNone: En blanc

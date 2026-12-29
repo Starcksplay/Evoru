@@ -392,6 +392,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.play_circle_outline_rounded,
                   pref: stows.openLastNoteOnStartup,
                 ),
+                SettingsSwitch(
+                  title: t.evoru.settings.showTopSyncButtonTitle,
+                  subtitle: t.evoru.settings.showTopSyncButtonSubtitle,
+                  icon: Icons.cloud_sync_rounded,
+                  pref: stows.showTopSyncButton,
+                ),
 
                 SettingsSubtitle(subtitle: t.settings.prefCategories.writing),
                 SettingsSwitch(

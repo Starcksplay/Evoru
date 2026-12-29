@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Automatycznie wracaj do ostatniej strony i pozycji przewijania w każdym notatniku
     openLastNoteTitle: Otwórz ostatni notatnik przy starcie
     openLastNoteSubtitle: Automatycznie wznów pracę w miejscu, w którym skończyłeś
+    showTopSyncButtonTitle: Górny przycisk synchronizacji
+    showTopSyncButtonSubtitle: Pokaż przycisk szybkiej synchronizacji Google Drive na górnym pasku
     defaultTemplateTitle: Domyślny szablon
     defaultTemplateSubtitle: Automatyczny wzór papieru dla nowych notatników
     patternNone: Puste

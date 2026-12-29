@@ -161,6 +161,11 @@ class Stows {
     false,
     volatile: !_isOnMainIsolate,
   );
+  final showTopSyncButton = PlainStow(
+    'evoruShowTopSyncButton',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
   final lastOpenedNotePath = PlainStow(
     'lastOpenedNotePath',
     '',

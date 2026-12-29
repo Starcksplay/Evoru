@@ -474,6 +474,8 @@ evoru:
     rememberLastPageSubtitle: Автоматически возвращаться к последней странице и положению прокрутки в каждом блокноте
     openLastNoteTitle: Открывать последний блокнот при запуске
     openLastNoteSubtitle: Автоматически продолжать с места остановки
+    showTopSyncButtonTitle: Кнопка синхронизации вверху
+    showTopSyncButtonSubtitle: Показывать кнопку быстрой синхронизации Google Drive в верхней панели
     defaultTemplateTitle: Шаблон по умолчанию
     defaultTemplateSubtitle: Автоматический фон бумаги для новых блокнотов
     patternNone: Чистый лист

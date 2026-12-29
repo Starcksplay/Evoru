@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Автоматично повертатися до останньої сторінки та позиції прокрутки в кожному нотатнику
     openLastNoteTitle: Відкривати останній нотатник при запуску
     openLastNoteSubtitle: Автоматично продовжувати з того місця, де ви зупинилися
+    showTopSyncButtonTitle: Верхня кнопка синхронізації
+    showTopSyncButtonSubtitle: Показувати кнопку швидкої синхронізації Google Drive на верхній панелі
     defaultTemplateTitle: Шаблон за замовчуванням
     defaultTemplateSubtitle: Автоматична розмітка паперу для нових нотатників
     patternNone: Порожній

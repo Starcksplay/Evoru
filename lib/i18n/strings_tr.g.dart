@@ -997,6 +997,8 @@ class _Translations$evoru$settings$tr extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Her defterde otomatik olarak son sayfaya ve kaydırma konumuna dön';
 	@override String get openLastNoteTitle => 'Başlangıçta son defteri aç';
 	@override String get openLastNoteSubtitle => 'Kaldığınız yerden otomatik olarak devam edin';
+	@override String get showTopSyncButtonTitle => 'Üst senkronizasyon düğmesi';
+	@override String get showTopSyncButtonSubtitle => 'Üst çubukta hızlı Google Drive senkronizasyon düğmesini göster';
 	@override String get defaultTemplateTitle => 'Varsayılan şablon';
 	@override String get defaultTemplateSubtitle => 'Yeni defterler için otomatik kağıt deseni';
 	@override String get patternNone => 'Boş';

@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Automatisch terugkeren naar de laatste pagina en schuifpositie in elk notitieboek
     openLastNoteTitle: Laatste notitieboek openen bij opstarten
     openLastNoteSubtitle: Automatisch hervatten waar je gebleven was
+    showTopSyncButtonTitle: Bovenste synchronisatieknop
+    showTopSyncButtonSubtitle: Snelle synchronisatieknop voor Google Drive in de bovenste balk weergeven
     defaultTemplateTitle: Standaardsjabloon
     defaultTemplateSubtitle: Automatisch papierpatroon voor nieuwe notitieboeken
     patternNone: Blanco

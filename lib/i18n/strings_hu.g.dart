@@ -997,6 +997,8 @@ class _Translations$evoru$settings$hu extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Automatikus visszatérés az utolsó oldalra és görgetési pozícióra minden jegyzetfüzetben';
 	@override String get openLastNoteTitle => 'Utolsó jegyzetfüzet megnyitása indításkor';
 	@override String get openLastNoteSubtitle => 'Folytatás automatikusan onnan, ahol abbahagyta';
+	@override String get showTopSyncButtonTitle => 'Felső szinkronizálás gomb';
+	@override String get showTopSyncButtonSubtitle => 'A Google Drive gyors szinkronizálás gombjának megjelenítése a felső sávban';
 	@override String get defaultTemplateTitle => 'Alapértelmezett sablon';
 	@override String get defaultTemplateSubtitle => 'Automatikus papírminta új jegyzetfüzetekhez';
 	@override String get patternNone => 'Üres';

@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Automatikus visszatérés az utolsó oldalra és görgetési pozícióra minden jegyzetfüzetben
     openLastNoteTitle: Utolsó jegyzetfüzet megnyitása indításkor
     openLastNoteSubtitle: Folytatás automatikusan onnan, ahol abbahagyta
+    showTopSyncButtonTitle: Felső szinkronizálás gomb
+    showTopSyncButtonSubtitle: A Google Drive gyors szinkronizálás gombjának megjelenítése a felső sávban
     defaultTemplateTitle: Alapértelmezett sablon
     defaultTemplateSubtitle: Automatikus papírminta új jegyzetfüzetekhez
     patternNone: Üres

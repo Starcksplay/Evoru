@@ -996,6 +996,8 @@ class _Translations$evoru$settings$eu extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Itzuli automatikoki koaderno bakoitzeko azken orrira eta korritze-posiziora';
 	@override String get openLastNoteTitle => 'Ireki azken koadernoa abiaraztean';
 	@override String get openLastNoteSubtitle => 'Jarraitu automatikoki utzi zenuen tokitik';
+	@override String get showTopSyncButtonTitle => 'Goiko sinkronizazio-botoia';
+	@override String get showTopSyncButtonSubtitle => 'Erakutsi Google Drive sinkronizazio-botoi azkarra goiko barran';
 	@override String get defaultTemplateTitle => 'Txantiloi lehenetsia';
 	@override String get defaultTemplateSubtitle => 'Paper-eredu automatikoa koaderno berrietarako';
 	@override String get patternNone => 'Zuria';

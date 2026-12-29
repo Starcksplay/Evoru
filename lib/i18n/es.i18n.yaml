@@ -473,6 +473,8 @@ evoru:
     rememberLastPageSubtitle: Vuelve automáticamente a la página y posición donde quedaste en cada cuaderno
     openLastNoteTitle: Abrir último cuaderno al iniciar
     openLastNoteSubtitle: Retoma automáticamente donde dejaste la vez pasada
+    showTopSyncButtonTitle: Botón de sincronización superior
+    showTopSyncButtonSubtitle: Mostrar el botón rápido de Google Drive en la barra superior
     defaultTemplateTitle: Plantilla por defecto
     defaultTemplateSubtitle: Patrón automático para cuadernos nuevos
     patternNone: Liso

@@ -496,6 +496,8 @@ evoru:
     rememberLastPageSubtitle: Itzuli automatikoki koaderno bakoitzeko azken orrira eta korritze-posiziora
     openLastNoteTitle: Ireki azken koadernoa abiaraztean
     openLastNoteSubtitle: Jarraitu automatikoki utzi zenuen tokitik
+    showTopSyncButtonTitle: Goiko sinkronizazio-botoia
+    showTopSyncButtonSubtitle: Erakutsi Google Drive sinkronizazio-botoi azkarra goiko barran
     defaultTemplateTitle: Txantiloi lehenetsia
     defaultTemplateSubtitle: Paper-eredu automatikoa koaderno berrietarako
     patternNone: Zuria

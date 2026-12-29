@@ -995,6 +995,8 @@ class _Translations$evoru$settings$pt_BR extends Translations$evoru$settings$pt 
 	@override String get rememberLastPageSubtitle => 'Voltar automaticamente para a última página e posição de rolagem em cada caderno';
 	@override String get openLastNoteTitle => 'Abrir último caderno ao iniciar';
 	@override String get openLastNoteSubtitle => 'Retomar automaticamente de onde você parou';
+	@override String get showTopSyncButtonTitle => 'Botão de sincronização superior';
+	@override String get showTopSyncButtonSubtitle => 'Mostrar o botão rápido do Google Drive na barra superior';
 	@override String get defaultTemplateTitle => 'Modelo padrão';
 	@override String get defaultTemplateSubtitle => 'Padrão de papel automático para novos cadernos';
 	@override String get patternNone => 'Em branco';

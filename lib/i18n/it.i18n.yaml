@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Torna automaticamente all'ultima pagina e posizione di scorrimento in ogni quaderno
     openLastNoteTitle: Apri ultimo quaderno all'avvio
     openLastNoteSubtitle: Riprendi automaticamente da dove avevi interrotto
+    showTopSyncButtonTitle: Pulsante di sincronizzazione in alto
+    showTopSyncButtonSubtitle: Mostra il pulsante di sincronizzazione rapida di Google Drive nella barra superiore
     defaultTemplateTitle: Modello predefinito
     defaultTemplateSubtitle: Motivo automatico della pagina per i nuovi quaderni
     patternNone: Vuoto

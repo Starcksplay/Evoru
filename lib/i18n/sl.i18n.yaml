@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Samodejno se vrni na zadnjo stran in položaj drsenja v vsaki beležnici
     openLastNoteTitle: Odpri zadnjo beležnico ob zagonu
     openLastNoteSubtitle: Samodejno nadaljuj, kjer si končal
+    showTopSyncButtonTitle: Zgornji gumb za sinhronizacijo
+    showTopSyncButtonSubtitle: Prikaži gumb za hitro sinhronizacijo Google Drive v zgornji vrstici
     defaultTemplateTitle: Privzeta predloga
     defaultTemplateSubtitle: Samodejni vzorec papirja za nove beležnice
     patternNone: Prazno

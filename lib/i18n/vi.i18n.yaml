@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Tự động quay lại trang cuối cùng và vị trí cuộn trong mỗi sổ tay
     openLastNoteTitle: Mở sổ tay gần nhất khi khởi động
     openLastNoteSubtitle: Tự động tiếp tục từ nơi bạn đã dừng lại
+    showTopSyncButtonTitle: Nút đồng bộ trên cùng
+    showTopSyncButtonSubtitle: Hiển thị nút đồng bộ nhanh Google Drive trên thanh trên cùng
     defaultTemplateTitle: Mẫu mặc định
     defaultTemplateSubtitle: Kiểu giấy tự động cho sổ tay mới
     patternNone: Trắng trơn

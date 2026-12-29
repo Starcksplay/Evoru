@@ -44,7 +44,12 @@ class const SyncingButton({super.key}) extends HookWidget {
     final service = DriveBackupService.instance;
     useListenable(service);
     useListenable(stows.driveBackupUserEmail);
+    useListenable(stows.showTopSyncButton);
     useListenable(stows.locale);
+
+    if (!stows.showTopSyncButton.value && !debugForceButtonActive) {
+      return const SizedBox.shrink();
+    }
 
     final colorScheme = ColorScheme.of(context);
     final isSignedIn = service.isSignedIn || debugForceButtonActive;

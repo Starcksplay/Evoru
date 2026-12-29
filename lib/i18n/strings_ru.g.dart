@@ -997,6 +997,8 @@ class _Translations$evoru$settings$ru extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Автоматически возвращаться к последней странице и положению прокрутки в каждом блокноте';
 	@override String get openLastNoteTitle => 'Открывать последний блокнот при запуске';
 	@override String get openLastNoteSubtitle => 'Автоматически продолжать с места остановки';
+	@override String get showTopSyncButtonTitle => 'Кнопка синхронизации вверху';
+	@override String get showTopSyncButtonSubtitle => 'Показывать кнопку быстрой синхронизации Google Drive в верхней панели';
 	@override String get defaultTemplateTitle => 'Шаблон по умолчанию';
 	@override String get defaultTemplateSubtitle => 'Автоматический фон бумаги для новых блокнотов';
 	@override String get patternNone => 'Чистый лист';

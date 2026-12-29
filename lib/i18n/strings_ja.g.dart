@@ -997,6 +997,8 @@ class _Translations$evoru$settings$ja extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => '各ノートの最後のページとスクロール位置に自動的に戻る';
 	@override String get openLastNoteTitle => '起動時に最後のノートを開く';
 	@override String get openLastNoteSubtitle => '前回の続きから自動的に再開する';
+	@override String get showTopSyncButtonTitle => '上部同期ボタン';
+	@override String get showTopSyncButtonSubtitle => '上部バーにGoogle Driveクイック同期ボタンを表示する';
 	@override String get defaultTemplateTitle => 'デフォルトのテンプレート';
 	@override String get defaultTemplateSubtitle => '新しいノート用の自動用紙パターン';
 	@override String get patternNone => '無地';

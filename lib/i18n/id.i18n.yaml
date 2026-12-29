@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Otomatis kembali ke halaman dan posisi gulir terakhir di setiap buku catatan
     openLastNoteTitle: Buka buku catatan terakhir saat mulai
     openLastNoteSubtitle: Lanjutkan otomatis dari tempat terakhir kali kamu tinggalkan
+    showTopSyncButtonTitle: Tombol sinkronisasi atas
+    showTopSyncButtonSubtitle: Tampilkan tombol sinkronisasi cepat Google Drive di bilah atas
     defaultTemplateTitle: Templat bawaan
     defaultTemplateSubtitle: Pola kertas otomatis untuk buku catatan baru
     patternNone: Kosong

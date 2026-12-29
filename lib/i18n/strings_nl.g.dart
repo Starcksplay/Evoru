@@ -997,6 +997,8 @@ class _Translations$evoru$settings$nl extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Automatisch terugkeren naar de laatste pagina en schuifpositie in elk notitieboek';
 	@override String get openLastNoteTitle => 'Laatste notitieboek openen bij opstarten';
 	@override String get openLastNoteSubtitle => 'Automatisch hervatten waar je gebleven was';
+	@override String get showTopSyncButtonTitle => 'Bovenste synchronisatieknop';
+	@override String get showTopSyncButtonSubtitle => 'Snelle synchronisatieknop voor Google Drive in de bovenste balk weergeven';
 	@override String get defaultTemplateTitle => 'Standaardsjabloon';
 	@override String get defaultTemplateSubtitle => 'Automatisch papierpatroon voor nieuwe notitieboeken';
 	@override String get patternNone => 'Blanco';

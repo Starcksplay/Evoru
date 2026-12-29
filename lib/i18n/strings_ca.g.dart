@@ -960,6 +960,8 @@ class _Translations$evoru$settings$ca extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Torna automàticament a l\'última pàgina i posició de desplaçament de cada quadern';
 	@override String get openLastNoteTitle => 'Obre l\'últim quadern en iniciar';
 	@override String get openLastNoteSubtitle => 'Reprèn automàticament on ho vas deixar';
+	@override String get showTopSyncButtonTitle => 'Botó de sincronització superior';
+	@override String get showTopSyncButtonSubtitle => 'Mostra el botó de sincronització de Google Drive a la barra superior';
 	@override String get defaultTemplateTitle => 'Plantilla predeterminada';
 	@override String get defaultTemplateSubtitle => 'Patró de paper automàtic per als quaderns nous';
 	@override String get patternNone => 'En blanc';

@@ -996,6 +996,8 @@ class _Translations$evoru$settings$ko extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => '각 노트북의 마지막 페이지와 스크롤 위치로 자동 복귀';
 	@override String get openLastNoteTitle => '시작 시 마지막 노트북 열기';
 	@override String get openLastNoteSubtitle => '중단했던 위치에서 자동으로 이어서 보기';
+	@override String get showTopSyncButtonTitle => '상단 동기화 버튼';
+	@override String get showTopSyncButtonSubtitle => '상단 바에 Google Drive 빠른 동기화 버튼 표시';
 	@override String get defaultTemplateTitle => '기본 템플릿';
 	@override String get defaultTemplateSubtitle => '새 노트북의 자동 용지 패턴';
 	@override String get patternNone => '빈 페이지';

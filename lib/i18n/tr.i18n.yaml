@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Her defterde otomatik olarak son sayfaya ve kaydırma konumuna dön
     openLastNoteTitle: Başlangıçta son defteri aç
     openLastNoteSubtitle: Kaldığınız yerden otomatik olarak devam edin
+    showTopSyncButtonTitle: Üst senkronizasyon düğmesi
+    showTopSyncButtonSubtitle: Üst çubukta hızlı Google Drive senkronizasyon düğmesini göster
     defaultTemplateTitle: Varsayılan şablon
     defaultTemplateSubtitle: Yeni defterler için otomatik kağıt deseni
     patternNone: Boş

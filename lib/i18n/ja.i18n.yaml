@@ -466,6 +466,8 @@ evoru:
     rememberLastPageSubtitle: 各ノートの最後のページとスクロール位置に自動的に戻る
     openLastNoteTitle: 起動時に最後のノートを開く
     openLastNoteSubtitle: 前回の続きから自動的に再開する
+    showTopSyncButtonTitle: 上部同期ボタン
+    showTopSyncButtonSubtitle: 上部バーにGoogle Driveクイック同期ボタンを表示する
     defaultTemplateTitle: デフォルトのテンプレート
     defaultTemplateSubtitle: 新しいノート用の自動用紙パターン
     patternNone: 無地

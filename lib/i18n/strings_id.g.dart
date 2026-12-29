@@ -997,6 +997,8 @@ class _Translations$evoru$settings$id extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Otomatis kembali ke halaman dan posisi gulir terakhir di setiap buku catatan';
 	@override String get openLastNoteTitle => 'Buka buku catatan terakhir saat mulai';
 	@override String get openLastNoteSubtitle => 'Lanjutkan otomatis dari tempat terakhir kali kamu tinggalkan';
+	@override String get showTopSyncButtonTitle => 'Tombol sinkronisasi atas';
+	@override String get showTopSyncButtonSubtitle => 'Tampilkan tombol sinkronisasi cepat Google Drive di bilah atas';
 	@override String get defaultTemplateTitle => 'Templat bawaan';
 	@override String get defaultTemplateSubtitle => 'Pola kertas otomatis untuk buku catatan baru';
 	@override String get patternNone => 'Kosong';

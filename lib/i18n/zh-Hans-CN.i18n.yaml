@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: 自动返回每个笔记本的上次浏览页面和滚动位置
     openLastNoteTitle: 启动时打开上次的笔记本
     openLastNoteSubtitle: 自动从上次离开的位置继续
+    showTopSyncButtonTitle: 顶部同步按钮
+    showTopSyncButtonSubtitle: 在顶部栏显示 Google Drive 快速同步按钮
     defaultTemplateTitle: 默认模板
     defaultTemplateSubtitle: 新建笔记本的自动纸张底纹
     patternNone: 空白

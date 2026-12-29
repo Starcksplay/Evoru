@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Automaticky se vrátit na poslední stránku a pozici posouvání v každém sešitu
     openLastNoteTitle: Otevřít poslední sešit při spuštění
     openLastNoteSubtitle: Automaticky pokračovat tam, kde jste přestali
+    showTopSyncButtonTitle: Horní tlačítko synchronizace
+    showTopSyncButtonSubtitle: Zobrazit tlačítko synchronizace Google Drive v horní liště
     defaultTemplateTitle: Výchozí šablona
     defaultTemplateSubtitle: Automatický vzor papíru pro nové sešity
     patternNone: Prázdný

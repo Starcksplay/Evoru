@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: กลับไปยังหน้าล่าสุดและตำแหน่งการเลื่อนในแต่ละสมุดบันทึกโดยอัตโนมัติ
     openLastNoteTitle: เปิดสมุดบันทึกล่าสุดเมื่อเริ่มแอป
     openLastNoteSubtitle: กลับมาทำต่อจากจุดเดิมโดยอัตโนมัติ
+    showTopSyncButtonTitle: ปุ่มซิงค์ด้านบน
+    showTopSyncButtonSubtitle: แสดงปุ่มซิงค์ด่วน Google Drive ที่แถบด้านบน
     defaultTemplateTitle: เทมเพลตเริ่มต้น
     defaultTemplateSubtitle: รูปแบบกระดาษอัตโนมัติสำหรับสมุดบันทึกใหม่
     patternNone: กระดาษเปล่า

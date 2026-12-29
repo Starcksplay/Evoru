@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Automatically return to the last page and scroll position in each notebook
     openLastNoteTitle: Open last notebook on startup
     openLastNoteSubtitle: Automatically resume where you left off
+    showTopSyncButtonTitle: Top sync button
+    showTopSyncButtonSubtitle: Show the Google Drive quick sync button in the top bar
     defaultTemplateTitle: Default template
     defaultTemplateSubtitle: Automatic paper pattern for new notebooks
     patternNone: Blank

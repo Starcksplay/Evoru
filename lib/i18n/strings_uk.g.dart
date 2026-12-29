@@ -997,6 +997,8 @@ class _Translations$evoru$settings$uk extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Автоматично повертатися до останньої сторінки та позиції прокрутки в кожному нотатнику';
 	@override String get openLastNoteTitle => 'Відкривати останній нотатник при запуску';
 	@override String get openLastNoteSubtitle => 'Автоматично продовжувати з того місця, де ви зупинилися';
+	@override String get showTopSyncButtonTitle => 'Верхня кнопка синхронізації';
+	@override String get showTopSyncButtonSubtitle => 'Показувати кнопку швидкої синхронізації Google Drive на верхній панелі';
 	@override String get defaultTemplateTitle => 'Шаблон за замовчуванням';
 	@override String get defaultTemplateSubtitle => 'Автоматична розмітка паперу для нових нотатників';
 	@override String get patternNone => 'Порожній';

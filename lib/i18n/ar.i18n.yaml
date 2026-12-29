@@ -474,6 +474,8 @@ evoru:
     rememberLastPageSubtitle: العودة تلقائيًا إلى آخر صفحة وموضع تمرير في كل دفتر
     openLastNoteTitle: فتح آخر دفتر عند البدء
     openLastNoteSubtitle: استئناف العمل تلقائيًا من حيث توقفت
+    showTopSyncButtonTitle: زر المزامنة العلوي
+    showTopSyncButtonSubtitle: إظهار زر مزامنة Google Drive السريع في الشريط العلوي
     defaultTemplateTitle: القالب الافتراضي
     defaultTemplateSubtitle: نمط الورق التلقائي للدفاتر الجديدة
     patternNone: فارغ

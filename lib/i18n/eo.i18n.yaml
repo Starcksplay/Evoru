@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: Aŭtomate reveni al la lasta paĝo kaj rulumpozicio en ĉiu kajero
     openLastNoteTitle: Malfermi lastan kajeron ĉe starto
     openLastNoteSubtitle: Aŭtomate daŭrigi de kie vi ĉesis
+    showTopSyncButtonTitle: Supra sinkroniga butono
+    showTopSyncButtonSubtitle: Montri la rapidan sinkronigan butonon de Google Drive en la supra stango
     defaultTemplateTitle: Defaŭlta ŝablono
     defaultTemplateSubtitle: Aŭtomata papera padrono por novaj kajeroj
     patternNone: Malplena

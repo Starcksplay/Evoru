@@ -997,6 +997,8 @@ class _Translations$evoru$settings$cs extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Automaticky se vrátit na poslední stránku a pozici posouvání v každém sešitu';
 	@override String get openLastNoteTitle => 'Otevřít poslední sešit při spuštění';
 	@override String get openLastNoteSubtitle => 'Automaticky pokračovat tam, kde jste přestali';
+	@override String get showTopSyncButtonTitle => 'Horní tlačítko synchronizace';
+	@override String get showTopSyncButtonSubtitle => 'Zobrazit tlačítko synchronizace Google Drive v horní liště';
 	@override String get defaultTemplateTitle => 'Výchozí šablona';
 	@override String get defaultTemplateSubtitle => 'Automatický vzor papíru pro nové sešity';
 	@override String get patternNone => 'Prázdný';

@@ -469,6 +469,8 @@ evoru:
     rememberLastPageSubtitle: بازگشت خودکار به آخرین صفحه و موقعیت پیمایش در هر دفترچه
     openLastNoteTitle: باز کردن آخرین دفترچه در هنگام اجرا
     openLastNoteSubtitle: ادامه خودکار از جایی که متوقف شده بودید
+    showTopSyncButtonTitle: دکمه همگام‌سازی بالا
+    showTopSyncButtonSubtitle: نمایش دکمه همگام‌سازی سریع Google Drive در نوار بالا
     defaultTemplateTitle: قالب پیش‌فرض
     defaultTemplateSubtitle: الگوی کاغذ خودکار برای دفترچه‌های جدید
     patternNone: خالی

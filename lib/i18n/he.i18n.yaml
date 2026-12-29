@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: חזור אוטומטית לעמוד ולמיקום שבו עצרת בכל מחברת
     openLastNoteTitle: פתח מחברת אחרונה בהפעלה
     openLastNoteSubtitle: חזור אוטומטית למקום שבו הפסקת בפעם הקודמת
+    showTopSyncButtonTitle: כפתור סנכרון עליון
+    showTopSyncButtonSubtitle: הצג את כפתור הסנכרון המהיר של Google Drive בסרגל העליון
     defaultTemplateTitle: תבנית ברירת מחדל
     defaultTemplateSubtitle: תבנית דף אוטומטית למחברות חדשות
     patternNone: חלק

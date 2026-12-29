@@ -997,6 +997,8 @@ class _Translations$evoru$settings$sl extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Samodejno se vrni na zadnjo stran in položaj drsenja v vsaki beležnici';
 	@override String get openLastNoteTitle => 'Odpri zadnjo beležnico ob zagonu';
 	@override String get openLastNoteSubtitle => 'Samodejno nadaljuj, kjer si končal';
+	@override String get showTopSyncButtonTitle => 'Zgornji gumb za sinhronizacijo';
+	@override String get showTopSyncButtonSubtitle => 'Prikaži gumb za hitro sinhronizacijo Google Drive v zgornji vrstici';
 	@override String get defaultTemplateTitle => 'Privzeta predloga';
 	@override String get defaultTemplateSubtitle => 'Samodejni vzorec papirja za nove beležnice';
 	@override String get patternNone => 'Prazno';

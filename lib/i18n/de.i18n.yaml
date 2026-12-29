@@ -475,6 +475,8 @@ evoru:
     rememberLastPageSubtitle: In jedem Notizbuch automatisch zur letzten Seite und Scroll-Position zurückkehren
     openLastNoteTitle: Letztes Notizbuch beim Start öffnen
     openLastNoteSubtitle: Automatisch dort fortfahren, wo du aufgehört hast
+    showTopSyncButtonTitle: Oberer Synchronisierungs-Button
+    showTopSyncButtonSubtitle: Google Drive-Synchronisierungsbutton in der oberen Leiste anzeigen
     defaultTemplateTitle: Standardvorlage
     defaultTemplateSubtitle: Automatisches Papiermuster für neue Notizbücher
     patternNone: Blanko

@@ -996,6 +996,8 @@ class _Translations$evoru$settings$es extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Vuelve automáticamente a la página y posición donde quedaste en cada cuaderno';
 	@override String get openLastNoteTitle => 'Abrir último cuaderno al iniciar';
 	@override String get openLastNoteSubtitle => 'Retoma automáticamente donde dejaste la vez pasada';
+	@override String get showTopSyncButtonTitle => 'Botón de sincronización superior';
+	@override String get showTopSyncButtonSubtitle => 'Mostrar el botón rápido de Google Drive en la barra superior';
 	@override String get defaultTemplateTitle => 'Plantilla por defecto';
 	@override String get defaultTemplateSubtitle => 'Patrón automático para cuadernos nuevos';
 	@override String get patternNone => 'Liso';

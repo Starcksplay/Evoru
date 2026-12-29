@@ -997,6 +997,8 @@ class _Translations$evoru$settings$it extends Translations$evoru$settings$en {
 	@override String get rememberLastPageSubtitle => 'Torna automaticamente all\'ultima pagina e posizione di scorrimento in ogni quaderno';
 	@override String get openLastNoteTitle => 'Apri ultimo quaderno all\'avvio';
 	@override String get openLastNoteSubtitle => 'Riprendi automaticamente da dove avevi interrotto';
+	@override String get showTopSyncButtonTitle => 'Pulsante di sincronizzazione in alto';
+	@override String get showTopSyncButtonSubtitle => 'Mostra il pulsante di sincronizzazione rapida di Google Drive nella barra superiore';
 	@override String get defaultTemplateTitle => 'Modello predefinito';
 	@override String get defaultTemplateSubtitle => 'Motivo automatico della pagina per i nuovi quaderni';
 	@override String get patternNone => 'Vuoto';
