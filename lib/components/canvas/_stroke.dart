@@ -43,16 +43,16 @@ class Stroke {
     return true;
   }
 
-  /// Samples points along straight segments (compact for fast BSON load & low RAM;
-  /// ShapePen renders via [vectorPolylinePath] so it never vanishes on zoom out).
-  static List<Offset> samplePolyline(List<Offset> vertices, {double step = 28.0}) {
+  /// Samples points along straight segments (compact for fast BSON load & low RAM,
+  /// with at least 6 points per segment so legacy paths never collapse on zoom out).
+  static List<Offset> samplePolyline(List<Offset> vertices, {double step = 24.0}) {
     if (vertices.length < 2) return vertices;
     final out = <Offset>[];
     for (int i = 0; i < vertices.length - 1; i++) {
       final a = vertices[i];
       final b = vertices[i + 1];
       final dist = (b - a).distance;
-      final steps = (dist / step).ceil().clamp(2, 24);
+      final steps = (dist / step).ceil().clamp(6, 32);
       for (int s = 0; s < steps; s++) {
         final t = s / steps;
         out.add(Offset(a.dx + (b.dx - a.dx) * t, a.dy + (b.dy - a.dy) * t));
@@ -100,6 +100,11 @@ class Stroke {
   bool pressureEnabled;
   final StrokeOptions options;
 
+  /// True while the stylus/finger is still down on this stroke (prevents
+  /// `getPolygon` from mutating `options.simulatePressure` or `optimisePoints()`
+  /// mid-drag while still rendering with `isComplete: true`).
+  bool isActivelyDrawing = false;
+
   List<Offset>? _lowQualityPolygon, _highQualityPolygon;
   List<Offset> get lowQualityPolygon =>
       _lowQualityPolygon ??= getPolygon(quality: .low);
@@ -114,13 +119,17 @@ class Stroke {
   Path get highQualityPath => _highQualityPath ??= getPath(highQualityPolygon);
 
   /// True for uniform-width ShapePen polylines (line, arrow, triangle, rhombus)
-  /// that can be rendered directly as crisp stroked vector paths without running
-  /// `perfect_freehand.getStroke()` on hundreds of collinear points.
+  /// and straightened straight-line strokes (convertToLine / tables) so they
+  /// render directly as crisp stroked vector paths and NEVER vanish on zoom out.
   bool get isVectorShapeStroke =>
-      toolId == .shapePen &&
       this is! CircleStroke &&
       this is! RectangleStroke &&
-      points.length >= 2;
+      points.length >= 2 &&
+      (toolId == .shapePen ||
+          (toolId != .pencil &&
+              toolId != .highlighter &&
+              !options.simulatePressure &&
+              isStraightLineShape));
 
   /// Cached simplified centerline [Path] for [ShapePen] polylines.
   /// Built lazily on first paint; reduces 100-600 collinear points to 2-5 vertices.
@@ -427,7 +436,10 @@ class Stroke {
       options.simulatePressure = false;
     }
     final rememberSimulatedPressure =
-        quality == .high && options.simulatePressure && options.isComplete;
+        !isActivelyDrawing &&
+        quality == .high &&
+        options.simulatePressure &&
+        options.isComplete;
 
     final polygon = getStroke(
       skipPoints(points, quality.N),

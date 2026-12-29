@@ -180,7 +180,7 @@ class Stows {
   );
   final fountainPenTaper = PlainStow<double>(
     'evoruFountainTaper',
-    0.35,
+    0.15,
     volatile: !_isOnMainIsolate,
   );
   final ballpointPenStabilization = PlainStow<double>(
@@ -210,7 +210,7 @@ class Stows {
   );
   final pencilTaper = PlainStow<double>(
     'evoruPencilTaper',
-    0.20,
+    0.10,
     volatile: !_isOnMainIsolate,
   );
   final lastOpenedNotePath = PlainStow(

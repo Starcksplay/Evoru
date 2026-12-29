@@ -124,7 +124,7 @@ class PenStrokeTuning {
   static const fountainDefaults = PenStrokeTuning(
     stabilization: 0.25,
     pressureSensitivity: 0.60,
-    taper: 0.35,
+    taper: 0.15,
   );
 
   static const ballpointDefaults = PenStrokeTuning(
@@ -136,14 +136,15 @@ class PenStrokeTuning {
   static const pencilDefaults = PenStrokeTuning(
     stabilization: 0.15,
     pressureSensitivity: 0.45,
-    taper: 0.20,
+    taper: 0.10,
   );
 
-  /// Proportional `streamline` value for `StrokeOptions`.
-  double get streamline => (0.05 + stabilization.clamp(0.0, 1.0) * 0.45);
+  /// Low, bounded `streamline` (`0.04 - 0.22`) so real-time stabilization is
+  /// handled by [OneEuroFilter2D] without late curve-shifting on pen-up.
+  double get streamline => (0.04 + stabilization.clamp(0.0, 1.0) * 0.18);
 
-  /// Proportional `smoothing` value for `StrokeOptions`.
-  double get smoothing => (0.05 + stabilization.clamp(0.0, 1.0) * 0.45);
+  /// Bounded `smoothing` (`0.05 - 0.30`) for crisp edges without distorting corners.
+  double get smoothing => (0.05 + stabilization.clamp(0.0, 1.0) * 0.25);
 
   /// `thinning` in `[0.0, 0.75]` so 0% is uniform ballpoint and 100% is expressive
   /// without vanishing on light pressure.
@@ -156,6 +157,7 @@ class PenStrokeTuning {
   bool get taperEnabled => taper.clamp(0.0, 1.0) > 0.01;
 
   /// `customTaper` length in page units when [taperEnabled] is true.
+  /// Kept bounded (`1.0 - 14.0`) so short strokes/accents never vanish.
   double? get customTaper =>
-      taperEnabled ? (6.0 + taper.clamp(0.0, 1.0) * 54.0) : null;
+      taperEnabled ? (1.0 + taper.clamp(0.0, 1.0) * 13.0) : null;
 }

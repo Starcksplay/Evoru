@@ -102,7 +102,7 @@ void main() {
       expect(t.taperEnabled, isFalse);
       expect(t.customTaper, isNull);
       expect(t.smoothing, closeTo(0.05, 1e-6));
-      expect(t.streamline, closeTo(0.05, 1e-6));
+      expect(t.streamline, closeTo(0.04, 1e-6));
     });
 
     test('100% sliders stay within safe visual bounds', () {
@@ -114,9 +114,9 @@ void main() {
       expect(t.thinning, closeTo(0.75, 1e-6));
       expect(t.pressureEnabled, isTrue);
       expect(t.taperEnabled, isTrue);
-      expect(t.customTaper, closeTo(60.0, 1e-6));
-      expect(t.smoothing, closeTo(0.50, 1e-6));
-      expect(t.streamline, closeTo(0.50, 1e-6));
+      expect(t.customTaper, closeTo(14.0, 1e-6));
+      expect(t.smoothing, closeTo(0.30, 1e-6));
+      expect(t.streamline, closeTo(0.22, 1e-6));
     });
 
     test('per-pen defaults are distinct and well-calibrated', () {

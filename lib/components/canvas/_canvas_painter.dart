@@ -158,10 +158,10 @@ class CanvasPainter extends CustomPainter {
       if (stroke is CircleStroke) {
         shapePaint
           ..color = paint.color
-          ..strokeWidth = stroke.options.size;
+          ..strokeWidth = max(stroke.options.size, 1.5);
         canvas.drawCircle(stroke.center, stroke.radius, shapePaint);
       } else if (stroke is RectangleStroke) {
-        final strokeSize = stroke.options.size;
+        final strokeSize = max(stroke.options.size, 1.5);
         shapePaint
           ..color = paint.color
           ..strokeWidth = strokeSize;
@@ -172,7 +172,7 @@ class CanvasPainter extends CustomPainter {
       } else if (stroke.isVectorShapeStroke) {
         shapePaint
           ..color = paint.color
-          ..strokeWidth = stroke.options.size;
+          ..strokeWidth = max(stroke.options.size, 1.5);
         canvas.drawPath(stroke.vectorPolylinePath, shapePaint);
       } else if (_isDotStroke(stroke)) {
         final first = stroke.points.first;
@@ -233,31 +233,42 @@ class CanvasPainter extends CustomPainter {
       return;
     }
 
+    final stroke = currentStroke!;
     final paint = Paint()
-      ..color = currentStroke!.toolId == .highlighter
+      ..color = stroke.toolId == .highlighter
           ? color.withAlpha(Highlighter.alpha)
           : color
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = currentStroke!.options.size;
+      ..style = PaintingStyle.fill;
 
-    if (currentStroke!.toolId == .pencil) {
-      paint.color = Colors.white;
-      paint.shader = page.pencilShader
-        ..setFloat(0, color.r)
-        ..setFloat(1, color.g)
-        ..setFloat(2, color.b);
-      paint.maskFilter = _getPencilMaskFilter(currentStroke!.options.size);
+    if (stroke.toolId == .pencil) {
+      if (shouldUsePencilShader(stroke.options.size)) {
+        paint.color = Colors.white;
+        paint.shader = page.pencilShader
+          ..setFloat(0, color.r)
+          ..setFloat(1, color.g)
+          ..setFloat(2, color.b);
+        paint.maskFilter = _getPencilMaskFilter(stroke.options.size);
+      } else {
+        final background = invert ? Colors.black : Colors.white;
+        paint.color = Color.lerp(background, color, 0.6)!;
+      }
     }
 
-    // Use lightweight provisional path during live drag (90Hz friendly);
-    // definitive perfect_freehand highQualityPath is computed once on onDrawEnd.
-    if (!currentStroke!.options.isComplete) {
-      canvas.drawPath(currentStroke!.livePreviewPath, paint);
+    // Render live stroke with the exact same path & paint as committed page.strokes
+    // so there is zero visual jump when lifting the stylus.
+    if (_isDotStroke(stroke)) {
+      final first = stroke.points.first;
+      final radius = max(stroke.options.size * 0.5, 2.0);
+      paint
+        ..color = stroke.toolId == .highlighter
+            ? color.withAlpha(Highlighter.alpha)
+            : color
+        ..shader = null
+        ..maskFilter = null
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(Offset(first.x, first.y), radius, paint);
     } else {
-      paint.style = PaintingStyle.fill;
-      canvas.drawPath(currentStroke!.highQualityPath, paint);
+      canvas.drawPath(_selectPath(stroke), paint);
     }
   }
 
@@ -440,7 +451,11 @@ class CanvasPainter extends CustomPainter {
   }
 
   static bool _isDotStroke(Stroke stroke) {
-    if (stroke is CircleStroke || stroke is RectangleStroke) return false;
+    if (stroke is CircleStroke ||
+        stroke is RectangleStroke ||
+        stroke.isVectorShapeStroke) {
+      return false;
+    }
     if (stroke.points.isEmpty || stroke.points.length > 16) return false;
     final first = stroke.points.first;
     for (final pt in stroke.points) {
@@ -456,7 +471,10 @@ class CanvasPainter extends CustomPainter {
   bool shouldUsePencilShader(double strokeSize) =>
       currentScale >= _zoomThreshold && (strokeSize * currentScale) >= 3;
 
-  static const _zoomThreshold = 0.9;
+  // Keep highQualityPath active at normal tablet portrait zoom (~0.75-0.85)
+  // so strokes look identical during and after drawing; only drop to lowQuality
+  // when zoomed far out (< 0.55).
+  static const _zoomThreshold = 0.55;
   Path _selectPath(Stroke stroke) => switch (currentScale) {
     < _zoomThreshold => stroke.lowQualityPath,
     _ => stroke.highQualityPath,

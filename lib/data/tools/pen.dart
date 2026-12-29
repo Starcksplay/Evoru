@@ -213,11 +213,13 @@ class Pen extends Tool {
     currentStroke = Stroke(
       color: color,
       pressureEnabled: pressureEnabled,
-      options: options.copyWith(isComplete: false),
+      // Use isComplete: true during live drag so the exact final thickness,
+      // pressure thinning, and tapered tips render in real time (zero jump on pen-up).
+      options: options.copyWith(isComplete: true),
       pageIndex: pageIndex,
       page: page,
       toolId: toolId,
-    );
+    )..isActivelyDrawing = true;
     onDragUpdate(position, pressure);
   }
 
@@ -245,9 +247,13 @@ class Pen extends Tool {
     currentStroke = null;
     if (stroke == null) return null;
 
-    return stroke
-      ..options.isComplete = true
-      ..markPolygonNeedsUpdating();
+    stroke.isActivelyDrawing = false;
+    if (!stroke.options.isComplete) {
+      stroke
+        ..options.isComplete = true
+        ..markPolygonNeedsUpdating();
+    }
+    return stroke;
   }
 
   /// The default stroke options.
