@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
 class CanvasBackgroundPainter extends CustomPainter {
@@ -44,15 +47,21 @@ class CanvasBackgroundPainter extends CustomPainter {
       canvas.clipRect(canvasRect);
     }
 
+    final baseAlpha = preview
+        ? 0.5
+        : stows.paperPatternOpacity.value.clamp(0.08, 0.6);
+
     for (final element in getPatternElements(
       pattern: backgroundPattern,
       size: size,
       lineHeight: lineHeight,
     )) {
       if (element.secondaryColor) {
-        paint.color = secondaryColor.withValues(alpha: preview ? 0.5 : 0.2);
+        paint.color = secondaryColor.withValues(
+          alpha: (baseAlpha * 1.25).clamp(0.1, 0.75),
+        );
       } else {
-        paint.color = primaryColor.withValues(alpha: preview ? 0.5 : 0.2);
+        paint.color = primaryColor.withValues(alpha: baseAlpha);
       }
 
       if (element.isLine) {
@@ -74,6 +83,7 @@ class CanvasBackgroundPainter extends CustomPainter {
       oldDelegate.backgroundColor != backgroundColor ||
       oldDelegate.backgroundPattern != backgroundPattern ||
       oldDelegate.lineHeight != lineHeight ||
+      oldDelegate.lineThickness != lineThickness ||
       oldDelegate.primaryColor != primaryColor ||
       oldDelegate.secondaryColor != secondaryColor;
 
@@ -194,6 +204,121 @@ class CanvasBackgroundPainter extends CustomPainter {
             Offset(left, y),
             Offset(size.width - lineHeight, y),
             isLine: true,
+          );
+        }
+      case .graph:
+        // Engineering graph paper: major lines every 5 squares in secondary color
+        int row = 0;
+        for (double y = lineHeight * 2; y < size.height; y += lineHeight) {
+          yield PatternElement(
+            Offset(0, y),
+            Offset(size.width, y),
+            isLine: true,
+            secondaryColor: row % 5 == 0,
+          );
+          row++;
+        }
+        int col = 0;
+        for (double x = 0; x < size.width; x += lineHeight) {
+          yield PatternElement(
+            Offset(x, lineHeight * 2),
+            Offset(x, size.height),
+            isLine: true,
+            secondaryColor: col % 5 == 0,
+          );
+          col++;
+        }
+      case .isometric:
+        // 30-degree isometric triangular grid
+        final dx = lineHeight.toDouble();
+        final dy = dx * math.tan(math.pi / 6); // dx / sqrt(3)
+        final startY = lineHeight * 2.0;
+        // Vertical lines
+        for (double x = 0; x <= size.width; x += dx) {
+          yield PatternElement(
+            Offset(x, startY),
+            Offset(x, size.height),
+            isLine: true,
+          );
+        }
+        // Diagonal lines (+30 deg and -30 deg)
+        final totalH = size.height - startY;
+        final spanX = size.width + totalH / math.tan(math.pi / 6);
+        for (double y0 = startY - spanX * (dy / dx); y0 < size.height + spanX * (dy / dx); y0 += dy * 2) {
+          yield PatternElement(
+            Offset(0, y0),
+            Offset(size.width, y0 + size.width * (dy / dx)),
+            isLine: true,
+          );
+          yield PatternElement(
+            Offset(0, y0),
+            Offset(size.width, y0 - size.width * (dy / dx)),
+            isLine: true,
+          );
+        }
+      case .twoColumns:
+        final midX = size.width / 2;
+        for (double y = lineHeight * 2; y < size.height; y += lineHeight) {
+          yield PatternElement(
+            Offset(0, y),
+            Offset(size.width, y),
+            isLine: true,
+          );
+        }
+        yield PatternElement(
+          Offset(midX, 0),
+          Offset(midX, size.height),
+          isLine: true,
+          secondaryColor: true,
+        );
+      case .checklist:
+        final boxSize = (lineHeight * 0.45).clamp(10.0, 26.0);
+        final marginX = lineHeight * 1.4;
+        for (double y = lineHeight * 2; y < size.height; y += lineHeight) {
+          // Rule line
+          yield PatternElement(
+            Offset(marginX + boxSize + 12, y),
+            Offset(size.width - lineHeight * 0.8, y),
+            isLine: true,
+          );
+          // Checkbox outline (4 segments)
+          final top = y - boxSize;
+          final left = marginX;
+          final right = marginX + boxSize;
+          yield PatternElement(Offset(left, top), Offset(right, top), isLine: true, secondaryColor: true);
+          yield PatternElement(Offset(right, top), Offset(right, y), isLine: true, secondaryColor: true);
+          yield PatternElement(Offset(right, y), Offset(left, y), isLine: true, secondaryColor: true);
+          yield PatternElement(Offset(left, y), Offset(left, top), isLine: true, secondaryColor: true);
+        }
+      case .planner:
+        // 2x3 weekly/study planner grid with top header
+        final pad = lineHeight.toDouble();
+        final headerBottom = lineHeight * 2.5;
+        yield PatternElement(
+          Offset(pad, headerBottom),
+          Offset(size.width - pad, headerBottom),
+          isLine: true,
+          secondaryColor: true,
+        );
+        final gridTop = headerBottom + pad * 0.5;
+        final gridBottom = size.height - pad;
+        final gridHeight = gridBottom - gridTop;
+        final midX = size.width / 2;
+        // Outer box
+        yield PatternElement(Offset(pad, gridTop), Offset(size.width - pad, gridTop), isLine: true);
+        yield PatternElement(Offset(pad, gridBottom), Offset(size.width - pad, gridBottom), isLine: true);
+        yield PatternElement(Offset(pad, gridTop), Offset(pad, gridBottom), isLine: true);
+        yield PatternElement(Offset(size.width - pad, gridTop), Offset(size.width - pad, gridBottom), isLine: true);
+        // Center vertical divider
+        yield PatternElement(Offset(midX, gridTop), Offset(midX, gridBottom), isLine: true, secondaryColor: true);
+        // 3 horizontal rows
+        for (int r = 1; r <= 2; r++) {
+          final y = gridTop + (gridHeight / 3) * r;
+          yield PatternElement(
+            Offset(pad, y),
+            Offset(size.width - pad, y),
+            isLine: true,
+            secondaryColor: true,
           );
         }
     }

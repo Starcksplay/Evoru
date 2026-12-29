@@ -12,5 +12,10 @@ extension CanvasBackgroundPatternLocalized on CanvasBackgroundPattern {
     .staffs => t.editor.menu.bgPatterns.staffs,
     .tablature => t.editor.menu.bgPatterns.tablature,
     .cornell => t.editor.menu.bgPatterns.cornell,
+    .graph => t.evoru.patterns.graph,
+    .isometric => t.evoru.patterns.isometric,
+    .twoColumns => t.evoru.patterns.twoColumns,
+    .checklist => t.evoru.patterns.checklist,
+    .planner => t.evoru.patterns.planner,
   };
 }

@@ -25,6 +25,7 @@ import 'package:saber/data/is_this_a_test.dart';
 import 'package:saber/data/locales.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
+import 'package:saber/i18n/extensions/canvas_background_pattern_localized.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 import 'package:stow/stow.dart';
@@ -92,18 +93,8 @@ abstract class _SettingsStows {
 
   static final defaultBackgroundPattern = TransformedStow(
     stows.lastBackgroundPattern,
-    (CanvasBackgroundPattern value) => switch (value) {
-      .lined => 'lined',
-      .grid => 'grid',
-      .dots => 'dots',
-      _ => 'none',
-    },
-    (String value) => switch (value) {
-      'lined' => CanvasBackgroundPattern.lined,
-      'grid' => CanvasBackgroundPattern.grid,
-      'dots' => CanvasBackgroundPattern.dots,
-      _ => CanvasBackgroundPattern.none,
-    },
+    (CanvasBackgroundPattern value) => value.name,
+    (String value) => CanvasBackgroundPattern.fromName(value),
   );
 }
 
@@ -466,24 +457,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.grid_on_rounded,
                   pref: _SettingsStows.defaultBackgroundPattern,
                   options: [
-                    ToggleButtonsOption(
-                      'none',
-                      Text(t.evoru.settings.patternNone),
-                    ),
-                    ToggleButtonsOption(
-                      'lined',
-                      Text(t.evoru.settings.patternLined),
-                    ),
-                    ToggleButtonsOption(
-                      'grid',
-                      Text(t.evoru.settings.patternGrid),
-                    ),
-                    ToggleButtonsOption(
-                      'dots',
-                      Text(t.evoru.settings.patternDots),
-                    ),
+                    for (final pattern in CanvasBackgroundPattern.values)
+                      ToggleButtonsOption(
+                        pattern.name,
+                        Text(pattern.localizedName),
+                      ),
                   ],
                 ),
+                const _DefaultPaperColorRow(),
                 SettingsSelection(
                   title: t.evoru.settings.lineSpacingTitle,
                   subtitle: t.evoru.settings.lineSpacingSubtitle,
@@ -495,6 +476,38 @@ class _SettingsPageState extends State<SettingsPage> {
                     ToggleButtonsOption(40, Text('40')),
                     ToggleButtonsOption(50, Text('50')),
                     ToggleButtonsOption(60, Text('60')),
+                  ],
+                ),
+                SettingsSelection(
+                  title: t.evoru.settings.lineThicknessTitle,
+                  icon: Icons.line_weight_rounded,
+                  pref: stows.lastLineThickness,
+                  options: const [
+                    ToggleButtonsOption(1, Text('1')),
+                    ToggleButtonsOption(2, Text('2')),
+                    ToggleButtonsOption(3, Text('3')),
+                    ToggleButtonsOption(4, Text('4')),
+                    ToggleButtonsOption(5, Text('5')),
+                  ],
+                ),
+                SettingsSelection(
+                  title: t.evoru.settings.patternIntensityTitle,
+                  subtitle: t.evoru.settings.patternIntensitySubtitle,
+                  icon: Icons.opacity_rounded,
+                  pref: stows.paperPatternOpacity,
+                  options: [
+                    ToggleButtonsOption(
+                      0.14,
+                      Text(t.evoru.settings.intensitySoft),
+                    ),
+                    ToggleButtonsOption(
+                      0.22,
+                      Text(t.evoru.settings.intensityNormal),
+                    ),
+                    ToggleButtonsOption(
+                      0.38,
+                      Text(t.evoru.settings.intensityBold),
+                    ),
                   ],
                 ),
                 const _ToolbarCustomizationTile(),
@@ -687,6 +700,86 @@ class _EvoruQuickAccentRow extends StatelessWidget {
                     stows.accentColor.value = color;
                   },
                 ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _DefaultPaperColorRow extends StatelessWidget {
+  const _DefaultPaperColorRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+    final presets = <(String, int, Color)>[
+      (t.evoru.settings.paperColorWhite, 0, Colors.white),
+      (t.evoru.settings.paperColorCream, 0xFFFAF6EC, const Color(0xFFFAF6EC)),
+      (
+        t.evoru.settings.paperColorWarmYellow,
+        0xFFFFFBE6,
+        const Color(0xFFFFFBE6),
+      ),
+      (
+        t.evoru.settings.paperColorSoftGray,
+        0xFFF2F4F7,
+        const Color(0xFFF2F4F7),
+      ),
+      (t.evoru.settings.paperColorIceBlue, 0xFFF0F6FC, const Color(0xFFF0F6FC)),
+    ];
+    return ValueListenableBuilder<int>(
+      valueListenable: stows.defaultPaperColor,
+      builder: (context, selectedArgb, _) {
+        return Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.format_color_fill_rounded),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.evoru.settings.paperColorTitle,
+                          style: const TextStyle(fontSize: 18),
+                        ),
+                        Text(
+                          t.evoru.settings.paperColorSubtitle,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 40),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final (label, argb, color) in presets)
+                      ChoiceChip(
+                        avatar: CircleAvatar(backgroundColor: color, radius: 8),
+                        label: Text(label),
+                        selected: selectedArgb == argb,
+                        onSelected: (_) {
+                          stows.defaultPaperColor.value = argb;
+                        },
+                      ),
+                  ],
+                ),
+              ),
             ],
           ),
         );

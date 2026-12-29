@@ -238,6 +238,45 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
             ),
             const SizedBox(height: 16),
             Text(
+              t.evoru.settings.paperColorTitle,
+              style: TextTheme.of(context).titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, color) in <(String, Color?)>[
+                  (t.evoru.settings.paperColorWhite, null),
+                  (t.evoru.settings.paperColorCream, const Color(0xFFFAF6EC)),
+                  (
+                    t.evoru.settings.paperColorWarmYellow,
+                    const Color(0xFFFFFBE6),
+                  ),
+                  (
+                    t.evoru.settings.paperColorSoftGray,
+                    const Color(0xFFF2F4F7),
+                  ),
+                  (t.evoru.settings.paperColorIceBlue, const Color(0xFFF0F6FC)),
+                ])
+                  ChoiceChip(
+                    avatar: CircleAvatar(
+                      backgroundColor: color ?? Colors.white,
+                      radius: 8,
+                    ),
+                    label: Text(label),
+                    selected:
+                        widget.coreInfo.backgroundColor?.toARGB32() ==
+                        color?.toARGB32(),
+                    onSelected: (_) => setState(() {
+                      widget.coreInfo.backgroundColor = color;
+                      widget.redrawAndSave();
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
               t.editor.menu.lineHeight,
               style: TextTheme.of(context).titleMedium,
             ),

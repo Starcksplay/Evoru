@@ -436,6 +436,18 @@ class Stows {
     defaultLineThickness,
     volatile: !_isOnMainIsolate,
   );
+  /// Default paper color for new notebooks (0 = standard white/theme default).
+  final defaultPaperColor = PlainStow<int>(
+    'defaultPaperColor',
+    0,
+    volatile: !_isOnMainIsolate,
+  );
+  /// Opacity of background pattern lines/dots (0.14 soft, 0.22 normal, 0.38 bold).
+  final paperPatternOpacity = PlainStow<double>(
+    'paperPatternOpacity',
+    0.22,
+    volatile: !_isOnMainIsolate,
+  );
   final lastZoomLock = PlainStow(
         'lastZoomLock',
         false,

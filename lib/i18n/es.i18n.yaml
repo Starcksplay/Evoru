@@ -484,3 +484,22 @@ evoru:
     toolPhoto: Insertar imagen
     toolText: Texto
     toolFullscreen: Pantalla completa
+    paperColorTitle: Color de hoja predeterminado
+    paperColorSubtitle: Tono de papel para cuadernos nuevos
+    paperColorWhite: Blanco
+    paperColorCream: Crema
+    paperColorWarmYellow: Libreta
+    paperColorSoftGray: Gris suave
+    paperColorIceBlue: Azul hielo
+    patternIntensityTitle: Intensidad del patrón
+    patternIntensitySubtitle: Contraste de las líneas y puntos del fondo
+    intensitySoft: Suave
+    intensityNormal: Normal
+    intensityBold: Marcado
+    lineThicknessTitle: Grosor de línea predeterminado
+  patterns:
+    graph: Milimetrado
+    isometric: Isométrico
+    twoColumns: Dos columnas
+    checklist: Lista de tareas
+    planner: Planificador

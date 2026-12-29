@@ -486,3 +486,22 @@ evoru:
     toolPhoto: הוספת תמונה
     toolText: טקסט
     toolFullscreen: מסך מלא
+    paperColorTitle: צבע דף ברירת מחדל
+    paperColorSubtitle: גוון רקע למחברות חדשות
+    paperColorWhite: לבן
+    paperColorCream: שמנת
+    paperColorWarmYellow: צהוב פנקס
+    paperColorSoftGray: אפור רך
+    paperColorIceBlue: כחול קרח
+    patternIntensityTitle: ניגודיות קווי תבנית
+    patternIntensitySubtitle: בהירות הקווים והנקודות ברקע
+    intensitySoft: עדין
+    intensityNormal: רגיל
+    intensityBold: מודגש
+    lineThicknessTitle: עובי קו ברירת מחדל
+  patterns:
+    graph: משבצות הנדסה
+    isometric: איזומטרי
+    twoColumns: שתי עמודות
+    checklist: רשימת מטלות
+    planner: מתכנן שבועי

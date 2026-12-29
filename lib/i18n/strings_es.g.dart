@@ -246,6 +246,7 @@ class _Translations$evoru$es extends Translations$evoru$en {
 	@override late final _Translations$evoru$trash$es trash = _Translations$evoru$trash$es._(_root);
 	@override late final _Translations$evoru$drive$es drive = _Translations$evoru$drive$es._(_root);
 	@override late final _Translations$evoru$settings$es settings = _Translations$evoru$settings$es._(_root);
+	@override late final _Translations$evoru$patterns$es patterns = _Translations$evoru$patterns$es._(_root);
 }
 
 // Path: home.tabs
@@ -1005,6 +1006,33 @@ class _Translations$evoru$settings$es extends Translations$evoru$settings$en {
 	@override String get toolPhoto => 'Insertar imagen';
 	@override String get toolText => 'Texto';
 	@override String get toolFullscreen => 'Pantalla completa';
+	@override String get paperColorTitle => 'Color de hoja predeterminado';
+	@override String get paperColorSubtitle => 'Tono de papel para cuadernos nuevos';
+	@override String get paperColorWhite => 'Blanco';
+	@override String get paperColorCream => 'Crema';
+	@override String get paperColorWarmYellow => 'Libreta';
+	@override String get paperColorSoftGray => 'Gris suave';
+	@override String get paperColorIceBlue => 'Azul hielo';
+	@override String get patternIntensityTitle => 'Intensidad del patrón';
+	@override String get patternIntensitySubtitle => 'Contraste de las líneas y puntos del fondo';
+	@override String get intensitySoft => 'Suave';
+	@override String get intensityNormal => 'Normal';
+	@override String get intensityBold => 'Marcado';
+	@override String get lineThicknessTitle => 'Grosor de línea predeterminado';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$es extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$es._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Milimetrado';
+	@override String get isometric => 'Isométrico';
+	@override String get twoColumns => 'Dos columnas';
+	@override String get checklist => 'Lista de tareas';
+	@override String get planner => 'Planificador';
 }
 
 // Path: sentry.consent.description

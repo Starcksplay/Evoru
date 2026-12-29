@@ -248,6 +248,7 @@ class _Translations$evoru$he extends Translations$evoru$en {
 	@override late final _Translations$evoru$trash$he trash = _Translations$evoru$trash$he._(_root);
 	@override late final _Translations$evoru$drive$he drive = _Translations$evoru$drive$he._(_root);
 	@override late final _Translations$evoru$settings$he settings = _Translations$evoru$settings$he._(_root);
+	@override late final _Translations$evoru$patterns$he patterns = _Translations$evoru$patterns$he._(_root);
 }
 
 // Path: home.tabs
@@ -1007,6 +1008,33 @@ class _Translations$evoru$settings$he extends Translations$evoru$settings$en {
 	@override String get toolPhoto => 'הוספת תמונה';
 	@override String get toolText => 'טקסט';
 	@override String get toolFullscreen => 'מסך מלא';
+	@override String get paperColorTitle => 'צבע דף ברירת מחדל';
+	@override String get paperColorSubtitle => 'גוון רקע למחברות חדשות';
+	@override String get paperColorWhite => 'לבן';
+	@override String get paperColorCream => 'שמנת';
+	@override String get paperColorWarmYellow => 'צהוב פנקס';
+	@override String get paperColorSoftGray => 'אפור רך';
+	@override String get paperColorIceBlue => 'כחול קרח';
+	@override String get patternIntensityTitle => 'ניגודיות קווי תבנית';
+	@override String get patternIntensitySubtitle => 'בהירות הקווים והנקודות ברקע';
+	@override String get intensitySoft => 'עדין';
+	@override String get intensityNormal => 'רגיל';
+	@override String get intensityBold => 'מודגש';
+	@override String get lineThicknessTitle => 'עובי קו ברירת מחדל';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$he extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'משבצות הנדסה';
+	@override String get isometric => 'איזומטרי';
+	@override String get twoColumns => 'שתי עמודות';
+	@override String get checklist => 'רשימת מטלות';
+	@override String get planner => 'מתכנן שבועי';
 }
 
 // Path: sentry.consent.description

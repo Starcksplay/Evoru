@@ -486,3 +486,22 @@ evoru:
     toolPhoto: Insert image
     toolText: Text
     toolFullscreen: Fullscreen
+    paperColorTitle: Default paper color
+    paperColorSubtitle: Background tint for new notebooks
+    paperColorWhite: White
+    paperColorCream: Cream
+    paperColorWarmYellow: Legal pad
+    paperColorSoftGray: Soft gray
+    paperColorIceBlue: Ice blue
+    patternIntensityTitle: Pattern line contrast
+    patternIntensitySubtitle: Visibility of background lines and dots
+    intensitySoft: Soft
+    intensityNormal: Normal
+    intensityBold: Bold
+    lineThicknessTitle: Default line thickness
+  patterns:
+    graph: Engineering grid
+    isometric: Isometric
+    twoColumns: Two columns
+    checklist: Checklist
+    planner: Weekly planner

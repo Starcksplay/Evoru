@@ -343,6 +343,7 @@ class Translations$evoru$en {
 	late final Translations$evoru$trash$en trash = Translations$evoru$trash$en.internal(_root);
 	late final Translations$evoru$drive$en drive = Translations$evoru$drive$en.internal(_root);
 	late final Translations$evoru$settings$en settings = Translations$evoru$settings$en.internal(_root);
+	late final Translations$evoru$patterns$en patterns = Translations$evoru$patterns$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -1760,6 +1761,69 @@ class Translations$evoru$settings$en {
 
 	/// en: 'Fullscreen'
 	String get toolFullscreen => 'Fullscreen';
+
+	/// en: 'Default paper color'
+	String get paperColorTitle => 'Default paper color';
+
+	/// en: 'Background tint for new notebooks'
+	String get paperColorSubtitle => 'Background tint for new notebooks';
+
+	/// en: 'White'
+	String get paperColorWhite => 'White';
+
+	/// en: 'Cream'
+	String get paperColorCream => 'Cream';
+
+	/// en: 'Legal pad'
+	String get paperColorWarmYellow => 'Legal pad';
+
+	/// en: 'Soft gray'
+	String get paperColorSoftGray => 'Soft gray';
+
+	/// en: 'Ice blue'
+	String get paperColorIceBlue => 'Ice blue';
+
+	/// en: 'Pattern line contrast'
+	String get patternIntensityTitle => 'Pattern line contrast';
+
+	/// en: 'Visibility of background lines and dots'
+	String get patternIntensitySubtitle => 'Visibility of background lines and dots';
+
+	/// en: 'Soft'
+	String get intensitySoft => 'Soft';
+
+	/// en: 'Normal'
+	String get intensityNormal => 'Normal';
+
+	/// en: 'Bold'
+	String get intensityBold => 'Bold';
+
+	/// en: 'Default line thickness'
+	String get lineThicknessTitle => 'Default line thickness';
+}
+
+// Path: evoru.patterns
+class Translations$evoru$patterns$en {
+	Translations$evoru$patterns$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Engineering grid'
+	String get graph => 'Engineering grid';
+
+	/// en: 'Isometric'
+	String get isometric => 'Isometric';
+
+	/// en: 'Two columns'
+	String get twoColumns => 'Two columns';
+
+	/// en: 'Checklist'
+	String get checklist => 'Checklist';
+
+	/// en: 'Weekly planner'
+	String get planner => 'Weekly planner';
 }
 
 // Path: sentry.consent.description

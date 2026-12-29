@@ -101,6 +101,9 @@ class EditorCoreInfo {
   @visibleForTesting
   new({required this.filePath, this.readOnlyReason})
     : nextImageId = 0,
+      backgroundColor = stows.defaultPaperColor.value == 0
+          ? null
+          : Color(stows.defaultPaperColor.value),
       backgroundPattern = stows.lastBackgroundPattern.value,
       lineHeight = stows.lastLineHeight.value,
       lineThickness = stows.lastLineThickness.value,

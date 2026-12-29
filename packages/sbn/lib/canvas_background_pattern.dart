@@ -38,7 +38,22 @@ enum CanvasBackgroundPattern(
   tablature('tablature'),
 
   /// Cornell notes
-  cornell('cornell');
+  cornell('cornell'),
+
+  /// Engineering / graph paper (grid with highlighted major lines every 5 squares)
+  graph('graph', requiresClipping: true),
+
+  /// Isometric triangular grid for 3D / geometry / physics
+  isometric('isometric', requiresClipping: true),
+
+  /// Two-column ruled paper for vocabulary or comparisons
+  twoColumns('two-columns'),
+
+  /// Lined checklist with checkboxes
+  checklist('checklist'),
+
+  /// Weekly / study planner blocks
+  planner('planner');
 
   static CanvasBackgroundPattern fromName(String? name) {
     return values.firstWhere(
