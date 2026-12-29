@@ -1,142 +1,60 @@
-# <img src="https://github.com/saber-notes/saber/raw/main/assets/icon/icon.png" width="30" height="30" alt="Logo"> Saber
+# Evoru
 
-[<img src='https://github.com/saber-notes/saber/blob/main/assets_raw/badges/google-play-badge.svg'
-    alt='Get it on Google Play'
-    height=50>][google_play]
-&nbsp;
-[<img src="https://github.com/saber-notes/saber/blob/main/assets_raw/badges/f-droid-badge.svg"
-    alt="Get it on F-Droid"
-    height=50>][f-droid]
-&nbsp;
-[<img src="https://github.com/saber-notes/saber/blob/main/assets_raw/badges/app-store-badge.svg"
-    alt="Download on the App Store"
-    height=50>][app_store]
-&nbsp;
-[<img src="https://github.com/saber-notes/saber/blob/main/assets_raw/badges/windows-badge.png"
-    alt="Download for Windows"
-    height=50>][download_windows]
-&nbsp;
-[<img src="https://github.com/saber-notes/saber/blob/main/assets_raw/badges/flathub-badge.svg"
-    alt="Download on Flathub"
-    height=50>][flathub]
-&nbsp;
-[<img src="https://github.com/saber-notes/saber/blob/main/assets_raw/badges/appimage-logo.svg"
-    alt="Get it as an AppImage"
-    height=50>][download_appimage]
+**Evoru** (`com.starcksplay.evoru`) es una aplicación de notas manuscritas de código abierto para Android pensada para tablets con lápiz óptico (stylus), construida como un fork independiente y personalizado de [Saber](https://github.com/saber-notes/saber).
 
-[English](https://github.com/saber-notes/saber/blob/main/README.md) |
-[čeština](https://github.com/saber-notes/saber/blob/main/README-cs.md) |
-[Deutsch](https://github.com/saber-notes/saber/blob/main/README-de.md) |
-[中文 (简体中文, 中国)](https://github.com/saber-notes/saber/blob/main/README-zh-CN.md) |
-[中文 (繁體, 台灣)](https://github.com/saber-notes/saber/blob/main/README-zh-TW.md) |
-[العربية](https://github.com/saber-notes/saber/blob/main/README-ar.md) |
-[Tiếng Việt](https://github.com/saber-notes/saber/blob/main/README-vi.md) |
-[Bahasa Indonesia](https://github.com/saber-notes/saber/blob/main/README-id.md)
+> **English summary:** Evoru is an independent, open-source handwritten note-taking app for Android stylus tablets derived from [Saber](https://github.com/saber-notes/saber) under the **GNU GPLv3** license. It preserves full `.sbn2` notebook compatibility while adding geometric scratch-to-erase, fast vector shape rendering, editable shapes, atomic saves, a safe trash bin, Google Drive sync, and tablet performance optimizations.
 
-Saber is the notes app built for handwriting.
+---
 
-It's designed to be as simple and intuitive as possible, while still delivering unique features that you'll actually use. Additionally, Saber is available across all your devices, large and small, and syncs between them seamlessly.
+## Características principales
 
-Notably, it can invert your notes when you're in dark mode. This allows you to write with white ink on a black background, which is much easier on the eyes in low-light environments like when the teacher turns off the lights in class.
-Images and PDFs are also inverted, so you can still use a digital printout or a textbook without the fuss.
+### Escritura, dibujo y borrado
+- **Tachado automático geométrico (`GestureEraser`):** Borrá trazos o formas tachándolos con un garabato rápido al levantar el lápiz (solo en `Pen` normal, nunca en resaltador ni herramienta de formas).
+  - Usa intersección física real segmento-a-segmento, veto anti-rulos (`o`, `O`, `0`, `g`, `a`, `e`, `8`, `ס`, `ם`, `os`), proyección en 6 ángulos con histéresis y 3 niveles de sensibilidad (**Sensible / Normal / Estricto**).
+  - Borrado quirúrgico (solo elimina lo realmente cruzado) con **1 solo Deshacer atómico y reversible**.
+- **Goma en 2 modos:** Borrado por trazo completo y borrado preciso por segmento.
+- **Formas vectoriales rápidas y editables:**
+  - Herramienta de formas (`ShapePen`: línea, flecha, rectángulo, círculo, triángulo, rombo) con renderizado vectorial liviano directo en `Canvas` (sin `perfect_freehand` en polilíneas), manteniendo carga fluida incluso en cuadernos con decenas de formas.
+  - Formas editables (`EditableShape`) con *hold-to-snap* (`shape_ai`), manijas de ajuste, imantado a vértices/bordes y selección con lazo.
+- **Patrones de fondo personalizables** y modo oscuro con inversión automática de tinta, imágenes y PDFs.
 
-Saber uses a dual-password system to protect your notes from anyone but you, even if they have complete control over the server. You can safely store your notes on the official Saber server, another server, or even host your own!
+### Organización, respaldo y seguridad de datos
+- **100% compatible con `.sbn2`:** Mantiene compatibilidad total con cuadernos en formato `.sbn2` de Saber.
+- **Guardado atómico con recuperación `.bak`:** Evita corrupción de notas ante cierres inesperados.
+- **Papelera segura:** Permite recuperar notas eliminadas antes del borrado definitivo.
+- **Sincronización con Google Drive:** Respaldo opcional en tu propia cuenta de Google Drive, botón *Sincronizar ahora* y soporte de mover/renombrar sin duplicados.
+- **Exportación a PDF vectorial** y compartido rápido (incluyendo Telegram).
 
-The app is completely open-source so that anyone can view the source code and see exactly what it's doing and how it handles your data. Many other note-taking apps are closed-source and proprietary, meaning that their inner workings are a mystery to the public.
+### Rendimiento e idiomas
+- **Optimizado para tablets Android de gama media (4 GB RAM, ej. Lenovo Tab M11):** Deserialización en `Isolate` en segundo plano, caché liviana de bounding boxes (`fastBounds`), liberación de cachés derivadas en páginas fuera de pantalla, recordar última página y opción de abrir el último cuaderno al iniciar.
+- **Interfaz multilingüe:** Español, English y עברית (Hebreo).
 
-As someone who studies maths, highlighting multi-line equations was always a hassle with other apps, where the highlighter would change color when it overlapped with itself. Another problem I had was that in some apps, the highlighter would render on top of the text, fading it out and making it hard to read.
-Saber's highlighter has no such issues. It utilizes canvas compositing to render the highlighter in a way that is consistent with/better than traditional paper, where it handles overlaps and maintains color consistency.
+---
 
-Saber has everything you need to keep your notes organized. Create folders inside folders inside folders to your heart's content with no limit on the number of nested folders. And even though a note may be buried deep within a nested folder, you can still access it easily with your most recent notes always available on the home screen.
+## Compilar desde el código fuente
 
-Discover a whole new way to capture and organize your thoughts with Saber. Whether you're a student, professional, or creative mind, Saber is your trusted companion for digital handwriting. Download now and let your ideas flow freely!
+### Requisitos
+- Flutter SDK (`>= 3.50.0`, Dart `^3.14.0`)
+- Android SDK + JDK 17
 
-[![Latest release](https://img.shields.io/github/v/release/saber-notes/saber)](https://github.com/saber-notes/saber/releases/latest)
-[![Flathub](https://img.shields.io/flathub/v/com.adilhanney.saber)](https://flathub.org/apps/details/com.adilhanney.saber)
-[![F-Droid](https://img.shields.io/f-droid/v/com.adilhanney.saber)](https://f-droid.org/en/packages/com.adilhanney.saber/)
-[![GitHub downloads](https://img.shields.io/github/downloads/saber-notes/saber/total?label=GitHub%20downloads)](https://github.com/saber-notes/saber/releases)
-[![Flathub downloads](https://img.shields.io/flathub/downloads/com.adilhanney.saber?label=Flathub%20downloads)](https://flathub.org/apps/details/com.adilhanney.saber)
-[![GitHub Sponsors](https://img.shields.io/github/sponsors/adil192)](https://github.com/sponsors/adil192)
-[![License](https://img.shields.io/github/license/saber-notes/saber)](https://github.com/saber-notes/saber/blob/main/LICENSE.md)
-[![Translation status](https://hosted.weblate.org/widget/saber-notes/saber/svg-badge.svg)](https://hosted.weblate.org/engage/saber-notes/)
-[![Codecov](https://codecov.io/gh/saber-notes/saber/branch/main/graph/badge.svg?token=EGQSN0THW2)](https://codecov.io/gh/saber-notes/saber)
+### Compilar APK Release (ARM64)
+```bash
+flutter pub get
+flutter build apk --release --target-platform android-arm64 --dart-define=UPDATE_CHECK=false
+```
 
-<details open>
-<summary>Tap to show/hide screenshots</summary>
+El APK generado se guarda en:
+```text
+build/app/outputs/flutter-apk/app-release.apk
+```
 
-<div>
-<img src="https://github.com/saber-notes/saber/raw/main/metadata/en-US/images/phoneScreenshots/1_home.png" width="180">
-<img src="https://github.com/saber-notes/saber/raw/main/metadata/en-US/images/phoneScreenshots/2_editor.png" width="180">
-<img src="https://github.com/saber-notes/saber/raw/main/metadata/en-US/images/phoneScreenshots/3_login.png" width="180">
-<img src="https://github.com/saber-notes/saber/raw/main/metadata/en-US/images/phoneScreenshots/4_settings.png" width="180">
-</div>
-</details>
+---
 
-## Features
+## Licencia, atribución y aviso legal
 
-Please see [#1 Saber progress][progress].
-
-## Install
-
-Please see
-[Install Saber](https://github.com/saber-notes/saber/wiki/install)
-on the wiki.
-
-## Build from source
-
-Please see
-[Build Saber](https://github.com/saber-notes/saber/wiki/build)
-on the wiki.
-
-## Links
-
-- [Nextcloud server][nextcloud]
-- [Privacy policy][privacy]
-- [License][license]
-- [Releases][releases]
-
-## Translating
-
-All translations are thanks to our community of contributors.
-
-If you'd like to help out translating Saber, head to [Weblate](https://hosted.weblate.org/engage/saber-notes/)!
-
-[![Translation status](https://hosted.weblate.org/widget/saber-notes/multi-auto.svg)](https://hosted.weblate.org/engage/saber-notes/)
-
-Note: To avoid falling back to English, any gaps in the translations are filled
-in by machine translation until a human can contribute.
-
-## Supporting Saber
-
-If you like Saber, please consider supporting it by:
-- Spreading the word!
-- Starring the project on GitHub
-- Sponsoring me on [GitHub Sponsors](https://github.com/sponsors/adil192)
-- Donating via [PayPal](https://paypal.me/adilhanney)
-- Buying more storage on the Nextcloud server: see [Pricing](pricing.md)
-
-## Development notes
-
-Please see
-[Maintainer notes](https://github.com/saber-notes/saber/wiki/Maintainer-notes)
-on the wiki.
-
-
-[f-droid]: https://f-droid.org/packages/com.adilhanney.saber/
-[flathub]: https://flathub.org/apps/details/com.adilhanney.saber
-[google_play]: https://play.google.com/store/apps/details?id=com.adilhanney.saber
-[snap]: https://snapcraft.io/saber
-[app_store]: https://apps.apple.com/us/app/saber/id1671523739
-[download_windows]: https://github.com/saber-notes/saber/releases/download/v1.38.0/SaberInstaller_v1.38.0.exe
-[download_appimage]: https://github.com/saber-notes/saber/releases/download/v1.38.0/Saber-1.38.0-x86_64.AppImage
-
-[nextcloud]: https://nc.saber.adil.hanney.org/
-
-[privacy]: https://github.com/saber-notes/saber/blob/main/privacy_policy.md
-[license]: https://github.com/saber-notes/saber/blob/main/LICENSE.md
-
-[releases]: https://github.com/saber-notes/saber/releases
-[issues]: https://github.com/saber-notes/saber/issues
-[progress]: https://github.com/saber-notes/saber/discussions/1
-
-[f-droid-manifest]: https://gitlab.com/fdroid/fdroiddata/-/blob/master/metadata/com.adilhanney.saber.yml
+- **Licencia:** Este proyecto se distribuye bajo la licencia **GNU General Public License v3.0 (GPLv3)**. Consultá el texto completo en [LICENSE.md](LICENSE.md).
+- **Proyecto original (Upstream):** Evoru es un trabajo derivado basado en **[Saber](https://github.com/saber-notes/saber)**, creado por **Adil Hanney** y sus colaboradores, licenciado originalmente bajo GNU GPLv3.
+- **No afiliación:** Evoru (`com.starcksplay.evoru`) es un fork **independiente y no oficial**. No está afiliado, patrocinado ni respaldado por Saber ni por Adil Hanney.
+- **Registro de modificaciones y avisos de terceros:** Consultá [NOTICE.md](NOTICE.md) para el detalle de autoría, modificaciones realizadas conforme a la Sección 5(a) de la GPLv3 y dependencias de terceros.
+- **Política de privacidad:** Consultá [privacy_policy.md](privacy_policy.md).
+- **Exención de garantía:** Este software se proporciona **"TAL CUAL" ("AS IS")**, sin garantía de ningún tipo, expresa o implícita, conforme a las Secciones 15 y 16 de la licencia GNU GPLv3.
