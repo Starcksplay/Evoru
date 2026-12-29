@@ -29,6 +29,16 @@ class FileManager {
   static final log = Logger('FileManager');
 
   static const appRootDirectoryPrefix = 'Saber';
+  static const trashFolderName = '.evoru_trash';
+
+  static bool _isInsideTrash(String path) {
+    final norm = path.replaceAll('\\', '/');
+    return norm == trashFolderName ||
+        norm == '/$trashFolderName' ||
+        norm.startsWith('$trashFolderName/') ||
+        norm.startsWith('/$trashFolderName/') ||
+        norm.contains('/$trashFolderName/');
+  }
 
   /// This isn't final because isolates sometimes init multiple times.
   /// Realistically, this value never changes.
@@ -177,6 +187,7 @@ class FileManager {
   static void broadcastFileWrite(FileOperationType type, String path) async {
     if (!fileWriteStream.hasListener) return;
     if (path.endsWith('.tmp') || path.endsWith('.bak')) return;
+    if (_isInsideTrash(path)) return;
 
     // remove extension
     if (path.endsWith(Editor.extension)) {
@@ -305,7 +316,7 @@ class FileManager {
   }
 
   static const _nativeShareChannel = MethodChannel(
-    'com.shajar.saberm11/native_share',
+    'com.starcksplay.evoru/native_share',
   );
 
   static String _mimeTypeForFileName(String fileName) {
@@ -493,6 +504,18 @@ class FileManager {
     return toPath;
   }
 
+  static void onNoteMovedToTrash(String filePath) {
+    filePath = _sanitisePath(filePath);
+    _removeReferences(filePath);
+    broadcastFileWrite(FileOperationType.delete, filePath);
+  }
+
+  static void onNoteRestoredFromTrash(String filePath) {
+    filePath = _sanitisePath(filePath);
+    unawaited(_saveFileAsRecentlyAccessed(filePath));
+    broadcastFileWrite(FileOperationType.write, filePath);
+  }
+
   static Future deleteFile(
     String filePath, {
     bool alsoUpload = true,
@@ -633,6 +656,7 @@ class FileManager {
         .list()
         .map((FileSystemEntity entity) {
           final filePath = entity.path.substring(documentsDirectory.length);
+          if (_isInsideTrash(filePath)) return null;
 
           // directories don't need any further processing
           if (entity is Directory) return filePath;
@@ -756,8 +780,8 @@ class FileManager {
           }
         })
         .where(
-          (String file) => !Editor.isReservedPath(file),
-        ) // filter out reserved file names
+          (String file) => !Editor.isReservedPath(file) && !_isInsideTrash(file),
+        ) // filter out reserved file names and trash
         .toList();
   }
 

@@ -299,7 +299,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   void _resetHoldToSnap(Offset pos, EditorPage page) {
-    if (_editingEditableShape ||
+    if (!stows.evoruShapeAssistantEnabled.value ||
+        _editingEditableShape ||
         currentTool is! Pen ||
         currentTool is Highlighter ||
         currentTool is ShapePen ||
@@ -319,7 +320,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   void _triggerHoldToSnap(EditorPage page) {
-    if (!mounted || _editingEditableShape || dragPageIndex == null) return;
+    if (!stows.evoruShapeAssistantEnabled.value ||
+        !mounted ||
+        _editingEditableShape ||
+        dragPageIndex == null) return;
     final stroke = Pen.currentStroke;
     if (stroke == null) return;
 
@@ -388,6 +392,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _transformationController.addListener(_onViewportTransformChanged);
     DynamicMaterialApp.addFullscreenListener(_setState);
+    if (stows.stylusOnlyOnOpen.value && stows.editorFingerDrawing.value) {
+      stows.editorFingerDrawing.value = false;
+    }
     _drivePeriodicBackupTimer = Timer.periodic(
       const Duration(minutes: 15),
       (_) {
@@ -1591,7 +1598,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         if (newStroke.isEmpty) return;
 
         // Micro-IA MLP Scratch-to-Erase (only for normal Pen, never Highlighter/ShapePen)
-        if (currentTool is! Highlighter &&
+        if (stows.evoruMicroGesturesEnabled.value &&
+            currentTool is! Highlighter &&
             currentTool is! ShapePen &&
             (page.strokes.isNotEmpty ||
                 page.editableShapesController.shapes.isNotEmpty)) {

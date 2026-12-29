@@ -18,6 +18,7 @@ import 'package:saber/components/canvas/pencil_shader.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/file_manager/trash_service.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/nextcloud/nc_http_overrides.dart';
 import 'package:saber/data/nextcloud/saber_syncer.dart';
@@ -28,6 +29,7 @@ import 'package:saber/data/tools/stroke_properties.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:saber/pages/home/home.dart';
+import 'package:saber/pages/home/trash.dart';
 import 'package:saber/pages/logs.dart';
 import 'package:saber/pages/user/login.dart';
 import 'package:window_manager/window_manager.dart';
@@ -126,6 +128,7 @@ Future<void> appRunner(List<String> args) async {
   runApp(SentryWidget(child: TranslationProvider(child: const App())));
   startSyncAfterLoaded();
   setupBackgroundSync();
+  unawaited(TrashService.instance.initAndCleanup());
   unawaited(DriveBackupService.instance.runStartupCheckIfDue());
 }
 
@@ -267,6 +270,10 @@ class const App({super.key}) extends StatefulWidget {
       GoRoute(
         path: RoutePaths.logs,
         builder: (context, state) => const LogsPage(),
+      ),
+      GoRoute(
+        path: RoutePaths.trash,
+        builder: (context, state) => const TrashPage(),
       ),
     ],
   );

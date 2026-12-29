@@ -11,17 +11,22 @@ abstract class SaberTheme {
     TargetPlatform platform,
   ) {
     colorScheme = _adjustColorScheme(colorScheme, platform);
+    final isPureDark =
+        colorScheme.brightness == .dark && stows.pureDarkMode.value;
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      scaffoldBackgroundColor: isPureDark ? Colors.black : null,
       textTheme: _Components.textTheme(platform, colorScheme),
       platform: platform,
       progressIndicatorTheme: _Components.progressIndicatorTheme,
-      cardColor: colorScheme.surface,
+      cardColor: isPureDark ? const Color(0xFF0A0A0A) : colorScheme.surface,
       cardTheme: _Components.cardTheme(colorScheme),
       cupertinoOverrideTheme: _Components.cupertinoOverrideTheme,
-      appBarTheme: _Components.appBarTheme,
+      appBarTheme: isPureDark
+          ? _Components.appBarTheme.copyWith(backgroundColor: Colors.black)
+          : _Components.appBarTheme,
     );
   }
 
@@ -65,6 +70,16 @@ abstract class SaberTheme {
     ColorScheme colorScheme,
     TargetPlatform platform,
   ) {
+    if (colorScheme.brightness == .dark && stows.pureDarkMode.value) {
+      return colorScheme.copyWith(
+        surface: Colors.black,
+        surfaceContainerLowest: Colors.black,
+        surfaceContainerLow: const Color(0xFF0A0A0A),
+        surfaceContainer: const Color(0xFF101010),
+        surfaceContainerHigh: const Color(0xFF181818),
+        surfaceContainerHighest: const Color(0xFF222222),
+      );
+    }
     return colorScheme.copyWith(
       surface: platform.isCupertino
           ? (colorScheme.brightness == .light

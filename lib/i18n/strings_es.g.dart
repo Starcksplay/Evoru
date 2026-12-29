@@ -69,7 +69,7 @@ class _Translations$home$es extends Translations$home$en {
 	@override late final _Translations$home$titles$es titles = _Translations$home$titles$es._(_root);
 	@override late final _Translations$home$tooltips$es tooltips = _Translations$home$tooltips$es._(_root);
 	@override late final _Translations$home$create$es create = _Translations$home$create$es._(_root);
-	@override String get welcome => 'Te damos la bienvenida a Saber';
+	@override String get welcome => 'Te damos la bienvenida a Evoru';
 	@override String get invalidFormat => 'El archivo que seleccionaste no es válido. Por favor, selecciona un archivo .sbn, .sbn2, .sba or .pdf.';
 	@override String get noFiles => 'No se ha encontrado ninguna nota';
 	@override String get noPreviewAvailable => 'Vista previa no disponible';
@@ -120,7 +120,7 @@ class _Translations$settings$es extends Translations$settings$en {
 	@override late final _Translations$settings$customDataDir$es customDataDir = _Translations$settings$customDataDir$es._(_root);
 	@override String get autosaveDisabled => 'Nunca';
 	@override String get shapeRecognitionDisabled => 'Nunca';
-	@override String get openDataDir => 'Abrir carpeta Saber';
+	@override String get openDataDir => 'Abrir carpeta de Evoru';
 	@override String get resyncEverything => 'Resync todo';
 }
 
@@ -189,7 +189,7 @@ class _Translations$appInfo$es extends Translations$appInfo$en {
 	final TranslationsEs _root; // ignore: unused_field
 
 	// Translations
-	@override String licenseNotice({required Object buildYear}) => 'Saber  Copyright © 2022-${buildYear}  Adil Hanney\nEste programa no tiene ninguna garantía. Es un software libre, y se puede redistribuir bajo ciertas condiciones.';
+	@override String licenseNotice({required Object buildYear}) => 'Evoru — Basado en Saber (GPLv3) • Copyright © 2022-${buildYear} Adil Hanney\nEste programa no tiene ninguna garantía. Es un software libre, y se puede redistribuir bajo ciertas condiciones.';
 	@override String get debug => 'DEBUG';
 	@override String get sponsorButton => 'Toca aquí para patrocinarme o comprar más almacenamiento';
 	@override String get licenseButton => 'Toca aquí para ver más información sobre la licencia';
@@ -406,7 +406,7 @@ class _Translations$sentry$consent$es extends Translations$sentry$consent$en {
 	final TranslationsEs _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '¿Quieres mejorar Saber?';
+	@override String get title => '¿Quieres mejorar Evoru?';
 	@override late final _Translations$sentry$consent$description$es description = _Translations$sentry$consent$description$es._(_root);
 	@override late final _Translations$sentry$consent$answers$es answers = _Translations$sentry$consent$answers$es._(_root);
 }
@@ -438,7 +438,7 @@ class _Translations$settings$prefLabels$es extends Translations$settings$prefLab
 	@override String get layoutSize => 'Tipo de disposición';
 	@override String get customAccentColor => 'Color de acento personalizado';
 	@override String get hyperlegibleFont => 'Fuente hiperlegible';
-	@override String get shouldCheckForUpdates => 'Buscar actualizaciones de Saber automáticamente';
+	@override String get shouldCheckForUpdates => 'Buscar actualizaciones de Evoru automáticamente';
 	@override String get shouldAlwaysAlertForUpdates => 'Actualizaciones más rápidas';
 	@override String get allowInsecureConnections => 'Permitir conexiones inseguras';
 	@override String get editorToolbarAlignment => 'Alineación de la barra de herramientas del editor';
@@ -457,7 +457,7 @@ class _Translations$settings$prefLabels$es extends Translations$settings$prefLab
 	@override String get autosave => 'Guardado automático';
 	@override String get shapeRecognitionDelay => 'Retraso en el reconocimiento de formas';
 	@override String get autoStraightenLines => 'Enderezar líneas automáticamente';
-	@override String get customDataDir => 'Carpeta de Saber personalizada';
+	@override String get customDataDir => 'Carpeta personalizada de Evoru';
 	@override String get sentry => 'Informes de errores';
 }
 
@@ -469,7 +469,7 @@ class _Translations$settings$prefDescriptions$es extends Translations$settings$p
 
 	// Translations
 	@override String get hyperlegibleFont => 'Atkinson Hyperlegible aumenta la legibilidad para lectores con poca visión';
-	@override String get allowInsecureConnections => '(No recomendado) Autorizar a Saber a conectarse a servidores con certificados autofirmados o no fiables';
+	@override String get allowInsecureConnections => '(No recomendado) Autorizar a Evoru a conectarse a servidores con certificados autofirmados o no fiables';
 	@override String get preferGreyscale => 'Para pantallas con tinta electrónica';
 	@override String get autoClearWhiteboardOnExit => 'Aún se sincronizará con tus otros dispositivos';
 	@override String get disableEraserAfterUse => 'Volver automáticamente al bolígrafo tras usar la goma';
@@ -824,7 +824,7 @@ class _Translations$editor$versionTooNew$es extends Translations$editor$versionT
 	final TranslationsEs _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Esta nota fue editada usando una versión más reciente de Saber';
+	@override String get title => 'Esta nota fue editada usando una versión más reciente de Evoru';
 	@override String get subtitle => 'La edición de esta nota puede resultar en la pérdida de cierta información. ¿Quieres ignorar esto y editarlo de todos modos?';
 	@override String get allowEditing => 'Editar';
 }

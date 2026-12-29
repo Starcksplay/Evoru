@@ -54,7 +54,7 @@ class _UnauthorizedDriveException implements Exception {
 /// Lightweight incremental Google Drive backup service (REST v3 + MD5).
 /// - Zero duplicates: tracks fileId + md5 in drive_sync_index.json and checks
 ///   Drive's md5Checksum before uploading; updates existing files via PATCH.
-/// - Preserves subfolder hierarchy inside SaberM11_Backup.
+/// - Preserves subfolder hierarchy inside Evoru_Backup.
 /// - Uses FileManager.writeFile (atomic .tmp + .bak) when restoring.
 class DriveBackupService extends ChangeNotifier {
   DriveBackupService._();
@@ -63,8 +63,10 @@ class DriveBackupService extends ChangeNotifier {
   static final _log = Logger('DriveBackupService');
 
   static const driveScope = 'https://www.googleapis.com/auth/drive.file';
-  static const rootFolderName = 'SaberM11_Backup';
+  static const rootFolderName = 'Evoru_Backup';
+  static const legacyRootFolderName = 'SaberM11_Backup';
   static const _indexFileName = 'drive_sync_index.json';
+  static const _pendingTrashFileName = 'pending_drive_trash.json';
   static const _driveFilesUrl = 'https://www.googleapis.com/drive/v3/files';
   static const _driveUploadUrl =
       'https://www.googleapis.com/upload/drive/v3/files';
@@ -282,6 +284,181 @@ class DriveBackupService extends ChangeNotifier {
     return _syncIndexCache!;
   }
 
+  Future<File> _getPendingTrashFile() async {
+    final supportDir = await getApplicationSupportDirectory();
+    return File(p.join(supportDir.path, _pendingTrashFileName));
+  }
+
+  Future<Set<String>> _loadPendingDriveTrash() async {
+    try {
+      final file = await _getPendingTrashFile();
+      if (file.existsSync()) {
+        final raw = jsonDecode(await file.readAsString());
+        if (raw is List) {
+          return raw
+              .whereType<String>()
+              .where((id) => id.isNotEmpty)
+              .toSet();
+        }
+      }
+    } catch (e) {
+      _log.warning('Failed to read $_pendingTrashFileName: $e');
+    }
+    return <String>{};
+  }
+
+  Future<void> _savePendingDriveTrash(Set<String> ids) async {
+    try {
+      final file = await _getPendingTrashFile();
+      final tmp = File('${file.path}.tmp');
+      await tmp.writeAsString(jsonEncode(ids.toList()), flush: true);
+      await tmp.rename(file.path);
+    } catch (e) {
+      _log.warning('Failed to save $_pendingTrashFileName: $e');
+    }
+  }
+
+  Future<void> _queuePendingDriveTrash(String fileId) async {
+    if (fileId.isEmpty) return;
+    final pending = await _loadPendingDriveTrash();
+    if (pending.add(fileId)) {
+      await _savePendingDriveTrash(pending);
+    }
+  }
+
+  Future<void> _removePendingDriveTrash(String fileId) async {
+    if (fileId.isEmpty) return;
+    final pending = await _loadPendingDriveTrash();
+    if (pending.remove(fileId)) {
+      await _savePendingDriveTrash(pending);
+    }
+  }
+
+  /// Reads the Drive fileId for [filePathWithExt] from `drive_sync_index.json`
+  /// and removes it from the active sync index.
+  Future<String?> popDriveFileIdForPath(String filePathWithExt) async {
+    final relPath = _normalizeRelPath(filePathWithExt);
+    final index = await _loadSyncIndex();
+    final entry = index.remove(relPath);
+    if (entry != null) {
+      await _saveSyncIndex(index);
+      final id = entry['fileId'];
+      return (id != null && id.isNotEmpty) ? id : null;
+    }
+    return null;
+  }
+
+  /// Safely moves a remote Drive file to Google Drive Trash via PATCH `{"trashed": true}`.
+  /// NEVER uses permanent DELETE. Queues in `pending_drive_trash.json` if offline or not on Wi-Fi.
+  Future<void> trashRemoteFile(String fileId) async {
+    if (!isSupportedPlatform || !isSignedIn || fileId.isEmpty) return;
+    if (!stows.driveTrashOnLocalDelete.value) return;
+
+    if (!await _canUseNetwork(checkWifiSetting: true)) {
+      await _queuePendingDriveTrash(fileId);
+      return;
+    }
+
+    final headers = await _getAuthHeaders(interactive: false);
+    if (headers == null) {
+      await _queuePendingDriveTrash(fileId);
+      return;
+    }
+
+    try {
+      final resp = await http.patch(
+        Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed'),
+        headers: {
+          ...headers,
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+        body: jsonEncode({'trashed': true}),
+      );
+      _checkAuthStatus(resp);
+      if (resp.statusCode == 200 || resp.statusCode == 404) {
+        await _removePendingDriveTrash(fileId);
+      } else {
+        await _queuePendingDriveTrash(fileId);
+      }
+    } on _UnauthorizedDriveException {
+      _sessionExpired = true;
+      await _queuePendingDriveTrash(fileId);
+      notifyListeners();
+    } catch (e) {
+      _log.warning('Failed to trash Drive file $fileId (queued): $e');
+      await _queuePendingDriveTrash(fileId);
+    }
+  }
+
+  /// Restores a remote Drive file from Google Drive Trash via PATCH `{"trashed": false}`.
+  /// Removes it from `pending_drive_trash.json` if it was still queued.
+  Future<void> untrashRemoteFile(
+    String fileId,
+    String restoredPathWithExt,
+  ) async {
+    if (fileId.isEmpty) return;
+    await _removePendingDriveTrash(fileId);
+    if (!isSupportedPlatform || !isSignedIn) return;
+    if (!await _canUseNetwork(checkWifiSetting: true)) return;
+
+    final headers = await _getAuthHeaders(interactive: false);
+    if (headers == null) return;
+
+    try {
+      final resp = await http.patch(
+        Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed,md5Checksum'),
+        headers: {
+          ...headers,
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+        body: jsonEncode({'trashed': false}),
+      );
+      _checkAuthStatus(resp);
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(resp.body) as Map<String, dynamic>;
+        final md5Checksum = data['md5Checksum'] as String? ?? '';
+        final relPath = _normalizeRelPath(restoredPathWithExt);
+        final index = await _loadSyncIndex();
+        index[relPath] = {'fileId': fileId, 'md5': md5Checksum};
+        await _saveSyncIndex(index);
+      }
+    } on _UnauthorizedDriveException {
+      _sessionExpired = true;
+      notifyListeners();
+    } catch (e) {
+      _log.fine('Untrash Drive file $fileId skipped (will re-upload on backup): $e');
+    }
+  }
+
+  Future<void> _processPendingDriveTrash(Map<String, String> headers) async {
+    final pending = await _loadPendingDriveTrash();
+    if (pending.isEmpty) return;
+    final remaining = Set<String>.from(pending);
+    for (final fileId in pending) {
+      try {
+        final resp = await http.patch(
+          Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed'),
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          body: jsonEncode({'trashed': true}),
+        );
+        _checkAuthStatus(resp);
+        if (resp.statusCode == 200 || resp.statusCode == 404) {
+          remaining.remove(fileId);
+        }
+      } on _UnauthorizedDriveException {
+        rethrow;
+      } catch (e) {
+        _log.warning('Pending Drive trash failed for $fileId: $e');
+      }
+    }
+    if (remaining.length != pending.length) {
+      await _savePendingDriveTrash(remaining);
+    }
+  }
+
   Future<void> _saveSyncIndex(Map<String, Map<String, String>> index) async {
     _syncIndexCache = index;
     try {
@@ -306,22 +483,17 @@ class DriveBackupService extends ChangeNotifier {
     return input.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
   }
 
-  Future<String> _ensureDriveFolder(
+  Future<String?> _findDriveFolder(
     String name,
     String? parentId,
     Map<String, String> headers,
-    Map<String, String> folderCache,
   ) async {
-    final cacheKey = '${parentId ?? 'root'}/$name';
-    final cached = folderCache[cacheKey];
-    if (cached != null) return cached;
-
     final escapedName = _escapeDriveQuery(name);
     final parentClause = parentId != null
         ? "'$parentId' in parents and "
         : "'root' in parents and ";
     final query =
-        "${parentClause}mimeType='application/vnd.google-apps.folder' and name='$escapedName' and trashed=false";
+        "${parentClause}mimeType='application/vnd.google-apps.folder' and name='$escapedName' and trashed = false";
 
     final listUri = Uri.parse(_driveFilesUrl).replace(
       queryParameters: {
@@ -337,10 +509,72 @@ class DriveBackupService extends ChangeNotifier {
       final data = jsonDecode(listResp.body) as Map<String, dynamic>;
       final files = (data['files'] as List?) ?? const [];
       if (files.isNotEmpty) {
-        final id = (files.first as Map)['id'] as String;
-        folderCache[cacheKey] = id;
-        return id;
+        return (files.first as Map)['id'] as String;
       }
+    }
+    return null;
+  }
+
+  Future<String> _ensureRootBackupFolder(
+    Map<String, String> headers,
+    Map<String, String> folderCache,
+  ) async {
+    final cacheKey = 'root/$rootFolderName';
+    final cached = folderCache[cacheKey];
+    if (cached != null) return cached;
+
+    final existingId = await _findDriveFolder(rootFolderName, null, headers);
+    if (existingId != null) {
+      folderCache[cacheKey] = existingId;
+      return existingId;
+    }
+
+    // Seamless migration: if SaberM11_Backup exists, rename it to Evoru_Backup via PATCH
+    final legacyId = await _findDriveFolder(
+      legacyRootFolderName,
+      null,
+      headers,
+    );
+    if (legacyId != null) {
+      final patchResp = await http.patch(
+        Uri.parse('$_driveFilesUrl/$legacyId?fields=id,name'),
+        headers: {
+          ...headers,
+          'Content-Type': 'application/json; charset=UTF-8',
+        },
+        body: jsonEncode({'name': rootFolderName}),
+      );
+      _checkAuthStatus(patchResp);
+      if (patchResp.statusCode == 200) {
+        _log.info('Renamed legacy Drive folder $legacyRootFolderName -> $rootFolderName ($legacyId)');
+        folderCache[cacheKey] = legacyId;
+        return legacyId;
+      } else {
+        _log.warning(
+          'Failed to rename legacy Drive folder $legacyRootFolderName: ${patchResp.statusCode}',
+        );
+        folderCache[cacheKey] = legacyId;
+        return legacyId;
+      }
+    }
+
+    return _ensureDriveFolder(rootFolderName, null, headers, folderCache);
+  }
+
+  Future<String> _ensureDriveFolder(
+    String name,
+    String? parentId,
+    Map<String, String> headers,
+    Map<String, String> folderCache,
+  ) async {
+    final cacheKey = '${parentId ?? 'root'}/$name';
+    final cached = folderCache[cacheKey];
+    if (cached != null) return cached;
+
+    final existingId = await _findDriveFolder(name, parentId, headers);
+    if (existingId != null) {
+      folderCache[cacheKey] = existingId;
+      return existingId;
     }
 
     final createBody = <String, dynamic>{
@@ -392,7 +626,7 @@ class DriveBackupService extends ChangeNotifier {
     do {
       final uri = Uri.parse(_driveFilesUrl).replace(
         queryParameters: {
-          'q': "'$folderId' in parents and trashed=false",
+          'q': "'$folderId' in parents and trashed = false",
           'fields':
               'nextPageToken,files(id,name,mimeType,md5Checksum,modifiedTime,size)',
           'spaces': 'drive',
@@ -536,6 +770,11 @@ class DriveBackupService extends ChangeNotifier {
       if (fullNorm.endsWith('.tmp') || fullNorm.endsWith('.bak')) continue;
       final rel = _normalizeRelPath(fullNorm.replaceFirst(rootNormalized, ''));
       if (rel.isEmpty) continue;
+      if (rel == FileManager.trashFolderName ||
+          rel.startsWith('${FileManager.trashFolderName}/') ||
+          rel.contains('/${FileManager.trashFolderName}/')) {
+        continue;
+      }
       out.add((rel, entity));
     }
     return out;
@@ -582,13 +821,11 @@ class DriveBackupService extends ChangeNotifier {
         return DriveBackupSummary(message: msg);
       }
 
+      // Process any pending safe Drive trash requests before syncing
+      await _processPendingDriveTrash(headers);
+
       final folderCache = <String, String>{};
-      final rootId = await _ensureDriveFolder(
-        rootFolderName,
-        null,
-        headers,
-        folderCache,
-      );
+      final rootId = await _ensureRootBackupFolder(headers, folderCache);
       final remoteFiles = await _listRemoteTree(rootId, '', headers);
       final localFiles = await _collectLocalSbn2Files();
       final index = await _loadSyncIndex();
@@ -745,12 +982,7 @@ class DriveBackupService extends ChangeNotifier {
       if (headers == null) return;
 
       final folderCache = <String, String>{};
-      final rootId = await _ensureDriveFolder(
-        rootFolderName,
-        null,
-        headers,
-        folderCache,
-      );
+      final rootId = await _ensureRootBackupFolder(headers, folderCache);
       final dirPath = p.posix.dirname(relPath);
       final fileName = p.posix.basename(relPath);
       final parentId = await _ensureSubfolderPath(
@@ -851,12 +1083,7 @@ class DriveBackupService extends ChangeNotifier {
       }
 
       final folderCache = <String, String>{};
-      final rootId = await _ensureDriveFolder(
-        rootFolderName,
-        null,
-        headers,
-        folderCache,
-      );
+      final rootId = await _ensureRootBackupFolder(headers, folderCache);
       final remoteFiles = await _listRemoteTree(rootId, '', headers);
       final sbn2Entries = remoteFiles.entries
           .where((e) => e.key.endsWith(Editor.extension))

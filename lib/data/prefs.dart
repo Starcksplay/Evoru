@@ -125,6 +125,51 @@ class Stows {
     false,
     volatile: !_isOnMainIsolate,
   );
+  final pureDarkMode = PlainStow(
+    'pureDarkMode',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
+  final evoruShapeAssistantEnabled = PlainStow(
+    'evoruShapeAssistantEnabled',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  final evoruMicroGesturesEnabled = PlainStow(
+    'evoruMicroGesturesEnabled',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  final stylusOnlyOnOpen = PlainStow(
+    'stylusOnlyOnOpen',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  final toolbarShowPencil = PlainStow(
+    'toolbarShowPencil',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  final toolbarShowLaser = PlainStow(
+    'toolbarShowLaser',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  final toolbarShowPhoto = PlainStow(
+    'toolbarShowPhoto',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  final toolbarShowText = PlainStow(
+    'toolbarShowText',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  final toolbarShowFullscreen = PlainStow(
+    'toolbarShowFullscreen',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
 
   final editorToolbarAlignment = PlainStow(
     'editorToolbarAlignment',
@@ -255,6 +300,11 @@ class Stows {
   );
   final driveBackupWifiOnly = PlainStow(
     'driveBackupWifiOnly',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  final driveTrashOnLocalDelete = PlainStow(
+    'driveTrashOnLocalDelete',
     true,
     volatile: !_isOnMainIsolate,
   );

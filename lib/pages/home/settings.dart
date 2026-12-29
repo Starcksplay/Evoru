@@ -14,23 +14,19 @@ import 'package:saber/components/settings/settings_color.dart';
 import 'package:saber/components/settings/settings_directory_selector.dart';
 import 'package:saber/components/settings/settings_dropdown.dart';
 import 'package:saber/components/settings/settings_selection.dart';
-import 'package:saber/components/settings/settings_sentry.dart';
 import 'package:saber/components/settings/settings_subtitle.dart';
 import 'package:saber/components/settings/settings_switch.dart';
-import 'package:saber/components/settings/update_manager.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/adaptive_toggle_buttons.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/components/theming/uni_icon.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/is_this_a_test.dart';
 import 'package:saber/data/locales.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
-import 'package:saber/data/sentry/sentry_init.dart';
-import 'package:saber/data/tools/shape_pen.dart';
 import 'package:saber/i18n/strings.g.dart';
+import 'package:sbn/canvas_background_pattern.dart';
 import 'package:stow/stow.dart';
 
 class const SettingsPage({super.key}) extends StatefulWidget {
@@ -93,6 +89,22 @@ abstract class _SettingsStows {
     (AxisDirection value) => value.index,
     (int value) => AxisDirection.values[value],
   );
+
+  static final defaultBackgroundPattern = TransformedStow(
+    stows.lastBackgroundPattern,
+    (CanvasBackgroundPattern value) => switch (value) {
+      .lined => 'lined',
+      .grid => 'grid',
+      .dots => 'dots',
+      _ => 'none',
+    },
+    (String value) => switch (value) {
+      'lined' => CanvasBackgroundPattern.lined,
+      'grid' => CanvasBackgroundPattern.grid,
+      'dots' => CanvasBackgroundPattern.dots,
+      _ => CanvasBackgroundPattern.none,
+    },
+  );
 }
 
 class _SettingsPageState extends State<SettingsPage> {
@@ -101,7 +113,6 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     stows.locale.addListener(onChanged);
-    UpdateManager.status.addListener(onChanged);
     super.initState();
   }
 
@@ -143,8 +154,6 @@ class _SettingsPageState extends State<SettingsPage> {
     platform = Theme.of(context).platform;
     final cupertino = platform.isCupertino;
 
-    final requiresManualUpdates = FlavorConfig.appStore.isEmpty;
-
     final materialIcon = switch (defaultTargetPlatform) {
       .windows => FontAwesomeIcons.windows,
       _ => Icons.android,
@@ -171,19 +180,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   bottom: 16,
                 ),
               ),
-              actions: [
-                if (UpdateManager.status.value != .upToDate)
-                  IconButton(
-                    tooltip: t.home.tooltips.showUpdateDialog,
-                    icon: const Icon(Icons.system_update),
-                    onPressed: () {
-                      UpdateManager.showUpdateDialog(
-                        context,
-                        userTriggered: true,
-                      );
-                    },
-                  ),
-              ],
             ),
           ),
           SliverSafeArea(
@@ -322,11 +318,18 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ],
                 ),
+                SettingsSwitch(
+                  title: 'Modo oscuro puro (AMOLED)',
+                  subtitle: 'Usa fondo negro puro (#000000) en modo oscuro',
+                  icon: Icons.contrast_rounded,
+                  pref: stows.pureDarkMode,
+                ),
                 SettingsColor(
                   title: t.settings.prefLabels.customAccentColor,
                   icon: Icons.colorize,
                   pref: stows.accentColor,
                 ),
+                const _EvoruQuickAccentRow(),
                 SettingsSwitch(
                   title: t.settings.prefLabels.hyperlegibleFont,
                   subtitle: t.settings.prefDescriptions.hyperlegibleFont,
@@ -340,6 +343,31 @@ class _SettingsPageState extends State<SettingsPage> {
                         : Icons.font_download_off;
                   },
                   pref: stows.hyperlegibleFont,
+                ),
+
+                const SettingsSubtitle(subtitle: 'Herramientas Evoru'),
+                SettingsSwitch(
+                  title: 'Asistente de formas',
+                  subtitle: 'Convierte trazos mantenidos en formas editables',
+                  icon: FontAwesomeIcons.shapes,
+                  pref: stows.evoruShapeAssistantEnabled,
+                ),
+                SettingsSwitch(
+                  title: 'Gestos rápidos',
+                  subtitle: 'Garabatear o tachar para borrar trazos al instante',
+                  icon: Icons.gesture_rounded,
+                  pref: stows.evoruMicroGesturesEnabled,
+                ),
+                SettingsSwitch(
+                  title: 'Modo solo lápiz al abrir',
+                  subtitle: 'Desactiva el dibujo con dedo al abrir una nota (rechazo de palma)',
+                  icon: CupertinoIcons.pencil_outline,
+                  pref: stows.stylusOnlyOnOpen,
+                  afterChange: (enabled) {
+                    if (enabled) {
+                      stows.editorFingerDrawing.value = false;
+                    }
+                  },
                 ),
 
                 SettingsSubtitle(subtitle: t.settings.prefCategories.writing),
@@ -420,6 +448,32 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
 
                 SettingsSubtitle(subtitle: t.settings.prefCategories.editor),
+                SettingsDropdown(
+                  title: 'Hoja predeterminada',
+                  subtitle: 'Patrón automático para cuadernos nuevos',
+                  icon: Icons.grid_on_rounded,
+                  pref: _SettingsStows.defaultBackgroundPattern,
+                  options: const [
+                    ToggleButtonsOption('none', Text('Liso')),
+                    ToggleButtonsOption('lined', Text('Rayado')),
+                    ToggleButtonsOption('grid', Text('Cuadriculado')),
+                    ToggleButtonsOption('dots', Text('Punteado')),
+                  ],
+                ),
+                SettingsSelection(
+                  title: 'Espaciado de renglones',
+                  subtitle: 'Separación predeterminada en cuadernos nuevos',
+                  icon: Icons.format_line_spacing_rounded,
+                  pref: stows.lastLineHeight,
+                  options: const [
+                    ToggleButtonsOption(25, Text('25')),
+                    ToggleButtonsOption(32, Text('32')),
+                    ToggleButtonsOption(40, Text('40')),
+                    ToggleButtonsOption(50, Text('50')),
+                    ToggleButtonsOption(60, Text('60')),
+                  ],
+                ),
+                const _ToolbarCustomizationTile(),
                 SettingsSelection(
                   title: t.settings.prefLabels.editorToolbarAlignment,
                   subtitle:
@@ -523,23 +577,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     ToggleButtonsOption(-1, Text(t.settings.autosaveDisabled)),
                   ],
                 ),
-                SettingsSelection(
-                  title: t.settings.prefLabels.shapeRecognitionDelay,
-                  subtitle: t.settings.prefDescriptions.shapeRecognitionDelay,
-                  icon: FontAwesomeIcons.shapes,
-                  pref: stows.shapeRecognitionDelay,
-                  options: [
-                    const ToggleButtonsOption(500, Text('0.5s')),
-                    const ToggleButtonsOption(1000, Text('1s')),
-                    ToggleButtonsOption(
-                      -1,
-                      Text(t.settings.shapeRecognitionDisabled),
-                    ),
-                  ],
-                  afterChange: (ms) {
-                    ShapePen.debounceDuration = ShapePen.getDebounceFromPref();
-                  },
-                ),
                 SettingsSwitch(
                   title: t.settings.prefLabels.autoStraightenLines,
                   subtitle: t.settings.prefDescriptions.autoStraightenLines,
@@ -547,7 +584,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   pref: stows.autoStraightenLines,
                 ),
                 SettingsSubtitle(subtitle: t.settings.prefCategories.advanced),
-                if (isSentryAvailable) const SettingsSentryConsent(),
                 if (Platform.isAndroid)
                   SettingsDirectorySelector(
                     title: t.settings.prefLabels.customDataDir,
@@ -571,36 +607,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       }
                     },
                   ),
-                if (requiresManualUpdates ||
-                    stows.shouldCheckForUpdates.value !=
-                        stows.shouldCheckForUpdates.defaultValue) ...[
-                  SettingsSwitch(
-                    title: t.settings.prefLabels.shouldCheckForUpdates,
-                    icon: Icons.system_update,
-                    pref: stows.shouldCheckForUpdates,
-                    afterChange: (_) => setState(() {}),
-                  ),
-                  Collapsible(
-                    collapsed: !stows.shouldCheckForUpdates.value,
-                    axis: .vertical,
-                    child: SettingsSwitch(
-                      title: t.settings.prefLabels.shouldAlwaysAlertForUpdates,
-                      subtitle: t
-                          .settings
-                          .prefDescriptions
-                          .shouldAlwaysAlertForUpdates,
-                      icon: Icons.system_security_update_warning,
-                      pref: stows.shouldAlwaysAlertForUpdates,
-                    ),
-                  ),
-                ],
-                SettingsSwitch(
-                  title: t.settings.prefLabels.allowInsecureConnections,
-                  subtitle:
-                      t.settings.prefDescriptions.allowInsecureConnections,
-                  icon: Icons.private_connectivity,
-                  pref: stows.allowInsecureConnections,
-                ),
                 SettingsButton(
                   title: t.logs.viewLogs,
                   subtitle: t.logs.debuggingInfo,
@@ -618,7 +624,96 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void dispose() {
     stows.locale.removeListener(onChanged);
-    UpdateManager.status.removeListener(onChanged);
     super.dispose();
+  }
+}
+
+class _EvoruQuickAccentRow extends StatelessWidget {
+  const _EvoruQuickAccentRow();
+
+  static const _presets = [
+    ('Azul Evoru', Color(0xFF1E88E5)),
+    ('Celeste', Color(0xFF00B8D4)),
+    ('Dorado', Color(0xFFFFB300)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+    return ValueListenableBuilder<Color?>(
+      valueListenable: stows.accentColor,
+      builder: (context, activeColor, _) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(56, 0, 16, 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final (label, color) in _presets)
+                ChoiceChip(
+                  avatar: CircleAvatar(backgroundColor: color, radius: 8),
+                  label: Text(label),
+                  selected: activeColor?.toARGB32() == color.toARGB32(),
+                  selectedColor: color.withValues(alpha: 0.2),
+                  side: BorderSide(
+                    color: activeColor?.toARGB32() == color.toARGB32()
+                        ? color
+                        : colorScheme.outlineVariant,
+                  ),
+                  onSelected: (_) {
+                    stows.accentColor.value = color;
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ToolbarCustomizationTile extends StatelessWidget {
+  const _ToolbarCustomizationTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpansionTile(
+      leading: const Icon(Icons.tune_rounded),
+      title: const Text(
+        'Personalizar barra de herramientas',
+        style: TextStyle(fontSize: 18),
+      ),
+      subtitle: const Text(
+        'Mostrar u ocultar herramientas secundarias (lápiz, resaltador, goma, lazo y deshacer/rehacer quedan siempre activos)',
+        style: TextStyle(fontSize: 13),
+      ),
+      children: [
+        SettingsSwitch(
+          title: 'Lápiz grafito',
+          icon: Icons.edit_outlined,
+          pref: stows.toolbarShowPencil,
+        ),
+        SettingsSwitch(
+          title: 'Puntero láser',
+          icon: Icons.highlight_alt_rounded,
+          pref: stows.toolbarShowLaser,
+        ),
+        SettingsSwitch(
+          title: 'Insertar imagen',
+          icon: Icons.photo_outlined,
+          pref: stows.toolbarShowPhoto,
+        ),
+        SettingsSwitch(
+          title: 'Texto',
+          icon: Icons.text_fields_rounded,
+          pref: stows.toolbarShowText,
+        ),
+        SettingsSwitch(
+          title: 'Pantalla completa',
+          icon: Icons.fullscreen_rounded,
+          pref: stows.toolbarShowFullscreen,
+        ),
+      ],
+    );
   }
 }

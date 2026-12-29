@@ -33,6 +33,7 @@ class GoogleDriveBackupCard extends StatelessWidget {
       listenable: Listenable.merge([
         service,
         stows.driveBackupWifiOnly,
+        stows.driveTrashOnLocalDelete,
         stows.driveBackupLastSuccessIso,
         stows.driveBackupUserEmail,
         stows.driveBackupUserName,
@@ -84,7 +85,7 @@ class GoogleDriveBackupCard extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Carpeta SaberM11_Backup • Incremental por MD5',
+                              'Carpeta Evoru_Backup • Incremental por MD5',
                               style: textTheme.labelSmall?.copyWith(
                                 color: colorScheme.onSurfaceVariant,
                               ),
@@ -334,6 +335,17 @@ class GoogleDriveBackupCard extends StatelessWidget {
                     value: stows.driveBackupWifiOnly.value,
                     onChanged: (value) {
                       stows.driveBackupWifiOnly.value = value;
+                    },
+                  ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: const Text(
+                      'Enviar también a la papelera de Drive al borrar',
+                    ),
+                    value: stows.driveTrashOnLocalDelete.value,
+                    onChanged: (value) {
+                      stows.driveTrashOnLocalDelete.value = value;
                     },
                   ),
                   Row(

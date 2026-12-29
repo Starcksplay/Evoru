@@ -1,24 +1,14 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/is_this_a_test.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/version.dart';
 import 'package:saber/i18n/strings.g.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class const AppInfo({super.key}) extends StatelessWidget {
-  static final Uri sponsorUrl = Uri.parse(
-    'https://github.com/sponsors/adil192',
-  );
   static final Uri privacyPolicyUrl = Uri.parse(
     'https://saber.adil.hanney.org/privacy-policy/',
-  );
-  static final Uri licenseUrl = Uri.parse(
-    'https://github.com/saber-notes/saber/blob/main/LICENSE.md',
   );
   static final Uri releasesUrl = Uri.parse(
     'https://github.com/saber-notes/saber/releases',
@@ -34,49 +24,51 @@ class const AppInfo({super.key}) extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton(
-      onPressed: () => _showAboutDialog(context),
-      child: ValueListenableBuilder(
-        valueListenable: stows.locale,
-        builder: (context, _, _) => Text(info),
+    final colorScheme = ColorScheme.of(context);
+    final textTheme = TextTheme.of(context);
+    return ValueListenableBuilder(
+      valueListenable: stows.locale,
+      builder: (context, _, _) => ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        leading: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Image.asset(
+            'assets/icon/evoru_icon.png',
+            width: 44,
+            height: 44,
+            fit: BoxFit.cover,
+          ),
+        ),
+        title: Text(
+          'Evoru',
+          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          '$info • Basado en Saber (GPLv3)',
+          style: textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+        trailing: const Icon(Icons.info_outline_rounded),
+        onTap: () => _showAboutDialog(context),
       ),
     );
   }
 
   void _showAboutDialog(BuildContext context) => showAboutDialog(
     context: context,
+    applicationName: 'Evoru',
     applicationVersion: info,
-    applicationIcon: SvgPicture.asset(
-      'assets/icon/icon.svg',
-      width: 50,
-      height: 50,
+    applicationIcon: ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.asset(
+        'assets/icon/evoru_icon.png',
+        width: 52,
+        height: 52,
+        fit: BoxFit.cover,
+      ),
     ),
-    applicationLegalese: t.appInfo.licenseNotice(buildYear: buildYear),
-    children: [
-      const SizedBox(height: 10),
-      if (!Platform.isIOS && !Platform.isMacOS)
-        // Apple rejected the app for having donations not through the App Store
-        TextButton(
-          onPressed: () => launchUrl(sponsorUrl),
-          child: SizedBox(
-            width: double.infinity,
-            child: Text(t.appInfo.sponsorButton),
-          ),
-        ),
-      TextButton(
-        onPressed: () => launchUrl(licenseUrl),
-        child: SizedBox(
-          width: double.infinity,
-          child: Text(t.appInfo.licenseButton),
-        ),
-      ),
-      TextButton(
-        onPressed: () => launchUrl(privacyPolicyUrl),
-        child: SizedBox(
-          width: double.infinity,
-          child: Text(t.appInfo.privacyPolicyButton),
-        ),
-      ),
-    ],
+    applicationLegalese: 'Basado en Saber (GPLv3)\n'
+        'Copyright © 2022-$buildYear Adil Hanney & Evoru contributors.',
   );
 }

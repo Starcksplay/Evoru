@@ -95,6 +95,7 @@ class DynamicMaterialAppState extends State<DynamicMaterialApp>
     if ((chosenAccentColor?.a ?? 0) < double.minPositive)
       chosenAccentColor = null; // discard transparent accent color
     useListenable(stows.hyperlegibleFont);
+    useListenable(stows.pureDarkMode);
 
     // Use Yaru theme, with or without [chosenAccentColor]
     if (platform == .linux) {
@@ -183,7 +184,7 @@ class const _WindowsTitleBarWrapper({required final Widget? child})
               child: SvgPicture.asset('assets/icon/icon.svg'),
             ),
             const SizedBox(width: 8),
-            const Text('Saber'),
+            const Text('Evoru'),
           ],
         ),
         centerTitle: false,

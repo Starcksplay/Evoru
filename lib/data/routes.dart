@@ -11,6 +11,7 @@ abstract class RoutePaths {
   static const edit = '/edit';
   static const login = '/login';
   static const logs = '/logs';
+  static const trash = '/trash';
 
   static const prefixOfHome = '/home';
 

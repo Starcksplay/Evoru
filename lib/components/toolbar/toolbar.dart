@@ -107,6 +107,11 @@ class _ToolbarState extends State<Toolbar> {
     _assignKeybindings();
 
     DynamicMaterialApp.addFullscreenListener(_setState);
+    stows.toolbarShowPencil.addListener(_setState);
+    stows.toolbarShowLaser.addListener(_setState);
+    stows.toolbarShowPhoto.addListener(_setState);
+    stows.toolbarShowText.addListener(_setState);
+    stows.toolbarShowFullscreen.addListener(_setState);
 
     super.initState();
   }
@@ -460,25 +465,26 @@ class _ToolbarState extends State<Toolbar> {
                 padding: buttonPadding,
                 child: UniIcon(Pen.currentPen.icon, size: 16),
               ),
-              ToolbarIconButton(
-                tooltip: t.editor.pens.pencil,
-                selected: widget.currentTool == Pencil.currentPencil,
-                enabled: !widget.readOnly,
-                onPressed: () {
-                  if (widget.currentTool == Pencil.currentPencil) {
-                    if (toolOptionsType.value == .pencil) {
-                      toolOptionsType.value = .hide;
+              if (stows.toolbarShowPencil.value)
+                ToolbarIconButton(
+                  tooltip: t.editor.pens.pencil,
+                  selected: widget.currentTool == Pencil.currentPencil,
+                  enabled: !widget.readOnly,
+                  onPressed: () {
+                    if (widget.currentTool == Pencil.currentPencil) {
+                      if (toolOptionsType.value == .pencil) {
+                        toolOptionsType.value = .hide;
+                      } else {
+                        toolOptionsType.value = .pencil;
+                      }
                     } else {
-                      toolOptionsType.value = .pencil;
+                      toolOptionsType.value = .hide;
+                      widget.setTool(Pencil.currentPencil);
                     }
-                  } else {
-                    toolOptionsType.value = .hide;
-                    widget.setTool(Pencil.currentPencil);
-                  }
-                },
-                padding: buttonPadding,
-                child: const FaIcon(Pencil.pencilIcon, size: 16),
-              ),
+                  },
+                  padding: buttonPadding,
+                  child: const FaIcon(Pencil.pencilIcon, size: 16),
+                ),
               ToolbarIconButton(
                 tooltip: t.editor.pens.highlighter,
                 selected: widget.currentTool == Highlighter.currentHighlighter,
@@ -550,18 +556,19 @@ class _ToolbarState extends State<Toolbar> {
                       : null,
                 ),
               ),
-              ToolbarIconButton(
-                tooltip: t.editor.pens.laserPointer,
-                selected:
-                    widget.currentTool == LaserPointer.currentLaserPointer,
-                enabled: true, // even in read-only mode
-                onPressed: () {
-                  toolOptionsType.value = .hide;
-                  widget.setTool(LaserPointer.currentLaserPointer);
-                },
-                padding: buttonPadding,
-                child: const Icon(Symbols.stylus_laser_pointer),
-              ),
+              if (stows.toolbarShowLaser.value)
+                ToolbarIconButton(
+                  tooltip: t.editor.pens.laserPointer,
+                  selected:
+                      widget.currentTool == LaserPointer.currentLaserPointer,
+                  enabled: true, // even in read-only mode
+                  onPressed: () {
+                    toolOptionsType.value = .hide;
+                    widget.setTool(LaserPointer.currentLaserPointer);
+                  },
+                  padding: buttonPadding,
+                  child: const Icon(Symbols.stylus_laser_pointer),
+                ),
               ToolbarIconButton(
                 tooltip: t.editor.toolbar.toggleEraser,
                 selected: widget.currentTool is Eraser,
@@ -579,27 +586,29 @@ class _ToolbarState extends State<Toolbar> {
                 padding: buttonPadding,
                 child: const FaIcon(FontAwesomeIcons.eraser, size: 16),
               ),
-              ToolbarIconButton(
-                tooltip: t.editor.toolbar.photo,
-                enabled: !widget.readOnly,
-                onPressed: widget.pickPhoto,
-                padding: buttonPadding,
-                child: const AdaptiveIcon(
-                  icon: Icons.photo,
-                  cupertinoIcon: CupertinoIcons.photo,
+              if (stows.toolbarShowPhoto.value)
+                ToolbarIconButton(
+                  tooltip: t.editor.toolbar.photo,
+                  enabled: !widget.readOnly,
+                  onPressed: widget.pickPhoto,
+                  padding: buttonPadding,
+                  child: const AdaptiveIcon(
+                    icon: Icons.photo,
+                    cupertinoIcon: CupertinoIcons.photo,
+                  ),
                 ),
-              ),
-              ToolbarIconButton(
-                tooltip: t.editor.toolbar.text,
-                selected: widget.textEditing,
-                enabled: !widget.readOnly,
-                onPressed: widget.toggleTextEditing,
-                padding: buttonPadding,
-                child: const AdaptiveIcon(
-                  icon: Icons.text_fields,
-                  cupertinoIcon: CupertinoIcons.text_cursor,
+              if (stows.toolbarShowText.value)
+                ToolbarIconButton(
+                  tooltip: t.editor.toolbar.text,
+                  selected: widget.textEditing,
+                  enabled: !widget.readOnly,
+                  onPressed: widget.toggleTextEditing,
+                  padding: buttonPadding,
+                  child: const AdaptiveIcon(
+                    icon: Icons.text_fields,
+                    cupertinoIcon: CupertinoIcons.text_cursor,
+                  ),
                 ),
-              ),
               if (!stows.hideFingerDrawingToggle.value)
                 ValueListenableBuilder(
                   valueListenable: stows.editorFingerDrawing,
@@ -614,21 +623,22 @@ class _ToolbarState extends State<Toolbar> {
                     );
                   },
                 ),
-              ToolbarIconButton(
-                tooltip: t.editor.toolbar.fullscreen,
-                selected: DynamicMaterialApp.isFullscreen,
-                enabled: !widget.readOnly,
-                onPressed: toggleFullscreen,
-                padding: buttonPadding,
-                child: AdaptiveIcon(
-                  icon: DynamicMaterialApp.isFullscreen
-                      ? Icons.fullscreen_exit
-                      : Icons.fullscreen,
-                  cupertinoIcon: DynamicMaterialApp.isFullscreen
-                      ? CupertinoIcons.fullscreen_exit
-                      : CupertinoIcons.fullscreen,
+              if (stows.toolbarShowFullscreen.value)
+                ToolbarIconButton(
+                  tooltip: t.editor.toolbar.fullscreen,
+                  selected: DynamicMaterialApp.isFullscreen,
+                  enabled: !widget.readOnly,
+                  onPressed: toggleFullscreen,
+                  padding: buttonPadding,
+                  child: AdaptiveIcon(
+                    icon: DynamicMaterialApp.isFullscreen
+                        ? Icons.fullscreen_exit
+                        : Icons.fullscreen,
+                    cupertinoIcon: DynamicMaterialApp.isFullscreen
+                        ? CupertinoIcons.fullscreen_exit
+                        : CupertinoIcons.fullscreen,
+                  ),
                 ),
-              ),
               if (widget.onToggleCollapse != null)
                 ToolbarIconButton(
                   tooltip: 'Guardar barra',
@@ -704,6 +714,11 @@ class _ToolbarState extends State<Toolbar> {
   @override
   void dispose() {
     DynamicMaterialApp.removeFullscreenListener(_setState);
+    stows.toolbarShowPencil.removeListener(_setState);
+    stows.toolbarShowLaser.removeListener(_setState);
+    stows.toolbarShowPhoto.removeListener(_setState);
+    stows.toolbarShowText.removeListener(_setState);
+    stows.toolbarShowFullscreen.removeListener(_setState);
     DynamicMaterialApp.setFullscreen(false, updateSystem: true);
 
     _removeKeybindings();

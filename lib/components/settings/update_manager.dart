@@ -31,23 +31,8 @@ abstract class UpdateManager {
     BuildContext context, {
     bool userTriggered = false,
   }) async {
-    if (!userTriggered) {
-      if (status.value == .upToDate) {
-        // check for updates if not already done
-        await stows.shouldCheckForUpdates.waitUntilRead();
-        if (!stows.shouldCheckForUpdates.value) return;
-        status.value = await _checkForUpdate();
-      }
-      if (status.value != .updateRecommended) return; // no update available
-      if (_hasShownUpdateDialog) return; // already shown
-    }
-
-    if (!context.mounted) return;
-    _hasShownUpdateDialog = true;
-    return await showDialog(
-      context: context,
-      builder: (context) => const UpdateDialog(),
-    );
+    // Update checker disabled in Evoru.
+    return;
   }
 
   static Future<UpdateStatus> _checkForUpdate() async {

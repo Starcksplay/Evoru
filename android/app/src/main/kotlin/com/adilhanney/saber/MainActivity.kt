@@ -13,7 +13,7 @@ import java.io.File
 
 class MainActivity: FlutterActivity() {
     companion object {
-        private const val NATIVE_SHARE_CHANNEL = "com.shajar.saberm11/native_share"
+        private const val NATIVE_SHARE_CHANNEL = "com.starcksplay.evoru/native_share"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
