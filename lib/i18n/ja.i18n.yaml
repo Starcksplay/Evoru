@@ -170,7 +170,7 @@ settings:
     title: この設定をリセットしますか？
     button: リセット
   resyncEverything: すべてを同期する
-  openDataDir: Saber フォルダーを開く
+  openDataDir: Evoru フォルダーを開く
   customDataDir:
     cancel: 取消
     select: 選択

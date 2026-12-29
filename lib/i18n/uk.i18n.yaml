@@ -20,7 +20,7 @@ home:
   create:
     newNote: Нова нотатка
     importNote: Імпортувати нотатку
-  welcome: Вітаємо в Saber
+  welcome: Вітаємо в Evoru
   invalidFormat: Файл який ви обрали не підтримується. Будь ласка оберіть файл типу sbn, sbn2, sba або pdf.
   noFiles: Файлів не знайдено
   noPreviewAvailable: Попередній перегляд недоступний
@@ -171,7 +171,7 @@ settings:
     unsupported(OUTDATED): Ця функція наразі доступна лише розробникам. Використання її може призвести до втрати даних.
   systemLanguage(OUTDATED): Авто
   resyncEverything(OUTDATED): Пересинхронізувати все
-  openDataDir(OUTDATED): Відкрити папку Saber
+  openDataDir(OUTDATED): Відкрити папку Evoru
   autosaveDisabled(OUTDATED): Ніколи
   shapeRecognitionDisabled(OUTDATED): Ніколи
   axisDirections(OUTDATED):
@@ -363,7 +363,7 @@ editor:
     watchingServer(OUTDATED): Ви наразі стежите за оновленнями на сервері. Редагування вимкнено в цьому режимі.
     corrupted(OUTDATED): Не вдалося завантажити нотатку. Вона може бути пошкоджена або все ще завантажується.
   versionTooNew:
-    title(OUTDATED): Ця нота була відредагована за допомогою новішої версії Saber
+    title(OUTDATED): Ця нота була відредагована за допомогою новішої версії Evoru
     subtitle(OUTDATED): Редагування цієї нотатки може призвести до втрати деякої інформації. Ви хочете проігнорувати це та редагувати все одно?
     allowEditing(OUTDATED): Дозволити редагування
   quill:

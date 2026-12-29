@@ -20,7 +20,7 @@ home:
   create:
     newNote: Новая заметка
     importNote: Импорт заметки
-  welcome: Приветствуем в Saber
+  welcome: Приветствуем в Evoru
   invalidFormat: Выбранный вами файл не поддерживается. Выберите файл .sbn, .sbn2, .sba или .pdf.
   noFiles: Файлов ещё нет
   noPreviewAvailable: Предварительный просмотр недоступен
@@ -106,7 +106,7 @@ settings:
     layoutSize: Размер макета
     customAccentColor: Свой цвет акцента
     hyperlegibleFont: Гипер разборчивый шрифт
-    shouldCheckForUpdates: Автоматически проверять обновления Saber
+    shouldCheckForUpdates: Автоматически проверять обновления Evoru
     shouldAlwaysAlertForUpdates: Быстрые обновления
     allowInsecureConnections: Разрешить небезопасные соединения
     editorToolbarAlignment: Панель инструментов редактора
@@ -125,7 +125,7 @@ settings:
     autosave: Автосохранение
     shapeRecognitionDelay: Задержка распознавания формы
     autoStraightenLines: Автоматическое выпрямление линий
-    customDataDir: Свой каталог Saber
+    customDataDir: Свой каталог Evoru
     sentry: Сообщить об ошибке
   prefDescriptions:
     hyperlegibleFont: Шрифт Atkinson Hyperlegible повышает разборчивость для читателей с плохим зрением
@@ -170,7 +170,7 @@ settings:
     title: Сбросить эту настройку?
     button: Сбросить
   resyncEverything: Повторная синхронизация всего
-  openDataDir: Открыть папку Saber
+  openDataDir: Открыть папку Evoru
   customDataDir:
     cancel: Отмена
     select: Выбрать
@@ -362,7 +362,7 @@ editor:
     watchingServer: В данный момент вы следите за обновлениями на сервере. В этом режиме редактирование отключено.
     corrupted: Не удалось загрузить заметку. Возможно, она повреждена или все еще загружается.
   versionTooNew:
-    title: Эта заметка была отредактирована в более новой версии Saber.
+    title: Эта заметка была отредактирована в более новой версии Evoru.
     subtitle: Редактирование этой заметки может привести к потере некоторой информации. Вы хотите проигнорировать это и начать редактирование?
     allowEditing: Разрешить редактирование
   quill:

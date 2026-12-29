@@ -2,19 +2,24 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/i18n/strings.g.dart';
 
 class GoogleDriveBackupCard extends StatelessWidget {
   const GoogleDriveBackupCard({super.key});
 
   String _formatLastBackup(String iso) {
-    if (iso.isEmpty) return 'Último respaldo: nunca';
+    if (iso.isEmpty) return t.evoru.drive.lastBackupNever;
     final dt = DateTime.tryParse(iso)?.toLocal();
-    if (dt == null) return 'Último respaldo: nunca';
-    return 'Último respaldo: ${DateFormat('dd/MM/yyyy HH:mm').format(dt)}';
+    if (dt == null) return t.evoru.drive.lastBackupNever;
+    return t.evoru.drive.lastBackupAt(
+      date: DateFormat('dd/MM/yyyy HH:mm').format(dt),
+    );
   }
 
   String _initials(String? name, String email) {
-    final source = (name != null && name.trim().isNotEmpty) ? name.trim() : email;
+    final source = (name != null && name.trim().isNotEmpty)
+        ? name.trim()
+        : email;
     if (source.isEmpty) return 'G';
     final parts = source.split(RegExp(r'\s+'));
     if (parts.length >= 2 && parts[0].isNotEmpty && parts[1].isNotEmpty) {
@@ -32,6 +37,7 @@ class GoogleDriveBackupCard extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([
         service,
+        stows.locale,
         stows.driveBackupWifiOnly,
         stows.driveTrashOnLocalDelete,
         stows.driveBackupLastSuccessIso,
@@ -46,7 +52,10 @@ class GoogleDriveBackupCard extends StatelessWidget {
         final isSignedIn = email != null;
 
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 16,
+            vertical: 10,
+          ),
           child: Card(
             elevation: 0,
             color: colorScheme.surfaceContainerLow,
@@ -55,14 +64,14 @@ class GoogleDriveBackupCard extends StatelessWidget {
               side: BorderSide(color: colorScheme.outlineVariant),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsetsDirectional.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsetsDirectional.all(8),
                         decoration: BoxDecoration(
                           color: colorScheme.primaryContainer,
                           borderRadius: BorderRadius.circular(12),
@@ -79,13 +88,13 @@ class GoogleDriveBackupCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Copia de seguridad con Google Drive',
+                              t.evoru.drive.title,
                               style: textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             Text(
-                              'Carpeta Evoru_Backup • Incremental por MD5',
+                              t.evoru.drive.subtitle,
                               style: textTheme.labelSmall?.copyWith(
                                 color: colorScheme.onSurfaceVariant,
                               ),
@@ -99,7 +108,7 @@ class GoogleDriveBackupCard extends StatelessWidget {
                   if (service.sessionExpired) ...[
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsetsDirectional.all(12),
                       decoration: BoxDecoration(
                         color: colorScheme.errorContainer,
                         borderRadius: BorderRadius.circular(12),
@@ -114,7 +123,7 @@ class GoogleDriveBackupCard extends StatelessWidget {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'La sesión de Google venció. Tocá "Reconectar" para seguir respaldando.',
+                              t.evoru.drive.sessionExpiredBanner,
                               style: textTheme.bodySmall?.copyWith(
                                 color: colorScheme.onErrorContainer,
                               ),
@@ -127,7 +136,7 @@ class GoogleDriveBackupCard extends StatelessWidget {
                   ],
                   if (isSignedIn) ...[
                     Container(
-                      padding: const EdgeInsets.symmetric(
+                      padding: const EdgeInsetsDirectional.symmetric(
                         horizontal: 12,
                         vertical: 10,
                       ),
@@ -145,8 +154,8 @@ class GoogleDriveBackupCard extends StatelessWidget {
                           CircleAvatar(
                             radius: 22,
                             backgroundColor: colorScheme.primaryContainer,
-                            foregroundImage: (photoUrl != null &&
-                                    photoUrl.isNotEmpty)
+                            foregroundImage:
+                                (photoUrl != null && photoUrl.isNotEmpty)
                                 ? NetworkImage(photoUrl)
                                 : null,
                             onForegroundImageError:
@@ -181,10 +190,11 @@ class GoogleDriveBackupCard extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 6),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 2,
-                                      ),
+                                      padding:
+                                          const EdgeInsetsDirectional.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
                                       decoration: BoxDecoration(
                                         color: service.sessionExpired
                                             ? colorScheme.errorContainer
@@ -195,8 +205,8 @@ class GoogleDriveBackupCard extends StatelessWidget {
                                       ),
                                       child: Text(
                                         service.sessionExpired
-                                            ? 'Vencida'
-                                            : 'Conectado',
+                                            ? t.evoru.drive.statusExpired
+                                            : t.evoru.drive.statusConnected,
                                         style: textTheme.labelSmall?.copyWith(
                                           color: service.sessionExpired
                                               ? colorScheme.onErrorContainer
@@ -219,7 +229,7 @@ class GoogleDriveBackupCard extends StatelessWidget {
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Cerrar sesión',
+                            tooltip: t.evoru.drive.signOutTooltip,
                             onPressed: service.isBusy ? null : service.signOut,
                             icon: const Icon(Icons.logout_rounded, size: 20),
                           ),
@@ -233,7 +243,7 @@ class GoogleDriveBackupCard extends StatelessWidget {
                         child: FilledButton.icon(
                           onPressed: service.isBusy ? null : service.signIn,
                           icon: const Icon(Icons.refresh_rounded),
-                          label: const Text('Reconectar con Google'),
+                          label: Text(t.evoru.drive.reconnectButton),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -258,7 +268,10 @@ class GoogleDriveBackupCard extends StatelessWidget {
                                     }
                                   },
                             icon: const Icon(Icons.backup_rounded, size: 18),
-                            label: const Text('Respaldar ahora'),
+                            label: Text(
+                              t.evoru.drive.backupNowButton,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -281,14 +294,17 @@ class GoogleDriveBackupCard extends StatelessWidget {
                               Icons.cloud_download_outlined,
                               size: 18,
                             ),
-                            label: const Text('Restaurar'),
+                            label: Text(
+                              t.evoru.drive.restoreButton,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ] else ...[
                     Text(
-                      'Iniciá sesión con tu cuenta de Google para respaldar tus cuadernos automáticamente sin duplicados.',
+                      t.evoru.drive.signInDescription,
                       style: textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -298,14 +314,16 @@ class GoogleDriveBackupCard extends StatelessWidget {
                       width: double.infinity,
                       child: FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            vertical: 12,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
                         onPressed: service.isBusy ? null : service.signIn,
                         icon: const Icon(Icons.login_rounded),
-                        label: const Text('Iniciar sesión con Google'),
+                        label: Text(t.evoru.drive.signInButton),
                       ),
                     ),
                   ],
@@ -329,20 +347,18 @@ class GoogleDriveBackupCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   const Divider(height: 16),
                   SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
+                    contentPadding: EdgeInsetsDirectional.zero,
                     dense: true,
-                    title: const Text('Respaldar solo con Wi-Fi'),
+                    title: Text(t.evoru.drive.wifiOnlySwitch),
                     value: stows.driveBackupWifiOnly.value,
                     onChanged: (value) {
                       stows.driveBackupWifiOnly.value = value;
                     },
                   ),
                   SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
+                    contentPadding: EdgeInsetsDirectional.zero,
                     dense: true,
-                    title: const Text(
-                      'Enviar también a la papelera de Drive al borrar',
-                    ),
+                    title: Text(t.evoru.drive.trashOnDeleteSwitch),
                     value: stows.driveTrashOnLocalDelete.value,
                     onChanged: (value) {
                       stows.driveTrashOnLocalDelete.value = value;
@@ -356,12 +372,15 @@ class GoogleDriveBackupCard extends StatelessWidget {
                         color: colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        _formatLastBackup(
-                          stows.driveBackupLastSuccessIso.value,
-                        ),
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                      Expanded(
+                        child: Text(
+                          _formatLastBackup(
+                            stows.driveBackupLastSuccessIso.value,
+                          ),
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],

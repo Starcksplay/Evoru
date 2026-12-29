@@ -20,7 +20,7 @@ home:
   create:
     newNote: Catatan baru
     importNote: Impor catatan
-  welcome: Selamat datang di Saber
+  welcome: Selamat datang di Evoru
   invalidFormat: File yang kamu pilih tidak didukung. Pilih file sbn, sbn2, sba, atau pdf.
   noFiles: Tidak ada file
   noPreviewAvailable: Pratinjau tidak tersedia
@@ -106,7 +106,7 @@ settings:
     layoutSize: Jenis tata letak
     customAccentColor: Warna aksen kustom
     hyperlegibleFont: Font Atkinson Hyperlegible
-    shouldCheckForUpdates: Periksa pembaruan Saber
+    shouldCheckForUpdates: Periksa pembaruan Evoru
     shouldAlwaysAlertForUpdates: Pembaruan lebih cepat
     allowInsecureConnections: Izinkan koneksi tidak aman
     editorToolbarAlignment: Posisi toolbar
@@ -125,7 +125,7 @@ settings:
     autosave: Simpan otomatis
     shapeRecognitionDelay: Jeda pengenalan bentuk
     autoStraightenLines: Luruskan garis otomatis
-    customDataDir: Folder Saber kustom
+    customDataDir: Folder Evoru kustom
     sentry: Pelaporan error
   prefDescriptions:
     hyperlegibleFont: Meningkatkan keterbacaan bagi pengguna dengan penglihatan rendah
@@ -170,7 +170,7 @@ settings:
     title: Atur ulang pengaturan ini?
     button: Atur ulang
   resyncEverything: Sinkronkan ulang semuanya
-  openDataDir: Buka folder Saber
+  openDataDir: Buka folder Evoru
   customDataDir:
     cancel: Batal
     select: Pilih
@@ -363,7 +363,7 @@ editor:
     watchingServer: Saat ini kamu sedang memantau pembaruan di server. Pengeditan dinonaktifkan di mode ini.
     corrupted: Gagal memuat catatan. Mungkin file-nya rusak atau masih diunduh.
   versionTooNew:
-    title: Catatan ini diedit menggunakan Saber versi yang lebih baru
+    title: Catatan ini diedit menggunakan Evoru versi yang lebih baru
     subtitle: Mengedit catatan ini dapat menyebabkan sebagian informasi hilang. Abaikan peringatan ini dan tetap edit?
     allowEditing: Izinkan pengeditan
   quill:

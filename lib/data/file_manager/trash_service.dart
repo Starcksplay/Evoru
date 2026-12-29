@@ -118,6 +118,13 @@ class TrashService extends ChangeNotifier {
     _loaded = true;
   }
 
+  /// Reloads the trash index from disk and notifies listeners.
+  Future<void> reload() async {
+    await _loadIndex();
+    _loaded = true;
+    notifyListeners();
+  }
+
   /// Loads trash index and permanently removes notes older than 30 days.
   Future<void> initAndCleanup() async {
     try {

@@ -29,7 +29,6 @@ import 'package:saber/data/tools/stroke_properties.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:saber/pages/home/home.dart';
-import 'package:saber/pages/home/trash.dart';
 import 'package:saber/pages/logs.dart';
 import 'package:saber/pages/user/login.dart';
 import 'package:window_manager/window_manager.dart';
@@ -273,7 +272,9 @@ class const App({super.key}) extends StatefulWidget {
       ),
       GoRoute(
         path: RoutePaths.trash,
-        builder: (context, state) => const TrashPage(),
+        redirect: (context, state) => pathToFunction(RoutePaths.home)({
+          'subpage': HomePage.trashSubpage,
+        }),
       ),
     ],
   );

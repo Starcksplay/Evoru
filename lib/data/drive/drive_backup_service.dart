@@ -12,7 +12,9 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/file_manager/trash_service.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 
 class DriveBackupSummary {
@@ -67,6 +69,7 @@ class DriveBackupService extends ChangeNotifier {
   static const legacyRootFolderName = 'SaberM11_Backup';
   static const _indexFileName = 'drive_sync_index.json';
   static const _pendingTrashFileName = 'pending_drive_trash.json';
+  static const _pendingMovesFileName = 'pending_drive_moves.json';
   static const _driveFilesUrl = 'https://www.googleapis.com/drive/v3/files';
   static const _driveUploadUrl =
       'https://www.googleapis.com/upload/drive/v3/files';
@@ -141,11 +144,11 @@ class DriveBackupService extends ChangeNotifier {
 
   Future<bool> signIn() async {
     if (!isSupportedPlatform) {
-      _setStatus('Google Drive solo está disponible en Android/iOS.');
+      _setStatus(t.evoru.drive.msgMobileOnly);
       return false;
     }
     if (_isBusy) return false;
-    _setBusy(true, message: 'Iniciando sesión con Google...');
+    _setBusy(true, message: t.evoru.drive.msgSigningIn);
     try {
       await ensureInitialized();
       // Use AuthorizationClient directly: works on Android with ONLY packageName + SHA-1
@@ -159,16 +162,16 @@ class DriveBackupService extends ChangeNotifier {
       final profile = await _fetchConnectedProfile(headers);
       final email = (profile.email != null && profile.email!.isNotEmpty)
           ? profile.email!
-          : 'Google Drive conectado';
+          : t.evoru.drive.msgConnectedFallback;
       stows.driveBackupUserEmail.value = email;
       stows.driveBackupUserName.value = profile.name ?? '';
       stows.driveBackupUserPhotoUrl.value = profile.photoUrl ?? '';
       _sessionExpired = false;
-      _setStatus('Conectado como $email');
+      _setStatus(t.evoru.drive.msgConnectedAs(email: email));
       return true;
     } catch (e) {
       _log.warning('Google sign-in error: $e');
-      _setStatus('Error al iniciar sesión: $e');
+      _setStatus(t.evoru.drive.msgSignInError(error: '$e'));
       return false;
     } finally {
       _setBusy(false);
@@ -177,7 +180,7 @@ class DriveBackupService extends ChangeNotifier {
 
   Future<void> signOut() async {
     if (!isSupportedPlatform || _isBusy) return;
-    _setBusy(true, message: 'Cerrando sesión...');
+    _setBusy(true, message: t.evoru.drive.msgSigningOut);
     try {
       await ensureInitialized();
       final authz = await GoogleSignIn.instance.authorizationClient
@@ -195,7 +198,7 @@ class DriveBackupService extends ChangeNotifier {
       stows.driveBackupUserEmail.value = '';
       stows.driveBackupUserName.value = '';
       stows.driveBackupUserPhotoUrl.value = '';
-      _setStatus('Sesión cerrada');
+      _setStatus(t.evoru.drive.msgSignedOut);
       _setBusy(false);
     }
   }
@@ -456,6 +459,405 @@ class DriveBackupService extends ChangeNotifier {
     }
     if (remaining.length != pending.length) {
       await _savePendingDriveTrash(remaining);
+    }
+  }
+
+  Future<File> _getPendingMovesFile() async {
+    final supportDir = await getApplicationSupportDirectory();
+    return File(p.join(supportDir.path, _pendingMovesFileName));
+  }
+
+  /// Maps `fileId -> newRelPath` (e.g. `Fisica/Nota.sbn2`).
+  /// Overwriting by `fileId` ensures multiple offline moves keep only the final destination.
+  Future<Map<String, String>> _loadPendingDriveMoves() async {
+    try {
+      final file = await _getPendingMovesFile();
+      if (file.existsSync()) {
+        final raw = jsonDecode(await file.readAsString());
+        if (raw is Map) {
+          final parsed = <String, String>{};
+          raw.forEach((key, value) {
+            if (key is String && key.isNotEmpty && value is String && value.isNotEmpty) {
+              parsed[key] = _normalizeRelPath(value);
+            }
+          });
+          return parsed;
+        }
+      }
+    } catch (e) {
+      _log.warning('Failed to read $_pendingMovesFileName: $e');
+    }
+    return <String, String>{};
+  }
+
+  Future<void> _savePendingDriveMoves(Map<String, String> moves) async {
+    try {
+      final file = await _getPendingMovesFile();
+      final tmp = File('${file.path}.tmp');
+      await tmp.writeAsString(jsonEncode(moves), flush: true);
+      await tmp.rename(file.path);
+    } catch (e) {
+      _log.warning('Failed to save $_pendingMovesFileName: $e');
+    }
+  }
+
+  Future<void> _queuePendingDriveMove(String fileId, String newRelPath) async {
+    if (fileId.isEmpty || newRelPath.isEmpty) return;
+    final moves = await _loadPendingDriveMoves();
+    moves[fileId] = _normalizeRelPath(newRelPath);
+    await _savePendingDriveMoves(moves);
+  }
+
+  Future<void> _removePendingDriveMove(String fileId) async {
+    if (fileId.isEmpty) return;
+    final moves = await _loadPendingDriveMoves();
+    if (moves.remove(fileId) != null) {
+      await _savePendingDriveMoves(moves);
+    }
+  }
+
+  Future<String?> _findFolderByRelativePath(
+    String rootFolderId,
+    String relativeDir,
+    Map<String, String> headers,
+  ) async {
+    final norm = _normalizeRelPath(relativeDir);
+    if (norm.isEmpty || norm == '.') return rootFolderId;
+    final segments = norm.split('/').where((s) => s.isNotEmpty && s != '.');
+    var currentId = rootFolderId;
+    for (final seg in segments) {
+      final nextId = await _findDriveFolder(seg, currentId, headers);
+      if (nextId == null) return null;
+      currentId = nextId;
+    }
+    return currentId;
+  }
+
+  /// Executes Drive v3 move/rename on an existing [fileId] without creating duplicates.
+  /// `addParents` and `removeParents` are passed as query parameters, `name` in JSON body.
+  /// Returns `true` if updated or if the remote file no longer exists (404).
+  Future<bool> _executeRemoteMoveOrRename({
+    required String fileId,
+    required String newRelPath,
+    required String rootId,
+    required Map<String, String> headers,
+    required Map<String, String> folderCache,
+  }) async {
+    final normNew = _normalizeRelPath(newRelPath);
+    final newDirPath = p.posix.dirname(normNew);
+    final newFileName = p.posix.basename(normNew);
+
+    final newParentId = await _ensureSubfolderPath(
+      rootId,
+      newDirPath,
+      headers,
+      folderCache,
+    );
+
+    final metaResp = await http.get(
+      Uri.parse('$_driveFilesUrl/$fileId?fields=parents,name'),
+      headers: headers,
+    );
+    _checkAuthStatus(metaResp);
+    if (metaResp.statusCode == 404) {
+      return false;
+    }
+    if (metaResp.statusCode != 200) {
+      throw Exception('Drive GET parents failed ($fileId): ${metaResp.statusCode}');
+    }
+
+    final meta = jsonDecode(metaResp.body) as Map<String, dynamic>;
+    final currentParents = ((meta['parents'] as List?) ?? const [])
+        .map((e) => '$e')
+        .where((e) => e.isNotEmpty)
+        .toList();
+
+    final needsParentMove =
+        currentParents.length != 1 || currentParents.first != newParentId;
+    final queryParams = <String, String>{'fields': 'id,name,parents'};
+    if (needsParentMove) {
+      queryParams['addParents'] = newParentId;
+      if (currentParents.isNotEmpty) {
+        queryParams['removeParents'] = currentParents.join(',');
+      }
+    }
+
+    final patchUri = Uri.parse(
+      '$_driveFilesUrl/$fileId',
+    ).replace(queryParameters: queryParams);
+    final patchResp = await http.patch(
+      patchUri,
+      headers: {
+        ...headers,
+        'Content-Type': 'application/json; charset=UTF-8',
+      },
+      body: jsonEncode({'name': newFileName}),
+    );
+    _checkAuthStatus(patchResp);
+    if (patchResp.statusCode == 200) {
+      return true;
+    }
+    if (patchResp.statusCode == 404) {
+      return false;
+    }
+    throw Exception('Drive move/rename PATCH failed ($fileId): ${patchResp.statusCode}');
+  }
+
+  /// Updates `drive_sync_index.json` and moves/renames the existing Drive fileId
+  /// without creating duplicates. Queues in `pending_drive_moves.json` if offline/no Wi-Fi.
+  Future<void> moveOrRenameNote(
+    String oldRelativePath,
+    String newRelativePath,
+  ) async {
+    if (!oldRelativePath.endsWith(Editor.extension) ||
+        !newRelativePath.endsWith(Editor.extension)) {
+      return;
+    }
+    final oldRel = _normalizeRelPath(oldRelativePath);
+    final newRel = _normalizeRelPath(newRelativePath);
+    if (oldRel.isEmpty || newRel.isEmpty || oldRel == newRel) return;
+
+    final index = await _loadSyncIndex();
+    final entry = index.remove(oldRel);
+    if (entry == null) return;
+    final fileId = entry['fileId'] ?? '';
+    if (fileId.isEmpty) return;
+
+    index[newRel] = entry;
+    await _saveSyncIndex(index);
+
+    if (!isSupportedPlatform || !isSignedIn) {
+      await _queuePendingDriveMove(fileId, newRel);
+      return;
+    }
+    if (!await _canUseNetwork(checkWifiSetting: true)) {
+      await _queuePendingDriveMove(fileId, newRel);
+      return;
+    }
+    final headers = await _getAuthHeaders(interactive: false);
+    if (headers == null) {
+      await _queuePendingDriveMove(fileId, newRel);
+      return;
+    }
+
+    try {
+      final folderCache = <String, String>{};
+      final rootId = await _ensureRootBackupFolder(headers, folderCache);
+      final moved = await _executeRemoteMoveOrRename(
+        fileId: fileId,
+        newRelPath: newRel,
+        rootId: rootId,
+        headers: headers,
+        folderCache: folderCache,
+      );
+      if (moved) {
+        await _removePendingDriveMove(fileId);
+      } else {
+        // Remote file missing (404): clear stale fileId so next backup uploads once
+        final freshIndex = await _loadSyncIndex();
+        freshIndex.remove(newRel);
+        await _saveSyncIndex(freshIndex);
+        await _removePendingDriveMove(fileId);
+      }
+    } on _UnauthorizedDriveException {
+      _sessionExpired = true;
+      await _queuePendingDriveMove(fileId, newRel);
+      notifyListeners();
+    } catch (e) {
+      _log.warning('Drive moveOrRenameNote queued ($fileId -> $newRel): $e');
+      await _queuePendingDriveMove(fileId, newRel);
+    }
+  }
+
+  /// Updates all descendant paths in `drive_sync_index.json` when a folder is
+  /// renamed/moved, and renames/moves the Drive folder (or its files) without duplicates.
+  Future<void> moveOrRenameFolder(
+    String oldFolderPath,
+    String newFolderPath,
+  ) async {
+    var oldPrefix = _normalizeRelPath(oldFolderPath);
+    var newPrefix = _normalizeRelPath(newFolderPath);
+    while (oldPrefix.endsWith('/')) {
+      oldPrefix = oldPrefix.substring(0, oldPrefix.length - 1);
+    }
+    while (newPrefix.endsWith('/')) {
+      newPrefix = newPrefix.substring(0, newPrefix.length - 1);
+    }
+    if (oldPrefix.isEmpty || newPrefix.isEmpty || oldPrefix == newPrefix) {
+      return;
+    }
+
+    final index = await _loadSyncIndex();
+    final affected = <(String fileId, String newRel)>[];
+    final updates = <String, Map<String, String>>{};
+    final keysToRemove = <String>[];
+
+    index.forEach((key, value) {
+      if (key.startsWith('$oldPrefix/')) {
+        final suffix = key.substring(oldPrefix.length);
+        final updatedRel = '$newPrefix$suffix';
+        keysToRemove.add(key);
+        updates[updatedRel] = value;
+        final fid = value['fileId'] ?? '';
+        if (fid.isNotEmpty) {
+          affected.add((fid, updatedRel));
+        }
+      }
+    });
+
+    if (keysToRemove.isEmpty) return;
+    for (final k in keysToRemove) {
+      index.remove(k);
+    }
+    index.addAll(updates);
+    await _saveSyncIndex(index);
+
+    if (affected.isEmpty) return;
+
+    Future<void> queueAll() async {
+      final pending = await _loadPendingDriveMoves();
+      for (final (fid, newRel) in affected) {
+        pending[fid] = newRel;
+      }
+      await _savePendingDriveMoves(pending);
+    }
+
+    if (!isSupportedPlatform || !isSignedIn) {
+      await queueAll();
+      return;
+    }
+    if (!await _canUseNetwork(checkWifiSetting: true)) {
+      await queueAll();
+      return;
+    }
+    final headers = await _getAuthHeaders(interactive: false);
+    if (headers == null) {
+      await queueAll();
+      return;
+    }
+
+    try {
+      final folderCache = <String, String>{};
+      final rootId = await _ensureRootBackupFolder(headers, folderCache);
+
+      // Fast path: rename/move the Drive folder directly if it exists and destination doesn't
+      final oldDirId = await _findFolderByRelativePath(
+        rootId,
+        oldPrefix,
+        headers,
+      );
+      final existingNewDirId = await _findFolderByRelativePath(
+        rootId,
+        newPrefix,
+        headers,
+      );
+      if (oldDirId != null && existingNewDirId == null) {
+        final newParentDir = p.posix.dirname(newPrefix);
+        final newFolderName = p.posix.basename(newPrefix);
+        final targetParentId = await _ensureSubfolderPath(
+          rootId,
+          newParentDir,
+          headers,
+          folderCache,
+        );
+        final metaResp = await http.get(
+          Uri.parse('$_driveFilesUrl/$oldDirId?fields=parents'),
+          headers: headers,
+        );
+        _checkAuthStatus(metaResp);
+        final currentParents = metaResp.statusCode == 200
+            ? (((jsonDecode(metaResp.body) as Map<String, dynamic>)['parents']
+                          as List?) ??
+                      const [])
+                  .map((e) => '$e')
+                  .where((e) => e.isNotEmpty)
+                  .toList()
+            : <String>[];
+        final needsParentMove =
+            currentParents.length != 1 || currentParents.first != targetParentId;
+        final queryParams = <String, String>{'fields': 'id,name,parents'};
+        if (needsParentMove) {
+          queryParams['addParents'] = targetParentId;
+          if (currentParents.isNotEmpty) {
+            queryParams['removeParents'] = currentParents.join(',');
+          }
+        }
+        final patchResp = await http.patch(
+          Uri.parse('$_driveFilesUrl/$oldDirId').replace(
+            queryParameters: queryParams,
+          ),
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          body: jsonEncode({'name': newFolderName}),
+        );
+        _checkAuthStatus(patchResp);
+        if (patchResp.statusCode == 200) {
+          final pending = await _loadPendingDriveMoves();
+          bool changed = false;
+          for (final (fid, _) in affected) {
+            if (pending.remove(fid) != null) changed = true;
+          }
+          if (changed) await _savePendingDriveMoves(pending);
+          return;
+        }
+      }
+
+      // Fallback: move each affected fileId individually
+      for (final (fid, newRel) in affected) {
+        try {
+          await _executeRemoteMoveOrRename(
+            fileId: fid,
+            newRelPath: newRel,
+            rootId: rootId,
+            headers: headers,
+            folderCache: folderCache,
+          );
+          await _removePendingDriveMove(fid);
+        } catch (e) {
+          _log.warning('Drive folder child move queued ($fid -> $newRel): $e');
+          await _queuePendingDriveMove(fid, newRel);
+        }
+      }
+    } on _UnauthorizedDriveException {
+      _sessionExpired = true;
+      await queueAll();
+      notifyListeners();
+    } catch (e) {
+      _log.warning('Drive moveOrRenameFolder queued: $e');
+      await queueAll();
+    }
+  }
+
+  Future<void> _processPendingDriveMoves(
+    String rootId,
+    Map<String, String> headers,
+    Map<String, String> folderCache,
+  ) async {
+    final pending = await _loadPendingDriveMoves();
+    if (pending.isEmpty) return;
+    final remaining = Map<String, String>.from(pending);
+    for (final entry in pending.entries) {
+      final fileId = entry.key;
+      final newRelPath = entry.value;
+      try {
+        await _executeRemoteMoveOrRename(
+          fileId: fileId,
+          newRelPath: newRelPath,
+          rootId: rootId,
+          headers: headers,
+          folderCache: folderCache,
+        );
+        remaining.remove(fileId);
+      } on _UnauthorizedDriveException {
+        rethrow;
+      } catch (e) {
+        _log.warning('Pending Drive move failed ($fileId -> $newRelPath): $e');
+      }
+    }
+    if (remaining.length != pending.length) {
+      await _savePendingDriveMoves(remaining);
     }
   }
 
@@ -783,30 +1185,26 @@ class DriveBackupService extends ChangeNotifier {
   /// Incremental backup of all local .sbn2 files to Drive/SaberM11_Backup.
   Future<DriveBackupSummary> backupAll({bool interactive = true}) async {
     if (!isSupportedPlatform) {
-      return const DriveBackupSummary(
-        message: 'Solo disponible en Android/iOS.',
-      );
+      return DriveBackupSummary(message: t.evoru.drive.msgMobileOnly);
     }
     if (_isBusy) {
-      return const DriveBackupSummary(
-        message: 'Ya hay un respaldo en progreso.',
-      );
+      return DriveBackupSummary(message: t.evoru.drive.msgBackupInProgress);
     }
 
     if (!await _canUseNetwork(checkWifiSetting: !interactive)) {
       final msg = stows.driveBackupWifiOnly.value
-          ? 'Esperando conexión Wi-Fi.'
-          : 'Sin conexión a internet.';
+          ? t.evoru.drive.msgWaitingWifi
+          : t.evoru.drive.msgNoInternet;
       if (interactive) _setStatus(msg);
       return DriveBackupSummary(message: msg);
     }
     if (interactive && !await _canUseNetwork(checkWifiSetting: true)) {
-      const msg = 'Modo "Solo con Wi-Fi" activado. Conectate a Wi-Fi.';
+      final msg = t.evoru.drive.msgWifiOnlyEnabled;
       _setStatus(msg);
-      return const DriveBackupSummary(message: msg);
+      return DriveBackupSummary(message: msg);
     }
 
-    _setBusy(true, message: 'Preparando respaldo...', progress: 0.0);
+    _setBusy(true, message: t.evoru.drive.msgPreparingBackup, progress: 0.0);
     int uploaded = 0;
     int skipped = 0;
     int failed = 0;
@@ -815,27 +1213,41 @@ class DriveBackupService extends ChangeNotifier {
       final headers = await _getAuthHeaders(interactive: interactive);
       if (headers == null) {
         final msg = _sessionExpired
-            ? 'Sesión de Google vencida. Volvé a iniciar sesión.'
-            : 'Iniciá sesión con Google primero.';
+            ? t.evoru.drive.msgSessionExpiredRetry
+            : t.evoru.drive.msgSignInFirst;
         _setStatus(msg);
         return DriveBackupSummary(message: msg);
       }
 
-      // Process any pending safe Drive trash requests before syncing
+      // Process any pending safe Drive trash requests and moves before listing/uploading
       await _processPendingDriveTrash(headers);
 
       final folderCache = <String, String>{};
       final rootId = await _ensureRootBackupFolder(headers, folderCache);
+      await _processPendingDriveMoves(rootId, headers, folderCache);
+
       final remoteFiles = await _listRemoteTree(rootId, '', headers);
       final localFiles = await _collectLocalSbn2Files();
       final index = await _loadSyncIndex();
+      await TrashService.instance.ensureLoaded();
+      final trashedPaths = TrashService.instance.items
+          .map((e) => _normalizeRelPath(e.originalPath))
+          .toSet();
+      final trashedDriveIds = TrashService.instance.items
+          .map((e) => e.driveFileId)
+          .whereType<String>()
+          .where((id) => id.isNotEmpty)
+          .toSet();
 
       final total = localFiles.length;
       for (int i = 0; i < total; i++) {
         final (relPath, file) = localFiles[i];
         _setProgress(
           total > 0 ? (i / total) : 1.0,
-          message: 'Revisando ${i + 1}/$total...',
+          message: t.evoru.drive.msgCheckingProgress(
+            current: i + 1,
+            total: total,
+          ),
         );
         try {
           final bytes = await file.readAsBytes();
@@ -892,23 +1304,67 @@ class DriveBackupService extends ChangeNotifier {
               uploaded++;
             }
           } else {
-            // Brand new file: create once with POST multipart
-            final dirPath = p.posix.dirname(relPath);
-            final fileName = p.posix.basename(relPath);
-            final parentId = await _ensureSubfolderPath(
-              rootId,
-              dirPath,
-              headers,
-              folderCache,
-            );
-            final (id, serverMd5) = await _createFileMultipart(
-              fileName,
-              parentId,
-              bytes,
-              headers,
-            );
-            index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
-            uploaded++;
+            // MD5 safety net: check if exactly one orphan index entry has the same MD5
+            // and its old path no longer exists locally or in .evoru_trash/
+            final orphanMatches = <MapEntry<String, Map<String, String>>>[];
+            for (final entry in index.entries) {
+              if (entry.key == relPath) continue;
+              final fid = entry.value['fileId'] ?? '';
+              if (fid.isEmpty || entry.value['md5'] != localMd5) continue;
+              if (trashedPaths.contains(entry.key) ||
+                  trashedDriveIds.contains(fid)) {
+                continue;
+              }
+              if (!FileManager.getFile('/${entry.key}').existsSync()) {
+                orphanMatches.add(entry);
+              }
+            }
+
+            bool adoptedByMove = false;
+            if (orphanMatches.length == 1) {
+              final orphan = orphanMatches.first;
+              final orphanFileId = orphan.value['fileId']!;
+              try {
+                final moved = await _executeRemoteMoveOrRename(
+                  fileId: orphanFileId,
+                  newRelPath: relPath,
+                  rootId: rootId,
+                  headers: headers,
+                  folderCache: folderCache,
+                );
+                if (moved) {
+                  index.remove(orphan.key);
+                  index[relPath] = {'fileId': orphanFileId, 'md5': localMd5};
+                  await _removePendingDriveMove(orphanFileId);
+                  skipped++;
+                  adoptedByMove = true;
+                }
+              } on _UnauthorizedDriveException {
+                rethrow;
+              } catch (e) {
+                _log.warning('MD5 orphan move failed ($orphanFileId -> $relPath): $e');
+              }
+            }
+
+            if (!adoptedByMove) {
+              // Brand new file: create once with POST multipart
+              final dirPath = p.posix.dirname(relPath);
+              final fileName = p.posix.basename(relPath);
+              final parentId = await _ensureSubfolderPath(
+                rootId,
+                dirPath,
+                headers,
+                folderCache,
+              );
+              final (id, serverMd5) = await _createFileMultipart(
+                fileName,
+                parentId,
+                bytes,
+                headers,
+              );
+              index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
+              uploaded++;
+            }
           }
         } on _UnauthorizedDriveException {
           rethrow;
@@ -924,8 +1380,15 @@ class DriveBackupService extends ChangeNotifier {
           DateTime.now().millisecondsSinceEpoch;
 
       final msg = failed > 0
-          ? '$uploaded subidos, $skipped sin cambios ($failed con error)'
-          : '$uploaded subidos, $skipped sin cambios';
+          ? t.evoru.drive.msgBackupSummaryErrors(
+              uploaded: uploaded,
+              skipped: skipped,
+              failed: failed,
+            )
+          : t.evoru.drive.msgBackupSummary(
+              uploaded: uploaded,
+              skipped: skipped,
+            );
       _setStatus(msg);
       return DriveBackupSummary(
         uploaded: uploaded,
@@ -935,14 +1398,14 @@ class DriveBackupService extends ChangeNotifier {
       );
     } on _UnauthorizedDriveException {
       _sessionExpired = true;
-      const msg = 'Sesión de Google expirada. Tocá "Iniciar sesión" de nuevo.';
+      final msg = t.evoru.drive.msgSessionExpiredRetry;
       _setStatus(msg);
-      return const DriveBackupSummary(message: msg);
+      return DriveBackupSummary(message: msg);
     } catch (e) {
       _log.warning('Drive backup failed: $e');
-      const msg = 'Error de conexión al respaldar en Drive.';
+      final msg = t.evoru.drive.msgBackupConnectionError;
       _setStatus(msg);
-      return const DriveBackupSummary(message: msg);
+      return DriveBackupSummary(message: msg);
     } finally {
       _setBusy(false);
     }
@@ -1047,27 +1510,23 @@ class DriveBackupService extends ChangeNotifier {
     }
   }
 
-  /// Restores .sbn2 files from Drive/SaberM11_Backup using atomic .tmp + .bak writes.
+  /// Restores .sbn2 files from Drive/Evoru_Backup using atomic .tmp + .bak writes.
   Future<DriveBackupSummary> restoreAll() async {
     if (!isSupportedPlatform) {
-      return const DriveBackupSummary(
-        message: 'Solo disponible en Android/iOS.',
-      );
+      return DriveBackupSummary(message: t.evoru.drive.msgMobileOnly);
     }
     if (_isBusy) {
-      return const DriveBackupSummary(
-        message: 'Ya hay una operación en progreso.',
-      );
+      return DriveBackupSummary(message: t.evoru.drive.msgOperationInProgress);
     }
     if (!await _canUseNetwork(checkWifiSetting: true)) {
       final msg = stows.driveBackupWifiOnly.value
-          ? 'Modo "Solo con Wi-Fi" activado. Conectate a Wi-Fi.'
-          : 'Sin conexión a internet.';
+          ? t.evoru.drive.msgWifiOnlyEnabled
+          : t.evoru.drive.msgNoInternet;
       _setStatus(msg);
       return DriveBackupSummary(message: msg);
     }
 
-    _setBusy(true, message: 'Buscando respaldo en Drive...', progress: 0.0);
+    _setBusy(true, message: t.evoru.drive.msgSearchingBackup, progress: 0.0);
     int downloaded = 0;
     int skipped = 0;
     int failed = 0;
@@ -1076,8 +1535,8 @@ class DriveBackupService extends ChangeNotifier {
       final headers = await _getAuthHeaders(interactive: true);
       if (headers == null) {
         final msg = _sessionExpired
-            ? 'Sesión de Google vencida. Volvé a iniciar sesión.'
-            : 'Iniciá sesión con Google primero.';
+            ? t.evoru.drive.msgSessionExpiredRetry
+            : t.evoru.drive.msgSignInFirst;
         _setStatus(msg);
         return DriveBackupSummary(message: msg);
       }
@@ -1096,7 +1555,10 @@ class DriveBackupService extends ChangeNotifier {
         final remote = sbn2Entries[i].value;
         _setProgress(
           total > 0 ? (i / total) : 1.0,
-          message: 'Restaurando ${i + 1}/$total...',
+          message: t.evoru.drive.msgRestoringProgress(
+            current: i + 1,
+            total: total,
+          ),
         );
         try {
           final targetPath = '/$relPath';
@@ -1136,8 +1598,15 @@ class DriveBackupService extends ChangeNotifier {
 
       await _saveSyncIndex(index);
       final msg = failed > 0
-          ? '$downloaded restaurados, $skipped ya al día ($failed con error)'
-          : '$downloaded restaurados, $skipped ya al día';
+          ? t.evoru.drive.msgRestoreSummaryErrors(
+              downloaded: downloaded,
+              skipped: skipped,
+              failed: failed,
+            )
+          : t.evoru.drive.msgRestoreSummary(
+              downloaded: downloaded,
+              skipped: skipped,
+            );
       _setStatus(msg);
       return DriveBackupSummary(
         downloaded: downloaded,
@@ -1147,14 +1616,14 @@ class DriveBackupService extends ChangeNotifier {
       );
     } on _UnauthorizedDriveException {
       _sessionExpired = true;
-      const msg = 'Sesión de Google expirada. Tocá "Iniciar sesión" de nuevo.';
+      final msg = t.evoru.drive.msgSessionExpiredRetry;
       _setStatus(msg);
-      return const DriveBackupSummary(message: msg);
+      return DriveBackupSummary(message: msg);
     } catch (e) {
       _log.warning('Drive restore failed: $e');
-      const msg = 'Error de conexión al restaurar desde Drive.';
+      final msg = t.evoru.drive.msgRestoreConnectionError;
       _setStatus(msg);
-      return const DriveBackupSummary(message: msg);
+      return DriveBackupSummary(message: msg);
     } finally {
       _setBusy(false);
     }

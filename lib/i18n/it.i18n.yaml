@@ -20,7 +20,7 @@ home:
   create:
     newNote: Nuova nota
     importNote: Importa nota
-  welcome: Benvenuto su Saber
+  welcome: Benvenuto su Evoru
   invalidFormat: Il file selezionato non è supportato. Seleziona un file sbn, sbn2, sba o pdf.
   noFiles: Nessun file trovato
   noPreviewAvailable: Nessuna anteprima disponibile
@@ -106,7 +106,7 @@ settings:
     layoutSize: Dimensione del layout
     customAccentColor: Colore personalizzato
     hyperlegibleFont: Font Atkinson Hyperlegible
-    shouldCheckForUpdates: Controlla automaticamente gli aggiornamenti di Saber
+    shouldCheckForUpdates: Controlla automaticamente gli aggiornamenti di Evoru
     shouldAlwaysAlertForUpdates: Aggiornamenti precoci
     allowInsecureConnections: Consenti connessioni non sicure
     editorToolbarAlignment: Posizione barra degli strumenti
@@ -125,7 +125,7 @@ settings:
     autosave: Salvataggio automatico
     shapeRecognitionDelay: Ritardo nel riconoscimento della forma
     autoStraightenLines: Raddrizzamento automatico delle linee
-    customDataDir: Cartella Saber personalizzata
+    customDataDir: Cartella Evoru personalizzata
     sentry: Segnalazione di errori
   prefDescriptions:
     hyperlegibleFont: Migliora la leggibilità per i lettori ipovedenti
@@ -170,7 +170,7 @@ settings:
     title: Ripristinare questa impostazione?
     button: Ripristina
   resyncEverything: Risincronizza tutto
-  openDataDir: Apri cartella Saber
+  openDataDir: Apri cartella Evoru
   customDataDir:
     cancel: Annulla
     select: Seleziona
@@ -363,7 +363,7 @@ editor:
     watchingServer: Al momento stai monitorando gli aggiornamenti sul server. La modifica è disabilitata in questa modalità.
     corrupted: Impossibile caricare la nota. Potrebbe essere danneggiata o ancora in fase di download.
   versionTooNew:
-    title: Questa nota è stata modificata utilizzando una versione più recente di Saber
+    title: Questa nota è stata modificata utilizzando una versione più recente di Evoru
     subtitle: La modifica di questa nota potrebbe comportare la perdita di alcune informazioni. Vuoi ignorare e modificarla comunque?
     allowEditing: Consenti modifica
   quill:

@@ -5,6 +5,7 @@ import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/pages/home/browse.dart';
 import 'package:saber/pages/home/recent_notes.dart';
 import 'package:saber/pages/home/settings.dart';
+import 'package:saber/pages/home/trash.dart';
 import 'package:saber/pages/home/whiteboard.dart';
 
 class HomePage extends StatefulWidget {
@@ -19,11 +20,13 @@ class HomePage extends StatefulWidget {
   static const recentSubpage = 'recent';
   static const browseSubpage = 'browse';
   static const whiteboardSubpage = 'whiteboard';
+  static const trashSubpage = 'trash';
   static const settingsSubpage = 'settings';
   static const List<String> subpages = [
     recentSubpage,
     browseSubpage,
     whiteboardSubpage,
+    trashSubpage,
     settingsSubpage,
   ];
 }
@@ -53,6 +56,7 @@ class _HomePageState extends State<HomePage> {
         child: switch (widget.subpage) {
           HomePage.browseSubpage => BrowsePage(path: widget.path),
           HomePage.whiteboardSubpage => const Whiteboard(),
+          HomePage.trashSubpage => const TrashPage(),
           HomePage.settingsSubpage => const SettingsPage(),
           _ => const RecentPage(),
         },
@@ -68,8 +72,9 @@ class _HomePageState extends State<HomePage> {
       return body;
     }
 
+    final selectedIdx = HomePage.subpages.indexOf(widget.subpage);
     return ResponsiveNavbar(
-      selectedIndex: HomePage.subpages.indexOf(widget.subpage),
+      selectedIndex: selectedIdx < 0 ? 0 : selectedIdx,
       body: body,
     );
   }

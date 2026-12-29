@@ -69,7 +69,7 @@ class _Translations$home$uk extends Translations$home$en {
 	@override late final _Translations$home$titles$uk titles = _Translations$home$titles$uk._(_root);
 	@override late final _Translations$home$tooltips$uk tooltips = _Translations$home$tooltips$uk._(_root);
 	@override late final _Translations$home$create$uk create = _Translations$home$create$uk._(_root);
-	@override String get welcome => 'Вітаємо в Saber';
+	@override String get welcome => 'Вітаємо в Evoru';
 	@override String get invalidFormat => 'Файл який ви обрали не підтримується. Будь ласка оберіть файл типу sbn, sbn2, sba або pdf.';
 	@override String get noFiles => 'Файлів не знайдено';
 	@override String get noPreviewAvailable => 'Попередній перегляд недоступний';
@@ -113,7 +113,7 @@ class _Translations$settings$uk extends Translations$settings$en {
 	@override late final _Translations$settings$customDataDir$uk customDataDir = _Translations$settings$customDataDir$uk._(_root);
 	@override String get systemLanguage => 'Авто';
 	@override String get resyncEverything => 'Пересинхронізувати все';
-	@override String get openDataDir => 'Відкрити папку Saber';
+	@override String get openDataDir => 'Відкрити папку Evoru';
 	@override String get autosaveDisabled => 'Ніколи';
 	@override String get shapeRecognitionDisabled => 'Ніколи';
 	@override List<String> get axisDirections => [
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$uk extends Translations$editor$versionT
 	final TranslationsUk _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Ця нота була відредагована за допомогою новішої версії Saber';
+	@override String get title => 'Ця нота була відредагована за допомогою новішої версії Evoru';
 	@override String get subtitle => 'Редагування цієї нотатки може призвести до втрати деякої інформації. Ви хочете проігнорувати це та редагувати все одно?';
 	@override String get allowEditing => 'Дозволити редагування';
 }

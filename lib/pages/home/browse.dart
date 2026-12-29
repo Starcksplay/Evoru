@@ -18,7 +18,6 @@ import 'package:saber/components/home/path_components.dart';
 import 'package:saber/components/home/rename_note_button.dart';
 import 'package:saber/components/home/sort_button.dart';
 import 'package:saber/components/home/syncing_button.dart';
-import 'package:saber/components/home/trash_button.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/trash_service.dart';
@@ -125,23 +124,23 @@ class _BrowsePageState extends State<BrowsePage> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Nuevo cuaderno'),
+        title: Text(t.evoru.notebook.newNotebookTitle),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'Nombre del cuaderno (ej: Física)',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            hintText: t.evoru.notebook.newNotebookHint,
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancelar'),
+            child: Text(t.common.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-            child: const Text('Crear'),
+            child: Text(t.evoru.notebook.create),
           ),
         ],
       ),
@@ -172,7 +171,7 @@ class _BrowsePageState extends State<BrowsePage> {
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
                 (path == null || path!.isEmpty)
-                    ? 'Carpetas'
+                    ? t.home.titles.browse
                     : p.basename(path!),
                 style: TextStyle(color: colorScheme.onSurface),
               ),
@@ -186,7 +185,7 @@ class _BrowsePageState extends State<BrowsePage> {
               TextButton.icon(
                 onPressed: showCreateNotebookDialog,
                 icon: const Icon(Icons.menu_book),
-                label: const Text('+ Cuaderno'),
+                label: Text(t.evoru.notebook.addNotebook),
               ),
               TextButton.icon(
                 onPressed: () {
@@ -202,9 +201,8 @@ class _BrowsePageState extends State<BrowsePage> {
                   );
                 },
                 icon: const Icon(Icons.create_new_folder),
-                label: const Text('+ Carpeta'),
+                label: Text(t.evoru.notebook.addFolder),
               ),
-              const TrashButton(),
               const BrowseSortButton(),
               const HomeLayoutButton(),
               const SyncingButton(),
@@ -235,10 +233,15 @@ class _BrowsePageState extends State<BrowsePage> {
               return children?.isEmpty ?? true;
             },
             deleteFolder: (String folderName) async {
+              final messenger = ScaffoldMessenger.of(context);
               final folderPath = '${path ?? ''}/$folderName';
-              await TrashService.instance.moveFolderNotesToTrash(folderPath);
+              final trashed = await TrashService.instance
+                  .moveFolderNotesToTrash(folderPath);
               await FileManager.deleteDirectory(folderPath);
               findChildrenOfPath();
+              if (trashed.isNotEmpty) {
+                DeleteNoteButton.showTrashedSnackBar(messenger, trashed);
+              }
             },
             folders: [
               for (final directoryPath in children?.directories ?? const [])

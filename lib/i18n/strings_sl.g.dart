@@ -69,7 +69,7 @@ class _Translations$home$sl extends Translations$home$en {
 	@override late final _Translations$home$titles$sl titles = _Translations$home$titles$sl._(_root);
 	@override late final _Translations$home$tooltips$sl tooltips = _Translations$home$tooltips$sl._(_root);
 	@override late final _Translations$home$create$sl create = _Translations$home$create$sl._(_root);
-	@override String get welcome => 'Dobrodošli v Saber';
+	@override String get welcome => 'Dobrodošli v Evoru';
 	@override String get invalidFormat => 'Izbrana datoteka ni podprta. Prosim, izberi datoteko sbn, sbn2, sba ali pdf.';
 	@override String get noFiles => 'Ni najdenih datotek';
 	@override String get noPreviewAvailable => 'Predogled ni na voljo';
@@ -118,7 +118,7 @@ class _Translations$settings$sl extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$sl reset = _Translations$settings$reset$sl._(_root);
 	@override String get resyncEverything => 'Ponovno sinhroniziraj vse';
-	@override String get openDataDir => 'Odpri mapo Saber';
+	@override String get openDataDir => 'Odpri mapo Evoru';
 	@override late final _Translations$settings$customDataDir$sl customDataDir = _Translations$settings$customDataDir$sl._(_root);
 	@override String get autosaveDisabled => 'Nikoli';
 	@override String get shapeRecognitionDisabled => 'Nikoli';
@@ -440,7 +440,7 @@ class _Translations$settings$prefLabels$sl extends Translations$settings$prefLab
 	@override String get layoutSize => 'Vrsta postavitve';
 	@override String get customAccentColor => 'Barva poudarka po meri';
 	@override String get hyperlegibleFont => 'Pisava Atkinson Hyperlegible';
-	@override String get shouldCheckForUpdates => 'Preveri posodobitve za Saber';
+	@override String get shouldCheckForUpdates => 'Preveri posodobitve za Evoru';
 	@override String get shouldAlwaysAlertForUpdates => 'Hitrejše posodobitve';
 	@override String get allowInsecureConnections => 'Dovoli nezavarovane povezave';
 	@override String get editorToolbarAlignment => 'Položaj orodne vrstice';
@@ -459,7 +459,7 @@ class _Translations$settings$prefLabels$sl extends Translations$settings$prefLab
 	@override String get autosave => 'Samodejno shranjevanje';
 	@override String get shapeRecognitionDelay => 'Zakasnitev prepoznave oblik';
 	@override String get autoStraightenLines => 'Samodejno poravnaj črte';
-	@override String get customDataDir => 'Mapa Saber po meri';
+	@override String get customDataDir => 'Mapa Evoru po meri';
 	@override String get sentry => 'Poročanje o napakah';
 }
 

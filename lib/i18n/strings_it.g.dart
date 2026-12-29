@@ -69,7 +69,7 @@ class _Translations$home$it extends Translations$home$en {
 	@override late final _Translations$home$titles$it titles = _Translations$home$titles$it._(_root);
 	@override late final _Translations$home$tooltips$it tooltips = _Translations$home$tooltips$it._(_root);
 	@override late final _Translations$home$create$it create = _Translations$home$create$it._(_root);
-	@override String get welcome => 'Benvenuto su Saber';
+	@override String get welcome => 'Benvenuto su Evoru';
 	@override String get invalidFormat => 'Il file selezionato non è supportato. Seleziona un file sbn, sbn2, sba o pdf.';
 	@override String get noFiles => 'Nessun file trovato';
 	@override String get noPreviewAvailable => 'Nessuna anteprima disponibile';
@@ -118,7 +118,7 @@ class _Translations$settings$it extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$it reset = _Translations$settings$reset$it._(_root);
 	@override String get resyncEverything => 'Risincronizza tutto';
-	@override String get openDataDir => 'Apri cartella Saber';
+	@override String get openDataDir => 'Apri cartella Evoru';
 	@override late final _Translations$settings$customDataDir$it customDataDir = _Translations$settings$customDataDir$it._(_root);
 	@override String get autosaveDisabled => 'Mai';
 	@override String get shapeRecognitionDisabled => 'Mai';
@@ -440,7 +440,7 @@ class _Translations$settings$prefLabels$it extends Translations$settings$prefLab
 	@override String get layoutSize => 'Dimensione del layout';
 	@override String get customAccentColor => 'Colore personalizzato';
 	@override String get hyperlegibleFont => 'Font Atkinson Hyperlegible';
-	@override String get shouldCheckForUpdates => 'Controlla automaticamente gli aggiornamenti di Saber';
+	@override String get shouldCheckForUpdates => 'Controlla automaticamente gli aggiornamenti di Evoru';
 	@override String get shouldAlwaysAlertForUpdates => 'Aggiornamenti precoci';
 	@override String get allowInsecureConnections => 'Consenti connessioni non sicure';
 	@override String get editorToolbarAlignment => 'Posizione barra degli strumenti';
@@ -459,7 +459,7 @@ class _Translations$settings$prefLabels$it extends Translations$settings$prefLab
 	@override String get autosave => 'Salvataggio automatico';
 	@override String get shapeRecognitionDelay => 'Ritardo nel riconoscimento della forma';
 	@override String get autoStraightenLines => 'Raddrizzamento automatico delle linee';
-	@override String get customDataDir => 'Cartella Saber personalizzata';
+	@override String get customDataDir => 'Cartella Evoru personalizzata';
 	@override String get sentry => 'Segnalazione di errori';
 }
 
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$it extends Translations$editor$versionT
 	final TranslationsIt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Questa nota è stata modificata utilizzando una versione più recente di Saber';
+	@override String get title => 'Questa nota è stata modificata utilizzando una versione più recente di Evoru';
 	@override String get subtitle => 'La modifica di questa nota potrebbe comportare la perdita di alcune informazioni. Vuoi ignorare e modificarla comunque?';
 	@override String get allowEditing => 'Consenti modifica';
 }

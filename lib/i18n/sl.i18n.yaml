@@ -20,7 +20,7 @@ home:
   create:
     newNote: Nov zapisek
     importNote: Uvozi zapisek
-  welcome: Dobrodošli v Saber
+  welcome: Dobrodošli v Evoru
   invalidFormat: Izbrana datoteka ni podprta. Prosim, izberi datoteko sbn, sbn2, sba ali pdf.
   noFiles: Ni najdenih datotek
   noPreviewAvailable: Predogled ni na voljo
@@ -106,7 +106,7 @@ settings:
     layoutSize: Vrsta postavitve
     customAccentColor: Barva poudarka po meri
     hyperlegibleFont: Pisava Atkinson Hyperlegible
-    shouldCheckForUpdates: Preveri posodobitve za Saber
+    shouldCheckForUpdates: Preveri posodobitve za Evoru
     shouldAlwaysAlertForUpdates: Hitrejše posodobitve
     allowInsecureConnections: Dovoli nezavarovane povezave
     editorToolbarAlignment: Položaj orodne vrstice
@@ -125,7 +125,7 @@ settings:
     autosave: Samodejno shranjevanje
     shapeRecognitionDelay: Zakasnitev prepoznave oblik
     autoStraightenLines: Samodejno poravnaj črte
-    customDataDir: Mapa Saber po meri
+    customDataDir: Mapa Evoru po meri
     sentry: Poročanje o napakah
   prefDescriptions:
     hyperlegibleFont: Poveča čitljivost za uporabnike s slabšim vidom
@@ -170,7 +170,7 @@ settings:
     title: Ponastavi to nastavitev?
     button: Ponastavi
   resyncEverything: Ponovno sinhroniziraj vse
-  openDataDir: Odpri mapo Saber
+  openDataDir: Odpri mapo Evoru
   customDataDir:
     cancel: Prekliči
     select: Izberi

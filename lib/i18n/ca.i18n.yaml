@@ -20,7 +20,7 @@ home:
   create:
     newNote: Nota Nova
     importNote: Importar nota
-  welcome: Benvingut/d@ a Saber
+  welcome: Benvingut/d@ a Evoru
   invalidFormat: L'arxiu seleccionat no és compatible. Seleccioneu un arxiu en format sbn, sbn2, sba o PDF
   noFiles: Cap arxiu trobat
   noPreviewAvailable: Previsualització no disponible
@@ -102,7 +102,7 @@ settings:
   prefLabels:
     locale: Llengua
     layoutSize: Format
-    shouldCheckForUpdates: Comprova si hi ha actualitzacions disponibles per Saber
+    shouldCheckForUpdates: Comprova si hi ha actualitzacions disponibles per Evoru
     shouldAlwaysAlertForUpdates: Actualitzacions més ràpides
     allowInsecureConnections: Permet connexions no segures
     appTheme(OUTDATED): tema de l'aplicació
@@ -176,7 +176,7 @@ settings:
   - Esquerra
   systemLanguage(OUTDATED): Automàtic
   resyncEverything(OUTDATED): Resincronitza tot
-  openDataDir(OUTDATED): Obre la carpeta Saber
+  openDataDir(OUTDATED): Obre la carpeta Evoru
   autosaveDisabled(OUTDATED): Né jamais
   shapeRecognitionDisabled(OUTDATED): Né jamais
 logs:
@@ -350,7 +350,7 @@ editor:
     watchingServer(OUTDATED): Actualmente se están buscando actualizaciones en el servidor. La edición está deshabilitada en este modo.
     corrupted(OUTDATED): Fallida la descàrre de la nota. Podria estar corrompuda o encara en descàrre.
   versionTooNew:
-    title: Aquesta nota va ser editada des d'una versió més recent de Saber
+    title: Aquesta nota va ser editada des d'una versió més recent de Evoru
     allowEditing: Habilitar edició
     subtitle(OUTDATED): L'édition de cette note peut entraîner la perte d'informations. Voulez-vous ignorer cela et éditer quand même ?
   quill:

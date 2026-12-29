@@ -69,7 +69,7 @@ class _Translations$home$fr extends Translations$home$en {
 	@override late final _Translations$home$titles$fr titles = _Translations$home$titles$fr._(_root);
 	@override late final _Translations$home$tooltips$fr tooltips = _Translations$home$tooltips$fr._(_root);
 	@override late final _Translations$home$create$fr create = _Translations$home$create$fr._(_root);
-	@override String get welcome => 'Bienvenue dans Saber';
+	@override String get welcome => 'Bienvenue dans Evoru';
 	@override String get invalidFormat => 'Type de fichier non supporté. Veuillez choisr un fichier .sbn, .sbn2, .sba ou .pdf.';
 	@override String get noFiles => 'Aucun fichier trouvé';
 	@override String get noPreviewAvailable => 'Aperçu non disponible';
@@ -118,7 +118,7 @@ class _Translations$settings$fr extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$fr reset = _Translations$settings$reset$fr._(_root);
 	@override String get resyncEverything => 'Tout re-syncroniser';
-	@override String get openDataDir => 'Ouvrir le dossier Saber';
+	@override String get openDataDir => 'Ouvrir le dossier Evoru';
 	@override late final _Translations$settings$customDataDir$fr customDataDir = _Translations$settings$customDataDir$fr._(_root);
 	@override String get autosaveDisabled => 'Jamais';
 	@override String get shapeRecognitionDisabled => 'Jamais';
@@ -459,7 +459,7 @@ class _Translations$settings$prefLabels$fr extends Translations$settings$prefLab
 	@override String get autosave => 'Sauvegarde automatique';
 	@override String get shapeRecognitionDelay => 'Délai de reconnaissance de forme';
 	@override String get autoStraightenLines => 'Redresser les lignes automatiquement';
-	@override String get customDataDir => 'Dossier Saber personnalisé';
+	@override String get customDataDir => 'Dossier Evoru personnalisé';
 	@override String get sentry => 'Rapport d’erreurs';
 }
 
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$fr extends Translations$editor$versionT
 	final TranslationsFr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Cette note a été modifiée avec une version plus récente de Saber';
+	@override String get title => 'Cette note a été modifiée avec une version plus récente de Evoru';
 	@override String get subtitle => 'Éditer cette note pourrait entraîner la perte de certaines informations. Voulez-vous la modifier quand même ?';
 	@override String get allowEditing => 'Autoriser les modifications';
 }

@@ -20,7 +20,7 @@ home:
   create:
     newNote: 新增筆記
     importNote: 匯入筆記
-  welcome: 歡迎使用 Saber
+  welcome: 歡迎使用 Evoru
   invalidFormat: 不支援您選取的檔案，請選擇 .sbn、.sbn2、.sba 或 .pdf 檔案。
   noFiles: 未找到檔案
   noPreviewAvailable: 無可用的預覽
@@ -106,7 +106,7 @@ settings:
     layoutSize: 佈局大小
     customAccentColor: 自訂主題色
     hyperlegibleFont: Atkinson Hyperlegible 字型
-    shouldCheckForUpdates: 自動檢查 Saber 更新
+    shouldCheckForUpdates: 自動檢查 Evoru 更新
     shouldAlwaysAlertForUpdates: 更快的更新
     allowInsecureConnections: 允許不安全連線
     editorToolbarAlignment: 編輯器工具列的對齊方式
@@ -125,7 +125,7 @@ settings:
     autosave: 自動儲存
     shapeRecognitionDelay: 形狀辨識延遲
     autoStraightenLines: 自動拉直線條
-    customDataDir: 自訂 Saber 資料夾
+    customDataDir: 自訂 Evoru 資料夾
     sentry: 錯誤回報
   prefDescriptions:
     hyperlegibleFont: Atkinson Hyperlegible 字型為低視力讀者提高易讀性
@@ -170,7 +170,7 @@ settings:
     title: 重設此設定？
     button: 重設
   resyncEverything: 全部重新同步
-  openDataDir: 開啟 Saber 資料夾
+  openDataDir: 開啟 Evoru 資料夾
   customDataDir:
     cancel: 取消
     select: 選取
@@ -363,7 +363,7 @@ editor:
     watchingServer: 目前正在監控伺服器上的更新，在此模式下已停用編輯功能。
     corrupted: 無法載入筆記，檔案可能已損壞或仍在下載中。
   versionTooNew:
-    title: 這篇筆記是使用較新版本的 Saber 編輯的
+    title: 這篇筆記是使用較新版本的 Evoru 編輯的
     subtitle: 編輯此筆記可能會導致某些資訊遺失。您要忽略並編輯它嗎？
     allowEditing: 允許編輯
   quill:

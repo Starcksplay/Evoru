@@ -118,7 +118,7 @@ class _Translations$settings$ar extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$ar reset = _Translations$settings$reset$ar._(_root);
 	@override String get resyncEverything => 'إعادة مزامنة كل شيء';
-	@override String get openDataDir => 'Saber فتح مجلد';
+	@override String get openDataDir => 'Evoru فتح مجلد';
 	@override late final _Translations$settings$customDataDir$ar customDataDir = _Translations$settings$customDataDir$ar._(_root);
 	@override String get autosaveDisabled => 'أبداً';
 	@override String get shapeRecognitionDisabled => 'أبداً';
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$ar extends Translations$editor$versionT
 	final TranslationsAr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'تم تحرير هذه الملاحظة باستخدام إصدار أحدث من Saber';
+	@override String get title => 'تم تحرير هذه الملاحظة باستخدام إصدار أحدث من Evoru';
 	@override String get subtitle => 'قد يؤدي تحرير هذه الملاحظة إلى ضياع بعض المعلومات. هل تريد تجاهل هذا وتعديله على أي حال؟';
 	@override String get allowEditing => 'السماح بالتعديل';
 }

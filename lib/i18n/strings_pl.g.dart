@@ -69,7 +69,7 @@ class _Translations$home$pl extends Translations$home$en {
 	@override late final _Translations$home$titles$pl titles = _Translations$home$titles$pl._(_root);
 	@override late final _Translations$home$tooltips$pl tooltips = _Translations$home$tooltips$pl._(_root);
 	@override late final _Translations$home$create$pl create = _Translations$home$create$pl._(_root);
-	@override String get welcome => 'Witaj w Saber';
+	@override String get welcome => 'Witaj w Evoru';
 	@override String get invalidFormat => 'Plik który wskazano nie jest wspierany. Proszę wybrać plik w formacie sbn, sbn2, sba, lub pdf.';
 	@override String get noFiles => 'Nie znaleziono plików';
 	@override String get noPreviewAvailable => 'Podgląd niedostępny';
@@ -118,7 +118,7 @@ class _Translations$settings$pl extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$pl reset = _Translations$settings$reset$pl._(_root);
 	@override String get resyncEverything => 'Synchronizuj wszystko';
-	@override String get openDataDir => 'Otwórz folder Saber';
+	@override String get openDataDir => 'Otwórz folder Evoru';
 	@override late final _Translations$settings$customDataDir$pl customDataDir = _Translations$settings$customDataDir$pl._(_root);
 	@override String get autosaveDisabled => 'Nigdy';
 	@override String get shapeRecognitionDisabled => 'Nigdy';
@@ -440,7 +440,7 @@ class _Translations$settings$prefLabels$pl extends Translations$settings$prefLab
 	@override String get layoutSize => 'Rodzaj układu';
 	@override String get customAccentColor => 'Niestandardowy kolor akcentu';
 	@override String get hyperlegibleFont => 'Czcionka Atkinson Hyperlegible';
-	@override String get shouldCheckForUpdates => 'Sprawdź dostępność aktualizacji Saber';
+	@override String get shouldCheckForUpdates => 'Sprawdź dostępność aktualizacji Evoru';
 	@override String get shouldAlwaysAlertForUpdates => 'Szybsze aktualizacje';
 	@override String get allowInsecureConnections => 'Zezwól na niezabezpieczone połączenia';
 	@override String get editorToolbarAlignment => 'Pozycja przybornika';
@@ -459,7 +459,7 @@ class _Translations$settings$prefLabels$pl extends Translations$settings$prefLab
 	@override String get autosave => 'Auto-zapis';
 	@override String get shapeRecognitionDelay => 'Opóźnienie rozpoznania symbolu';
 	@override String get autoStraightenLines => 'Automatycznie prostuj linie';
-	@override String get customDataDir => 'Niestandardowa lokalizacja Saber';
+	@override String get customDataDir => 'Niestandardowa lokalizacja Evoru';
 	@override String get sentry => 'Zgłaszanie błędów';
 }
 
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$pl extends Translations$editor$versionT
 	final TranslationsPl _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Ta notatka została edytowana w nowszej wersji aplikacji Saber';
+	@override String get title => 'Ta notatka została edytowana w nowszej wersji aplikacji Evoru';
 	@override String get subtitle => 'Edycja tej notatki może spowodować utratę niektórych informacji. Czy chcesz to zignorować i mimo wszystko ją edytować?';
 	@override String get allowEditing => 'Zezwól na edycje';
 }

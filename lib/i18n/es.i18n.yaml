@@ -5,12 +5,13 @@ common:
 home:
   tabs:
     home: Inicio
-    browse: Explorar
+    browse: Carpetas
     whiteboard: Pizarra
+    trash: Papelera
     settings: Configuración
   titles:
     home: Notas recientes
-    browse: Navegar
+    browse: Carpetas
     whiteboard: Pizarra
     settings: Configuración
   tooltips:
@@ -376,3 +377,106 @@ editor:
   pages: Páginas
   untitled: Sin título
   needsToSaveBeforeExiting: Guardando los cambios… Puedes salir del editor de forma segura cuando se haya guardado todo
+evoru:
+  basedOnSaber: Basado en Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Cuaderno"
+    addFolder: "+ Carpeta"
+    newNotebookTitle: Nuevo cuaderno
+    newNotebookHint: "Nombre del cuaderno (ej: Física)"
+    create: Crear
+  trash:
+    title: Papelera
+    titleWithCount: Papelera ($n)
+    emptyAction: Vaciar papelera
+    emptyTitle: La papelera está vacía
+    emptySubtitle: Las notas eliminadas se conservan 30 días antes de borrarse automáticamente.
+    emptyConfirmTitle: Vaciar papelera
+    emptyConfirmBody: Se eliminarán definitivamente todas las notas de la papelera local. Esta acción no se puede deshacer.
+    emptyConfirmButton: Vaciar
+    emptiedSnack: Papelera vaciada
+    deleteForeverTitle: Borrar definitivamente
+    deleteForeverBody: ¿Eliminar "$name" de forma permanente? Esta acción no se puede deshacer.
+    deleteForeverButton: Borrar
+    deletedForeverSnack: '"$name" eliminada definitivamente'
+    restoreTooltip: Restaurar
+    deleteForeverTooltip: Borrar definitivamente
+    restoredSnack: '"$name" restaurada'
+    folderPrefix: "Carpeta: $folder"
+    rootFolderName: Inicio
+    expiresToday: Expira hoy
+    daysLeftOne: Queda 1 día
+    daysLeftMany: Quedan $n días
+    moveConfirmOne: La nota se moverá a la papelera y podrás restaurarla durante 30 días.
+    moveConfirmMany: Las $n notas se moverán a la papelera y podrás restaurarlas durante 30 días.
+    movedOneSnack: '"$name" movida a la papelera'
+    movedManySnack: $n notas movidas a la papelera
+    undo: Deshacer
+  drive:
+    title: Copia de seguridad con Google Drive
+    subtitle: Carpeta Evoru_Backup • Incremental por MD5
+    sessionExpiredBanner: La sesión de Google venció. Tocá "Reconectar" para seguir respaldando.
+    statusExpired: Vencida
+    statusConnected: Conectado
+    signOutTooltip: Cerrar sesión
+    reconnectButton: Reconectar con Google
+    backupNowButton: Sincronizar ahora
+    restoreButton: Restaurar desde Drive
+    signInDescription: Iniciá sesión con tu cuenta de Google para respaldar tus cuadernos automáticamente sin duplicados.
+    signInButton: Iniciar sesión con Google
+    wifiOnlySwitch: Respaldar solo con Wi-Fi
+    trashOnDeleteSwitch: Enviar también a la papelera de Drive al borrar
+    lastBackupNever: "Último respaldo: nunca"
+    lastBackupAt: "Último respaldo: $date"
+    msgMobileOnly: Solo disponible en Android/iOS.
+    msgSigningIn: Iniciando sesión con Google...
+    msgConnectedFallback: Google Drive conectado
+    msgConnectedAs: Conectado como $email
+    msgSignInError: "Error al iniciar sesión: $error"
+    msgSigningOut: Cerrando sesión...
+    msgSignedOut: Sesión cerrada
+    msgBackupInProgress: Ya hay un respaldo en progreso.
+    msgOperationInProgress: Ya hay una operación en progreso.
+    msgWaitingWifi: Esperando conexión Wi-Fi.
+    msgNoInternet: Sin conexión a internet.
+    msgWifiOnlyEnabled: Modo "Solo con Wi-Fi" activado. Conectate a Wi-Fi.
+    msgPreparingBackup: Sincronizando...
+    msgSessionExpiredRetry: Sesión de Google vencida. Volvé a iniciar sesión.
+    msgSignInFirst: Iniciá sesión con Google primero.
+    msgCheckingProgress: Revisando $current/$total...
+    msgBackupSummary: $uploaded subidos, $skipped sin cambios
+    msgBackupSummaryErrors: $uploaded subidos, $skipped sin cambios ($failed con error)
+    msgBackupConnectionError: Error de conexión al respaldar en Drive.
+    msgSearchingBackup: Buscando respaldo en Drive...
+    msgRestoringProgress: Restaurando $current/$total...
+    msgRestoreSummary: $downloaded restaurados, $skipped ya al día
+    msgRestoreSummaryErrors: $downloaded restaurados, $skipped ya al día ($failed con error)
+    msgRestoreConnectionError: Error de conexión al restaurar desde Drive.
+  settings:
+    pureDarkTitle: Modo oscuro puro (AMOLED)
+    pureDarkSubtitle: Usa fondo negro puro (#000000) en modo oscuro
+    accentBlue: Azul Evoru
+    accentCyan: Celeste
+    accentGold: Dorado
+    toolsSection: Herramientas Evoru
+    shapeAssistantTitle: Asistente de formas
+    shapeAssistantSubtitle: Convierte trazos mantenidos en formas editables
+    microGesturesTitle: Gestos rápidos
+    microGesturesSubtitle: Garabatear o tachar para borrar trazos al instante
+    stylusOnlyTitle: Modo solo lápiz al abrir
+    stylusOnlySubtitle: Desactiva el dibujo con dedo al abrir una nota (rechazo de palma)
+    defaultTemplateTitle: Plantilla por defecto
+    defaultTemplateSubtitle: Patrón automático para cuadernos nuevos
+    patternNone: Liso
+    patternLined: Rayado
+    patternGrid: Cuadriculado
+    patternDots: Punteado
+    lineSpacingTitle: Espaciado de renglones
+    lineSpacingSubtitle: Separación predeterminada en cuadernos nuevos
+    customizeToolbarTitle: Personalizar barra de herramientas
+    customizeToolbarSubtitle: Mostrar u ocultar herramientas secundarias (lápiz, resaltador, goma, lazo y deshacer/rehacer quedan siempre activos)
+    toolPencil: Lápiz grafito
+    toolLaser: Puntero láser
+    toolPhoto: Insertar imagen
+    toolText: Texto
+    toolFullscreen: Pantalla completa

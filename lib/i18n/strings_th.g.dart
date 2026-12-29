@@ -118,7 +118,7 @@ class _Translations$settings$th extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$th reset = _Translations$settings$reset$th._(_root);
 	@override String get resyncEverything => 'ซิงค์ทุกอย่างใหม่';
-	@override String get openDataDir => 'เปิดโฟลเดอร์ Saber';
+	@override String get openDataDir => 'เปิดโฟลเดอร์ Evoru';
 	@override late final _Translations$settings$customDataDir$th customDataDir = _Translations$settings$customDataDir$th._(_root);
 	@override String get autosaveDisabled => 'เคย';
 	@override String get shapeRecognitionDisabled => 'เคย';
@@ -439,7 +439,7 @@ class _Translations$settings$prefLabels$th extends Translations$settings$prefLab
 	@override String get layoutSize => 'ประเภทเค้าโครง';
 	@override String get customAccentColor => 'กำหนดสีเน้นเอง';
 	@override String get hyperlegibleFont => 'แบบอักษร Atkinson Hyperlegible';
-	@override String get shouldCheckForUpdates => 'ตรวจสอบอัปเดต Saber';
+	@override String get shouldCheckForUpdates => 'ตรวจสอบอัปเดต Evoru';
 	@override String get shouldAlwaysAlertForUpdates => 'อัปเดตเร็วขึ้น';
 	@override String get allowInsecureConnections => 'อนุญาตเชื่อมต่อที่ไม่ปลอดภัย';
 	@override String get editorToolbarAlignment => 'ตำแหน่งแถบเครื่องมือ';
@@ -825,7 +825,7 @@ class _Translations$editor$versionTooNew$th extends Translations$editor$versionT
 	final TranslationsTh _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'บันทึกนี้ได้รับการแก้ไขโดยใช้ Saber เวอร์ชันใหม่กว่า';
+	@override String get title => 'บันทึกนี้ได้รับการแก้ไขโดยใช้ Evoru เวอร์ชันใหม่กว่า';
 	@override String get subtitle => 'การแก้ไขบันทึกนี้อาจทำให้ข้อมูลบางส่วนสูญหาย คุณต้องการเพิกเฉยต่อคำเตือนนี้และแก้ไขต่อไปหรือไม่?';
 	@override String get allowEditing => 'อนุญาตให้แก้ไข';
 }

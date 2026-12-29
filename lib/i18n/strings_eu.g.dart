@@ -113,7 +113,7 @@ class _Translations$settings$eu extends Translations$settings$en {
 	@override late final _Translations$settings$customDataDir$eu customDataDir = _Translations$settings$customDataDir$eu._(_root);
 	@override String get systemLanguage => 'Autodi';
 	@override String get resyncEverything => 'Berazagar dena berriro sinkronizatzen.';
-	@override String get openDataDir => 'Saber gehiak jorri';
+	@override String get openDataDir => 'Evoru gehiak jorri';
 	@override String get autosaveDisabled => 'Ez hamnago';
 	@override String get shapeRecognitionDisabled => 'Ez bereiz';
 	@override List<String> get axisDirections => [

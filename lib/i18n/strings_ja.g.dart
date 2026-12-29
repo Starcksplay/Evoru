@@ -118,7 +118,7 @@ class _Translations$settings$ja extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$ja reset = _Translations$settings$reset$ja._(_root);
 	@override String get resyncEverything => 'すべてを同期する';
-	@override String get openDataDir => 'Saber フォルダーを開く';
+	@override String get openDataDir => 'Evoru フォルダーを開く';
 	@override late final _Translations$settings$customDataDir$ja customDataDir = _Translations$settings$customDataDir$ja._(_root);
 	@override String get autosaveDisabled => '一度もない';
 	@override String get shapeRecognitionDisabled => '一度もない';

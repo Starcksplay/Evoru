@@ -44,6 +44,7 @@ class TranslationsHe extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$he appInfo = _Translations$appInfo$he._(_root);
 	@override late final _Translations$update$he update = _Translations$update$he._(_root);
 	@override late final _Translations$editor$he editor = _Translations$editor$he._(_root);
+	@override late final _Translations$evoru$he evoru = _Translations$evoru$he._(_root);
 }
 
 // Path: common
@@ -69,7 +70,7 @@ class _Translations$home$he extends Translations$home$en {
 	@override late final _Translations$home$titles$he titles = _Translations$home$titles$he._(_root);
 	@override late final _Translations$home$tooltips$he tooltips = _Translations$home$tooltips$he._(_root);
 	@override late final _Translations$home$create$he create = _Translations$home$create$he._(_root);
-	@override String get welcome => 'ברוך בואך אל Saber';
+	@override String get welcome => 'ברוך בואך אל Evoru';
 	@override String get invalidFormat => 'הקובץ שבחרת אינו נתמך. נא לבחור בקובץ sbn,‏ sbn2,‏ sba, או pdf.';
 	@override String get noFiles => 'לא נמצאו קבצים';
 	@override String get noPreviewAvailable => 'אין תצוגה מקדימה זמינה';
@@ -118,7 +119,7 @@ class _Translations$settings$he extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$he reset = _Translations$settings$reset$he._(_root);
 	@override String get resyncEverything => 'סנכרון מחדש של הכול';
-	@override String get openDataDir => 'פתיחת תיקיית Saber';
+	@override String get openDataDir => 'פתיחת תיקיית Evoru';
 	@override late final _Translations$settings$customDataDir$he customDataDir = _Translations$settings$customDataDir$he._(_root);
 	@override String get autosaveDisabled => 'אף פעם';
 	@override String get shapeRecognitionDisabled => 'אף פעם';
@@ -191,7 +192,7 @@ class _Translations$appInfo$he extends Translations$appInfo$en {
 	final TranslationsHe _root; // ignore: unused_field
 
 	// Translations
-	@override String licenseNotice({required Object buildYear}) => 'Saber  כל הזכויות שמורות © 2022-${buildYear}  עַאדִל האני\nתוכנית זו מגיעה ללא כל אחריות. זוהי תוכנה חופשית ואפשר להפיץ אותה מחדש בתנאים מסוימים.';
+	@override String licenseNotice({required Object buildYear}) => 'Evoru — מבוסס על Saber (GPLv3) • כל הזכויות שמורות © 2022-${buildYear}  עַאדִל האני\nתוכנית זו מגיעה ללא כל אחריות. זוהי תוכנה חופשית ואפשר להפיץ אותה מחדש בתנאים מסוימים.';
 	@override String get debug => 'דִּיבָּג';
 	@override String get sponsorButton => 'אפשר להקיש כאן כדי לתת לי חסות או לקנות שטח אחסון נוסף';
 	@override String get licenseButton => 'אפשר להקיש כאן כדי להציג פרטי רישיון נוספים';
@@ -235,6 +236,20 @@ class _Translations$editor$he extends Translations$editor$en {
 	@override String get needsToSaveBeforeExiting => 'השינויים נשמרים… אפשר לצאת בבטחה מהעורך בעת סיום השמירה';
 }
 
+// Path: evoru
+class _Translations$evoru$he extends Translations$evoru$en {
+	_Translations$evoru$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'מבוסס על Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$he notebook = _Translations$evoru$notebook$he._(_root);
+	@override late final _Translations$evoru$trash$he trash = _Translations$evoru$trash$he._(_root);
+	@override late final _Translations$evoru$drive$he drive = _Translations$evoru$drive$he._(_root);
+	@override late final _Translations$evoru$settings$he settings = _Translations$evoru$settings$he._(_root);
+}
+
 // Path: home.tabs
 class _Translations$home$tabs$he extends Translations$home$tabs$en {
 	_Translations$home$tabs$he._(TranslationsHe root) : this._root = root, super.internal(root);
@@ -243,8 +258,9 @@ class _Translations$home$tabs$he extends Translations$home$tabs$en {
 
 	// Translations
 	@override String get home => 'בית';
-	@override String get browse => 'עיון';
+	@override String get browse => 'תיקיות';
 	@override String get whiteboard => 'לוח מחיק';
+	@override String get trash => 'אשפה';
 	@override String get settings => 'הגדרות';
 }
 
@@ -256,7 +272,7 @@ class _Translations$home$titles$he extends Translations$home$titles$en {
 
 	// Translations
 	@override String get home => 'פתקים אחרונים';
-	@override String get browse => 'עיון';
+	@override String get browse => 'תיקיות';
 	@override String get whiteboard => 'לוח מחיק';
 	@override String get settings => 'הגדרות';
 }
@@ -408,7 +424,7 @@ class _Translations$sentry$consent$he extends Translations$sentry$consent$en {
 	final TranslationsHe _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'האם לעזור בשיפור Saber?';
+	@override String get title => 'האם לעזור בשיפור Evoru?';
 	@override late final _Translations$sentry$consent$description$he description = _Translations$sentry$consent$description$he._(_root);
 	@override late final _Translations$sentry$consent$answers$he answers = _Translations$sentry$consent$answers$he._(_root);
 }
@@ -440,7 +456,7 @@ class _Translations$settings$prefLabels$he extends Translations$settings$prefLab
 	@override String get layoutSize => 'סוג פריסה';
 	@override String get customAccentColor => 'צבע הדגשה מותאם אישית';
 	@override String get hyperlegibleFont => 'גופן Atkinson Hyperreadible';
-	@override String get shouldCheckForUpdates => 'לבדוק אם יש עדכונים ל־Saber';
+	@override String get shouldCheckForUpdates => 'לבדוק אם יש עדכונים ל־Evoru';
 	@override String get shouldAlwaysAlertForUpdates => 'עדכונים מהירים יותר';
 	@override String get allowInsecureConnections => 'לאפשר חיבורים לא מאובטחים';
 	@override String get editorToolbarAlignment => 'מיקום סרגל הכלים';
@@ -459,7 +475,7 @@ class _Translations$settings$prefLabels$he extends Translations$settings$prefLab
 	@override String get autosave => 'שמירה אוטומטית';
 	@override String get shapeRecognitionDelay => 'השהיה לפני זיהוי צורות';
 	@override String get autoStraightenLines => 'יישור קווים אוטומטי';
-	@override String get customDataDir => 'תיקייה מותאמת אישית ל־Saber';
+	@override String get customDataDir => 'תיקייה מותאמת אישית ל־Evoru';
 	@override String get sentry => 'דיווח על שגיאות';
 }
 
@@ -471,7 +487,7 @@ class _Translations$settings$prefDescriptions$he extends Translations$settings$p
 
 	// Translations
 	@override String get hyperlegibleFont => 'מגביר את הקריאות למשתמשים עם ראייה לקויה';
-	@override String get allowInsecureConnections => '(לא מומלץ) לאפשר ל־Saber להתחבר לשרתים עם חתימה עצמית או תעודות שאינן מהימנות';
+	@override String get allowInsecureConnections => '(לא מומלץ) לאפשר ל־Evoru להתחבר לשרתים עם חתימה עצמית או תעודות שאינן מהימנות';
 	@override String get preferGreyscale => 'עבור תצוגות דיו אלקטרוני';
 	@override String get autoClearWhiteboardOnExit => 'מנקה את לוח הציור לאחר היציאה מהאפליקציה';
 	@override String get disableEraserAfterUse => 'מעבר אוטומטי חזרה לעט לאחר שימוש במחק';
@@ -826,7 +842,7 @@ class _Translations$editor$versionTooNew$he extends Translations$editor$versionT
 	final TranslationsHe _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'הערה זו נערכה באמצעות גרסה חדשה יותר של Saber';
+	@override String get title => 'הערה זו נערכה באמצעות גרסה חדשה יותר של Evoru';
 	@override String get subtitle => 'עריכת פתק זה עלולה לגרום לאיבוד מידע מסוים. להתעלם ולערוך בכל זאת?';
 	@override String get allowEditing => 'אפשר עריכה';
 }
@@ -854,6 +870,139 @@ class _Translations$editor$hud$he extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'הפיכת גלילה רציפה באצבע אחת ללא זמינה';
 	@override String get unlockAxisAlignedPan => 'ביטול נעילה של גלילה רציפה לאופקית או אנכית';
 	@override String get lockAxisAlignedPan => 'נעילת גלילה רציפה לאופקית או אנכית';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$he extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ מחברת';
+	@override String get addFolder => '+ תיקייה';
+	@override String get newNotebookTitle => 'מחברת חדשה';
+	@override String get newNotebookHint => 'שם המחברת (למשל: פיזיקה)';
+	@override String get create => 'צור';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$he extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'אשפה';
+	@override String titleWithCount({required Object n}) => 'אשפה (${n})';
+	@override String get emptyAction => 'רוקן אשפה';
+	@override String get emptyTitle => 'האשפה ריקה';
+	@override String get emptySubtitle => 'פתקים שנמחקו נשמרים כאן למשך 30 יום לפני מחיקה אוטומטית.';
+	@override String get emptyConfirmTitle => 'ריקון אשפה';
+	@override String get emptyConfirmBody => 'כל הפתקים באשפה המקומית יימחקו לצמיתות. לא ניתן לבטל פעולה זו.';
+	@override String get emptyConfirmButton => 'רוקן';
+	@override String get emptiedSnack => 'האשפה רוקנה';
+	@override String get deleteForeverTitle => 'מחיקה לצמיתות';
+	@override String deleteForeverBody({required Object name}) => 'למחוק את "${name}" לצמיתות? לא ניתן לבטל פעולה זו.';
+	@override String get deleteForeverButton => 'מחק';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" נמחק לצמיתות';
+	@override String get restoreTooltip => 'שחזור';
+	@override String get deleteForeverTooltip => 'מחיקה לצמיתות';
+	@override String restoredSnack({required Object name}) => '"${name}" שוחזר';
+	@override String folderPrefix({required Object folder}) => 'תיקייה: ${folder}';
+	@override String get rootFolderName => 'בית';
+	@override String get expiresToday => 'פג תוקף היום';
+	@override String get daysLeftOne => 'נותר יום אחד';
+	@override String daysLeftMany({required Object n}) => 'נותרו ${n} ימים';
+	@override String get moveConfirmOne => 'הפתק יועבר לאשפה ותוכל לשחזר אותו במשך 30 יום.';
+	@override String moveConfirmMany({required Object n}) => '${n} הפתקים יועברו לאשפה ותוכל לשחזר אותם במשך 30 יום.';
+	@override String movedOneSnack({required Object name}) => '"${name}" הועבר לאשפה';
+	@override String movedManySnack({required Object n}) => '${n} פתקים הועברו לאשפה';
+	@override String get undo => 'בטל';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$he extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'גיבוי ב-Google Drive';
+	@override String get subtitle => 'תיקיית Evoru_Backup • גיבוי הדרגתי (MD5)';
+	@override String get sessionExpiredBanner => 'החיבור ל-Google פג תוקף. לחץ על "התחבר מחדש" כדי להמשיך לגבות.';
+	@override String get statusExpired => 'פג תוקף';
+	@override String get statusConnected => 'מחובר';
+	@override String get signOutTooltip => 'התנתק';
+	@override String get reconnectButton => 'התחבר מחדש ל-Google';
+	@override String get backupNowButton => 'סנכרן עכשיו';
+	@override String get restoreButton => 'שחזר מ-Drive';
+	@override String get signInDescription => 'התחבר עם חשבון ה-Google שלך כדי לגבות את המחברות שלך אוטומטית וללא כפילויות.';
+	@override String get signInButton => 'התחבר עם Google';
+	@override String get wifiOnlySwitch => 'גבה רק ב-Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'שלח גם לאשפה ב-Drive בעת מחיקה';
+	@override String get lastBackupNever => 'גיבוי אחרון: אף פעם';
+	@override String lastBackupAt({required Object date}) => 'גיבוי אחרון: ${date}';
+	@override String get msgMobileOnly => 'גיבוי ב-Google Drive זמין רק ב-Android/iOS.';
+	@override String get msgSigningIn => 'מתחבר ל-Google...';
+	@override String get msgConnectedFallback => 'מחובר ל-Google Drive';
+	@override String msgConnectedAs({required Object email}) => 'מחובר בתור ${email}';
+	@override String msgSignInError({required Object error}) => 'שגיאה בהתחברות: ${error}';
+	@override String get msgSigningOut => 'מתנתק...';
+	@override String get msgSignedOut => 'התנתקת בהצלחה';
+	@override String get msgBackupInProgress => 'גיבוי כבר מתבצע כעת.';
+	@override String get msgOperationInProgress => 'פעולה כבר מתבצעת כעת.';
+	@override String get msgWaitingWifi => 'ממתין לחיבור Wi-Fi.';
+	@override String get msgNoInternet => 'אין חיבור לאינטרנט.';
+	@override String get msgWifiOnlyEnabled => 'מצב "Wi-Fi בלבד" פעיל. התחבר לרשת Wi-Fi.';
+	@override String get msgPreparingBackup => 'מסנכרן...';
+	@override String get msgSessionExpiredRetry => 'החיבור ל-Google פג תוקף. אנא התחבר מחדש.';
+	@override String get msgSignInFirst => 'אנא התחבר ל-Google תחילה.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'בודק ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => 'הועלו ${uploaded}, ללא שינוי ${skipped}';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => 'הועלו ${uploaded}, ללא שינוי ${skipped} (${failed} שגיאות)';
+	@override String get msgBackupConnectionError => 'שגיאת חיבור בעת הגיבוי ל-Drive.';
+	@override String get msgSearchingBackup => 'מחפש גיבוי ב-Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'משחזר ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => 'שוחזרו ${downloaded}, כבר מעודכנים ${skipped}';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => 'שוחזרו ${downloaded}, כבר מעודכנים ${skipped} (${failed} שגיאות)';
+	@override String get msgRestoreConnectionError => 'שגיאת חיבור בעת השחזור מ-Drive.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$he extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'מצב כהה טהור (AMOLED)';
+	@override String get pureDarkSubtitle => 'השתמש ברקע שחור מוחלט (#000000) במצב כהה';
+	@override String get accentBlue => 'כחול Evoru';
+	@override String get accentCyan => 'תכלת';
+	@override String get accentGold => 'זהב';
+	@override String get toolsSection => 'כלי Evoru';
+	@override String get shapeAssistantTitle => 'זיהוי צורות חכם';
+	@override String get shapeAssistantSubtitle => 'הפוך קווים מוחזקים לצורות הניתנות לעריכה';
+	@override String get microGesturesTitle => 'מחוות מהירות';
+	@override String get microGesturesSubtitle => 'קשקוש מעל קווים למחיקה מיידית';
+	@override String get stylusOnlyTitle => 'מצב עט בלבד בפתיחה';
+	@override String get stylusOnlySubtitle => 'השבת ציור באצבע בעת פתיחת פתק (דחיית כף יד)';
+	@override String get defaultTemplateTitle => 'תבנית ברירת מחדל';
+	@override String get defaultTemplateSubtitle => 'תבנית דף אוטומטית למחברות חדשות';
+	@override String get patternNone => 'חלק';
+	@override String get patternLined => 'שורות';
+	@override String get patternGrid => 'משבצות';
+	@override String get patternDots => 'נקודות';
+	@override String get lineSpacingTitle => 'מרווח שורות';
+	@override String get lineSpacingSubtitle => 'מרווח ברירת מחדל למחברות חדשות';
+	@override String get customizeToolbarTitle => 'התאמת סרגל הכלים';
+	@override String get customizeToolbarSubtitle => 'הצג או הסתר כלים משניים (עט, מרקר, מחק, לאסו וביטול/חזרה נשארים תמיד פעילים)';
+	@override String get toolPencil => 'עיפרון';
+	@override String get toolLaser => 'סמן לייזר';
+	@override String get toolPhoto => 'הוספת תמונה';
+	@override String get toolText => 'טקסט';
+	@override String get toolFullscreen => 'מסך מלא';
 }
 
 // Path: sentry.consent.description

@@ -20,7 +20,7 @@ home:
   create:
     newNote: Új jegyzet
     importNote: Jegyzet importálása
-  welcome: Üdvözli a Saber
+  welcome: Üdvözli a Evoru
   invalidFormat: A kiválasztott fájl nem támogatott. Kérjük, válasszon egy sbn, sbn2, sba vagy pdf fájlt.
   noFiles: Nem található fájl
   noPreviewAvailable: Nincs elérhető előnézet
@@ -106,7 +106,7 @@ settings:
     layoutSize: Elrendezési mód
     customAccentColor: Egyéni hangsúlyszín
     hyperlegibleFont: Atkinson Hyperlegible betűtípus
-    shouldCheckForUpdates: Automatikusan ellenőrzi a Saber frissítéseket
+    shouldCheckForUpdates: Automatikusan ellenőrzi a Evoru frissítéseket
     shouldAlwaysAlertForUpdates: Gyorsabb értesítések a frissítésekről
     allowInsecureConnections: Nem biztonságos kapcsolatok engedélyezése
     editorToolbarAlignment: A szerkesztő eszköztár igazítása
@@ -125,7 +125,7 @@ settings:
     autosave: Automatikus mentés
     shapeRecognitionDelay: Alakfelismerés késleltetése
     autoStraightenLines: Vonalak automatikus kiegyenesítése
-    customDataDir: Egyéni Saber mappa
+    customDataDir: Egyéni Evoru mappa
     sentry: Hibajelentés
   prefDescriptions:
     hyperlegibleFont: Az Atkinson Hyperlegible növeli az olvashatóságot a gyengén látók számára
@@ -170,7 +170,7 @@ settings:
     title: Visszaállítsa ezt a beállítást?
     button: Visszaállítás
   resyncEverything: Minden újraszinkronizálása
-  openDataDir: Saber mappa megnyitása
+  openDataDir: Evoru mappa megnyitása
   customDataDir:
     cancel: Mégse
     select: Kiválasztás
@@ -363,7 +363,7 @@ editor:
     watchingServer: Jelenleg a szerver frissítéseit figyeli. Ebben a módban a szerkesztés le van tiltva.
     corrupted: Nem sikerült betölteni a jegyzetet. Lehet, hogy sérült, vagy még letöltés alatt áll.
   versionTooNew:
-    title: Ez a jegyzet a Saber egy újabb verziójával lett szerkesztve
+    title: Ez a jegyzet a Evoru egy újabb verziójával lett szerkesztve
     subtitle: A jegyzet szerkesztése bizonyos információk elvesztését eredményezheti. Szeretné ezt figyelmen kívül hagyni, és mégis szerkeszteni?
     allowEditing: Szerkesztés engedélyezése
   quill:

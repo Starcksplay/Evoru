@@ -177,7 +177,7 @@ settings:
     mustBeDoneSyncing(OUTDATED): قبل از تغییر دایرکتوری مطمئن شوید که همگام سازی کامل شده است
   autosaveDisabled(OUTDATED): هرگز
   shapeRecognitionDisabled(OUTDATED): هرگز
-  openDataDir(OUTDATED): پوشه Saber را باز کنید
+  openDataDir(OUTDATED): پوشه Evoru را باز کنید
   resyncEverything(OUTDATED): همه چیز را دوباره همگام سازی کنید
 logs:
   useTheApp(OUTDATED): هنگام استفاده از برنامه ، سیاههها در اینجا ظاهر می شوند

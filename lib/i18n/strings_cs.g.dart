@@ -69,7 +69,7 @@ class _Translations$home$cs extends Translations$home$en {
 	@override late final _Translations$home$titles$cs titles = _Translations$home$titles$cs._(_root);
 	@override late final _Translations$home$tooltips$cs tooltips = _Translations$home$tooltips$cs._(_root);
 	@override late final _Translations$home$create$cs create = _Translations$home$create$cs._(_root);
-	@override String get welcome => 'Vítejte v aplikaci Saber';
+	@override String get welcome => 'Vítejte v aplikaci Evoru';
 	@override String get invalidFormat => 'Vybrali jste nepodporovaný soubor. Vyberte prosím soubor s příponou .sbn, .sbn2, .sba nebo .pdf.';
 	@override String get noFiles => 'Žádné poznámky nebyly nalezeny';
 	@override String get noPreviewAvailable => 'Náhled není k dispozici';
@@ -118,7 +118,7 @@ class _Translations$settings$cs extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$cs reset = _Translations$settings$reset$cs._(_root);
 	@override String get resyncEverything => 'Znovu synchronizovat všechny poznámky';
-	@override String get openDataDir => 'Otevřít složku aplikace Saber';
+	@override String get openDataDir => 'Otevřít složku aplikace Evoru';
 	@override late final _Translations$settings$customDataDir$cs customDataDir = _Translations$settings$customDataDir$cs._(_root);
 	@override String get autosaveDisabled => 'Nikdy';
 	@override String get shapeRecognitionDisabled => 'Nikdy';
@@ -440,7 +440,7 @@ class _Translations$settings$prefLabels$cs extends Translations$settings$prefLab
 	@override String get layoutSize => 'Rozvržení uživatelského rozhraní';
 	@override String get customAccentColor => 'Vlastní barevný odstín';
 	@override String get hyperlegibleFont => 'Lépe čitelný font';
-	@override String get shouldCheckForUpdates => 'Automaticky kontrolovat dostupnost aktualizací aplikace Saber';
+	@override String get shouldCheckForUpdates => 'Automaticky kontrolovat dostupnost aktualizací aplikace Evoru';
 	@override String get shouldAlwaysAlertForUpdates => 'Rychlejší aktualizace';
 	@override String get allowInsecureConnections => 'Povolit nezabezpečená připojení';
 	@override String get editorToolbarAlignment => 'Umístění nabídky editoru';
@@ -459,7 +459,7 @@ class _Translations$settings$prefLabels$cs extends Translations$settings$prefLab
 	@override String get autosave => 'Automatické ukládání';
 	@override String get shapeRecognitionDelay => 'Zpoždění rozpoznávání tvarů';
 	@override String get autoStraightenLines => 'Automaticky narovnávat čáry';
-	@override String get customDataDir => 'Vlastní umístění složky aplikace Saber';
+	@override String get customDataDir => 'Vlastní umístění složky aplikace Evoru';
 	@override String get sentry => 'Hlášení chyb';
 }
 
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$cs extends Translations$editor$versionT
 	final TranslationsCs _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Tato poznámka byla upravena v novější verzi aplikace Saber';
+	@override String get title => 'Tato poznámka byla upravena v novější verzi aplikace Evoru';
 	@override String get subtitle => 'Úpravou této poznámky můžete přijít o některé informace. Přejete tuto skutečnost ignorovat a přesto pokračovat k úpravě poznámky?';
 	@override String get allowEditing => 'Povolit úpravy';
 }

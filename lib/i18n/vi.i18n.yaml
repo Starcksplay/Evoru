@@ -20,7 +20,7 @@ home:
   create:
     newNote: Ghi chú mới
     importNote: Nhập tệp
-  welcome: Chào mừng đến với Saber
+  welcome: Chào mừng đến với Evoru
   invalidFormat: Định dạng tệp bạn đã chọn không được hỗ trợ. Chúng tôi hỗ trợ các định dạng sbn, sbn2, hoặc pdf.
   noFiles: Không tìm thấy tệp
   noPreviewAvailable: Không có bản xem trước
@@ -125,7 +125,7 @@ settings:
     autosave: Tự động lưu
     shapeRecognitionDelay: Độ trễ khi nhận dạng vật thể
     autoStraightenLines: Tự động nắn thẳng các đường kẻ
-    customDataDir: Đổi vị trí thư mục Saber
+    customDataDir: Đổi vị trí thư mục Evoru
     sentry: Báo cáo lỗi
   prefDescriptions:
     hyperlegibleFont: Tăng khả năng đọc cho người khiếm thị
@@ -170,7 +170,7 @@ settings:
     title: Quay về cài đặt mặc định?
     button: Quay về
   resyncEverything: Đồng bộ tất cả
-  openDataDir: Mở thư mục Saber
+  openDataDir: Mở thư mục Evoru
   customDataDir:
     cancel: Hủy
     select: Chọn
@@ -363,7 +363,7 @@ editor:
     watchingServer: Đang theo dõi cập nhật từ máy chủ. Không thể chỉnh sửa lúc này.
     corrupted: Không thể tải ghi chú. Tệp có thể bị lỗi hoặc vẫn đang được tải xuống.
   versionTooNew:
-    title: Ghi chú này đã được chỉnh sửa bằng phiên bản Saber mới hơn
+    title: Ghi chú này đã được chỉnh sửa bằng phiên bản Evoru mới hơn
     subtitle: Chỉnh sửa có thể làm mất dữ liệu. Bạn vẫn muốn tiếp tục?
     allowEditing: Cho phép chỉnh sửa
   quill:

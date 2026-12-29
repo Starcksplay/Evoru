@@ -20,7 +20,7 @@ home:
   create:
     newNote: Nova noto
     importNote: Enportu noton
-  welcome: Bonvenon al Saber
+  welcome: Bonvenon al Evoru
   invalidFormat: Via dosiero ne estas subtenata. Bonvolu elekti sbn, sbn2, sba aŭ pdf dosieron.
   noFiles: Neniu dosiero trovita
   noPreviewAvailable: Neniu antaŭrigardo havebla
@@ -124,7 +124,7 @@ settings:
     autosave: Aŭtomata konservado
     shapeRecognitionDelay: Prokrasto de formorekono
     autoStraightenLines: Aŭtomate rektigu liniojn
-    customDataDir: Kutima Saber-dosierujo
+    customDataDir: Kutima Evoru-dosierujo
     sentry: Erarraportado
     autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Aŭtomate malŝalti fingrodesegnadon
   prefDescriptions:
@@ -170,7 +170,7 @@ settings:
     title: Restarigu agordon?
     button: Restarigo
   resyncEverything: Resinkronigu ĉion
-  openDataDir: Malfermu Saber-dosierujon
+  openDataDir: Malfermu Evoru-dosierujon
   customDataDir:
     cancel: Nuligu
     select: Elektu
@@ -363,7 +363,7 @@ editor:
     watchingServer(OUTDATED): Vi nuntempe rigardas por ĝisdatigoj sur la servilo. Redaktado estas malŝaltita en ĉi tiu reĝimo.
     corrupted(OUTDATED): Malsukcesis ŝargi noton. Ĝi povas esti koruptita aŭ ankoraŭ elŝutita.
   versionTooNew:
-    title: Ĉi tiu noto estis redaktita per pli nova versio de Saber
+    title: Ĉi tiu noto estis redaktita per pli nova versio de Evoru
     subtitle: Redakti ĉi tiun noton eble kaŭzos perdon de iuj informoj. Ĉu vi volas malatenti kaj redakti ĝin spite al tio?
     allowEditing: Permesu redaktadon
   quill:

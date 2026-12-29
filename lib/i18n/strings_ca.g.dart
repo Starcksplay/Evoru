@@ -69,7 +69,7 @@ class _Translations$home$ca extends Translations$home$en {
 	@override late final _Translations$home$titles$ca titles = _Translations$home$titles$ca._(_root);
 	@override late final _Translations$home$tooltips$ca tooltips = _Translations$home$tooltips$ca._(_root);
 	@override late final _Translations$home$create$ca create = _Translations$home$create$ca._(_root);
-	@override String get welcome => 'Benvingut/d@ a Saber';
+	@override String get welcome => 'Benvingut/d@ a Evoru';
 	@override String get invalidFormat => 'L\'arxiu seleccionat no és compatible. Seleccioneu un arxiu en format sbn, sbn2, sba o PDF';
 	@override String get noFiles => 'Cap arxiu trobat';
 	@override String get noPreviewAvailable => 'Previsualització no disponible';
@@ -119,7 +119,7 @@ class _Translations$settings$ca extends Translations$settings$en {
 	];
 	@override String get systemLanguage => 'Automàtic';
 	@override String get resyncEverything => 'Resincronitza tot';
-	@override String get openDataDir => 'Obre la carpeta Saber';
+	@override String get openDataDir => 'Obre la carpeta Evoru';
 	@override String get autosaveDisabled => 'Né jamais';
 	@override String get shapeRecognitionDisabled => 'Né jamais';
 }
@@ -433,7 +433,7 @@ class _Translations$settings$prefLabels$ca extends Translations$settings$prefLab
 	// Translations
 	@override String get locale => 'Llengua';
 	@override String get layoutSize => 'Format';
-	@override String get shouldCheckForUpdates => 'Comprova si hi ha actualitzacions disponibles per Saber';
+	@override String get shouldCheckForUpdates => 'Comprova si hi ha actualitzacions disponibles per Evoru';
 	@override String get shouldAlwaysAlertForUpdates => 'Actualitzacions més ràpides';
 	@override String get allowInsecureConnections => 'Permet connexions no segures';
 	@override String get appTheme => 'tema de l\'aplicació';
@@ -789,7 +789,7 @@ class _Translations$editor$versionTooNew$ca extends Translations$editor$versionT
 	final TranslationsCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Aquesta nota va ser editada des d\'una versió més recent de Saber';
+	@override String get title => 'Aquesta nota va ser editada des d\'una versió més recent de Evoru';
 	@override String get allowEditing => 'Habilitar edició';
 	@override String get subtitle => 'L\'édition de cette note peut entraîner la perte d\'informations. Voulez-vous ignorer cela et éditer quand même ?';
 }

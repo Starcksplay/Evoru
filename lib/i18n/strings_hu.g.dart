@@ -69,7 +69,7 @@ class _Translations$home$hu extends Translations$home$en {
 	@override late final _Translations$home$titles$hu titles = _Translations$home$titles$hu._(_root);
 	@override late final _Translations$home$tooltips$hu tooltips = _Translations$home$tooltips$hu._(_root);
 	@override late final _Translations$home$create$hu create = _Translations$home$create$hu._(_root);
-	@override String get welcome => 'Üdvözli a Saber';
+	@override String get welcome => 'Üdvözli a Evoru';
 	@override String get invalidFormat => 'A kiválasztott fájl nem támogatott. Kérjük, válasszon egy sbn, sbn2, sba vagy pdf fájlt.';
 	@override String get noFiles => 'Nem található fájl';
 	@override String get noPreviewAvailable => 'Nincs elérhető előnézet';
@@ -118,7 +118,7 @@ class _Translations$settings$hu extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$hu reset = _Translations$settings$reset$hu._(_root);
 	@override String get resyncEverything => 'Minden újraszinkronizálása';
-	@override String get openDataDir => 'Saber mappa megnyitása';
+	@override String get openDataDir => 'Evoru mappa megnyitása';
 	@override late final _Translations$settings$customDataDir$hu customDataDir = _Translations$settings$customDataDir$hu._(_root);
 	@override String get autosaveDisabled => 'Soha';
 	@override String get shapeRecognitionDisabled => 'Soha';
@@ -440,7 +440,7 @@ class _Translations$settings$prefLabels$hu extends Translations$settings$prefLab
 	@override String get layoutSize => 'Elrendezési mód';
 	@override String get customAccentColor => 'Egyéni hangsúlyszín';
 	@override String get hyperlegibleFont => 'Atkinson Hyperlegible betűtípus';
-	@override String get shouldCheckForUpdates => 'Automatikusan ellenőrzi a Saber frissítéseket';
+	@override String get shouldCheckForUpdates => 'Automatikusan ellenőrzi a Evoru frissítéseket';
 	@override String get shouldAlwaysAlertForUpdates => 'Gyorsabb értesítések a frissítésekről';
 	@override String get allowInsecureConnections => 'Nem biztonságos kapcsolatok engedélyezése';
 	@override String get editorToolbarAlignment => 'A szerkesztő eszköztár igazítása';
@@ -459,7 +459,7 @@ class _Translations$settings$prefLabels$hu extends Translations$settings$prefLab
 	@override String get autosave => 'Automatikus mentés';
 	@override String get shapeRecognitionDelay => 'Alakfelismerés késleltetése';
 	@override String get autoStraightenLines => 'Vonalak automatikus kiegyenesítése';
-	@override String get customDataDir => 'Egyéni Saber mappa';
+	@override String get customDataDir => 'Egyéni Evoru mappa';
 	@override String get sentry => 'Hibajelentés';
 }
 
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$hu extends Translations$editor$versionT
 	final TranslationsHu _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Ez a jegyzet a Saber egy újabb verziójával lett szerkesztve';
+	@override String get title => 'Ez a jegyzet a Evoru egy újabb verziójával lett szerkesztve';
 	@override String get subtitle => 'A jegyzet szerkesztése bizonyos információk elvesztését eredményezheti. Szeretné ezt figyelmen kívül hagyni, és mégis szerkeszteni?';
 	@override String get allowEditing => 'Szerkesztés engedélyezése';
 }

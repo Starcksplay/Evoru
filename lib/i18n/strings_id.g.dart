@@ -69,7 +69,7 @@ class _Translations$home$id extends Translations$home$en {
 	@override late final _Translations$home$titles$id titles = _Translations$home$titles$id._(_root);
 	@override late final _Translations$home$tooltips$id tooltips = _Translations$home$tooltips$id._(_root);
 	@override late final _Translations$home$create$id create = _Translations$home$create$id._(_root);
-	@override String get welcome => 'Selamat datang di Saber';
+	@override String get welcome => 'Selamat datang di Evoru';
 	@override String get invalidFormat => 'File yang kamu pilih tidak didukung. Pilih file sbn, sbn2, sba, atau pdf.';
 	@override String get noFiles => 'Tidak ada file';
 	@override String get noPreviewAvailable => 'Pratinjau tidak tersedia';
@@ -118,7 +118,7 @@ class _Translations$settings$id extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$id reset = _Translations$settings$reset$id._(_root);
 	@override String get resyncEverything => 'Sinkronkan ulang semuanya';
-	@override String get openDataDir => 'Buka folder Saber';
+	@override String get openDataDir => 'Buka folder Evoru';
 	@override late final _Translations$settings$customDataDir$id customDataDir = _Translations$settings$customDataDir$id._(_root);
 	@override String get autosaveDisabled => 'Tidak pernah';
 	@override String get shapeRecognitionDisabled => 'Tidak pernah';
@@ -440,7 +440,7 @@ class _Translations$settings$prefLabels$id extends Translations$settings$prefLab
 	@override String get layoutSize => 'Jenis tata letak';
 	@override String get customAccentColor => 'Warna aksen kustom';
 	@override String get hyperlegibleFont => 'Font Atkinson Hyperlegible';
-	@override String get shouldCheckForUpdates => 'Periksa pembaruan Saber';
+	@override String get shouldCheckForUpdates => 'Periksa pembaruan Evoru';
 	@override String get shouldAlwaysAlertForUpdates => 'Pembaruan lebih cepat';
 	@override String get allowInsecureConnections => 'Izinkan koneksi tidak aman';
 	@override String get editorToolbarAlignment => 'Posisi toolbar';
@@ -459,7 +459,7 @@ class _Translations$settings$prefLabels$id extends Translations$settings$prefLab
 	@override String get autosave => 'Simpan otomatis';
 	@override String get shapeRecognitionDelay => 'Jeda pengenalan bentuk';
 	@override String get autoStraightenLines => 'Luruskan garis otomatis';
-	@override String get customDataDir => 'Folder Saber kustom';
+	@override String get customDataDir => 'Folder Evoru kustom';
 	@override String get sentry => 'Pelaporan error';
 }
 
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$id extends Translations$editor$versionT
 	final TranslationsId _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Catatan ini diedit menggunakan Saber versi yang lebih baru';
+	@override String get title => 'Catatan ini diedit menggunakan Evoru versi yang lebih baru';
 	@override String get subtitle => 'Mengedit catatan ini dapat menyebabkan sebagian informasi hilang. Abaikan peringatan ini dan tetap edit?';
 	@override String get allowEditing => 'Izinkan pengeditan';
 }

@@ -20,7 +20,7 @@ home:
   create:
     newNote: Nieuwe notitie
     importNote: Importeer notitie
-  welcome: Welkom bij Saber
+  welcome: Welkom bij Evoru
   invalidFormat: Deze software werkt niet met het geselecteerde bestand. Selecteer een sbn, sbn2, sba of pdf bestand.
   noFiles: Geen bestand gevonden
   noPreviewAvailable: Geen voorbeeld beschikbaar
@@ -125,7 +125,7 @@ settings:
     autosave: Automatisch opslaan
     shapeRecognitionDelay: Vorm herkenning vertraging
     autoStraightenLines: Automatisch lijnen recht maken
-    customDataDir: Aangepaste Saber map
+    customDataDir: Aangepaste Evoru map
     sentry: Fouten rapportering
   prefDescriptions:
     hyperlegibleFont: Verbetert leesbaarheid voor gebruikers met weinig zicht
@@ -170,7 +170,7 @@ settings:
     title: Instelling terug zetten?
     button: Terugzetten
   resyncEverything: Alles hersynchroniseren
-  openDataDir: Saber map openen
+  openDataDir: Evoru map openen
   customDataDir:
     cancel: Stop
     select: Selecteer
@@ -363,7 +363,7 @@ editor:
     watchingServer: Je bent momenteel aan het synchroniseren met updates van de server. Bewerken is uitgeschakeld in deze modus.
     corrupted: Notitie is niet geladen. Het kan corrupt zijn of nog steeds aan het downloaden zijn.
   versionTooNew:
-    title: Deze notitie is gemaakt met een nieuwere versie van Saber
+    title: Deze notitie is gemaakt met een nieuwere versie van Evoru
     subtitle: Het bewerken van deze notitie kan ertoe leiden dat sommige informatie verloren gaat. Wil je dit negeren en toch bewerken?
     allowEditing: Veranderen toestaan
   quill:

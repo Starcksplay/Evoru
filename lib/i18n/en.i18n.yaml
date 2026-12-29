@@ -7,6 +7,7 @@ home:
     home: Home
     browse: Browse
     whiteboard: Whiteboard
+    trash: Trash
     settings: Settings
   titles:
     home: Recent notes
@@ -378,3 +379,106 @@ editor:
   pages: Pages
   untitled: Untitled
   needsToSaveBeforeExiting: Saving your changes… You can safely exit the editor when it's done
+evoru:
+  basedOnSaber: Based on Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Notebook"
+    addFolder: "+ Folder"
+    newNotebookTitle: New notebook
+    newNotebookHint: Notebook name (e.g. Physics)
+    create: Create
+  trash:
+    title: Trash
+    titleWithCount: Trash ($n)
+    emptyAction: Empty trash
+    emptyTitle: Trash is empty
+    emptySubtitle: Deleted notes are kept for 30 days before being permanently removed.
+    emptyConfirmTitle: Empty trash
+    emptyConfirmBody: All notes in the local trash will be permanently deleted. This action cannot be undone.
+    emptyConfirmButton: Empty
+    emptiedSnack: Trash emptied
+    deleteForeverTitle: Delete permanently
+    deleteForeverBody: Permanently delete "$name"? This action cannot be undone.
+    deleteForeverButton: Delete
+    deletedForeverSnack: '"$name" permanently deleted'
+    restoreTooltip: Restore
+    deleteForeverTooltip: Delete permanently
+    restoredSnack: '"$name" restored'
+    folderPrefix: "Folder: $folder"
+    rootFolderName: Home
+    expiresToday: Expires today
+    daysLeftOne: 1 day left
+    daysLeftMany: $n days left
+    moveConfirmOne: The note will be moved to Trash and can be restored for 30 days.
+    moveConfirmMany: The $n notes will be moved to Trash and can be restored for 30 days.
+    movedOneSnack: '"$name" moved to Trash'
+    movedManySnack: $n notes moved to Trash
+    undo: Undo
+  drive:
+    title: Google Drive backup
+    subtitle: Evoru_Backup folder • Incremental MD5
+    sessionExpiredBanner: Your Google session expired. Tap "Reconnect" to continue backing up.
+    statusExpired: Expired
+    statusConnected: Connected
+    signOutTooltip: Sign out
+    reconnectButton: Reconnect with Google
+    backupNowButton: Sync now
+    restoreButton: Restore from Drive
+    signInDescription: Sign in with your Google account to back up your notebooks automatically without duplicates.
+    signInButton: Sign in with Google
+    wifiOnlySwitch: Back up on Wi-Fi only
+    trashOnDeleteSwitch: Also send to Drive trash when deleting
+    lastBackupNever: "Last backup: never"
+    lastBackupAt: "Last backup: $date"
+    msgMobileOnly: Google Drive backup is only available on Android/iOS.
+    msgSigningIn: Signing in with Google...
+    msgConnectedFallback: Google Drive connected
+    msgConnectedAs: Connected as $email
+    msgSignInError: "Sign-in error: $error"
+    msgSigningOut: Signing out...
+    msgSignedOut: Signed out
+    msgBackupInProgress: A backup is already in progress.
+    msgOperationInProgress: An operation is already in progress.
+    msgWaitingWifi: Waiting for Wi-Fi connection.
+    msgNoInternet: No internet connection.
+    msgWifiOnlyEnabled: '"Wi-Fi only" mode is enabled. Connect to Wi-Fi.'
+    msgPreparingBackup: Syncing...
+    msgSessionExpiredRetry: Google session expired. Please sign in again.
+    msgSignInFirst: Please sign in with Google first.
+    msgCheckingProgress: Checking $current/$total...
+    msgBackupSummary: $uploaded uploaded, $skipped unchanged
+    msgBackupSummaryErrors: $uploaded uploaded, $skipped unchanged ($failed failed)
+    msgBackupConnectionError: Connection error while backing up to Drive.
+    msgSearchingBackup: Searching backup in Drive...
+    msgRestoringProgress: Restoring $current/$total...
+    msgRestoreSummary: $downloaded restored, $skipped up to date
+    msgRestoreSummaryErrors: $downloaded restored, $skipped up to date ($failed failed)
+    msgRestoreConnectionError: Connection error while restoring from Drive.
+  settings:
+    pureDarkTitle: Pure dark mode (AMOLED)
+    pureDarkSubtitle: Use pure black (#000000) background in dark mode
+    accentBlue: Evoru Blue
+    accentCyan: Cyan
+    accentGold: Gold
+    toolsSection: Evoru Tools
+    shapeAssistantTitle: Shape assistant
+    shapeAssistantSubtitle: Convert held strokes into editable shapes
+    microGesturesTitle: Quick gestures
+    microGesturesSubtitle: Scribble or scratch over strokes to erase instantly
+    stylusOnlyTitle: Stylus-only mode on open
+    stylusOnlySubtitle: Disable finger drawing when opening a note (palm rejection)
+    defaultTemplateTitle: Default template
+    defaultTemplateSubtitle: Automatic paper pattern for new notebooks
+    patternNone: Blank
+    patternLined: Lined
+    patternGrid: Grid
+    patternDots: Dotted
+    lineSpacingTitle: Line spacing
+    lineSpacingSubtitle: Default spacing for new notebooks
+    customizeToolbarTitle: Customize toolbar
+    customizeToolbarSubtitle: Show or hide secondary tools (pen, highlighter, eraser, lasso, undo/redo stay always active)
+    toolPencil: Graphite pencil
+    toolLaser: Laser pointer
+    toolPhoto: Insert image
+    toolText: Text
+    toolFullscreen: Fullscreen

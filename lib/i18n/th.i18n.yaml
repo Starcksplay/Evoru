@@ -106,7 +106,7 @@ settings:
     layoutSize: ประเภทเค้าโครง
     customAccentColor: กำหนดสีเน้นเอง
     hyperlegibleFont: แบบอักษร Atkinson Hyperlegible
-    shouldCheckForUpdates: ตรวจสอบอัปเดต Saber
+    shouldCheckForUpdates: ตรวจสอบอัปเดต Evoru
     shouldAlwaysAlertForUpdates: อัปเดตเร็วขึ้น
     allowInsecureConnections: อนุญาตเชื่อมต่อที่ไม่ปลอดภัย
     editorToolbarAlignment: ตำแหน่งแถบเครื่องมือ
@@ -170,7 +170,7 @@ settings:
     title: รีเซ็ตตั้งค่านี้หรือไม่?
     button: รีเซ็ต
   resyncEverything: ซิงค์ทุกอย่างใหม่
-  openDataDir: เปิดโฟลเดอร์ Saber
+  openDataDir: เปิดโฟลเดอร์ Evoru
   customDataDir:
     cancel: ยกเลิก
     select: เลือก
@@ -363,7 +363,7 @@ editor:
     corrupted(OUTDATED): โหลดบันทึกไม่สำเร็จ อาจเสียหายหรือยังคงถูกดาวน์โหลดอยู่
     watchingServer(OUTDATED): คุณกำลังรับชมการอัปเดตบนเซิร์ฟเวอร์ การแก้ไขถูกปิดใช้งานในโหมดนี้
   versionTooNew:
-    title: บันทึกนี้ได้รับการแก้ไขโดยใช้ Saber เวอร์ชันใหม่กว่า
+    title: บันทึกนี้ได้รับการแก้ไขโดยใช้ Evoru เวอร์ชันใหม่กว่า
     subtitle: การแก้ไขบันทึกนี้อาจทำให้ข้อมูลบางส่วนสูญหาย คุณต้องการเพิกเฉยต่อคำเตือนนี้และแก้ไขต่อไปหรือไม่?
     allowEditing: อนุญาตให้แก้ไข
   quill:

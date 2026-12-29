@@ -113,7 +113,7 @@ class _Translations$settings$ko extends Translations$settings$en {
 	@override late final _Translations$settings$customDataDir$ko customDataDir = _Translations$settings$customDataDir$ko._(_root);
 	@override String get systemLanguage => '자동';
 	@override String get resyncEverything => '모든 것을 재동기화하세요';
-	@override String get openDataDir => 'Saber 폴더 열기';
+	@override String get openDataDir => 'Evoru 폴더 열기';
 	@override String get autosaveDisabled => '절대 안 돼';
 	@override String get shapeRecognitionDisabled => '절대 안 돼';
 	@override List<String> get axisDirections => [

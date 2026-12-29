@@ -20,7 +20,7 @@ home:
   create:
     newNote: Nouvelle note
     importNote: Importer une note
-  welcome: Bienvenue dans Saber
+  welcome: Bienvenue dans Evoru
   invalidFormat: Type de fichier non supporté. Veuillez choisr un fichier .sbn, .sbn2, .sba ou .pdf.
   noFiles: Aucun fichier trouvé
   noPreviewAvailable: Aperçu non disponible
@@ -125,7 +125,7 @@ settings:
     autosave: Sauvegarde automatique
     shapeRecognitionDelay: Délai de reconnaissance de forme
     autoStraightenLines: Redresser les lignes automatiquement
-    customDataDir: Dossier Saber personnalisé
+    customDataDir: Dossier Evoru personnalisé
     sentry: Rapport d’erreurs
   prefDescriptions:
     hyperlegibleFont: La fonte Atkinson Hyperlegible améliore la lisibilité pour les personnes malvoyantes
@@ -170,7 +170,7 @@ settings:
     title: Rétablir les valeurs par défaut ?
     button: Défaut
   resyncEverything: Tout re-syncroniser
-  openDataDir: Ouvrir le dossier Saber
+  openDataDir: Ouvrir le dossier Evoru
   customDataDir:
     cancel: Annuler
     select: Sélectionner
@@ -363,7 +363,7 @@ editor:
     watchingServer: Vous visualisez actuellement les mises à jour sur le serveur. L'édition est désactivée dans ce mode.
     corrupted: Le chargement de la note a échoué. Il peut être corrompu ou encore en cours de téléchargement.
   versionTooNew:
-    title: Cette note a été modifiée avec une version plus récente de Saber
+    title: Cette note a été modifiée avec une version plus récente de Evoru
     subtitle: Éditer cette note pourrait entraîner la perte de certaines informations. Voulez-vous la modifier quand même ?
     allowEditing: Autoriser les modifications
   quill:

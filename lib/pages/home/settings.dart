@@ -319,8 +319,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
                 SettingsSwitch(
-                  title: 'Modo oscuro puro (AMOLED)',
-                  subtitle: 'Usa fondo negro puro (#000000) en modo oscuro',
+                  title: t.evoru.settings.pureDarkTitle,
+                  subtitle: t.evoru.settings.pureDarkSubtitle,
                   icon: Icons.contrast_rounded,
                   pref: stows.pureDarkMode,
                 ),
@@ -345,22 +345,22 @@ class _SettingsPageState extends State<SettingsPage> {
                   pref: stows.hyperlegibleFont,
                 ),
 
-                const SettingsSubtitle(subtitle: 'Herramientas Evoru'),
+                SettingsSubtitle(subtitle: t.evoru.settings.toolsSection),
                 SettingsSwitch(
-                  title: 'Asistente de formas',
-                  subtitle: 'Convierte trazos mantenidos en formas editables',
+                  title: t.evoru.settings.shapeAssistantTitle,
+                  subtitle: t.evoru.settings.shapeAssistantSubtitle,
                   icon: FontAwesomeIcons.shapes,
                   pref: stows.evoruShapeAssistantEnabled,
                 ),
                 SettingsSwitch(
-                  title: 'Gestos rápidos',
-                  subtitle: 'Garabatear o tachar para borrar trazos al instante',
+                  title: t.evoru.settings.microGesturesTitle,
+                  subtitle: t.evoru.settings.microGesturesSubtitle,
                   icon: Icons.gesture_rounded,
                   pref: stows.evoruMicroGesturesEnabled,
                 ),
                 SettingsSwitch(
-                  title: 'Modo solo lápiz al abrir',
-                  subtitle: 'Desactiva el dibujo con dedo al abrir una nota (rechazo de palma)',
+                  title: t.evoru.settings.stylusOnlyTitle,
+                  subtitle: t.evoru.settings.stylusOnlySubtitle,
                   icon: CupertinoIcons.pencil_outline,
                   pref: stows.stylusOnlyOnOpen,
                   afterChange: (enabled) {
@@ -449,20 +449,32 @@ class _SettingsPageState extends State<SettingsPage> {
 
                 SettingsSubtitle(subtitle: t.settings.prefCategories.editor),
                 SettingsDropdown(
-                  title: 'Hoja predeterminada',
-                  subtitle: 'Patrón automático para cuadernos nuevos',
+                  title: t.evoru.settings.defaultTemplateTitle,
+                  subtitle: t.evoru.settings.defaultTemplateSubtitle,
                   icon: Icons.grid_on_rounded,
                   pref: _SettingsStows.defaultBackgroundPattern,
-                  options: const [
-                    ToggleButtonsOption('none', Text('Liso')),
-                    ToggleButtonsOption('lined', Text('Rayado')),
-                    ToggleButtonsOption('grid', Text('Cuadriculado')),
-                    ToggleButtonsOption('dots', Text('Punteado')),
+                  options: [
+                    ToggleButtonsOption(
+                      'none',
+                      Text(t.evoru.settings.patternNone),
+                    ),
+                    ToggleButtonsOption(
+                      'lined',
+                      Text(t.evoru.settings.patternLined),
+                    ),
+                    ToggleButtonsOption(
+                      'grid',
+                      Text(t.evoru.settings.patternGrid),
+                    ),
+                    ToggleButtonsOption(
+                      'dots',
+                      Text(t.evoru.settings.patternDots),
+                    ),
                   ],
                 ),
                 SettingsSelection(
-                  title: 'Espaciado de renglones',
-                  subtitle: 'Separación predeterminada en cuadernos nuevos',
+                  title: t.evoru.settings.lineSpacingTitle,
+                  subtitle: t.evoru.settings.lineSpacingSubtitle,
                   icon: Icons.format_line_spacing_rounded,
                   pref: stows.lastLineHeight,
                   options: const [
@@ -631,25 +643,24 @@ class _SettingsPageState extends State<SettingsPage> {
 class _EvoruQuickAccentRow extends StatelessWidget {
   const _EvoruQuickAccentRow();
 
-  static const _presets = [
-    ('Azul Evoru', Color(0xFF1E88E5)),
-    ('Celeste', Color(0xFF00B8D4)),
-    ('Dorado', Color(0xFFFFB300)),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
+    final presets = [
+      (t.evoru.settings.accentBlue, const Color(0xFF1E88E5)),
+      (t.evoru.settings.accentCyan, const Color(0xFF00B8D4)),
+      (t.evoru.settings.accentGold, const Color(0xFFFFB300)),
+    ];
     return ValueListenableBuilder<Color?>(
       valueListenable: stows.accentColor,
       builder: (context, activeColor, _) {
         return Padding(
-          padding: const EdgeInsets.fromLTRB(56, 0, 16, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(56, 0, 16, 8),
           child: Wrap(
             spacing: 8,
             runSpacing: 6,
             children: [
-              for (final (label, color) in _presets)
+              for (final (label, color) in presets)
                 ChoiceChip(
                   avatar: CircleAvatar(backgroundColor: color, radius: 8),
                   label: Text(label),
@@ -679,37 +690,37 @@ class _ToolbarCustomizationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ExpansionTile(
       leading: const Icon(Icons.tune_rounded),
-      title: const Text(
-        'Personalizar barra de herramientas',
-        style: TextStyle(fontSize: 18),
+      title: Text(
+        t.evoru.settings.customizeToolbarTitle,
+        style: const TextStyle(fontSize: 18),
       ),
-      subtitle: const Text(
-        'Mostrar u ocultar herramientas secundarias (lápiz, resaltador, goma, lazo y deshacer/rehacer quedan siempre activos)',
-        style: TextStyle(fontSize: 13),
+      subtitle: Text(
+        t.evoru.settings.customizeToolbarSubtitle,
+        style: const TextStyle(fontSize: 13),
       ),
       children: [
         SettingsSwitch(
-          title: 'Lápiz grafito',
+          title: t.evoru.settings.toolPencil,
           icon: Icons.edit_outlined,
           pref: stows.toolbarShowPencil,
         ),
         SettingsSwitch(
-          title: 'Puntero láser',
+          title: t.evoru.settings.toolLaser,
           icon: Icons.highlight_alt_rounded,
           pref: stows.toolbarShowLaser,
         ),
         SettingsSwitch(
-          title: 'Insertar imagen',
+          title: t.evoru.settings.toolPhoto,
           icon: Icons.photo_outlined,
           pref: stows.toolbarShowPhoto,
         ),
         SettingsSwitch(
-          title: 'Texto',
+          title: t.evoru.settings.toolText,
           icon: Icons.text_fields_rounded,
           pref: stows.toolbarShowText,
         ),
         SettingsSwitch(
-          title: 'Pantalla completa',
+          title: t.evoru.settings.toolFullscreen,
           icon: Icons.fullscreen_rounded,
           pref: stows.toolbarShowFullscreen,
         ),

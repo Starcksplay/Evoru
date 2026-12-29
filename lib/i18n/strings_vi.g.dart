@@ -69,7 +69,7 @@ class _Translations$home$vi extends Translations$home$en {
 	@override late final _Translations$home$titles$vi titles = _Translations$home$titles$vi._(_root);
 	@override late final _Translations$home$tooltips$vi tooltips = _Translations$home$tooltips$vi._(_root);
 	@override late final _Translations$home$create$vi create = _Translations$home$create$vi._(_root);
-	@override String get welcome => 'Chào mừng đến với Saber';
+	@override String get welcome => 'Chào mừng đến với Evoru';
 	@override String get invalidFormat => 'Định dạng tệp bạn đã chọn không được hỗ trợ. Chúng tôi hỗ trợ các định dạng sbn, sbn2, hoặc pdf.';
 	@override String get noFiles => 'Không tìm thấy tệp';
 	@override String get noPreviewAvailable => 'Không có bản xem trước';
@@ -118,7 +118,7 @@ class _Translations$settings$vi extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$vi reset = _Translations$settings$reset$vi._(_root);
 	@override String get resyncEverything => 'Đồng bộ tất cả';
-	@override String get openDataDir => 'Mở thư mục Saber';
+	@override String get openDataDir => 'Mở thư mục Evoru';
 	@override late final _Translations$settings$customDataDir$vi customDataDir = _Translations$settings$customDataDir$vi._(_root);
 	@override String get autosaveDisabled => 'Không bao giờ';
 	@override String get shapeRecognitionDisabled => 'Không bao giờ';
@@ -459,7 +459,7 @@ class _Translations$settings$prefLabels$vi extends Translations$settings$prefLab
 	@override String get autosave => 'Tự động lưu';
 	@override String get shapeRecognitionDelay => 'Độ trễ khi nhận dạng vật thể';
 	@override String get autoStraightenLines => 'Tự động nắn thẳng các đường kẻ';
-	@override String get customDataDir => 'Đổi vị trí thư mục Saber';
+	@override String get customDataDir => 'Đổi vị trí thư mục Evoru';
 	@override String get sentry => 'Báo cáo lỗi';
 }
 
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$vi extends Translations$editor$versionT
 	final TranslationsVi _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Ghi chú này đã được chỉnh sửa bằng phiên bản Saber mới hơn';
+	@override String get title => 'Ghi chú này đã được chỉnh sửa bằng phiên bản Evoru mới hơn';
 	@override String get subtitle => 'Chỉnh sửa có thể làm mất dữ liệu. Bạn vẫn muốn tiếp tục?';
 	@override String get allowEditing => 'Cho phép chỉnh sửa';
 }

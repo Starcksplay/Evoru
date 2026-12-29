@@ -120,7 +120,7 @@ class _Translations$settings$fa extends Translations$settings$en {
 	@override late final _Translations$settings$customDataDir$fa customDataDir = _Translations$settings$customDataDir$fa._(_root);
 	@override String get autosaveDisabled => 'هرگز';
 	@override String get shapeRecognitionDisabled => 'هرگز';
-	@override String get openDataDir => 'پوشه Saber را باز کنید';
+	@override String get openDataDir => 'پوشه Evoru را باز کنید';
 	@override String get resyncEverything => 'همه چیز را دوباره همگام سازی کنید';
 }
 

@@ -69,7 +69,7 @@ class _Translations$home$nl extends Translations$home$en {
 	@override late final _Translations$home$titles$nl titles = _Translations$home$titles$nl._(_root);
 	@override late final _Translations$home$tooltips$nl tooltips = _Translations$home$tooltips$nl._(_root);
 	@override late final _Translations$home$create$nl create = _Translations$home$create$nl._(_root);
-	@override String get welcome => 'Welkom bij Saber';
+	@override String get welcome => 'Welkom bij Evoru';
 	@override String get invalidFormat => 'Deze software werkt niet met het geselecteerde bestand. Selecteer een sbn, sbn2, sba of pdf bestand.';
 	@override String get noFiles => 'Geen bestand gevonden';
 	@override String get noPreviewAvailable => 'Geen voorbeeld beschikbaar';
@@ -118,7 +118,7 @@ class _Translations$settings$nl extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$nl reset = _Translations$settings$reset$nl._(_root);
 	@override String get resyncEverything => 'Alles hersynchroniseren';
-	@override String get openDataDir => 'Saber map openen';
+	@override String get openDataDir => 'Evoru map openen';
 	@override late final _Translations$settings$customDataDir$nl customDataDir = _Translations$settings$customDataDir$nl._(_root);
 	@override String get autosaveDisabled => 'Nooit';
 	@override String get shapeRecognitionDisabled => 'Nooit';
@@ -459,7 +459,7 @@ class _Translations$settings$prefLabels$nl extends Translations$settings$prefLab
 	@override String get autosave => 'Automatisch opslaan';
 	@override String get shapeRecognitionDelay => 'Vorm herkenning vertraging';
 	@override String get autoStraightenLines => 'Automatisch lijnen recht maken';
-	@override String get customDataDir => 'Aangepaste Saber map';
+	@override String get customDataDir => 'Aangepaste Evoru map';
 	@override String get sentry => 'Fouten rapportering';
 }
 
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$nl extends Translations$editor$versionT
 	final TranslationsNl _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Deze notitie is gemaakt met een nieuwere versie van Saber';
+	@override String get title => 'Deze notitie is gemaakt met een nieuwere versie van Evoru';
 	@override String get subtitle => 'Het bewerken van deze notitie kan ertoe leiden dat sommige informatie verloren gaat. Wil je dit negeren en toch bewerken?';
 	@override String get allowEditing => 'Veranderen toestaan';
 }

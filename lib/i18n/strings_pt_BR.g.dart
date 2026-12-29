@@ -70,7 +70,7 @@ class _Translations$home$pt_BR extends Translations$home$pt {
 	@override late final _Translations$home$titles$pt_BR titles = _Translations$home$titles$pt_BR._(_root);
 	@override late final _Translations$home$tooltips$pt_BR tooltips = _Translations$home$tooltips$pt_BR._(_root);
 	@override late final _Translations$home$create$pt_BR create = _Translations$home$create$pt_BR._(_root);
-	@override String get welcome => 'Bem-vindo(a) ao Saber';
+	@override String get welcome => 'Bem-vindo(a) ao Evoru';
 	@override String get invalidFormat => 'O arquivo que você selecionou não é suportado. Por favor selecione um arquivo .sbn, .sbn2, .sba ou .pdf.';
 	@override String get noFiles => 'Nenhum arquivo encontrado';
 	@override String get noPreviewAvailable => 'Nenhuma prévia disponível';
@@ -121,7 +121,7 @@ class _Translations$settings$pt_BR extends Translations$settings$pt {
 	@override late final _Translations$settings$customDataDir$pt_BR customDataDir = _Translations$settings$customDataDir$pt_BR._(_root);
 	@override String get autosaveDisabled => 'Nunca';
 	@override String get shapeRecognitionDisabled => 'Nunca';
-	@override String get openDataDir => 'Abra a pasta Saber';
+	@override String get openDataDir => 'Abra a pasta Evoru';
 	@override String get resyncEverything => 'Resync tudo';
 }
 
@@ -438,7 +438,7 @@ class _Translations$settings$prefLabels$pt_BR extends Translations$settings$pref
 	@override String get layoutSize => 'Tipo de leiaute';
 	@override String get customAccentColor => 'Cor de destaque personalizada';
 	@override String get hyperlegibleFont => 'Fonte hiperlegível';
-	@override String get shouldCheckForUpdates => 'Verificar automaticamente as atualizações do Saber';
+	@override String get shouldCheckForUpdates => 'Verificar automaticamente as atualizações do Evoru';
 	@override String get shouldAlwaysAlertForUpdates => 'Atualizações mais rápidas';
 	@override String get allowInsecureConnections => 'Permitir conexões inseguras';
 	@override String get editorToolbarAlignment => 'Alinhamento da barra de ferramentas do editor';
@@ -457,7 +457,7 @@ class _Translations$settings$prefLabels$pt_BR extends Translations$settings$pref
 	@override String get autosave => 'Auto-salvar';
 	@override String get shapeRecognitionDelay => 'Atraso no reconhecimento de formatos';
 	@override String get autoStraightenLines => 'Auto alinhamento de linhas';
-	@override String get customDataDir => 'Pasta Saber personalizada';
+	@override String get customDataDir => 'Pasta Evoru personalizada';
 	@override String get sentry => 'Reportar erro';
 }
 
@@ -824,7 +824,7 @@ class _Translations$editor$versionTooNew$pt_BR extends Translations$editor$versi
 	final TranslationsPtBr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Esta nota foi editada usando uma versão mais recente do Saber';
+	@override String get title => 'Esta nota foi editada usando uma versão mais recente do Evoru';
 	@override String get subtitle => 'A edição desta nota pode resultar na perda de algumas informações. Deseja ignorar isso e editá-la mesmo assim?';
 	@override String get allowEditing => 'Permitir edição';
 }

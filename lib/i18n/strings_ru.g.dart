@@ -69,7 +69,7 @@ class _Translations$home$ru extends Translations$home$en {
 	@override late final _Translations$home$titles$ru titles = _Translations$home$titles$ru._(_root);
 	@override late final _Translations$home$tooltips$ru tooltips = _Translations$home$tooltips$ru._(_root);
 	@override late final _Translations$home$create$ru create = _Translations$home$create$ru._(_root);
-	@override String get welcome => 'Приветствуем в Saber';
+	@override String get welcome => 'Приветствуем в Evoru';
 	@override String get invalidFormat => 'Выбранный вами файл не поддерживается. Выберите файл .sbn, .sbn2, .sba или .pdf.';
 	@override String get noFiles => 'Файлов ещё нет';
 	@override String get noPreviewAvailable => 'Предварительный просмотр недоступен';
@@ -118,7 +118,7 @@ class _Translations$settings$ru extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$ru reset = _Translations$settings$reset$ru._(_root);
 	@override String get resyncEverything => 'Повторная синхронизация всего';
-	@override String get openDataDir => 'Открыть папку Saber';
+	@override String get openDataDir => 'Открыть папку Evoru';
 	@override late final _Translations$settings$customDataDir$ru customDataDir = _Translations$settings$customDataDir$ru._(_root);
 	@override String get autosaveDisabled => 'Никогда';
 	@override String get shapeRecognitionDisabled => 'Никогда';
@@ -440,7 +440,7 @@ class _Translations$settings$prefLabels$ru extends Translations$settings$prefLab
 	@override String get layoutSize => 'Размер макета';
 	@override String get customAccentColor => 'Свой цвет акцента';
 	@override String get hyperlegibleFont => 'Гипер разборчивый шрифт';
-	@override String get shouldCheckForUpdates => 'Автоматически проверять обновления Saber';
+	@override String get shouldCheckForUpdates => 'Автоматически проверять обновления Evoru';
 	@override String get shouldAlwaysAlertForUpdates => 'Быстрые обновления';
 	@override String get allowInsecureConnections => 'Разрешить небезопасные соединения';
 	@override String get editorToolbarAlignment => 'Панель инструментов редактора';
@@ -459,7 +459,7 @@ class _Translations$settings$prefLabels$ru extends Translations$settings$prefLab
 	@override String get autosave => 'Автосохранение';
 	@override String get shapeRecognitionDelay => 'Задержка распознавания формы';
 	@override String get autoStraightenLines => 'Автоматическое выпрямление линий';
-	@override String get customDataDir => 'Свой каталог Saber';
+	@override String get customDataDir => 'Свой каталог Evoru';
 	@override String get sentry => 'Сообщить об ошибке';
 }
 
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$ru extends Translations$editor$versionT
 	final TranslationsRu _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Эта заметка была отредактирована в более новой версии Saber.';
+	@override String get title => 'Эта заметка была отредактирована в более новой версии Evoru.';
 	@override String get subtitle => 'Редактирование этой заметки может привести к потере некоторой информации. Вы хотите проигнорировать это и начать редактирование?';
 	@override String get allowEditing => 'Разрешить редактирование';
 }

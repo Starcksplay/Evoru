@@ -46,6 +46,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$appInfo$en appInfo = Translations$appInfo$en.internal(_root);
 	late final Translations$update$en update = Translations$update$en.internal(_root);
 	late final Translations$editor$en editor = Translations$editor$en.internal(_root);
+	late final Translations$evoru$en evoru = Translations$evoru$en.internal(_root);
 }
 
 // Path: common
@@ -327,6 +328,23 @@ class Translations$editor$en {
 	String get needsToSaveBeforeExiting => 'Saving your changes… You can safely exit the editor when it\'s done';
 }
 
+// Path: evoru
+class Translations$evoru$en {
+	Translations$evoru$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Based on Saber (GPLv3)'
+	String get basedOnSaber => 'Based on Saber (GPLv3)';
+
+	late final Translations$evoru$notebook$en notebook = Translations$evoru$notebook$en.internal(_root);
+	late final Translations$evoru$trash$en trash = Translations$evoru$trash$en.internal(_root);
+	late final Translations$evoru$drive$en drive = Translations$evoru$drive$en.internal(_root);
+	late final Translations$evoru$settings$en settings = Translations$evoru$settings$en.internal(_root);
+}
+
 // Path: home.tabs
 class Translations$home$tabs$en {
 	Translations$home$tabs$en.internal(this._root);
@@ -343,6 +361,9 @@ class Translations$home$tabs$en {
 
 	/// en: 'Whiteboard'
 	String get whiteboard => 'Whiteboard';
+
+	/// en: 'Trash'
+	String get trash => 'Trash';
 
 	/// en: 'Settings'
 	String get settings => 'Settings';
@@ -1400,6 +1421,333 @@ class Translations$editor$hud$en {
 
 	/// en: 'Lock panning to horizontal or vertical'
 	String get lockAxisAlignedPan => 'Lock panning to horizontal or vertical';
+}
+
+// Path: evoru.notebook
+class Translations$evoru$notebook$en {
+	Translations$evoru$notebook$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: '+ Notebook'
+	String get addNotebook => '+ Notebook';
+
+	/// en: '+ Folder'
+	String get addFolder => '+ Folder';
+
+	/// en: 'New notebook'
+	String get newNotebookTitle => 'New notebook';
+
+	/// en: 'Notebook name (e.g. Physics)'
+	String get newNotebookHint => 'Notebook name (e.g. Physics)';
+
+	/// en: 'Create'
+	String get create => 'Create';
+}
+
+// Path: evoru.trash
+class Translations$evoru$trash$en {
+	Translations$evoru$trash$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Trash'
+	String get title => 'Trash';
+
+	/// en: 'Trash ($n)'
+	String titleWithCount({required Object n}) => 'Trash (${n})';
+
+	/// en: 'Empty trash'
+	String get emptyAction => 'Empty trash';
+
+	/// en: 'Trash is empty'
+	String get emptyTitle => 'Trash is empty';
+
+	/// en: 'Deleted notes are kept for 30 days before being permanently removed.'
+	String get emptySubtitle => 'Deleted notes are kept for 30 days before being permanently removed.';
+
+	/// en: 'Empty trash'
+	String get emptyConfirmTitle => 'Empty trash';
+
+	/// en: 'All notes in the local trash will be permanently deleted. This action cannot be undone.'
+	String get emptyConfirmBody => 'All notes in the local trash will be permanently deleted. This action cannot be undone.';
+
+	/// en: 'Empty'
+	String get emptyConfirmButton => 'Empty';
+
+	/// en: 'Trash emptied'
+	String get emptiedSnack => 'Trash emptied';
+
+	/// en: 'Delete permanently'
+	String get deleteForeverTitle => 'Delete permanently';
+
+	/// en: 'Permanently delete "$name"? This action cannot be undone.'
+	String deleteForeverBody({required Object name}) => 'Permanently delete "${name}"? This action cannot be undone.';
+
+	/// en: 'Delete'
+	String get deleteForeverButton => 'Delete';
+
+	/// en: '"$name" permanently deleted'
+	String deletedForeverSnack({required Object name}) => '"${name}" permanently deleted';
+
+	/// en: 'Restore'
+	String get restoreTooltip => 'Restore';
+
+	/// en: 'Delete permanently'
+	String get deleteForeverTooltip => 'Delete permanently';
+
+	/// en: '"$name" restored'
+	String restoredSnack({required Object name}) => '"${name}" restored';
+
+	/// en: 'Folder: $folder'
+	String folderPrefix({required Object folder}) => 'Folder: ${folder}';
+
+	/// en: 'Home'
+	String get rootFolderName => 'Home';
+
+	/// en: 'Expires today'
+	String get expiresToday => 'Expires today';
+
+	/// en: '1 day left'
+	String get daysLeftOne => '1 day left';
+
+	/// en: '$n days left'
+	String daysLeftMany({required Object n}) => '${n} days left';
+
+	/// en: 'The note will be moved to Trash and can be restored for 30 days.'
+	String get moveConfirmOne => 'The note will be moved to Trash and can be restored for 30 days.';
+
+	/// en: 'The $n notes will be moved to Trash and can be restored for 30 days.'
+	String moveConfirmMany({required Object n}) => 'The ${n} notes will be moved to Trash and can be restored for 30 days.';
+
+	/// en: '"$name" moved to Trash'
+	String movedOneSnack({required Object name}) => '"${name}" moved to Trash';
+
+	/// en: '$n notes moved to Trash'
+	String movedManySnack({required Object n}) => '${n} notes moved to Trash';
+
+	/// en: 'Undo'
+	String get undo => 'Undo';
+}
+
+// Path: evoru.drive
+class Translations$evoru$drive$en {
+	Translations$evoru$drive$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Google Drive backup'
+	String get title => 'Google Drive backup';
+
+	/// en: 'Evoru_Backup folder • Incremental MD5'
+	String get subtitle => 'Evoru_Backup folder • Incremental MD5';
+
+	/// en: 'Your Google session expired. Tap "Reconnect" to continue backing up.'
+	String get sessionExpiredBanner => 'Your Google session expired. Tap "Reconnect" to continue backing up.';
+
+	/// en: 'Expired'
+	String get statusExpired => 'Expired';
+
+	/// en: 'Connected'
+	String get statusConnected => 'Connected';
+
+	/// en: 'Sign out'
+	String get signOutTooltip => 'Sign out';
+
+	/// en: 'Reconnect with Google'
+	String get reconnectButton => 'Reconnect with Google';
+
+	/// en: 'Sync now'
+	String get backupNowButton => 'Sync now';
+
+	/// en: 'Restore from Drive'
+	String get restoreButton => 'Restore from Drive';
+
+	/// en: 'Sign in with your Google account to back up your notebooks automatically without duplicates.'
+	String get signInDescription => 'Sign in with your Google account to back up your notebooks automatically without duplicates.';
+
+	/// en: 'Sign in with Google'
+	String get signInButton => 'Sign in with Google';
+
+	/// en: 'Back up on Wi-Fi only'
+	String get wifiOnlySwitch => 'Back up on Wi-Fi only';
+
+	/// en: 'Also send to Drive trash when deleting'
+	String get trashOnDeleteSwitch => 'Also send to Drive trash when deleting';
+
+	/// en: 'Last backup: never'
+	String get lastBackupNever => 'Last backup: never';
+
+	/// en: 'Last backup: $date'
+	String lastBackupAt({required Object date}) => 'Last backup: ${date}';
+
+	/// en: 'Google Drive backup is only available on Android/iOS.'
+	String get msgMobileOnly => 'Google Drive backup is only available on Android/iOS.';
+
+	/// en: 'Signing in with Google...'
+	String get msgSigningIn => 'Signing in with Google...';
+
+	/// en: 'Google Drive connected'
+	String get msgConnectedFallback => 'Google Drive connected';
+
+	/// en: 'Connected as $email'
+	String msgConnectedAs({required Object email}) => 'Connected as ${email}';
+
+	/// en: 'Sign-in error: $error'
+	String msgSignInError({required Object error}) => 'Sign-in error: ${error}';
+
+	/// en: 'Signing out...'
+	String get msgSigningOut => 'Signing out...';
+
+	/// en: 'Signed out'
+	String get msgSignedOut => 'Signed out';
+
+	/// en: 'A backup is already in progress.'
+	String get msgBackupInProgress => 'A backup is already in progress.';
+
+	/// en: 'An operation is already in progress.'
+	String get msgOperationInProgress => 'An operation is already in progress.';
+
+	/// en: 'Waiting for Wi-Fi connection.'
+	String get msgWaitingWifi => 'Waiting for Wi-Fi connection.';
+
+	/// en: 'No internet connection.'
+	String get msgNoInternet => 'No internet connection.';
+
+	/// en: '"Wi-Fi only" mode is enabled. Connect to Wi-Fi.'
+	String get msgWifiOnlyEnabled => '"Wi-Fi only" mode is enabled. Connect to Wi-Fi.';
+
+	/// en: 'Syncing...'
+	String get msgPreparingBackup => 'Syncing...';
+
+	/// en: 'Google session expired. Please sign in again.'
+	String get msgSessionExpiredRetry => 'Google session expired. Please sign in again.';
+
+	/// en: 'Please sign in with Google first.'
+	String get msgSignInFirst => 'Please sign in with Google first.';
+
+	/// en: 'Checking $current/$total...'
+	String msgCheckingProgress({required Object current, required Object total}) => 'Checking ${current}/${total}...';
+
+	/// en: '$uploaded uploaded, $skipped unchanged'
+	String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} uploaded, ${skipped} unchanged';
+
+	/// en: '$uploaded uploaded, $skipped unchanged ($failed failed)'
+	String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} uploaded, ${skipped} unchanged (${failed} failed)';
+
+	/// en: 'Connection error while backing up to Drive.'
+	String get msgBackupConnectionError => 'Connection error while backing up to Drive.';
+
+	/// en: 'Searching backup in Drive...'
+	String get msgSearchingBackup => 'Searching backup in Drive...';
+
+	/// en: 'Restoring $current/$total...'
+	String msgRestoringProgress({required Object current, required Object total}) => 'Restoring ${current}/${total}...';
+
+	/// en: '$downloaded restored, $skipped up to date'
+	String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} restored, ${skipped} up to date';
+
+	/// en: '$downloaded restored, $skipped up to date ($failed failed)'
+	String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} restored, ${skipped} up to date (${failed} failed)';
+
+	/// en: 'Connection error while restoring from Drive.'
+	String get msgRestoreConnectionError => 'Connection error while restoring from Drive.';
+}
+
+// Path: evoru.settings
+class Translations$evoru$settings$en {
+	Translations$evoru$settings$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Pure dark mode (AMOLED)'
+	String get pureDarkTitle => 'Pure dark mode (AMOLED)';
+
+	/// en: 'Use pure black (#000000) background in dark mode'
+	String get pureDarkSubtitle => 'Use pure black (#000000) background in dark mode';
+
+	/// en: 'Evoru Blue'
+	String get accentBlue => 'Evoru Blue';
+
+	/// en: 'Cyan'
+	String get accentCyan => 'Cyan';
+
+	/// en: 'Gold'
+	String get accentGold => 'Gold';
+
+	/// en: 'Evoru Tools'
+	String get toolsSection => 'Evoru Tools';
+
+	/// en: 'Shape assistant'
+	String get shapeAssistantTitle => 'Shape assistant';
+
+	/// en: 'Convert held strokes into editable shapes'
+	String get shapeAssistantSubtitle => 'Convert held strokes into editable shapes';
+
+	/// en: 'Quick gestures'
+	String get microGesturesTitle => 'Quick gestures';
+
+	/// en: 'Scribble or scratch over strokes to erase instantly'
+	String get microGesturesSubtitle => 'Scribble or scratch over strokes to erase instantly';
+
+	/// en: 'Stylus-only mode on open'
+	String get stylusOnlyTitle => 'Stylus-only mode on open';
+
+	/// en: 'Disable finger drawing when opening a note (palm rejection)'
+	String get stylusOnlySubtitle => 'Disable finger drawing when opening a note (palm rejection)';
+
+	/// en: 'Default template'
+	String get defaultTemplateTitle => 'Default template';
+
+	/// en: 'Automatic paper pattern for new notebooks'
+	String get defaultTemplateSubtitle => 'Automatic paper pattern for new notebooks';
+
+	/// en: 'Blank'
+	String get patternNone => 'Blank';
+
+	/// en: 'Lined'
+	String get patternLined => 'Lined';
+
+	/// en: 'Grid'
+	String get patternGrid => 'Grid';
+
+	/// en: 'Dotted'
+	String get patternDots => 'Dotted';
+
+	/// en: 'Line spacing'
+	String get lineSpacingTitle => 'Line spacing';
+
+	/// en: 'Default spacing for new notebooks'
+	String get lineSpacingSubtitle => 'Default spacing for new notebooks';
+
+	/// en: 'Customize toolbar'
+	String get customizeToolbarTitle => 'Customize toolbar';
+
+	/// en: 'Show or hide secondary tools (pen, highlighter, eraser, lasso, undo/redo stay always active)'
+	String get customizeToolbarSubtitle => 'Show or hide secondary tools (pen, highlighter, eraser, lasso, undo/redo stay always active)';
+
+	/// en: 'Graphite pencil'
+	String get toolPencil => 'Graphite pencil';
+
+	/// en: 'Laser pointer'
+	String get toolLaser => 'Laser pointer';
+
+	/// en: 'Insert image'
+	String get toolPhoto => 'Insert image';
+
+	/// en: 'Text'
+	String get toolText => 'Text';
+
+	/// en: 'Fullscreen'
+	String get toolFullscreen => 'Fullscreen';
 }
 
 // Path: sentry.consent.description

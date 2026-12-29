@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
@@ -16,6 +18,35 @@ class DeleteNoteButton extends StatelessWidget {
   final List<String> filesToDelete;
   final void Function() unselectNotes;
 
+  static void showTrashedSnackBar(
+    ScaffoldMessengerState messenger,
+    List<TrashedNote> trashedNotes,
+  ) {
+    if (trashedNotes.isEmpty) return;
+    final label = trashedNotes.length == 1
+        ? t.evoru.trash.movedOneSnack(name: trashedNotes.first.name)
+        : t.evoru.trash.movedManySnack(n: trashedNotes.length);
+    messenger.hideCurrentSnackBar();
+    final controller = messenger.showSnackBar(
+      SnackBar(
+        content: Text(label),
+        duration: const Duration(seconds: 3),
+        action: SnackBarAction(
+          label: t.evoru.trash.undo,
+          onPressed: () async {
+            for (final item in trashedNotes) {
+              await TrashService.instance.restoreNote(item.id);
+            }
+          },
+        ),
+      ),
+    );
+    final timer = Timer(const Duration(seconds: 3), () {
+      controller.close();
+    });
+    controller.closed.then((_) => timer.cancel());
+  }
+
   @override
   Widget build(BuildContext context) {
     return IconButton(
@@ -31,24 +62,7 @@ class DeleteNoteButton extends StatelessWidget {
           ),
         );
         if (trashedNotes != null && trashedNotes.isNotEmpty) {
-          final label = trashedNotes.length == 1
-              ? '"${trashedNotes.first.name}" movida a la papelera'
-              : '${trashedNotes.length} notas movidas a la papelera';
-          messenger.clearSnackBars();
-          messenger.showSnackBar(
-            SnackBar(
-              content: Text(label),
-              duration: const Duration(seconds: 5),
-              action: SnackBarAction(
-                label: 'Deshacer',
-                onPressed: () async {
-                  for (final item in trashedNotes) {
-                    await TrashService.instance.restoreNote(item.id);
-                  }
-                },
-              ),
-            ),
-          );
+          showTrashedSnackBar(messenger, trashedNotes);
         }
       },
       icon: const Icon(Icons.delete_outline_rounded),
@@ -82,8 +96,8 @@ class _DeleteNoteDialogState extends State<_DeleteNoteDialog> {
           : Text(t.home.deleteNoteDialog.deleteNotes(n: count)),
       content: Text(
         count == 1
-            ? 'La nota se moverá a la papelera y podrás restaurarla durante 30 días.'
-            : 'Las $count notas se moverán a la papelera y podrás restaurarlas durante 30 días.',
+            ? t.evoru.trash.moveConfirmOne
+            : t.evoru.trash.moveConfirmMany(n: count),
       ),
       actions: [
         CupertinoDialogAction(

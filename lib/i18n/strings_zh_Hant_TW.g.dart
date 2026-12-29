@@ -69,7 +69,7 @@ class Translations$home$zh_Hant_TW extends Translations$home$en {
 	@override late final Translations$home$titles$zh_Hant_TW titles = Translations$home$titles$zh_Hant_TW.internal(_root);
 	@override late final Translations$home$tooltips$zh_Hant_TW tooltips = Translations$home$tooltips$zh_Hant_TW.internal(_root);
 	@override late final Translations$home$create$zh_Hant_TW create = Translations$home$create$zh_Hant_TW.internal(_root);
-	@override String get welcome => '歡迎使用 Saber';
+	@override String get welcome => '歡迎使用 Evoru';
 	@override String get invalidFormat => '不支援您選取的檔案，請選擇 .sbn、.sbn2、.sba 或 .pdf 檔案。';
 	@override String get noFiles => '未找到檔案';
 	@override String get noPreviewAvailable => '無可用的預覽';
@@ -118,7 +118,7 @@ class Translations$settings$zh_Hant_TW extends Translations$settings$en {
 	];
 	@override late final Translations$settings$reset$zh_Hant_TW reset = Translations$settings$reset$zh_Hant_TW.internal(_root);
 	@override String get resyncEverything => '全部重新同步';
-	@override String get openDataDir => '開啟 Saber 資料夾';
+	@override String get openDataDir => '開啟 Evoru 資料夾';
 	@override late final Translations$settings$customDataDir$zh_Hant_TW customDataDir = Translations$settings$customDataDir$zh_Hant_TW.internal(_root);
 	@override String get autosaveDisabled => '永不';
 	@override String get shapeRecognitionDisabled => '永不';
@@ -440,7 +440,7 @@ class Translations$settings$prefLabels$zh_Hant_TW extends Translations$settings$
 	@override String get layoutSize => '佈局大小';
 	@override String get customAccentColor => '自訂主題色';
 	@override String get hyperlegibleFont => 'Atkinson Hyperlegible 字型';
-	@override String get shouldCheckForUpdates => '自動檢查 Saber 更新';
+	@override String get shouldCheckForUpdates => '自動檢查 Evoru 更新';
 	@override String get shouldAlwaysAlertForUpdates => '更快的更新';
 	@override String get allowInsecureConnections => '允許不安全連線';
 	@override String get editorToolbarAlignment => '編輯器工具列的對齊方式';
@@ -459,7 +459,7 @@ class Translations$settings$prefLabels$zh_Hant_TW extends Translations$settings$
 	@override String get autosave => '自動儲存';
 	@override String get shapeRecognitionDelay => '形狀辨識延遲';
 	@override String get autoStraightenLines => '自動拉直線條';
-	@override String get customDataDir => '自訂 Saber 資料夾';
+	@override String get customDataDir => '自訂 Evoru 資料夾';
 	@override String get sentry => '錯誤回報';
 }
 
@@ -826,7 +826,7 @@ class Translations$editor$versionTooNew$zh_Hant_TW extends Translations$editor$v
 	final TranslationsZhHantTw _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => '這篇筆記是使用較新版本的 Saber 編輯的';
+	@override String get title => '這篇筆記是使用較新版本的 Evoru 編輯的';
 	@override String get subtitle => '編輯此筆記可能會導致某些資訊遺失。您要忽略並編輯它嗎？';
 	@override String get allowEditing => '允許編輯';
 }

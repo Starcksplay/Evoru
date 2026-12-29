@@ -69,7 +69,7 @@ class _Translations$home$tr extends Translations$home$en {
 	@override late final _Translations$home$titles$tr titles = _Translations$home$titles$tr._(_root);
 	@override late final _Translations$home$tooltips$tr tooltips = _Translations$home$tooltips$tr._(_root);
 	@override late final _Translations$home$create$tr create = _Translations$home$create$tr._(_root);
-	@override String get welcome => 'Saber\'a hoş geldiniz';
+	@override String get welcome => 'Evoru\'a hoş geldiniz';
 	@override String get invalidFormat => 'Seçtiğiniz dosya desteklenmiyor. Lütfen bir .sbn, .sbn2, .sba veya .pdf dosyası seçin.';
 	@override String get noFiles => 'Dosya yok';
 	@override String get noPreviewAvailable => 'Önizleme mevcut değil';
@@ -118,7 +118,7 @@ class _Translations$settings$tr extends Translations$settings$en {
 	];
 	@override late final _Translations$settings$reset$tr reset = _Translations$settings$reset$tr._(_root);
 	@override String get resyncEverything => 'Her şeyi yeniden senkronize et';
-	@override String get openDataDir => 'Saber klasörünü aç';
+	@override String get openDataDir => 'Evoru klasörünü aç';
 	@override late final _Translations$settings$customDataDir$tr customDataDir = _Translations$settings$customDataDir$tr._(_root);
 	@override String get autosaveDisabled => 'Asla';
 	@override String get shapeRecognitionDisabled => 'Asla';
@@ -440,7 +440,7 @@ class _Translations$settings$prefLabels$tr extends Translations$settings$prefLab
 	@override String get layoutSize => 'Yerleşim tipi';
 	@override String get customAccentColor => 'Farklı ana renk';
 	@override String get hyperlegibleFont => 'Hyperlegible font';
-	@override String get shouldCheckForUpdates => 'Otomatik olarak Saber güncellemelerini kontrol et';
+	@override String get shouldCheckForUpdates => 'Otomatik olarak Evoru güncellemelerini kontrol et';
 	@override String get shouldAlwaysAlertForUpdates => 'Hızlı güncellemeler';
 	@override String get allowInsecureConnections => 'Güvensiz bağlantılara izin ver';
 	@override String get editorToolbarAlignment => 'Editör araç çubuğunun yerleşimi';
@@ -459,7 +459,7 @@ class _Translations$settings$prefLabels$tr extends Translations$settings$prefLab
 	@override String get autosave => 'Otomatik kayıt';
 	@override String get shapeRecognitionDelay => 'Şekil tanıma gecikmesi';
 	@override String get autoStraightenLines => 'Çizgileri otomatik düzleştir';
-	@override String get customDataDir => 'Özel Saber klasörü';
+	@override String get customDataDir => 'Özel Evoru klasörü';
 	@override String get sentry => 'Hata raporlama';
 }
 
@@ -826,7 +826,7 @@ class _Translations$editor$versionTooNew$tr extends Translations$editor$versionT
 	final TranslationsTr _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Bu not Saber\'ın yeni bir versiyonunda düzenlenmiş';
+	@override String get title => 'Bu not Evoru\'ın yeni bir versiyonunda düzenlenmiş';
 	@override String get subtitle => 'Bu notu düzenlemek veri kaybına sebep olabilir. Bunu görmezden gelerek düzenlemek ister misiniz?';
 	@override String get allowEditing => 'Düzenlemeye izin ver';
 }

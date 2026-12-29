@@ -5,12 +5,13 @@ common:
 home:
   tabs:
     home: בית
-    browse: עיון
+    browse: תיקיות
     whiteboard: לוח מחיק
+    trash: אשפה
     settings: הגדרות
   titles:
     home: פתקים אחרונים
-    browse: עיון
+    browse: תיקיות
     whiteboard: לוח מחיק
     settings: הגדרות
   tooltips:
@@ -20,7 +21,7 @@ home:
   create:
     newNote: פתק חדש
     importNote: ייבוא פתק
-  welcome: ברוך בואך אל Saber
+  welcome: ברוך בואך אל Evoru
   invalidFormat: הקובץ שבחרת אינו נתמך. נא לבחור בקובץ sbn,‏ sbn2,‏ sba, או pdf.
   noFiles: לא נמצאו קבצים
   noPreviewAvailable: אין תצוגה מקדימה זמינה
@@ -81,7 +82,7 @@ home:
     simpleGrid: רשת פשוטה
 sentry:
   consent:
-    title: האם לעזור בשיפור Saber?
+    title: האם לעזור בשיפור Evoru?
     description:
       question: האם ברצונך לדווח אוטומטית על שגיאות לא צפויות? זה יעזור לי לזהות ולתקן בעיות יותר מהר.
       scope: הדיווחים עשויים להכיל מידע על השגיאה ועל מכשירך. עשיתי כל מאמץ על מנת לסנן החוצה נתונים אישיים, אבל ייתכן כי חלק יישארו בדיווח.
@@ -106,7 +107,7 @@ settings:
     layoutSize: סוג פריסה
     customAccentColor: צבע הדגשה מותאם אישית
     hyperlegibleFont: גופן Atkinson Hyperreadible
-    shouldCheckForUpdates: לבדוק אם יש עדכונים ל־Saber
+    shouldCheckForUpdates: לבדוק אם יש עדכונים ל־Evoru
     shouldAlwaysAlertForUpdates: עדכונים מהירים יותר
     allowInsecureConnections: לאפשר חיבורים לא מאובטחים
     editorToolbarAlignment: מיקום סרגל הכלים
@@ -125,11 +126,11 @@ settings:
     autosave: שמירה אוטומטית
     shapeRecognitionDelay: השהיה לפני זיהוי צורות
     autoStraightenLines: יישור קווים אוטומטי
-    customDataDir: תיקייה מותאמת אישית ל־Saber
+    customDataDir: תיקייה מותאמת אישית ל־Evoru
     sentry: דיווח על שגיאות
   prefDescriptions:
     hyperlegibleFont: מגביר את הקריאות למשתמשים עם ראייה לקויה
-    allowInsecureConnections: (לא מומלץ) לאפשר ל־Saber להתחבר לשרתים עם חתימה עצמית או תעודות שאינן מהימנות
+    allowInsecureConnections: (לא מומלץ) לאפשר ל־Evoru להתחבר לשרתים עם חתימה עצמית או תעודות שאינן מהימנות
     preferGreyscale: עבור תצוגות דיו אלקטרוני
     autoClearWhiteboardOnExit: מנקה את לוח הציור לאחר היציאה מהאפליקציה
     disableEraserAfterUse: מעבר אוטומטי חזרה לעט לאחר שימוש במחק
@@ -170,7 +171,7 @@ settings:
     title: אפס הגדרה זו?
     button: אפס
   resyncEverything: סנכרון מחדש של הכול
-  openDataDir: פתיחת תיקיית Saber
+  openDataDir: פתיחת תיקיית Evoru
   customDataDir:
     cancel: ביטול
     select: בחירה
@@ -256,7 +257,7 @@ profile:
       אם משתמשים בשרת צד שלישי, ייתכן שאין אפשרות למחוק את החשבון: יש לעיין במדיניות הפרטיות של השרת למידע נוסף.
 appInfo:
   licenseNotice: |-
-    Saber  כל הזכויות שמורות © 2022-$buildYear  עַאדִל האני
+    Evoru — מבוסס על Saber (GPLv3) • כל הזכויות שמורות © 2022-$buildYear  עַאדִל האני
     תוכנית זו מגיעה ללא כל אחריות. זוהי תוכנה חופשית ואפשר להפיץ אותה מחדש בתנאים מסוימים.
   debug: דִּיבָּג
   sponsorButton: אפשר להקיש כאן כדי לתת לי חסות או לקנות שטח אחסון נוסף
@@ -363,7 +364,7 @@ editor:
     watchingServer: כרגע מתבצע מעקב אחר עדכונים בשרת. העריכה מושבתת במצב זה.
     corrupted: טעינת הפתק נכשלה. ייתכן שהוא פגום או שהורדתו עדיין לא הסתיימה.
   versionTooNew:
-    title: הערה זו נערכה באמצעות גרסה חדשה יותר של Saber
+    title: הערה זו נערכה באמצעות גרסה חדשה יותר של Evoru
     subtitle: עריכת פתק זה עלולה לגרום לאיבוד מידע מסוים. להתעלם ולערוך בכל זאת?
     allowEditing: אפשר עריכה
   quill:
@@ -378,3 +379,106 @@ editor:
   pages: עמודים
   untitled: חסר כותרת
   needsToSaveBeforeExiting: השינויים נשמרים… אפשר לצאת בבטחה מהעורך בעת סיום השמירה
+evoru:
+  basedOnSaber: מבוסס על Saber (GPLv3)
+  notebook:
+    addNotebook: "+ מחברת"
+    addFolder: "+ תיקייה"
+    newNotebookTitle: מחברת חדשה
+    newNotebookHint: "שם המחברת (למשל: פיזיקה)"
+    create: צור
+  trash:
+    title: אשפה
+    titleWithCount: אשפה ($n)
+    emptyAction: רוקן אשפה
+    emptyTitle: האשפה ריקה
+    emptySubtitle: פתקים שנמחקו נשמרים כאן למשך 30 יום לפני מחיקה אוטומטית.
+    emptyConfirmTitle: ריקון אשפה
+    emptyConfirmBody: כל הפתקים באשפה המקומית יימחקו לצמיתות. לא ניתן לבטל פעולה זו.
+    emptyConfirmButton: רוקן
+    emptiedSnack: האשפה רוקנה
+    deleteForeverTitle: מחיקה לצמיתות
+    deleteForeverBody: למחוק את "$name" לצמיתות? לא ניתן לבטל פעולה זו.
+    deleteForeverButton: מחק
+    deletedForeverSnack: '"$name" נמחק לצמיתות'
+    restoreTooltip: שחזור
+    deleteForeverTooltip: מחיקה לצמיתות
+    restoredSnack: '"$name" שוחזר'
+    folderPrefix: "תיקייה: $folder"
+    rootFolderName: בית
+    expiresToday: פג תוקף היום
+    daysLeftOne: נותר יום אחד
+    daysLeftMany: נותרו $n ימים
+    moveConfirmOne: הפתק יועבר לאשפה ותוכל לשחזר אותו במשך 30 יום.
+    moveConfirmMany: $n הפתקים יועברו לאשפה ותוכל לשחזר אותם במשך 30 יום.
+    movedOneSnack: '"$name" הועבר לאשפה'
+    movedManySnack: $n פתקים הועברו לאשפה
+    undo: בטל
+  drive:
+    title: גיבוי ב-Google Drive
+    subtitle: תיקיית Evoru_Backup • גיבוי הדרגתי (MD5)
+    sessionExpiredBanner: החיבור ל-Google פג תוקף. לחץ על "התחבר מחדש" כדי להמשיך לגבות.
+    statusExpired: פג תוקף
+    statusConnected: מחובר
+    signOutTooltip: התנתק
+    reconnectButton: התחבר מחדש ל-Google
+    backupNowButton: סנכרן עכשיו
+    restoreButton: שחזר מ-Drive
+    signInDescription: התחבר עם חשבון ה-Google שלך כדי לגבות את המחברות שלך אוטומטית וללא כפילויות.
+    signInButton: התחבר עם Google
+    wifiOnlySwitch: גבה רק ב-Wi-Fi
+    trashOnDeleteSwitch: שלח גם לאשפה ב-Drive בעת מחיקה
+    lastBackupNever: "גיבוי אחרון: אף פעם"
+    lastBackupAt: "גיבוי אחרון: $date"
+    msgMobileOnly: גיבוי ב-Google Drive זמין רק ב-Android/iOS.
+    msgSigningIn: מתחבר ל-Google...
+    msgConnectedFallback: מחובר ל-Google Drive
+    msgConnectedAs: מחובר בתור $email
+    msgSignInError: "שגיאה בהתחברות: $error"
+    msgSigningOut: מתנתק...
+    msgSignedOut: התנתקת בהצלחה
+    msgBackupInProgress: גיבוי כבר מתבצע כעת.
+    msgOperationInProgress: פעולה כבר מתבצעת כעת.
+    msgWaitingWifi: ממתין לחיבור Wi-Fi.
+    msgNoInternet: אין חיבור לאינטרנט.
+    msgWifiOnlyEnabled: מצב "Wi-Fi בלבד" פעיל. התחבר לרשת Wi-Fi.
+    msgPreparingBackup: מסנכרן...
+    msgSessionExpiredRetry: החיבור ל-Google פג תוקף. אנא התחבר מחדש.
+    msgSignInFirst: אנא התחבר ל-Google תחילה.
+    msgCheckingProgress: בודק $current/$total...
+    msgBackupSummary: הועלו $uploaded, ללא שינוי $skipped
+    msgBackupSummaryErrors: הועלו $uploaded, ללא שינוי $skipped ($failed שגיאות)
+    msgBackupConnectionError: שגיאת חיבור בעת הגיבוי ל-Drive.
+    msgSearchingBackup: מחפש גיבוי ב-Drive...
+    msgRestoringProgress: משחזר $current/$total...
+    msgRestoreSummary: שוחזרו $downloaded, כבר מעודכנים $skipped
+    msgRestoreSummaryErrors: שוחזרו $downloaded, כבר מעודכנים $skipped ($failed שגיאות)
+    msgRestoreConnectionError: שגיאת חיבור בעת השחזור מ-Drive.
+  settings:
+    pureDarkTitle: מצב כהה טהור (AMOLED)
+    pureDarkSubtitle: השתמש ברקע שחור מוחלט (#000000) במצב כהה
+    accentBlue: כחול Evoru
+    accentCyan: תכלת
+    accentGold: זהב
+    toolsSection: כלי Evoru
+    shapeAssistantTitle: זיהוי צורות חכם
+    shapeAssistantSubtitle: הפוך קווים מוחזקים לצורות הניתנות לעריכה
+    microGesturesTitle: מחוות מהירות
+    microGesturesSubtitle: קשקוש מעל קווים למחיקה מיידית
+    stylusOnlyTitle: מצב עט בלבד בפתיחה
+    stylusOnlySubtitle: השבת ציור באצבע בעת פתיחת פתק (דחיית כף יד)
+    defaultTemplateTitle: תבנית ברירת מחדל
+    defaultTemplateSubtitle: תבנית דף אוטומטית למחברות חדשות
+    patternNone: חלק
+    patternLined: שורות
+    patternGrid: משבצות
+    patternDots: נקודות
+    lineSpacingTitle: מרווח שורות
+    lineSpacingSubtitle: מרווח ברירת מחדל למחברות חדשות
+    customizeToolbarTitle: התאמת סרגל הכלים
+    customizeToolbarSubtitle: הצג או הסתר כלים משניים (עט, מרקר, מחק, לאסו וביטול/חזרה נשארים תמיד פעילים)
+    toolPencil: עיפרון
+    toolLaser: סמן לייזר
+    toolPhoto: הוספת תמונה
+    toolText: טקסט
+    toolFullscreen: מסך מלא

@@ -44,7 +44,7 @@ class const AppInfo({super.key}) extends StatelessWidget {
           style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
-          '$info • Basado en Saber (GPLv3)',
+          '$info • ${t.evoru.basedOnSaber}',
           style: textTheme.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
@@ -68,7 +68,7 @@ class const AppInfo({super.key}) extends StatelessWidget {
         fit: BoxFit.cover,
       ),
     ),
-    applicationLegalese: 'Basado en Saber (GPLv3)\n'
+    applicationLegalese: '${t.evoru.basedOnSaber}\n'
         'Copyright © 2022-$buildYear Adil Hanney & Evoru contributors.',
   );
 }

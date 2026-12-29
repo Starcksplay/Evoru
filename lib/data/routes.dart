@@ -50,9 +50,9 @@ abstract class HomeRoutes {
     ),
     HomeRoute._(
       _homeFunction({'subpage': HomePage.browseSubpage}),
-      destination: const NavigationDestination(
-        label: 'Carpetas',
-        icon: AdaptiveIcon(
+      destination: NavigationDestination(
+        label: t.home.tabs.browse,
+        icon: const AdaptiveIcon(
           icon: Icons.folder,
           cupertinoIcon: CupertinoIcons.folder_fill,
         ),
@@ -65,6 +65,16 @@ abstract class HomeRoutes {
         icon: const AdaptiveIcon(
           icon: Icons.draw,
           cupertinoIcon: CupertinoIcons.pencil_outline,
+        ),
+      ),
+    ),
+    HomeRoute._(
+      _homeFunction({'subpage': HomePage.trashSubpage}),
+      destination: NavigationDestination(
+        label: t.home.tabs.trash,
+        icon: const AdaptiveIcon(
+          icon: Icons.delete_outline,
+          cupertinoIcon: CupertinoIcons.trash,
         ),
       ),
     ),

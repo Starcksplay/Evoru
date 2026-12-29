@@ -20,7 +20,7 @@ home:
   create:
     newNote: Nowa notatka
     importNote: Importuj notatkę
-  welcome: Witaj w Saber
+  welcome: Witaj w Evoru
   invalidFormat: Plik który wskazano nie jest wspierany. Proszę wybrać plik w formacie sbn, sbn2, sba, lub pdf.
   noFiles: Nie znaleziono plików
   noPreviewAvailable: Podgląd niedostępny
@@ -106,7 +106,7 @@ settings:
     layoutSize: Rodzaj układu
     customAccentColor: Niestandardowy kolor akcentu
     hyperlegibleFont: Czcionka Atkinson Hyperlegible
-    shouldCheckForUpdates: Sprawdź dostępność aktualizacji Saber
+    shouldCheckForUpdates: Sprawdź dostępność aktualizacji Evoru
     shouldAlwaysAlertForUpdates: Szybsze aktualizacje
     allowInsecureConnections: Zezwól na niezabezpieczone połączenia
     editorToolbarAlignment: Pozycja przybornika
@@ -125,7 +125,7 @@ settings:
     autosave: Auto-zapis
     shapeRecognitionDelay: Opóźnienie rozpoznania symbolu
     autoStraightenLines: Automatycznie prostuj linie
-    customDataDir: Niestandardowa lokalizacja Saber
+    customDataDir: Niestandardowa lokalizacja Evoru
     sentry: Zgłaszanie błędów
   prefDescriptions:
     hyperlegibleFont: Zwiększenie czytelności dla użytkowników słabowidzących
@@ -170,7 +170,7 @@ settings:
     title: Zresetować to ustawienie?
     button: Resetuj
   resyncEverything: Synchronizuj wszystko
-  openDataDir: Otwórz folder Saber
+  openDataDir: Otwórz folder Evoru
   customDataDir:
     cancel: Anuluj
     select: Wybierz
@@ -363,7 +363,7 @@ editor:
     watchingServer: Obecnie oczekujesz na zmiany na serwerze. Edycja jest w tym trybie wyłączona.
     corrupted: Nie udało się załadować notatki. Może być uszkodzona lub wciąż jest pobierana.
   versionTooNew:
-    title: Ta notatka została edytowana w nowszej wersji aplikacji Saber
+    title: Ta notatka została edytowana w nowszej wersji aplikacji Evoru
     subtitle: Edycja tej notatki może spowodować utratę niektórych informacji. Czy chcesz to zignorować i mimo wszystko ją edytować?
     allowEditing: Zezwól na edycje
   quill:

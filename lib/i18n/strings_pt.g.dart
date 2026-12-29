@@ -69,7 +69,7 @@ class Translations$home$pt extends Translations$home$en {
 	@override late final Translations$home$titles$pt titles = Translations$home$titles$pt.internal(_root);
 	@override late final Translations$home$tooltips$pt tooltips = Translations$home$tooltips$pt.internal(_root);
 	@override late final Translations$home$create$pt create = Translations$home$create$pt.internal(_root);
-	@override String get welcome => 'Bem-vindo(a) ao Saber';
+	@override String get welcome => 'Bem-vindo(a) ao Evoru';
 	@override String get invalidFormat => 'O ficheiro que selecionou não é apoiado. Por favor selecione um ficheiro .sbn, .sbn2, .sba ou .pdf.';
 	@override String get noFiles => 'Nenhum ficheiro encontrado';
 	@override String get noPreviewAvailable => 'Nenhuma prévia disponível';
@@ -117,7 +117,7 @@ class Translations$settings$pt extends Translations$settings$en {
 	@override late final Translations$settings$reset$pt reset = Translations$settings$reset$pt.internal(_root);
 	@override late final Translations$settings$customDataDir$pt customDataDir = Translations$settings$customDataDir$pt.internal(_root);
 	@override String get resyncEverything => 'Sincronizar tudo';
-	@override String get openDataDir => 'Abrir pasta Saber';
+	@override String get openDataDir => 'Abrir pasta Evoru';
 	@override String get autosaveDisabled => 'Nunca';
 	@override String get shapeRecognitionDisabled => 'Nunca';
 }
@@ -410,7 +410,7 @@ class Translations$settings$prefLabels$pt extends Translations$settings$prefLabe
 	@override String get layoutSize => 'Tipo de leiaute';
 	@override String get customAccentColor => 'Cor de destaque personalizada';
 	@override String get hyperlegibleFont => 'Fonte hiperlegível';
-	@override String get shouldCheckForUpdates => 'Verificar automaticamente as atualizações do Saber';
+	@override String get shouldCheckForUpdates => 'Verificar automaticamente as atualizações do Evoru';
 	@override String get shouldAlwaysAlertForUpdates => 'Atualizações mais rápidas';
 	@override String get allowInsecureConnections => 'Permitir conexões inseguras';
 	@override String get editorToolbarAlignment => 'Alinhamento da barra de ferramentas do editor';
@@ -784,7 +784,7 @@ class Translations$editor$versionTooNew$pt extends Translations$editor$versionTo
 	final TranslationsPt _root; // ignore: unused_field
 
 	// Translations
-	@override String get title => 'Esta nota foi editada usando uma versão mais recente do Saber';
+	@override String get title => 'Esta nota foi editada usando uma versão mais recente do Evoru';
 	@override String get subtitle => 'A edição desta nota pode resultar na perda de algumas informações. Deseja ignorar isto e editá-la mesmo assim?';
 	@override String get allowEditing => 'Permitir edição';
 }

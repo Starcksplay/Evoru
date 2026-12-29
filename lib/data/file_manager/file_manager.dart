@@ -14,6 +14,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:saber/components/home/sort_button.dart';
+import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -473,6 +474,13 @@ class FileManager {
     broadcastFileWrite(FileOperationType.delete, fromPath);
     broadcastFileWrite(FileOperationType.write, toPath);
 
+    if (fromPath.endsWith(Editor.extension) &&
+        toPath.endsWith(Editor.extension) &&
+        !_isInsideTrash(fromPath) &&
+        !_isInsideTrash(toPath)) {
+      unawaited(DriveBackupService.instance.moveOrRenameNote(fromPath, toPath));
+    }
+
     if (alsoMoveAssets && !assetFileRegex.hasMatch(fromPath)) {
       final assets = <String>[];
       for (int assetNumber = 0; true; assetNumber++) {
@@ -589,6 +597,12 @@ class FileManager {
         directoryPath.substring(0, directoryPath.lastIndexOf('/') + 1) +
         newName;
     await directory.rename(documentsDirectory + newPath);
+
+    if (!_isInsideTrash(directoryPath) && !_isInsideTrash(newPath)) {
+      unawaited(
+        DriveBackupService.instance.moveOrRenameFolder(directoryPath, newPath),
+      );
+    }
 
     for (final child in children) {
       _renameReferences(directoryPath + child, newPath + child);

@@ -20,7 +20,7 @@ home:
   create:
     newNote: Neue Notiz
     importNote: Notiz importieren
-  welcome: Willkommen bei Saber
+  welcome: Willkommen bei Evoru
   invalidFormat: Das ausgewählte Dateiformat wird nicht unterstützt. Bitte wähle eine Datei mit dem Format sbn, sbn2, sba oder pdf.
   noFiles: Keine Dateien gefunden
   noPreviewAvailable: Keine Vorschau verfügbar
@@ -106,7 +106,7 @@ settings:
     layoutSize: Größe des Layouts
     customAccentColor: Benutzerdefinierte Akzentfarbe
     hyperlegibleFont: Verbesserte Lesbarkeit der Schrift
-    shouldCheckForUpdates: Suche nach Updates für Saber
+    shouldCheckForUpdates: Suche nach Updates für Evoru
     shouldAlwaysAlertForUpdates: Schneller aktualisieren
     allowInsecureConnections: Unsichere Verbindung erlauben
     editorToolbarAlignment: Position der Toolleiste
@@ -125,7 +125,7 @@ settings:
     autosave: Automatisches Backup
     shapeRecognitionDelay: Verzögerung der Formerkennung
     autoStraightenLines: Linien automatisch begradigen
-    customDataDir: Eigener Saber-Ordner
+    customDataDir: Eigener Evoru-Ordner
     sentry: Fehlerberichterstattung
   prefDescriptions:
     hyperlegibleFont: Verbessert die Lesbarkeit für Menschen mit geringer Sehkraft
@@ -170,7 +170,7 @@ settings:
     title: Diese Einstellung zurücksetzen?
     button: Zurücksetzen
   resyncEverything: Alles neu Synchronisieren
-  openDataDir: Saber-Ordner öffnen
+  openDataDir: Evoru-Ordner öffnen
   customDataDir:
     cancel: Abbrechen
     select: Auswählen
@@ -363,7 +363,7 @@ editor:
     watchingServer: Sie warten derzeit auf Aktualisierungen des Servers. Die Bearbeitung ist in diesem Modus deaktiviert.
     corrupted: Die Notiz konnte nicht geladen werden. Sie ist möglicherweise beschädigt oder wird noch heruntergeladen.
   versionTooNew:
-    title: Diese Notiz wurde mit einer neueren Version von Saber bearbeitet
+    title: Diese Notiz wurde mit einer neueren Version von Evoru bearbeitet
     subtitle: Durch das Bearbeiten dieser Notiz können Daten verloren gehen. Möchtest du sie trotzdem bearbeiten?
     allowEditing: Schreibschutz aufheben
   quill:

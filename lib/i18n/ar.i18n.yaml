@@ -170,7 +170,7 @@ settings:
     title: إعادة تعيين هذا الإعداد؟
     button: إعادة تعيين
   resyncEverything: إعادة مزامنة كل شيء
-  openDataDir: Saber فتح مجلد
+  openDataDir: Evoru فتح مجلد
   customDataDir:
     cancel: إلغاء
     select: تحديد
@@ -362,7 +362,7 @@ editor:
     watchingServer(OUTDATED): أنت حاليًا تراقب التحديثات على الخادم. تم تعطيل التحرير في هذا الوضع.
     corrupted(OUTDATED): فشل تحميل الملاحظة. ربما يكون تالفًا أو لا يزال قيد التنزيل.
   versionTooNew:
-    title: تم تحرير هذه الملاحظة باستخدام إصدار أحدث من Saber
+    title: تم تحرير هذه الملاحظة باستخدام إصدار أحدث من Evoru
     subtitle: قد يؤدي تحرير هذه الملاحظة إلى ضياع بعض المعلومات. هل تريد تجاهل هذا وتعديله على أي حال؟
     allowEditing: السماح بالتعديل
   quill:
