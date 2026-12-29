@@ -2425,13 +2425,16 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         rasterizeAllStrokes: true,
         pixelRatio: targetPixelRatio,
       );
-      final pngBytes = await image.toByteData(format: .png);
-      image.dispose();
-
-      if (!context.mounted) return;
+      final ByteData? pngBytes;
+      try {
+        pngBytes = await image.toByteData(format: .png);
+      } finally {
+        image.dispose();
+      }
+      if (pngBytes == null || !context.mounted) return;
       await FileManager.exportFile(
         '${coreInfo.fileName}_page_${currentPageIndex + 1}.png',
-        pngBytes!.buffer.asUint8List(),
+        pngBytes.buffer.asUint8List(),
         isImage: true,
         context: context,
       );

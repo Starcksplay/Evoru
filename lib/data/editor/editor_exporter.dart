@@ -1,18 +1,19 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_quill/flutter_quill.dart';
+import 'package:image/image.dart' as im;
 import 'package:material_ui/material_ui.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:pool/pool.dart';
 import 'package:saber/components/canvas/_canvas_background_painter.dart';
 import 'package:saber/components/canvas/_circle_stroke.dart';
 import 'package:saber/components/canvas/_rectangle_stroke.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/canvas_preview.dart';
 import 'package:saber/components/canvas/editable_shapes.dart';
+import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
@@ -20,14 +21,11 @@ import 'package:saber/data/is_this_a_test.dart';
 import 'package:screenshot/screenshot.dart';
 
 abstract class EditorExporter {
-  /// Most* strokes can be drawn to the PDF canvas as vector graphics.
-  /// This function returns true if [stroke] is one of those strokes.
-  ///
-  /// Strokes that can't be drawn as vector graphics include:
-  /// - Highlighter strokes, because PDFs don't support transparency
-  /// - Pencil strokes, which need a special shader to look correct
+  /// Strokes that must be rasterized instead of drawn as PDF vectors.
+  /// Only Pencil needs a rasterized shader; Highlighter is exported as
+  /// translucent vector paths (opacity 0.3) underneath opaque pen strokes.
   static bool shouldRasterizeStroke(Stroke stroke) {
-    return stroke.toolId == .highlighter || stroke.toolId == .pencil;
+    return stroke.toolId == .pencil;
   }
 
   static Future<pw.Document> generatePdf(
@@ -56,102 +54,195 @@ abstract class EditorExporter {
 
     bool pageNeedsRaster(EditorPage page) {
       return page.backgroundImage != null ||
-          page.images.isNotEmpty ||
           !page.quill.controller.document.isEmpty() ||
-          page.strokes.any(shouldRasterizeStroke);
+          page.strokes.any(shouldRasterizeStroke) ||
+          page.images.any((img) => img is! PngEditorImage);
     }
 
-    // Only screenshot pages that actually have images, PDF backgrounds, text,
-    // highlighter, or pencil strokes. Pure-pen pages render 100% as crisp vectors!
-    // Pages that do need a screenshot use lossless 2.0x Skia PNG (fast & sharp).
-    final pool = Pool((Platform.numberOfProcessors ~/ 2).clamp(1, 3));
-    final pageScreenshots = await Future.wait<pw.MemoryImage?>(
-      List.generate(
-        coreInfo.pages.length,
-        (pageIndex) => pool.withResource(() async {
-          if (!pageNeedsRaster(coreInfo.pages[pageIndex])) return null;
-          final uiImage = await screenshotPage(
-            coreInfo: coreInfo,
-            pageIndex: pageIndex,
-            pixelRatio: 2.0,
-          );
-          final byteData = await uiImage.toByteData(
-            format: ui.ImageByteFormat.png,
-          );
-          uiImage.dispose();
-          if (byteData == null) return null;
-          return pw.MemoryImage(byteData.buffer.asUint8List());
-        }),
-      ),
-    );
+    Future<Uint8List?> readPngImageBytes(PngEditorImage img) async {
+      try {
+        final provider = img.imageProvider;
+        if (provider is MemoryImage) return provider.bytes;
+        if (provider is FileImage && provider.file.existsSync()) {
+          return await provider.file.readAsBytes();
+        }
+      } catch (_) {}
+      return null;
+    }
 
-    for (int pageIndex = 0; pageIndex < pageScreenshots.length; ++pageIndex) {
+    // Sequential page-by-page processing to avoid RAM spikes on 4 GB devices.
+    // - Pure vector pages (including Highlighter + EditableShapes): 0 screenshots!
+    // - Pages with PngEditorImage photos (no Quill/Pencil): embed each photo
+    //   separately with vector background underneath and vector ink on top.
+    // - Fallback (Quill text, Pencil shader, or PDF/SVG background): rasterize
+    //   only that page at 1.5x JPEG 88% and dispose ui.Image immediately.
+    for (int pageIndex = 0; pageIndex < coreInfo.pages.length; ++pageIndex) {
       final page = coreInfo.pages[pageIndex];
       final pageSize = page.size;
-      final rasterBg = pageScreenshots[pageIndex];
+      pw.MemoryImage? rasterBg;
+      final embeddedImages = <(Rect, pw.MemoryImage)>[];
+
+      if (pageNeedsRaster(page)) {
+        final uiImage = await screenshotPage(
+          coreInfo: coreInfo,
+          pageIndex: pageIndex,
+          pixelRatio: 1.5,
+        );
+        try {
+          final byteData = await uiImage.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          );
+          if (byteData != null) {
+            final imImage = im.Image.fromBytes(
+              width: uiImage.width,
+              height: uiImage.height,
+              bytes: byteData.buffer,
+              order: im.ChannelOrder.rgba,
+            );
+            rasterBg = pw.MemoryImage(im.encodeJpg(imImage, quality: 88));
+          }
+        } finally {
+          uiImage.dispose();
+        }
+      } else if (page.images.isNotEmpty) {
+        for (final img in page.images) {
+          if (img is PngEditorImage) {
+            final bytes = await readPngImageBytes(img);
+            if (bytes != null && bytes.isNotEmpty) {
+              embeddedImages.add((img.dstRect, pw.MemoryImage(bytes)));
+            }
+          }
+        }
+      }
+
+      void drawVectorBackground(PdfGraphics pdfGraphics) {
+        final backgroundColor = PdfColor.fromInt(
+          coreInfo.backgroundColor?.toARGB32() ??
+              InnerCanvas.defaultBackgroundColor.toARGB32(),
+        ).flatten();
+        pdfGraphics.setFillColor(backgroundColor);
+        pdfGraphics.drawRect(0, 0, pageSize.width, pageSize.height);
+        pdfGraphics.fillPath();
+
+        final primaryLineColor = PdfColor.fromInt(
+          Colors.blue.withValues(alpha: 0.2).toARGB32(),
+        ).flatten(background: backgroundColor);
+        final secondaryLineColor = PdfColor.fromInt(
+          Colors.red.withValues(alpha: 0.2).toARGB32(),
+        ).flatten(background: backgroundColor);
+        final lineW = coreInfo.lineThickness.toDouble();
+
+        for (final element in CanvasBackgroundPainter.getPatternElements(
+          pattern: coreInfo.backgroundPattern,
+          size: pageSize,
+          lineHeight: coreInfo.lineHeight,
+        )) {
+          final lineColor = element.secondaryColor
+              ? secondaryLineColor
+              : primaryLineColor;
+          if (element.isLine) {
+            pdfGraphics.setStrokeColor(lineColor);
+            pdfGraphics.setLineWidth(lineW);
+            pdfGraphics.drawLine(
+              element.start.dx,
+              pageSize.height - element.start.dy,
+              element.end.dx,
+              pageSize.height - element.end.dy,
+            );
+            pdfGraphics.strokePath();
+          } else {
+            pdfGraphics.setFillColor(lineColor);
+            pdfGraphics.drawEllipse(
+              element.start.dx,
+              pageSize.height - element.start.dy,
+              lineW * 4 / 3,
+              lineW * 4 / 3,
+              clockwise: false,
+            );
+            pdfGraphics.fillPath();
+          }
+        }
+      }
+
       pdf.addPage(
         pw.Page(
           pageFormat: PdfPageFormat(pageSize.width, pageSize.height),
           build: (pw.Context context) {
+            final pw.Widget baseChild;
+            if (rasterBg != null) {
+              baseChild = pw.Image(
+                rasterBg,
+                width: pageSize.width,
+                height: pageSize.height,
+              );
+            } else if (embeddedImages.isNotEmpty) {
+              baseChild = pw.Stack(
+                children: [
+                  pw.SizedBox(
+                    width: pageSize.width,
+                    height: pageSize.height,
+                  ),
+                  for (final (rect, memImg) in embeddedImages)
+                    pw.Positioned(
+                      left: rect.left,
+                      top: rect.top,
+                      child: pw.Image(
+                        memImg,
+                        width: rect.width,
+                        height: rect.height,
+                        fit: pw.BoxFit.fill,
+                      ),
+                    ),
+                ],
+              );
+            } else {
+              baseChild = pw.SizedBox(
+                width: pageSize.width,
+                height: pageSize.height,
+              );
+            }
+
             return pw.SizedBox(
               width: pageSize.width,
               height: pageSize.height,
               child: pw.CustomPaint(
+                painter: rasterBg == null
+                    ? (PdfGraphics pdfGraphics, PdfPoint size) =>
+                        drawVectorBackground(pdfGraphics)
+                    : null,
                 foregroundPainter: (PdfGraphics pdfGraphics, PdfPoint size) {
                   final backgroundColor = PdfColor.fromInt(
                     coreInfo.backgroundColor?.toARGB32() ??
                         InnerCanvas.defaultBackgroundColor.toARGB32(),
                   ).flatten();
 
-                  // Pure vector background when no raster screenshot is needed
-                  if (rasterBg == null) {
-                    pdfGraphics.setFillColor(backgroundColor);
-                    pdfGraphics.drawRect(0, 0, pageSize.width, pageSize.height);
-                    pdfGraphics.fillPath();
-
-                    final primaryLineColor = PdfColor.fromInt(
-                      Colors.blue.withValues(alpha: 0.2).toARGB32(),
-                    ).flatten(background: backgroundColor);
-                    final secondaryLineColor = PdfColor.fromInt(
-                      Colors.red.withValues(alpha: 0.2).toARGB32(),
-                    ).flatten(background: backgroundColor);
-                    final lineW = coreInfo.lineThickness.toDouble();
-
-                    for (final element
-                        in CanvasBackgroundPainter.getPatternElements(
-                          pattern: coreInfo.backgroundPattern,
-                          size: pageSize,
-                          lineHeight: coreInfo.lineHeight,
-                        )) {
-                      final lineColor = element.secondaryColor
-                          ? secondaryLineColor
-                          : primaryLineColor;
-                      if (element.isLine) {
-                        pdfGraphics.setStrokeColor(lineColor);
-                        pdfGraphics.setLineWidth(lineW);
-                        pdfGraphics.drawLine(
-                          element.start.dx,
-                          pageSize.height - element.start.dy,
-                          element.end.dx,
-                          pageSize.height - element.end.dy,
-                        );
-                        pdfGraphics.strokePath();
-                      } else {
-                        pdfGraphics.setFillColor(lineColor);
-                        pdfGraphics.drawEllipse(
-                          element.start.dx,
-                          pageSize.height - element.start.dy,
-                          lineW * 4 / 3,
-                          lineW * 4 / 3,
-                          clockwise: false,
-                        );
-                        pdfGraphics.fillPath();
-                      }
+                  // 1. Vector Highlighter strokes first (underneath opaque ink, opacity 0.3)
+                  final highlighters = page.strokes.where(
+                    (s) => s.toolId == .highlighter,
+                  );
+                  if (highlighters.isNotEmpty) {
+                    pdfGraphics.saveContext();
+                    pdfGraphics.setGraphicState(
+                      const PdfGraphicState(fillOpacity: 0.3),
+                    );
+                    for (final stroke in highlighters) {
+                      final hlColor = PdfColor.fromInt(
+                        stroke.color.withValues(alpha: 1.0).toARGB32(),
+                      );
+                      final svgPath = stroke.toSvgPath();
+                      if (svgPath.isEmpty) continue;
+                      pdfGraphics.drawShape(svgPath);
+                      pdfGraphics.setFillColor(hlColor);
+                      pdfGraphics.fillPath();
                     }
+                    pdfGraphics.restoreContext();
                   }
 
+                  // 2. Opaque vector strokes (fountain pen, ballpoint, shape pen)
                   final strokes = page.strokes.where(
-                    (stroke) => !shouldRasterizeStroke(stroke),
+                    (stroke) =>
+                        stroke.toolId != .highlighter &&
+                        !shouldRasterizeStroke(stroke),
                   );
                   for (final stroke in strokes) {
                     final strokeColor = PdfColor.fromInt(
@@ -182,22 +273,22 @@ abstract class EditorExporter {
                       );
                     } else {
                       shouldFillShape = true;
-                      pdfGraphics.drawShape(stroke.toSvgPath());
+                      final svgPath = stroke.toSvgPath();
+                      if (svgPath.isEmpty) continue;
+                      pdfGraphics.drawShape(svgPath);
                     }
 
                     if (shouldFillShape) {
-                      // fill
                       pdfGraphics.setFillColor(strokeColor);
                       pdfGraphics.fillPath();
                     } else {
-                      // stroke
                       pdfGraphics.setStrokeColor(strokeColor);
                       pdfGraphics.setLineWidth(stroke.options.size);
                       pdfGraphics.strokePath();
                     }
                   }
 
-                  // Draw editable shapes as crisp vectors too
+                  // 3. Editable shapes as crisp vectors on top
                   for (final shape in page.editableShapesController.shapes) {
                     final shapeColor = PdfColor.fromInt(
                       shape.color.toARGB32(),
@@ -246,16 +337,7 @@ abstract class EditorExporter {
                     }
                   }
                 },
-                child: rasterBg != null
-                    ? pw.Image(
-                        rasterBg,
-                        width: pageSize.width,
-                        height: pageSize.height,
-                      )
-                    : pw.SizedBox(
-                        width: pageSize.width,
-                        height: pageSize.height,
-                      ),
+                child: baseChild,
               ),
             );
           },
