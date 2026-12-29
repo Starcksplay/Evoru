@@ -175,6 +175,7 @@ class FileManager {
   @visibleForTesting
   static void broadcastFileWrite(FileOperationType type, String path) async {
     if (!fileWriteStream.hasListener) return;
+    if (path.endsWith('.tmp') || path.endsWith('.bak')) return;
 
     // remove extension
     if (path.endsWith(Editor.extension)) {
@@ -248,10 +249,28 @@ class FileManager {
 
     final file = getFile(filePath);
     await _createFileDirectory(filePath);
-    Future writeFuture = Future.wait([
-      file.writeAsBytes(toWrite).then((file) async {
+    Future<void> writeTarget() async {
+      if (filePath.endsWith(Editor.extension)) {
+        // Atomic write for .sbn2: write .tmp with flush -> backup valid existing file to .bak -> rename .tmp to final
+        final tmpFile = File('${file.path}.tmp');
+        final bakFile = File('${file.path}.bak');
+        await tmpFile.writeAsBytes(toWrite, flush: true);
+        if (lastModified != null) await tmpFile.setLastModified(lastModified);
+        if (await file.exists()) {
+          final existingLen = await file.length();
+          if (existingLen > 0) {
+            await file.copy(bakFile.path);
+          }
+        }
+        await tmpFile.rename(file.path);
+      } else {
+        await file.writeAsBytes(toWrite, flush: true);
         if (lastModified != null) await file.setLastModified(lastModified);
-      }),
+      }
+    }
+
+    Future writeFuture = Future.wait([
+      writeTarget(),
       // if we're using a new format, also delete the old file
       if (filePath.endsWith(Editor.extension))
         getFile(

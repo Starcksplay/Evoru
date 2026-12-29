@@ -352,7 +352,8 @@ class EditorCoreInfo {
     String path, {
     bool onlyFirstPage = false,
   }) async {
-    final bsonBytes = await FileManager.readFile(path + Editor.extension);
+    final sbn2Path = path + Editor.extension;
+    final bsonBytes = await FileManager.readFile(sbn2Path);
 
     final String? jsonString;
     if (bsonBytes != null) {
@@ -364,16 +365,39 @@ class EditorCoreInfo {
       jsonString = jsonBytes != null ? utf8.decode(jsonBytes) : null;
     }
 
+    if (bsonBytes != null || jsonString != null) {
+      final primary = await loadFromFileContents(
+        jsonString: jsonString,
+        bsonBytes: bsonBytes,
+        path: path,
+        onlyFirstPage: onlyFirstPage,
+      );
+      if (primary.readOnlyReason != ReadOnlyReason.corrupted) {
+        return primary;
+      }
+      log.warning(
+        'Primary file $sbn2Path appears corrupted; attempting .bak recovery',
+      );
+    }
+
+    // Automatic .bak recovery if primary .sbn2 is missing or corrupted
+    final bakBytes = await FileManager.readFile('$sbn2Path.bak');
+    if (bakBytes != null) {
+      final recovered = await loadFromFileContents(
+        bsonBytes: bakBytes,
+        path: path,
+        onlyFirstPage: onlyFirstPage,
+      );
+      if (recovered.readOnlyReason != ReadOnlyReason.corrupted) {
+        log.warning('Successfully recovered note from $sbn2Path.bak');
+        return recovered;
+      }
+    }
+
     if (bsonBytes == null && jsonString == null) {
       return EditorCoreInfo(filePath: path);
     }
-
-    return loadFromFileContents(
-      jsonString: jsonString,
-      bsonBytes: bsonBytes,
-      path: path,
-      onlyFirstPage: onlyFirstPage,
-    );
+    return EditorCoreInfo(filePath: path, readOnlyReason: .corrupted);
   }
 
   @visibleForTesting
@@ -394,8 +418,8 @@ class EditorCoreInfo {
       );
 
       final length = jsonString?.length ?? bsonBytes!.length;
-      if (alwaysUseIsolate || length > 32 * 1024) {
-        // > 32 KB, deserialize on a background worker isolate to keep UI smooth
+      if (alwaysUseIsolate || length > 256 * 1024) {
+        // > 256 KB, deserialize on a background worker isolate to keep UI smooth
         final documentsDirectory = FileManager.documentsDirectory;
         coreInfo = await workerManager.execute(
           () async {
