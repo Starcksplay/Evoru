@@ -78,12 +78,14 @@ class DriveBackupService extends ChangeNotifier {
   bool _initialized = false;
   bool _isBusy = false;
   bool _sessionExpired = false;
+  bool _lastSyncFailed = false;
   String? _statusMessage;
   double? _progress;
   Map<String, Map<String, String>>? _syncIndexCache;
 
   bool get isBusy => _isBusy;
   bool get sessionExpired => _sessionExpired;
+  bool get hasError => _sessionExpired || _lastSyncFailed;
   String? get statusMessage => _statusMessage;
   double? get progress => _progress;
 
@@ -167,6 +169,7 @@ class DriveBackupService extends ChangeNotifier {
       stows.driveBackupUserName.value = profile.name ?? '';
       stows.driveBackupUserPhotoUrl.value = profile.photoUrl ?? '';
       _sessionExpired = false;
+      _lastSyncFailed = false;
       _setStatus(t.evoru.drive.msgConnectedAs(email: email));
       return true;
     } catch (e) {
@@ -195,6 +198,7 @@ class DriveBackupService extends ChangeNotifier {
       _log.warning('Google sign-out error: $e');
     } finally {
       _sessionExpired = false;
+      _lastSyncFailed = false;
       stows.driveBackupUserEmail.value = '';
       stows.driveBackupUserName.value = '';
       stows.driveBackupUserPhotoUrl.value = '';
@@ -1389,6 +1393,7 @@ class DriveBackupService extends ChangeNotifier {
               uploaded: uploaded,
               skipped: skipped,
             );
+      _lastSyncFailed = failed > 0;
       _setStatus(msg);
       return DriveBackupSummary(
         uploaded: uploaded,
@@ -1398,11 +1403,13 @@ class DriveBackupService extends ChangeNotifier {
       );
     } on _UnauthorizedDriveException {
       _sessionExpired = true;
+      _lastSyncFailed = true;
       final msg = t.evoru.drive.msgSessionExpiredRetry;
       _setStatus(msg);
       return DriveBackupSummary(message: msg);
     } catch (e) {
       _log.warning('Drive backup failed: $e');
+      _lastSyncFailed = true;
       final msg = t.evoru.drive.msgBackupConnectionError;
       _setStatus(msg);
       return DriveBackupSummary(message: msg);

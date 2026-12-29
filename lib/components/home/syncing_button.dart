@@ -1,61 +1,110 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
-import 'package:saber/data/nextcloud/saber_syncer.dart';
+import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/routes.dart';
+import 'package:saber/i18n/strings.g.dart';
 
 class const SyncingButton({super.key}) extends HookWidget {
-  /// The number of files transferred this session.
+  /// Kept for backward compatibility with legacy tests.
   static final filesTransferred = ValueNotifier(0);
 
-  /// Whether to force the button to look tappable (for screenshots).
+  /// Whether to force the button to look tappable (for screenshots/tests).
   @visibleForTesting
   static var debugForceButtonActive = false;
 
-  /// Returns a value between 0-1 representing the progress of the sync,
-  /// or null if we're still refreshing.
-  double? getPercentage() {
-    if (syncer.downloader.isRefreshing) return null;
-    return (0.2 + filesTransferred.value) /
-        (0.2 + filesTransferred.value + syncer.downloader.numPending);
-  }
+  Future<void> _handlePressed(BuildContext context) async {
+    final service = DriveBackupService.instance;
+    if (service.isBusy) return;
 
-  void onPressed() {
-    assert(stows.loggedIn);
+    // Sin sesión o con sesión expirada -> abrir Ajustes (donde está Google Drive)
+    if (!service.isSignedIn || service.sessionExpired) {
+      context.go(HomeRoutes.routes.last.path);
+      return;
+    }
 
-    // Don't refresh if we're already refreshing.
-    if (syncer.downloader.isRefreshing) return;
-
-    // Reset progress indicator
-    filesTransferred.value = 0;
-
-    syncer.downloader.refresh();
+    // Conectado (al día o reintento tras error) -> sincronización manual inmediata
+    final res = await service.backupAll(interactive: true);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(res.message),
+          duration: const Duration(seconds: 3),
+        ),
+      );
   }
 
   @override
   Widget build(BuildContext context) {
-    useListenable(filesTransferred);
+    final service = DriveBackupService.instance;
+    useListenable(service);
+    useListenable(stows.driveBackupUserEmail);
+    useListenable(stows.locale);
 
-    useStream(syncer.downloader.queueStream);
+    final colorScheme = ColorScheme.of(context);
+    final isSignedIn = service.isSignedIn || debugForceButtonActive;
+    final isBusy = service.isBusy;
+    final hasError = service.hasError;
 
-    final transferredFile = useStream(syncer.downloader.transferStream);
-    useMemoized(() {
-      // Increment count when a file is transferred
-      if (transferredFile.data != null) filesTransferred.value++;
-    }, [transferredFile.data]);
+    final String tooltip;
+    if (isBusy) {
+      tooltip = (service.statusMessage != null &&
+              service.statusMessage!.isNotEmpty)
+          ? service.statusMessage!
+          : t.evoru.drive.msgPreparingBackup;
+    } else if (!isSignedIn) {
+      tooltip = t.evoru.drive.signInButton;
+    } else if (service.sessionExpired) {
+      tooltip = t.evoru.drive.sessionExpiredBanner;
+    } else if (hasError) {
+      tooltip = (service.statusMessage != null &&
+              service.statusMessage!.isNotEmpty)
+          ? service.statusMessage!
+          : t.evoru.drive.msgBackupConnectionError;
+    } else {
+      tooltip = t.evoru.drive.backupNowButton;
+    }
 
-    useOnListenableChange(stows.username, () {
-      // Reset count when the username changes
-      filesTransferred.value = 0;
-    });
-
-    final percentage = getPercentage();
+    final Color? iconColor;
+    final Widget iconWidget;
+    if (isBusy) {
+      iconColor = colorScheme.primary;
+      iconWidget = const AdaptiveIcon(
+        icon: Icons.sync,
+        cupertinoIcon: CupertinoIcons.arrow_2_circlepath,
+      );
+    } else if (!isSignedIn) {
+      iconColor = null;
+      iconWidget = const Opacity(
+        opacity: 0.65,
+        child: AdaptiveIcon(
+          icon: Icons.cloud_off_rounded,
+          cupertinoIcon: CupertinoIcons.cloud,
+        ),
+      );
+    } else if (hasError) {
+      iconColor = colorScheme.error;
+      iconWidget = const AdaptiveIcon(
+        icon: Icons.sync_problem_rounded,
+        cupertinoIcon: CupertinoIcons.exclamationmark_triangle,
+      );
+    } else {
+      iconColor = colorScheme.primary;
+      iconWidget = const AdaptiveIcon(
+        icon: Icons.cloud_done_rounded,
+        cupertinoIcon: CupertinoIcons.cloud_upload,
+      );
+    }
 
     return IconButton(
-      onPressed: stows.loggedIn
-          ? onPressed
-          : (debugForceButtonActive ? () {} : null),
+      tooltip: tooltip,
+      color: iconColor,
+      onPressed: () => _handlePressed(context),
       padding: const .all(4),
       constraints: const BoxConstraints(
         minWidth: kMinInteractiveDimension,
@@ -66,22 +115,19 @@ class const SyncingButton({super.key}) extends HookWidget {
         children: [
           Positioned.fill(
             child: AnimatedOpacity(
-              opacity: (stows.loggedIn && (percentage ?? 0) < 1) ? 1 : 0,
+              opacity: isBusy ? 1 : 0,
               duration: const Duration(milliseconds: 200),
               child: _AnimatedCircularProgressIndicator(
                 duration: const Duration(milliseconds: 200),
-                percentage: percentage,
+                percentage: isBusy ? service.progress : 0.0,
               ),
             ),
           ),
-          const Padding(
-            padding: .all(4),
+          Padding(
+            padding: const .all(4),
             child: AspectRatio(
               aspectRatio: 1,
-              child: AdaptiveIcon(
-                icon: Icons.sync,
-                cupertinoIcon: CupertinoIcons.arrow_2_circlepath,
-              ),
+              child: iconWidget,
             ),
           ),
         ],
@@ -121,6 +167,7 @@ class _AnimatedCircularProgressIndicatorState
     }
     return CircularProgressIndicator(
       semanticsLabel: 'Syncing progress',
+      strokeWidth: 2.5,
       value: percentage,
     );
   }
