@@ -9,6 +9,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart' as flutter_quill;
 import 'package:keybinder/keybinder.dart';
@@ -220,6 +221,26 @@ class EditorState extends State<Editor> {
   static int _nextEditableShapeId = 0;
   final List<EditableShape> _erasedEditableShapes = [];
   double _dynamicEraserRadius = 10.0;
+  final Set<EditorPage> _dirtyPagesForFrame = {};
+  bool _frameRedrawScheduled = false;
+
+  void _schedulePageRedraw(EditorPage page) {
+    _dirtyPagesForFrame.add(page);
+    if (_frameRedrawScheduled) return;
+    _frameRedrawScheduled = true;
+    SchedulerBinding.instance.scheduleFrameCallback((_) {
+      _frameRedrawScheduled = false;
+      if (!mounted) {
+        _dirtyPagesForFrame.clear();
+        return;
+      }
+      final pagesToRedraw = List<EditorPage>.from(_dirtyPagesForFrame);
+      _dirtyPagesForFrame.clear();
+      for (final p in pagesToRedraw) {
+        p.redrawStrokes();
+      }
+    });
+  }
 
   void _cancelHoldToSnap() {
     _holdToSnapTimer?.cancel();
@@ -1072,7 +1093,7 @@ class EditorState extends State<Editor> {
     if (currentTool is Pen) {
       (currentTool as Pen).onDragUpdate(position, currentPressure);
       _resetHoldToSnap(position, page);
-      page.redrawStrokes();
+      _schedulePageRedraw(page);
       if (currentTool is ShapePen) {
         setState(() {});
       }

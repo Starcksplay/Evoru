@@ -105,10 +105,37 @@ class Stroke {
   List<Offset> get highQualityPolygon =>
       _highQualityPolygon ??= getPolygon(quality: .high);
 
-  Path? _lowQualityPath, _highQualityPath;
+  Path? _lowQualityPath, _highQualityPath, _livePreviewPath;
   Path get lowQualityPath =>
       _lowQualityPath ??= getPath(lowQualityPolygon, smooth: false);
   Path get highQualityPath => _highQualityPath ??= getPath(highQualityPolygon);
+
+  /// Lightweight centerline path for 90Hz live drawing (avoids running
+  /// perfect_freehand on every stylus event; definitive highQualityPath is
+  /// computed once on pointer up).
+  Path get livePreviewPath => _livePreviewPath ??= _buildLivePreviewPath();
+
+  Path _buildLivePreviewPath() {
+    final path = Path();
+    if (points.isEmpty) return path;
+    path.moveTo(points.first.x, points.first.y);
+    if (points.length == 1) {
+      path.lineTo(points.first.x + 0.1, points.first.y);
+      return path;
+    }
+    for (int i = 1; i < points.length - 1; i++) {
+      final p1 = points[i];
+      final p2 = points[i + 1];
+      path.quadraticBezierTo(
+        p1.x,
+        p1.y,
+        (p1.x + p2.x) * 0.5,
+        (p1.y + p2.y) * 0.5,
+      );
+    }
+    path.lineTo(points.last.x, points.last.y);
+    return path;
+  }
 
   void shift(Offset offset) {
     if (offset == .zero) return;
@@ -118,6 +145,7 @@ class Stroke {
     _highQualityPolygon?.shift(offset);
     _lowQualityPath = _lowQualityPath?.shift(offset);
     _highQualityPath = _highQualityPath?.shift(offset);
+    _livePreviewPath = _livePreviewPath?.shift(offset);
   }
 
   void markPolygonNeedsUpdating() {
@@ -125,6 +153,7 @@ class Stroke {
     _highQualityPolygon = null;
     _lowQualityPath = null;
     _highQualityPath = null;
+    _livePreviewPath = null;
   }
 
   new({

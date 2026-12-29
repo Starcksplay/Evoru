@@ -207,11 +207,15 @@ class CanvasPainter extends CustomPainter {
       return;
     }
 
-    final paint = Paint();
+    final paint = Paint()
+      ..color = currentStroke!.toolId == .highlighter
+          ? color.withAlpha(Highlighter.alpha)
+          : color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = currentStroke!.options.size;
 
-    paint.color = color;
-    paint.shader = null;
-    paint.maskFilter = null;
     if (currentStroke!.toolId == .pencil) {
       paint.color = Colors.white;
       paint.shader = page.pencilShader
@@ -221,8 +225,14 @@ class CanvasPainter extends CustomPainter {
       paint.maskFilter = _getPencilMaskFilter(currentStroke!.options.size);
     }
 
-    // Current stroke always uses high quality
-    canvas.drawPath(currentStroke!.highQualityPath, paint);
+    // Use lightweight provisional path during live drag (90Hz friendly);
+    // definitive perfect_freehand highQualityPath is computed once on onDrawEnd.
+    if (!currentStroke!.options.isComplete) {
+      canvas.drawPath(currentStroke!.livePreviewPath, paint);
+    } else {
+      paint.style = PaintingStyle.fill;
+      canvas.drawPath(currentStroke!.highQualityPath, paint);
+    }
   }
 
   void _drawLaserStroke(Canvas canvas, LaserStroke stroke) {
