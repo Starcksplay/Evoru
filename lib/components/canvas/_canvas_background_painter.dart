@@ -85,7 +85,8 @@ class CanvasBackgroundPainter extends CustomPainter {
       oldDelegate.lineHeight != lineHeight ||
       oldDelegate.lineThickness != lineThickness ||
       oldDelegate.primaryColor != primaryColor ||
-      oldDelegate.secondaryColor != secondaryColor;
+      oldDelegate.secondaryColor != secondaryColor ||
+      oldDelegate.preview != preview;
 
   static Iterable<PatternElement> getPatternElements({
     required CanvasBackgroundPattern pattern,

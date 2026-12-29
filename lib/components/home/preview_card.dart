@@ -159,7 +159,10 @@ class _PreviewCardState extends State<PreviewCard> {
           ? MemoryImage(imageFile.readAsBytesSync())
           : null;
     } else {
-      thumbnail.image = FileImage(imageFile);
+      // Decode at thumbnail size instead of full page resolution:
+      // the home grid shows many cards at once, and full-size
+      // decodes are the main RAM cost there.
+      thumbnail.image = ResizeImage(FileImage(imageFile), width: 512);
     }
   }
 
@@ -287,6 +290,9 @@ class _PreviewCardState extends State<PreviewCard> {
                                   _coverImageFile,
                                   key: ValueKey('img_$_coverVersion'),
                                   fit: BoxFit.cover,
+                                  // Cover photos can be multi-megapixel;
+                                  // decode near card size to save RAM.
+                                  cacheWidth: 1024,
                                 ),
                               Padding(
                                 padding: const EdgeInsets.all(14),
@@ -552,6 +558,10 @@ class _ThumbnailState extends ChangeNotifier {
 
   bool get doesImageExist => switch (image) {
     (final FileImage fileImage) => fileImage.file.existsSync(),
+    (final ResizeImage resizeImage) => switch (resizeImage.imageProvider) {
+      (final FileImage fileImage) => fileImage.file.existsSync(),
+      _ => true,
+    },
     null => false,
     _ => true,
   };

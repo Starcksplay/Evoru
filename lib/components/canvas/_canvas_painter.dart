@@ -85,6 +85,7 @@ class CanvasPainter extends CustomPainter {
       ..color = Colors.white.withAlpha(Highlighter.alpha);
     bool needToRestoreCanvasLayer = false;
 
+    final strokePaint = Paint();
     Color? lastColor;
     for (final stroke in strokes) {
       if (stroke.toolId != .highlighter) continue;
@@ -100,18 +101,15 @@ class CanvasPainter extends CustomPainter {
         lastColor = color;
       }
 
+      strokePaint
+        ..color = color
+        ..style = PaintingStyle.fill;
       if (_isDotStroke(stroke)) {
         final first = stroke.points.first;
         final radius = max(stroke.options.size * 0.5, 2.0);
-        canvas.drawCircle(
-          Offset(first.x, first.y),
-          radius,
-          Paint()
-            ..color = color
-            ..style = PaintingStyle.fill,
-        );
+        canvas.drawCircle(Offset(first.x, first.y), radius, strokePaint);
       } else {
-        canvas.drawPath(_selectPath(stroke), Paint()..color = color);
+        canvas.drawPath(_selectPath(stroke), strokePaint);
       }
     }
 
@@ -125,11 +123,17 @@ class CanvasPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
+    // O(1) selection lookup instead of scanning the selection list
+    // for every stroke on the page (O(strokes x selected) per repaint).
+    final selectedStrokes = currentSelection == null
+        ? null
+        : Set<Stroke>.of(currentSelection!.strokes);
+
     for (final stroke in strokes) {
       if (stroke.toolId == .highlighter) continue;
 
       var color = stroke.color.withInversion(invert);
-      if (currentSelection?.strokes.contains(stroke) ?? false) {
+      if (selectedStrokes?.contains(stroke) ?? false) {
         color = Color.lerp(color, primaryColor, 0.5)!;
       }
 
@@ -173,11 +177,14 @@ class CanvasPainter extends CustomPainter {
       } else if (_isDotStroke(stroke)) {
         final first = stroke.points.first;
         final radius = max(stroke.options.size * 0.5, 2.0);
-        final dotPaint = Paint()
+        paint
           ..color = color
+          ..shader = null
+          ..maskFilter = null
           ..style = PaintingStyle.fill;
-        canvas.drawCircle(Offset(first.x, first.y), radius, dotPaint);
+        canvas.drawCircle(Offset(first.x, first.y), radius, paint);
       } else {
+        paint.style = PaintingStyle.fill;
         canvas.drawPath(_selectPath(stroke), paint);
       }
     }
