@@ -145,6 +145,26 @@ class Stows {
     true,
     volatile: !_isOnMainIsolate,
   );
+  final rememberLastPage = PlainStow(
+    'rememberLastPage',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  final openLastNoteOnStartup = PlainStow(
+    'openLastNoteOnStartup',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
+  final lastOpenedNotePath = PlainStow(
+    'lastOpenedNotePath',
+    '',
+    volatile: !_isOnMainIsolate,
+  );
+  final autoOpenInProgress = PlainStow(
+    'autoOpenInProgress',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
   final toolbarShowPencil = PlainStow(
     'toolbarShowPencil',
     true,

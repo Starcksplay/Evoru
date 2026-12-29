@@ -18,6 +18,7 @@ import 'package:saber/components/canvas/pencil_shader.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/file_manager/note_position_service.dart';
 import 'package:saber/data/file_manager/trash_service.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/nextcloud/nc_http_overrides.dart';
@@ -127,6 +128,7 @@ Future<void> appRunner(List<String> args) async {
   runApp(SentryWidget(child: TranslationProvider(child: const App())));
   startSyncAfterLoaded();
   setupBackgroundSync();
+  unawaited(NotePositionService.instance.ensureLoaded());
   unawaited(TrashService.instance.initAndCleanup());
   unawaited(DriveBackupService.instance.runStartupCheckIfDue());
 }
@@ -239,6 +241,7 @@ void doBackgroundSync() {
 
 class const App({super.key}) extends StatefulWidget {
   static final log = Logger('App');
+  static bool openedFromExternalIntent = false;
 
   static String initialLocation = pathToFunction(RoutePaths.home)({
     'subpage': HomePage.recentSubpage,
@@ -282,6 +285,7 @@ class const App({super.key}) extends StatefulWidget {
   static void openFile(SharedFile file) async {
     final filePath = file.value;
     if (file.type != SharedMediaType.FILE || filePath == null) return;
+    openedFromExternalIntent = true;
     log.info('Opening file: (${file.type}) $filePath');
 
     var extension = p.extension(filePath);
@@ -331,6 +335,9 @@ class _AppState extends State<App> {
       FlutterSharingIntent.instance.getInitialSharing().then((
         List<SharedFile> files,
       ) {
+        if (files.isNotEmpty) {
+          App.openedFromExternalIntent = true;
+        }
         for (final file in files) {
           App.openFile(file);
         }

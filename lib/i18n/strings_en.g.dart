@@ -1704,6 +1704,18 @@ class Translations$evoru$settings$en {
 	/// en: 'Disable finger drawing when opening a note (palm rejection)'
 	String get stylusOnlySubtitle => 'Disable finger drawing when opening a note (palm rejection)';
 
+	/// en: 'Remember last page'
+	String get rememberLastPageTitle => 'Remember last page';
+
+	/// en: 'Automatically return to the last page and scroll position in each notebook'
+	String get rememberLastPageSubtitle => 'Automatically return to the last page and scroll position in each notebook';
+
+	/// en: 'Open last notebook on startup'
+	String get openLastNoteTitle => 'Open last notebook on startup';
+
+	/// en: 'Automatically resume where you left off'
+	String get openLastNoteSubtitle => 'Automatically resume where you left off';
+
 	/// en: 'Default template'
 	String get defaultTemplateTitle => 'Default template';
 

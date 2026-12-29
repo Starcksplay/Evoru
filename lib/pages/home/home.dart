@@ -1,7 +1,14 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
+import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/file_manager/trash_service.dart';
+import 'package:saber/data/prefs.dart';
+import 'package:saber/data/routes.dart';
+import 'package:saber/main.dart';
+import 'package:saber/pages/editor/editor.dart';
 import 'package:saber/pages/home/browse.dart';
 import 'package:saber/pages/home/recent_notes.dart';
 import 'package:saber/pages/home/settings.dart';
@@ -32,16 +39,60 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  static bool _hasCheckedAutoOpen = false;
+
   @override
   void initState() {
     DynamicMaterialApp.addFullscreenListener(_setState);
     super.initState();
     _showDialogs();
+    _maybeOpenLastNoteOnStartup();
   }
 
   void _showDialogs() async {
     await null; // initState must be completed before using context
     if (!mounted) return;
+  }
+
+  Future<void> _maybeOpenLastNoteOnStartup() async {
+    if (_hasCheckedAutoOpen) return;
+    _hasCheckedAutoOpen = true;
+
+    await Future.wait([
+      stows.openLastNoteOnStartup.waitUntilRead(),
+      stows.lastOpenedNotePath.waitUntilRead(),
+      stows.autoOpenInProgress.waitUntilRead(),
+    ]);
+
+    // Give external sharing intents a moment to claim startup navigation
+    await Future.delayed(const Duration(milliseconds: 150));
+    if (!mounted || App.openedFromExternalIntent) return;
+    if (!stows.openLastNoteOnStartup.value) return;
+
+    // Anti-crash-loop protection: if previous auto-open crashed before finishing,
+    // clear the flag and stay safely on Home.
+    if (stows.autoOpenInProgress.value) {
+      stows.autoOpenInProgress.value = false;
+      return;
+    }
+
+    final lastPath = stows.lastOpenedNotePath.value;
+    if (lastPath.isEmpty ||
+        lastPath == Whiteboard.filePath ||
+        TrashService.isTrashPath(lastPath)) {
+      return;
+    }
+
+    final exists =
+        FileManager.doesFileExist('$lastPath${Editor.extension}') ||
+        FileManager.doesFileExist('$lastPath${Editor.extensionOldJson}');
+    if (!exists) return;
+
+    stows.autoOpenInProgress.value = true;
+    // Push Editor on top of Home so Back always returns cleanly to Home
+    if (mounted) {
+      context.push(RoutePaths.editFilePath(lastPath));
+    }
   }
 
   void _setState() {

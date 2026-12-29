@@ -467,6 +467,10 @@ evoru:
     microGesturesSubtitle: קשקוש מעל קווים למחיקה מיידית
     stylusOnlyTitle: מצב עט בלבד בפתיחה
     stylusOnlySubtitle: השבת ציור באצבע בעת פתיחת פתק (דחיית כף יד)
+    rememberLastPageTitle: זכור עמוד אחרון
+    rememberLastPageSubtitle: חזור אוטומטית לעמוד ולמיקום שבו עצרת בכל מחברת
+    openLastNoteTitle: פתח מחברת אחרונה בהפעלה
+    openLastNoteSubtitle: חזור אוטומטית למקום שבו הפסקת בפעם הקודמת
     defaultTemplateTitle: תבנית ברירת מחדל
     defaultTemplateSubtitle: תבנית דף אוטומטית למחברות חדשות
     patternNone: חלק

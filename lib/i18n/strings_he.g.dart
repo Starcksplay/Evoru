@@ -988,6 +988,10 @@ class _Translations$evoru$settings$he extends Translations$evoru$settings$en {
 	@override String get microGesturesSubtitle => 'קשקוש מעל קווים למחיקה מיידית';
 	@override String get stylusOnlyTitle => 'מצב עט בלבד בפתיחה';
 	@override String get stylusOnlySubtitle => 'השבת ציור באצבע בעת פתיחת פתק (דחיית כף יד)';
+	@override String get rememberLastPageTitle => 'זכור עמוד אחרון';
+	@override String get rememberLastPageSubtitle => 'חזור אוטומטית לעמוד ולמיקום שבו עצרת בכל מחברת';
+	@override String get openLastNoteTitle => 'פתח מחברת אחרונה בהפעלה';
+	@override String get openLastNoteSubtitle => 'חזור אוטומטית למקום שבו הפסקת בפעם הקודמת';
 	@override String get defaultTemplateTitle => 'תבנית ברירת מחדל';
 	@override String get defaultTemplateSubtitle => 'תבנית דף אוטומטית למחברות חדשות';
 	@override String get patternNone => 'חלק';

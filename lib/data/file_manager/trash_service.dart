@@ -7,6 +7,7 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/file_manager/note_position_service.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/pages/editor/editor.dart';
 
@@ -295,6 +296,11 @@ class TrashService extends ChangeNotifier {
 
     // Update FileManager references and notify listeners
     FileManager.onNoteMovedToTrash(normalized);
+    unawaited(NotePositionService.instance.remove(normalized));
+    if (stows.lastOpenedNotePath.value ==
+        NotePositionService.normalizeNotePath(normalized)) {
+      stows.lastOpenedNotePath.value = '';
+    }
 
     final baseWithoutExt = normalized.endsWith(ext) && ext.isNotEmpty
         ? p.posix.basename(normalized.substring(0, normalized.length - ext.length))

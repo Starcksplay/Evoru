@@ -467,6 +467,10 @@ evoru:
     microGesturesSubtitle: Scribble or scratch over strokes to erase instantly
     stylusOnlyTitle: Stylus-only mode on open
     stylusOnlySubtitle: Disable finger drawing when opening a note (palm rejection)
+    rememberLastPageTitle: Remember last page
+    rememberLastPageSubtitle: Automatically return to the last page and scroll position in each notebook
+    openLastNoteTitle: Open last notebook on startup
+    openLastNoteSubtitle: Automatically resume where you left off
     defaultTemplateTitle: Default template
     defaultTemplateSubtitle: Automatic paper pattern for new notebooks
     patternNone: Blank

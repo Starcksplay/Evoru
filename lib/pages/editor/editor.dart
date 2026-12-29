@@ -47,6 +47,7 @@ import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/change_notifier_extensions.dart';
 import 'package:saber/data/extensions/matrix4_extensions.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/file_manager/note_position_service.dart';
 import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/_tool.dart';
@@ -228,18 +229,30 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   final Set<EditorPage> _dirtyPagesForFrame = {};
   bool _frameRedrawScheduled = false;
   int _lastEvictedCenterPage = -1;
+  double? _initialScrollY;
 
   void _onViewportTransformChanged() {
-    if (!mounted || coreInfo.pages.length <= 5) return;
+    if (!mounted || coreInfo.pages.isEmpty) return;
     final center = currentPageIndex;
+    if (stows.rememberLastPage.value &&
+        !_isLoadingNote &&
+        coreInfo.filePath.isNotEmpty &&
+        coreInfo.filePath != Whiteboard.filePath) {
+      NotePositionService.instance.savePosition(
+        coreInfo.filePath,
+        pageIndex: center,
+        scrollY: scrollY,
+      );
+    }
+    if (coreInfo.pages.length <= 3) return;
     if (center == _lastEvictedCenterPage) return;
     _lastEvictedCenterPage = center;
-    _evictDerivedCachesOutsideWindow(center, windowRadius: 2);
+    _evictDerivedCachesOutsideWindow(center, windowRadius: 1);
   }
 
   void _evictDerivedCachesOutsideWindow(
     int centerPageIndex, {
-    int windowRadius = 2,
+    int windowRadius = 1,
   }) {
     for (int i = 0; i < coreInfo.pages.length; i++) {
       if ((i - centerPageIndex).abs() > windowRadius) {
@@ -256,6 +269,17 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   Future<void> _handleAppPaused() async {
+    if (stows.rememberLastPage.value &&
+        !_isLoadingNote &&
+        coreInfo.filePath.isNotEmpty &&
+        coreInfo.filePath != Whiteboard.filePath) {
+      NotePositionService.instance.savePosition(
+        coreInfo.filePath,
+        pageIndex: currentPageIndex,
+        scrollY: scrollY,
+        immediate: true,
+      );
+    }
     if (!coreInfo.readOnly && savingState.value == SavingState.waitingToSave) {
       await saveToFile();
     }
@@ -447,9 +471,23 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   Future _loadCoreInfo(String filePath) async {
+    await NotePositionService.instance.ensureLoaded();
     coreInfo = await EditorCoreInfo.loadFromFilePath(filePath);
     if (coreInfo.readOnly) {
       log.info('Loaded file as read-only: ${coreInfo.readOnlyReason}');
+    }
+
+    if (stows.rememberLastPage.value &&
+        filePath.isNotEmpty &&
+        filePath != Whiteboard.filePath) {
+      final savedPos = NotePositionService.instance.getPosition(filePath);
+      if (savedPos != null) {
+        _initialScrollY = savedPos.scrollY;
+        if (savedPos.pageIndex >= 0 &&
+            savedPos.pageIndex < coreInfo.pages.length) {
+          coreInfo.initialPageIndex = savedPos.pageIndex;
+        }
+      }
     }
 
     for (int pageIndex = 0; pageIndex < coreInfo.pages.length; pageIndex++) {
@@ -496,6 +534,19 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     } else {
       setState(() {});
     }
+
+    // Defer non-essential post-open bookkeeping until after the first frame paints
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (coreInfo.filePath.isNotEmpty &&
+          coreInfo.filePath != Whiteboard.filePath &&
+          coreInfo.readOnlyReason != .corrupted) {
+        stows.lastOpenedNotePath.value = coreInfo.filePath;
+      }
+      if (stows.autoOpenInProgress.value) {
+        stows.autoOpenInProgress.value = false;
+      }
+    });
   }
 
   void _setState() => setState(() {});
@@ -2648,6 +2699,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       redo: redo,
       pages: coreInfo.pages,
       initialPageIndex: coreInfo.initialPageIndex,
+      initialScrollY: _initialScrollY,
       pageBuilder: pageBuilder,
       isTextEditing: () => currentTool == Tool.textEditing,
       placeholderPageBuilder: (BuildContext context, int pageIndex) {
@@ -3403,6 +3455,17 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    if (stows.rememberLastPage.value &&
+        !_isLoadingNote &&
+        coreInfo.filePath.isNotEmpty &&
+        coreInfo.filePath != Whiteboard.filePath) {
+      NotePositionService.instance.savePosition(
+        coreInfo.filePath,
+        pageIndex: currentPageIndex,
+        scrollY: scrollY,
+        immediate: true,
+      );
+    }
     WidgetsBinding.instance.removeObserver(this);
     _transformationController.removeListener(_onViewportTransformChanged);
     unawaited(_cleanUpAsync());
@@ -3441,6 +3504,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         );
       }
     } finally {
+      for (final page in coreInfo.pages) {
+        page.releaseDerivedCaches();
+      }
+      PaintingBinding.instance.imageCache.clear();
       coreInfo.dispose();
     }
   }

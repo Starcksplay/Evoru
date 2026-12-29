@@ -15,6 +15,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:saber/components/home/sort_button.dart';
 import 'package:saber/data/drive/drive_backup_service.dart';
+import 'package:saber/data/file_manager/note_position_service.dart';
 import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -479,6 +480,12 @@ class FileManager {
         !_isInsideTrash(fromPath) &&
         !_isInsideTrash(toPath)) {
       unawaited(DriveBackupService.instance.moveOrRenameNote(fromPath, toPath));
+      unawaited(NotePositionService.instance.renameOrMove(fromPath, toPath));
+      final oldNoExt = NotePositionService.normalizeNotePath(fromPath);
+      final newNoExt = NotePositionService.normalizeNotePath(toPath);
+      if (stows.lastOpenedNotePath.value == oldNoExt) {
+        stows.lastOpenedNotePath.value = newNoExt;
+      }
     }
 
     if (alsoMoveAssets && !assetFileRegex.hasMatch(fromPath)) {
@@ -516,6 +523,13 @@ class FileManager {
     filePath = _sanitisePath(filePath);
     _removeReferences(filePath);
     broadcastFileWrite(FileOperationType.delete, filePath);
+    if (!assetFileRegex.hasMatch(filePath)) {
+      unawaited(NotePositionService.instance.remove(filePath));
+      if (stows.lastOpenedNotePath.value ==
+          NotePositionService.normalizeNotePath(filePath)) {
+        stows.lastOpenedNotePath.value = '';
+      }
+    }
   }
 
   static void onNoteRestoredFromTrash(String filePath) {
@@ -539,6 +553,13 @@ class FileManager {
 
     _removeReferences(filePath);
     broadcastFileWrite(FileOperationType.delete, filePath);
+    if (!assetFileRegex.hasMatch(filePath)) {
+      unawaited(NotePositionService.instance.remove(filePath));
+      if (stows.lastOpenedNotePath.value ==
+          NotePositionService.normalizeNotePath(filePath)) {
+        stows.lastOpenedNotePath.value = '';
+      }
+    }
 
     if (alsoDeleteAssets && !assetFileRegex.hasMatch(filePath)) {
       final assets = <int>[];
@@ -602,6 +623,14 @@ class FileManager {
       unawaited(
         DriveBackupService.instance.moveOrRenameFolder(directoryPath, newPath),
       );
+      unawaited(
+        NotePositionService.instance.renameOrMoveFolder(directoryPath, newPath),
+      );
+      final lastOpened = stows.lastOpenedNotePath.value;
+      if (lastOpened.startsWith('$directoryPath/')) {
+        stows.lastOpenedNotePath.value =
+            '$newPath${lastOpened.substring(directoryPath.length)}';
+      }
     }
 
     for (final child in children) {

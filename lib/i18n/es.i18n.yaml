@@ -465,6 +465,10 @@ evoru:
     microGesturesSubtitle: Garabatear o tachar para borrar trazos al instante
     stylusOnlyTitle: Modo solo lápiz al abrir
     stylusOnlySubtitle: Desactiva el dibujo con dedo al abrir una nota (rechazo de palma)
+    rememberLastPageTitle: Recordar última página
+    rememberLastPageSubtitle: Vuelve automáticamente a la página y posición donde quedaste en cada cuaderno
+    openLastNoteTitle: Abrir último cuaderno al iniciar
+    openLastNoteSubtitle: Retoma automáticamente donde dejaste la vez pasada
     defaultTemplateTitle: Plantilla por defecto
     defaultTemplateSubtitle: Patrón automático para cuadernos nuevos
     patternNone: Liso

@@ -369,6 +369,18 @@ class _SettingsPageState extends State<SettingsPage> {
                     }
                   },
                 ),
+                SettingsSwitch(
+                  title: t.evoru.settings.rememberLastPageTitle,
+                  subtitle: t.evoru.settings.rememberLastPageSubtitle,
+                  icon: Icons.bookmark_outline_rounded,
+                  pref: stows.rememberLastPage,
+                ),
+                SettingsSwitch(
+                  title: t.evoru.settings.openLastNoteTitle,
+                  subtitle: t.evoru.settings.openLastNoteSubtitle,
+                  icon: Icons.play_circle_outline_rounded,
+                  pref: stows.openLastNoteOnStartup,
+                ),
 
                 SettingsSubtitle(subtitle: t.settings.prefCategories.writing),
                 SettingsSwitch(

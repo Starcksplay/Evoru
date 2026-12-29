@@ -418,8 +418,11 @@ class EditorCoreInfo {
       );
 
       final length = jsonString?.length ?? bsonBytes!.length;
-      if (alwaysUseIsolate || length > 256 * 1024) {
-        // > 256 KB, deserialize on a background worker isolate to keep UI smooth
+      if (alwaysUseIsolate ||
+          (!onlyFirstPage && length > 8 * 1024) ||
+          length > 64 * 1024) {
+        // Offload BSON/JSON deserialization to a background worker isolate
+        // so stroke-heavy notebooks never freeze the UI thread.
         final documentsDirectory = FileManager.documentsDirectory;
         coreInfo = await workerManager.execute(
           () async {

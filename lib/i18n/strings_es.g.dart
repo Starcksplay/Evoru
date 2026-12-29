@@ -986,6 +986,10 @@ class _Translations$evoru$settings$es extends Translations$evoru$settings$en {
 	@override String get microGesturesSubtitle => 'Garabatear o tachar para borrar trazos al instante';
 	@override String get stylusOnlyTitle => 'Modo solo lápiz al abrir';
 	@override String get stylusOnlySubtitle => 'Desactiva el dibujo con dedo al abrir una nota (rechazo de palma)';
+	@override String get rememberLastPageTitle => 'Recordar última página';
+	@override String get rememberLastPageSubtitle => 'Vuelve automáticamente a la página y posición donde quedaste en cada cuaderno';
+	@override String get openLastNoteTitle => 'Abrir último cuaderno al iniciar';
+	@override String get openLastNoteSubtitle => 'Retoma automáticamente donde dejaste la vez pasada';
 	@override String get defaultTemplateTitle => 'Plantilla por defecto';
 	@override String get defaultTemplateSubtitle => 'Patrón automático para cuadernos nuevos';
 	@override String get patternNone => 'Liso';

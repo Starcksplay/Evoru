@@ -36,6 +36,7 @@ class CanvasGestureDetector extends StatefulWidget {
     required this.redo,
     required this.pages,
     required this.initialPageIndex,
+    this.initialScrollY,
     required this.pageBuilder,
     required this.placeholderPageBuilder,
     required this.isTextEditing,
@@ -67,6 +68,7 @@ class CanvasGestureDetector extends StatefulWidget {
 
   final List<EditorPage> pages;
   final int? initialPageIndex;
+  final double? initialScrollY;
   final Widget Function(BuildContext context, int pageIndex) pageBuilder;
   final Widget Function(BuildContext context, int pageIndex)
   placeholderPageBuilder;
@@ -316,6 +318,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   @override
   void didUpdateWidget(CanvasGestureDetector oldWidget) {
     if (oldWidget.initialPageIndex != widget.initialPageIndex ||
+        oldWidget.initialScrollY != widget.initialScrollY ||
         oldWidget.filePath != widget.filePath) {
       setInitialTransform();
     }
@@ -339,6 +342,21 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       if (zoomLockedValue != null) {
         zoomLockedValue = transformCacheItem.transform.approxScale;
       }
+    } else if (widget.initialScrollY != null &&
+        widget.initialScrollY! < 0 &&
+        widget.pages.isNotEmpty) {
+      final screenWidth = MediaQuery.sizeOf(context).width;
+      final totalHeight = CanvasGestureDetector.getTopOfPage(
+        pageIndex: widget.pages.length,
+        pages: widget.pages,
+        screenWidth: screenWidth,
+      );
+      final clampedY = widget.initialScrollY!.clamp(-totalHeight, 0.0);
+      widget._transformationController.value = Matrix4.translationValues(
+        0,
+        clampedY,
+        0,
+      );
     } else if (widget.initialPageIndex != null) {
       // if we're opening a different note, scroll to the last recorded page
       CanvasGestureDetector.scrollToPage(
