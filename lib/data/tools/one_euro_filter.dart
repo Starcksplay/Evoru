@@ -163,4 +163,116 @@ class PenStrokeTuning {
   /// so short accents/dots never vanish while longer strokes show crisp tapered tips.
   double? get customTaper =>
       taperEnabled ? (4.0 + taper.clamp(0.0, 1.0) * 38.0) : null;
+
+  /// Resolves the effective stroke parameters for [kind].
+  ///
+  /// When [experimentalEnabled] is `false`, completely ignores the user's
+  /// experimental sliders and returns the exact native defaults for [kind]
+  /// with `stabilization: 0.0` (100% bypass of [OneEuroFilter2D]).
+  ResolvedPenParams resolve(
+    TunablePenKind kind, {
+    required bool experimentalEnabled,
+  }) {
+    if (!experimentalEnabled) {
+      return nativeDefaultsFor(kind);
+    }
+    return ResolvedPenParams(
+      stabilization: stabilization.clamp(0.0, 1.0),
+      pressureEnabled: pressureEnabled,
+      thinning: thinning,
+      smoothing: smoothing,
+      streamline: streamline,
+      simulatePressure: pressureEnabled,
+      taperEnabled: taperEnabled,
+      customTaper: customTaper,
+    );
+  }
+
+  /// Original native (non-experimental) parameters for each handwriting pen.
+  /// Matches `Pen.fountainPenOptions`, `Pen.ballpointPenOptions`, and `Pen.pencilOptions`.
+  static ResolvedPenParams nativeDefaultsFor(TunablePenKind kind) {
+    switch (kind) {
+      case TunablePenKind.fountainPen:
+        return const ResolvedPenParams(
+          stabilization: 0.0,
+          pressureEnabled: true,
+          thinning: 0.45,
+          smoothing: 0.15,
+          streamline: 0.18,
+          simulatePressure: true,
+          taperEnabled: false,
+          customTaper: null,
+        );
+      case TunablePenKind.ballpointPen:
+        return const ResolvedPenParams(
+          stabilization: 0.0,
+          pressureEnabled: false,
+          thinning: 0.0,
+          smoothing: 0.15,
+          streamline: 0.15,
+          simulatePressure: true,
+          taperEnabled: false,
+          customTaper: null,
+        );
+      case TunablePenKind.pencil:
+        return const ResolvedPenParams(
+          stabilization: 0.0,
+          pressureEnabled: true,
+          thinning: 0.35,
+          smoothing: 0.10,
+          streamline: 0.10,
+          simulatePressure: true,
+          taperEnabled: true,
+          customTaper: 1.0,
+        );
+    }
+  }
+}
+
+enum TunablePenKind { fountainPen, ballpointPen, pencil }
+
+class ResolvedPenParams {
+  final double stabilization;
+  final bool pressureEnabled;
+  final double thinning;
+  final double smoothing;
+  final double streamline;
+  final bool simulatePressure;
+  final bool taperEnabled;
+  final double? customTaper;
+
+  const ResolvedPenParams({
+    required this.stabilization,
+    required this.pressureEnabled,
+    required this.thinning,
+    required this.smoothing,
+    required this.streamline,
+    required this.simulatePressure,
+    required this.taperEnabled,
+    required this.customTaper,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      other is ResolvedPenParams &&
+      other.stabilization == stabilization &&
+      other.pressureEnabled == pressureEnabled &&
+      other.thinning == thinning &&
+      other.smoothing == smoothing &&
+      other.streamline == streamline &&
+      other.simulatePressure == simulatePressure &&
+      other.taperEnabled == taperEnabled &&
+      other.customTaper == customTaper;
+
+  @override
+  int get hashCode => Object.hash(
+    stabilization,
+    pressureEnabled,
+    thinning,
+    smoothing,
+    streamline,
+    simulatePressure,
+    taperEnabled,
+    customTaper,
+  );
 }

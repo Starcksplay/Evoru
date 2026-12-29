@@ -130,5 +130,52 @@ void main() {
       );
       expect(math.pi, greaterThan(3.0));
     });
+
+    test('Experimental ON -> modify sliders -> OFF restores 100% native defaults & raw filter bypass', () {
+      // Simulate user enabling Experimental and cranking all sliders to extremes
+      const extremeSliders = PenStrokeTuning(
+        stabilization: 0.95,
+        pressureSensitivity: 1.0,
+        taper: 0.90,
+      );
+
+      for (final kind in TunablePenKind.values) {
+        final native = PenStrokeTuning.nativeDefaultsFor(kind);
+
+        // 1. With Experimental ON, extreme sliders take effect
+        final whileOn = extremeSliders.resolve(kind, experimentalEnabled: true);
+        expect(whileOn.stabilization, closeTo(0.95, 1e-6));
+        expect(whileOn.thinning, closeTo(0.85, 1e-6));
+        expect(whileOn.taperEnabled, isTrue);
+        expect(whileOn.customTaper, greaterThan(30.0));
+        expect(whileOn, isNot(equals(native)));
+
+        // 2. With Experimental turned OFF, result must be 100% identical to native defaults
+        final afterOff = extremeSliders.resolve(kind, experimentalEnabled: false);
+        expect(afterOff, equals(native));
+        expect(afterOff.stabilization, equals(0.0));
+
+        // 3. OneEuroFilter2D with afterOff.stabilization == 0.0 must be 100% raw passthrough
+        final filter = OneEuroFilter2D();
+        final (x1, y1) = filter.filter(
+          10.0,
+          20.0,
+          0.0,
+          stabilization: afterOff.stabilization,
+        );
+        final (x2, y2) = filter.filter(
+          42.5,
+          87.25,
+          0.008,
+          stabilization: afterOff.stabilization,
+        );
+        expect((x1, y1), equals((10.0, 20.0)));
+        expect((x2, y2), equals((42.5, 87.25)));
+
+        // 4. Re-enabling Experimental restores the untouched saved slider values
+        final reEnabled = extremeSliders.resolve(kind, experimentalEnabled: true);
+        expect(reEnabled, equals(whileOn));
+      }
+    });
   });
 }

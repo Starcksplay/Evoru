@@ -74,8 +74,20 @@ class Pen extends Tool {
 
   /// Only handwriting pens (Fountain, Ballpoint, Pencil) support stabilization
   /// and stroke-tuning sliders; ShapePen, Highlighter, Select, Eraser, Laser do not.
-  bool get supportsStrokeTuning =>
-      toolId == .fountainPen || toolId == .ballpointPen || toolId == .pencil;
+  bool get supportsStrokeTuning => _tunableKind != null;
+
+  TunablePenKind? get _tunableKind {
+    switch (toolId) {
+      case .fountainPen:
+        return TunablePenKind.fountainPen;
+      case .ballpointPen:
+        return TunablePenKind.ballpointPen;
+      case .pencil:
+        return TunablePenKind.pencil;
+      default:
+        return null;
+    }
+  }
 
   PenStrokeTuning get currentTuning {
     switch (toolId) {
@@ -102,6 +114,19 @@ class Pen extends Tool {
     }
   }
 
+  /// Resolves the effective stroke parameters for this pen taking into account
+  /// whether `evoruExperimentalPenTuning` is currently enabled.
+  ResolvedPenParams get effectiveParams {
+    final kind = _tunableKind;
+    if (kind == null) {
+      return PenStrokeTuning.nativeDefaultsFor(TunablePenKind.ballpointPen);
+    }
+    return currentTuning.resolve(
+      kind,
+      experimentalEnabled: stows.evoruExperimentalPenTuning.value,
+    );
+  }
+
   PenStrokeTuning get defaultTuning {
     switch (toolId) {
       case .fountainPen:
@@ -114,7 +139,8 @@ class Pen extends Tool {
     }
   }
 
-  /// Updates persisted sliders and applies them to [options] & [pressureEnabled].
+  /// Updates persisted sliders and applies them to [options] & [pressureEnabled]
+  /// if experimental tuning is currently enabled.
   void updateStrokeTuning({
     double? stabilization,
     double? pressureSensitivity,
@@ -146,38 +172,97 @@ class Pen extends Tool {
         break;
     }
 
-    applyTuningToOptions(next);
+    syncEffectiveOptions(persist: true);
   }
 
-  /// Applies [tuning] onto this pen's live [StrokeOptions] and persists options stow.
-  void applyTuningToOptions([PenStrokeTuning? tuning]) {
+  /// Synchronizes this pen's live [options] and [pressureEnabled] with either
+  /// the experimental sliders (when ON) or the native defaults (when OFF),
+  /// always preserving the user's chosen stroke [options.size].
+  void syncEffectiveOptions({bool persist = false}) {
     if (!supportsStrokeTuning) return;
-    final tVal = tuning ?? currentTuning;
-    pressureEnabled = tVal.pressureEnabled;
-    options
-      ..thinning = tVal.thinning
-      ..smoothing = tVal.smoothing
-      ..streamline = tVal.streamline
-      ..simulatePressure = tVal.pressureEnabled
+    final p = effectiveParams;
+    pressureEnabled = p.pressureEnabled;
+    _applyResolvedToStrokeOptions(options, p);
+
+    if (persist) {
+      switch (toolId) {
+        case .fountainPen:
+          stows.lastFountainPenOptions.notifyListeners();
+        case .ballpointPen:
+          stows.lastBallpointPenOptions.notifyListeners();
+        case .pencil:
+          stows.lastPencilOptions.notifyListeners();
+        default:
+          break;
+      }
+    }
+  }
+
+  static void _applyResolvedToStrokeOptions(
+    StrokeOptions target,
+    ResolvedPenParams p,
+  ) {
+    target
+      ..thinning = p.thinning
+      ..smoothing = p.smoothing
+      ..streamline = p.streamline
+      ..simulatePressure = p.simulatePressure
       ..start = StrokeEndOptions.start(
-        taperEnabled: tVal.taperEnabled,
-        customTaper: tVal.customTaper,
+        taperEnabled: p.taperEnabled,
+        customTaper: p.customTaper,
       )
       ..end = StrokeEndOptions.end(
-        taperEnabled: tVal.taperEnabled,
-        customTaper: tVal.customTaper,
+        taperEnabled: p.taperEnabled,
+        customTaper: p.customTaper,
       );
+  }
 
-    switch (toolId) {
-      case .fountainPen:
-        stows.lastFountainPenOptions.notifyListeners();
-      case .ballpointPen:
-        stows.lastBallpointPenOptions.notifyListeners();
-      case .pencil:
-        stows.lastPencilOptions.notifyListeners();
-      default:
-        break;
-    }
+  /// Hot-refreshes all in-memory pen instances and persisted `last*PenOptions`
+  /// when `evoruExperimentalPenTuning` is toggled ON or OFF in Settings.
+  /// Never overwrites the saved slider stows so re-enabling restores them.
+  static void refreshActivePenOptions() {
+    final experimental = stows.evoruExperimentalPenTuning.value;
+
+    final fountainParams = PenStrokeTuning(
+      stabilization: stows.fountainPenStabilization.value,
+      pressureSensitivity: stows.fountainPenPressure.value,
+      taper: stows.fountainPenTaper.value,
+    ).resolve(TunablePenKind.fountainPen, experimentalEnabled: experimental);
+    _applyResolvedToStrokeOptions(
+      stows.lastFountainPenOptions.value,
+      fountainParams,
+    );
+    stows.lastFountainPenOptions.notifyListeners();
+
+    final ballpointParams = PenStrokeTuning(
+      stabilization: stows.ballpointPenStabilization.value,
+      pressureSensitivity: stows.ballpointPenPressure.value,
+      taper: stows.ballpointPenTaper.value,
+    ).resolve(TunablePenKind.ballpointPen, experimentalEnabled: experimental);
+    _applyResolvedToStrokeOptions(
+      stows.lastBallpointPenOptions.value,
+      ballpointParams,
+    );
+    stows.lastBallpointPenOptions.notifyListeners();
+
+    final pencilParams = PenStrokeTuning(
+      stabilization: stows.pencilStabilization.value,
+      pressureSensitivity: stows.pencilPressure.value,
+      taper: stows.pencilTaper.value,
+    ).resolve(TunablePenKind.pencil, experimentalEnabled: experimental);
+    _applyResolvedToStrokeOptions(
+      stows.lastPencilOptions.value,
+      pencilParams,
+    );
+    stows.lastPencilOptions.notifyListeners();
+
+    // Update live instances immediately (including pressureEnabled and stabilizer).
+    _currentPen
+      .._stabilizer.reset()
+      ..syncEffectiveOptions(persist: false);
+    Pencil.currentPencil
+      .._stabilizer.reset()
+      ..syncEffectiveOptions(persist: false);
   }
 
   void resetStrokeTuning() {
@@ -208,8 +293,8 @@ class Pen extends Tool {
   ) {
     _stabilizer.reset();
     _rawGesturePoints.clear();
-    if (supportsStrokeTuning && stows.evoruExperimentalPenTuning.value) {
-      applyTuningToOptions();
+    if (supportsStrokeTuning) {
+      syncEffectiveOptions(persist: false);
     }
     currentStroke = Stroke(
       color: color,
@@ -227,8 +312,8 @@ class Pen extends Tool {
   void onDragUpdate(Offset position, double? pressure) {
     _rawGesturePoints.add(position);
     Offset effectivePos = position;
-    if (supportsStrokeTuning && stows.evoruExperimentalPenTuning.value) {
-      final stab = currentTuning.stabilization;
+    if (supportsStrokeTuning) {
+      final stab = effectiveParams.stabilization;
       if (stab > 0.0) {
         final tsSec = DateTime.now().microsecondsSinceEpoch / 1e6;
         final (fx, fy) = _stabilizer.filter(

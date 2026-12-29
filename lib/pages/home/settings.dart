@@ -25,6 +25,7 @@ import 'package:saber/data/is_this_a_test.dart';
 import 'package:saber/data/locales.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
+import 'package:saber/data/tools/pen.dart';
 import 'package:saber/i18n/extensions/canvas_background_pattern_localized.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:sbn/canvas_background_pattern.dart';
@@ -399,14 +400,6 @@ class _SettingsPageState extends State<SettingsPage> {
                   pref: stows.showTopSyncButton,
                 ),
 
-                SettingsSubtitle(subtitle: t.evoru.settings.experimentalSection),
-                SettingsSwitch(
-                  title: t.evoru.settings.experimentalPenTuningTitle,
-                  subtitle: t.evoru.settings.experimentalPenTuningSubtitle,
-                  icon: Icons.science_outlined,
-                  pref: stows.evoruExperimentalPenTuning,
-                ),
-
                 SettingsSubtitle(subtitle: t.settings.prefCategories.writing),
                 SettingsSwitch(
                   title: t.settings.prefLabels.preferGreyscale,
@@ -683,6 +676,16 @@ class _SettingsPageState extends State<SettingsPage> {
                   subtitle: t.logs.debuggingInfo,
                   icon: Icons.receipt_long,
                   onPressed: () => context.push(RoutePaths.logs),
+                ),
+                SettingsSubtitle(
+                  subtitle: t.evoru.settings.experimentalSection,
+                ),
+                SettingsSwitch(
+                  title: t.evoru.settings.experimentalPenTuningTitle,
+                  subtitle: t.evoru.settings.experimentalPenTuningSubtitle,
+                  icon: Icons.science_outlined,
+                  pref: stows.evoruExperimentalPenTuning,
+                  afterChange: (_) => Pen.refreshActivePenOptions(),
                 ),
               ],
             ),

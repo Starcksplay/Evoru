@@ -9,9 +9,6 @@ import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 class const SyncingButton({super.key}) extends HookWidget {
-  /// Kept for backward compatibility with legacy tests.
-  static final filesTransferred = ValueNotifier(0);
-
   /// Whether to force the button to look tappable (for screenshots/tests).
   @visibleForTesting
   static var debugForceButtonActive = false;
