@@ -253,6 +253,7 @@ class _Translations$evoru$sl extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$sl editor = _Translations$evoru$editor$sl._(_root);
 	@override late final _Translations$evoru$exportPdf$sl exportPdf = _Translations$evoru$exportPdf$sl._(_root);
 	@override late final _Translations$evoru$cover$sl cover = _Translations$evoru$cover$sl._(_root);
+	@override late final _Translations$evoru$penTuning$sl penTuning = _Translations$evoru$penTuning$sl._(_root);
 }
 
 // Path: home.tabs
@@ -1107,6 +1108,20 @@ class _Translations$evoru$cover$sl extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'Odstrani fotografijo';
 	@override String get closeButton => 'Zapri';
 	@override String get notebookBadge => 'ZVEZEK';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$sl extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Nastavitve poteze';
+	@override String get stabilization => 'Stabilizacija';
+	@override String get pressureSensitivity => 'Občutljivost na pritisk';
+	@override String get taper => 'Zoženi konci';
+	@override String get reset => 'Ponastavi';
 }
 
 // Path: sentry.consent.description

@@ -253,6 +253,7 @@ class Translations$evoru$zh_Hans_CN extends Translations$evoru$en {
 	@override late final Translations$evoru$editor$zh_Hans_CN editor = Translations$evoru$editor$zh_Hans_CN.internal(_root);
 	@override late final Translations$evoru$exportPdf$zh_Hans_CN exportPdf = Translations$evoru$exportPdf$zh_Hans_CN.internal(_root);
 	@override late final Translations$evoru$cover$zh_Hans_CN cover = Translations$evoru$cover$zh_Hans_CN.internal(_root);
+	@override late final Translations$evoru$penTuning$zh_Hans_CN penTuning = Translations$evoru$penTuning$zh_Hans_CN.internal(_root);
 }
 
 // Path: home.tabs
@@ -1107,6 +1108,20 @@ class Translations$evoru$cover$zh_Hans_CN extends Translations$evoru$cover$en {
 	@override String get removePhoto => '移除图片';
 	@override String get closeButton => '关闭';
 	@override String get notebookBadge => '笔记本';
+}
+
+// Path: evoru.penTuning
+class Translations$evoru$penTuning$zh_Hans_CN extends Translations$evoru$penTuning$en {
+	Translations$evoru$penTuning$zh_Hans_CN.internal(TranslationsZhHansCn root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHansCn _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '笔迹设置';
+	@override String get stabilization => '防抖稳定';
+	@override String get pressureSensitivity => '压感灵敏度';
+	@override String get taper => '笔锋收尖';
+	@override String get reset => '重置';
 }
 
 // Path: sentry.consent.description

@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Foto entfernen"
     closeButton: "Schließen"
     notebookBadge: "NOTIZBUCH"
+  penTuning:
+    title: "Stricheinstellungen"
+    stabilization: "Stabilisierung"
+    pressureSensitivity: "Druckempfindlichkeit"
+    taper: "Zulaufende Spitzen"
+    reset: "Zurücksetzen"

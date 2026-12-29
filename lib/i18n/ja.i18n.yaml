@@ -533,3 +533,9 @@ evoru:
     removePhoto: "写真を削除"
     closeButton: "閉じる"
     notebookBadge: "ノート"
+  penTuning:
+    title: "ストローク設定"
+    stabilization: "手ぶれ補正"
+    pressureSensitivity: "筆圧感度"
+    taper: "入り抜き"
+    reset: "リセット"

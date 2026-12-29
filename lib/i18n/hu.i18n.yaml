@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Fotó eltávolítása"
     closeButton: "Bezárás"
     notebookBadge: "FÜZET"
+  penTuning:
+    title: "Vonásbeállítások"
+    stabilization: "Stabilizálás"
+    pressureSensitivity: "Nyomásérzékenység"
+    taper: "Elvékonyodó végek"
+    reset: "Visszaállítás"

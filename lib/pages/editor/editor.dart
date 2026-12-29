@@ -1654,8 +1654,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             currentTool is! ShapePen &&
             (page.strokes.isNotEmpty ||
                 page.editableShapesController.shapes.isNotEmpty)) {
+          final penTool = currentTool as Pen;
+          final rawPts = penTool.lastRawGesturePoints.length >= 4
+              ? penTool.lastRawGesturePoints
+              : newStroke.rawCenterPoints;
           final res = GestureEraser.evaluate(
-            scratchRawPoints: newStroke.rawCenterPoints,
+            scratchRawPoints: rawPts,
             existingStrokePolylines: [
               for (final s in page.strokes)
                 (s is CircleStroke || s is RectangleStroke)

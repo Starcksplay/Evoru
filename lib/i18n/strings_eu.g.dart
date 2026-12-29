@@ -252,6 +252,7 @@ class _Translations$evoru$eu extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$eu editor = _Translations$evoru$editor$eu._(_root);
 	@override late final _Translations$evoru$exportPdf$eu exportPdf = _Translations$evoru$exportPdf$eu._(_root);
 	@override late final _Translations$evoru$cover$eu cover = _Translations$evoru$cover$eu._(_root);
+	@override late final _Translations$evoru$penTuning$eu penTuning = _Translations$evoru$penTuning$eu._(_root);
 }
 
 // Path: home.tabs
@@ -1106,6 +1107,20 @@ class _Translations$evoru$cover$eu extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'Kendu argazkia';
 	@override String get closeButton => 'Itxi';
 	@override String get notebookBadge => 'KOADERNOA';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$eu extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Trazu-ezarpenak';
+	@override String get stabilization => 'Egonkortzea';
+	@override String get pressureSensitivity => 'Presio-sentikortasuna';
+	@override String get taper => 'Punta zorrotza';
+	@override String get reset => 'Berrezarri';
 }
 
 // Path: sentry.consent.description

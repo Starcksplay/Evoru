@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Usuń zdjęcie"
     closeButton: "Zamknij"
     notebookBadge: "ZESZYT"
+  penTuning:
+    title: "Ustawienia kreski"
+    stabilization: "Stabilizacja"
+    pressureSensitivity: "Czułość na nacisk"
+    taper: "Zwężane końce"
+    reset: "Resetuj"

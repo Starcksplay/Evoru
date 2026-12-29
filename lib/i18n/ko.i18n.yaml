@@ -542,3 +542,9 @@ evoru:
     removePhoto: "사진 제거"
     closeButton: "닫기"
     notebookBadge: "노트북"
+  penTuning:
+    title: "획 설정"
+    stabilization: "손떨림 보정"
+    pressureSensitivity: "필압 감도"
+    taper: "끝 가늘어짐"
+    reset: "초기화"

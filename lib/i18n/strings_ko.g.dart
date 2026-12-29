@@ -252,6 +252,7 @@ class _Translations$evoru$ko extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$ko editor = _Translations$evoru$editor$ko._(_root);
 	@override late final _Translations$evoru$exportPdf$ko exportPdf = _Translations$evoru$exportPdf$ko._(_root);
 	@override late final _Translations$evoru$cover$ko cover = _Translations$evoru$cover$ko._(_root);
+	@override late final _Translations$evoru$penTuning$ko penTuning = _Translations$evoru$penTuning$ko._(_root);
 }
 
 // Path: home.tabs
@@ -1106,6 +1107,20 @@ class _Translations$evoru$cover$ko extends Translations$evoru$cover$en {
 	@override String get removePhoto => '사진 제거';
 	@override String get closeButton => '닫기';
 	@override String get notebookBadge => '노트북';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$ko extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '획 설정';
+	@override String get stabilization => '손떨림 보정';
+	@override String get pressureSensitivity => '필압 감도';
+	@override String get taper => '끝 가늘어짐';
+	@override String get reset => '초기화';
 }
 
 // Path: sentry.consent.description

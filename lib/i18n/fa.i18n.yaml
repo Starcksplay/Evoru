@@ -536,3 +536,9 @@ evoru:
     removePhoto: "حذف عکس"
     closeButton: "بستن"
     notebookBadge: "دفترچه"
+  penTuning:
+    title: "تنظیمات خط"
+    stabilization: "تثبیت‌کننده"
+    pressureSensitivity: "حساسیت به فشار"
+    taper: "نوک باریک"
+    reset: "بازنشانی"

@@ -542,3 +542,9 @@ evoru:
     removePhoto: "移除图片"
     closeButton: "关闭"
     notebookBadge: "笔记本"
+  penTuning:
+    title: "笔迹设置"
+    stabilization: "防抖稳定"
+    pressureSensitivity: "压感灵敏度"
+    taper: "笔锋收尖"
+    reset: "重置"

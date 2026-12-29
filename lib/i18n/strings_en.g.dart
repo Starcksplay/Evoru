@@ -348,6 +348,7 @@ class Translations$evoru$en {
 	late final Translations$evoru$editor$en editor = Translations$evoru$editor$en.internal(_root);
 	late final Translations$evoru$exportPdf$en exportPdf = Translations$evoru$exportPdf$en.internal(_root);
 	late final Translations$evoru$cover$en cover = Translations$evoru$cover$en.internal(_root);
+	late final Translations$evoru$penTuning$en penTuning = Translations$evoru$penTuning$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -1963,6 +1964,30 @@ class Translations$evoru$cover$en {
 
 	/// en: 'NOTEBOOK'
 	String get notebookBadge => 'NOTEBOOK';
+}
+
+// Path: evoru.penTuning
+class Translations$evoru$penTuning$en {
+	Translations$evoru$penTuning$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Stroke settings'
+	String get title => 'Stroke settings';
+
+	/// en: 'Stabilization'
+	String get stabilization => 'Stabilization';
+
+	/// en: 'Pressure sensitivity'
+	String get pressureSensitivity => 'Pressure sensitivity';
+
+	/// en: 'Tapered tips'
+	String get taper => 'Tapered tips';
+
+	/// en: 'Reset'
+	String get reset => 'Reset';
 }
 
 // Path: sentry.consent.description

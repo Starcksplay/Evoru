@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Foto verwijderen"
     closeButton: "Sluiten"
     notebookBadge: "NOTITIEBOEK"
+  penTuning:
+    title: "Lijninstellingen"
+    stabilization: "Stabilisatie"
+    pressureSensitivity: "Drukgevoeligheid"
+    taper: "Taps toelopende punten"
+    reset: "Herstellen"

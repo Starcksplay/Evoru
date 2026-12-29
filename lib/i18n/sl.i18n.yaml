@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Odstrani fotografijo"
     closeButton: "Zapri"
     notebookBadge: "ZVEZEK"
+  penTuning:
+    title: "Nastavitve poteze"
+    stabilization: "Stabilizacija"
+    pressureSensitivity: "Občutljivost na pritisk"
+    taper: "Zoženi konci"
+    reset: "Ponastavi"

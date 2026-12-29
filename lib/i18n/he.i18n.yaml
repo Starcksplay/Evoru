@@ -542,3 +542,9 @@ evoru:
     removePhoto: "הסר תמונה"
     closeButton: "סגור"
     notebookBadge: "מחברת"
+  penTuning:
+    title: "הגדרות קו"
+    stabilization: "ייצוב"
+    pressureSensitivity: "רגישות ללחץ"
+    taper: "קצוות מחודדים"
+    reset: "איפוס"

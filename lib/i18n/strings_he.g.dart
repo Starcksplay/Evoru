@@ -253,6 +253,7 @@ class _Translations$evoru$he extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$he editor = _Translations$evoru$editor$he._(_root);
 	@override late final _Translations$evoru$exportPdf$he exportPdf = _Translations$evoru$exportPdf$he._(_root);
 	@override late final _Translations$evoru$cover$he cover = _Translations$evoru$cover$he._(_root);
+	@override late final _Translations$evoru$penTuning$he penTuning = _Translations$evoru$penTuning$he._(_root);
 }
 
 // Path: home.tabs
@@ -1108,6 +1109,20 @@ class _Translations$evoru$cover$he extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'הסר תמונה';
 	@override String get closeButton => 'סגור';
 	@override String get notebookBadge => 'מחברת';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$he extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'הגדרות קו';
+	@override String get stabilization => 'ייצוב';
+	@override String get pressureSensitivity => 'רגישות ללחץ';
+	@override String get taper => 'קצוות מחודדים';
+	@override String get reset => 'איפוס';
 }
 
 // Path: sentry.consent.description

@@ -563,3 +563,9 @@ evoru:
     removePhoto: "Kendu argazkia"
     closeButton: "Itxi"
     notebookBadge: "KOADERNOA"
+  penTuning:
+    title: "Trazu-ezarpenak"
+    stabilization: "Egonkortzea"
+    pressureSensitivity: "Presio-sentikortasuna"
+    taper: "Punta zorrotza"
+    reset: "Berrezarri"

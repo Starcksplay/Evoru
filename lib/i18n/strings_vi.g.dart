@@ -253,6 +253,7 @@ class _Translations$evoru$vi extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$vi editor = _Translations$evoru$editor$vi._(_root);
 	@override late final _Translations$evoru$exportPdf$vi exportPdf = _Translations$evoru$exportPdf$vi._(_root);
 	@override late final _Translations$evoru$cover$vi cover = _Translations$evoru$cover$vi._(_root);
+	@override late final _Translations$evoru$penTuning$vi penTuning = _Translations$evoru$penTuning$vi._(_root);
 }
 
 // Path: home.tabs
@@ -1107,6 +1108,20 @@ class _Translations$evoru$cover$vi extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'Xóa ảnh';
 	@override String get closeButton => 'Đóng';
 	@override String get notebookBadge => 'SỔ TAY';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$vi extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Cài đặt nét vẽ';
+	@override String get stabilization => 'Ổn định nét';
+	@override String get pressureSensitivity => 'Độ nhạy lực nhấn';
+	@override String get taper => 'Đầu nét vuốt nhọn';
+	@override String get reset => 'Đặt lại';
 }
 
 // Path: sentry.consent.description

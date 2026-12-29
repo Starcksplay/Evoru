@@ -253,6 +253,7 @@ class _Translations$evoru$id extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$id editor = _Translations$evoru$editor$id._(_root);
 	@override late final _Translations$evoru$exportPdf$id exportPdf = _Translations$evoru$exportPdf$id._(_root);
 	@override late final _Translations$evoru$cover$id cover = _Translations$evoru$cover$id._(_root);
+	@override late final _Translations$evoru$penTuning$id penTuning = _Translations$evoru$penTuning$id._(_root);
 }
 
 // Path: home.tabs
@@ -1107,6 +1108,20 @@ class _Translations$evoru$cover$id extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'Hapus foto';
 	@override String get closeButton => 'Tutup';
 	@override String get notebookBadge => 'BUKU CATATAN';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$id extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Pengaturan goresan';
+	@override String get stabilization => 'Stabilisasi';
+	@override String get pressureSensitivity => 'Sensitivitas tekanan';
+	@override String get taper => 'Ujung meruncing';
+	@override String get reset => 'Atur ulang';
 }
 
 // Path: sentry.consent.description

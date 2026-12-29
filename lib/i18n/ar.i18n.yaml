@@ -541,3 +541,9 @@ evoru:
     removePhoto: "إزالة الصورة"
     closeButton: "إغلاق"
     notebookBadge: "دفتر"
+  penTuning:
+    title: "إعدادات الخط"
+    stabilization: "التثبيت"
+    pressureSensitivity: "حساسية الضغط"
+    taper: "أطراف مدببة"
+    reset: "إعادة ضبط"

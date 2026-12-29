@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Xóa ảnh"
     closeButton: "Đóng"
     notebookBadge: "SỔ TAY"
+  penTuning:
+    title: "Cài đặt nét vẽ"
+    stabilization: "Ổn định nét"
+    pressureSensitivity: "Độ nhạy lực nhấn"
+    taper: "Đầu nét vuốt nhọn"
+    reset: "Đặt lại"

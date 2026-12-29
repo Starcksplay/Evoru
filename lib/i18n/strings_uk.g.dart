@@ -253,6 +253,7 @@ class _Translations$evoru$uk extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$uk editor = _Translations$evoru$editor$uk._(_root);
 	@override late final _Translations$evoru$exportPdf$uk exportPdf = _Translations$evoru$exportPdf$uk._(_root);
 	@override late final _Translations$evoru$cover$uk cover = _Translations$evoru$cover$uk._(_root);
+	@override late final _Translations$evoru$penTuning$uk penTuning = _Translations$evoru$penTuning$uk._(_root);
 }
 
 // Path: home.tabs
@@ -1107,6 +1108,20 @@ class _Translations$evoru$cover$uk extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'Видалити фото';
 	@override String get closeButton => 'Закрити';
 	@override String get notebookBadge => 'ЗОШИТ';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$uk extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$uk._(TranslationsUk root) : this._root = root, super.internal(root);
+
+	final TranslationsUk _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Налаштування штриха';
+	@override String get stabilization => 'Стабілізація';
+	@override String get pressureSensitivity => 'Чутливість до натиску';
+	@override String get taper => 'Загострені кінці';
+	@override String get reset => 'Скинути';
 }
 
 // Path: sentry.consent.description

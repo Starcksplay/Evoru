@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Hapus foto"
     closeButton: "Tutup"
     notebookBadge: "BUKU CATATAN"
+  penTuning:
+    title: "Pengaturan goresan"
+    stabilization: "Stabilisasi"
+    pressureSensitivity: "Sensitivitas tekanan"
+    taper: "Ujung meruncing"
+    reset: "Atur ulang"

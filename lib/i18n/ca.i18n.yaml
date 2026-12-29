@@ -529,3 +529,9 @@ evoru:
     removePhoto: "Treu foto"
     closeButton: "Tanca"
     notebookBadge: "QUADERN"
+  penTuning:
+    title: "Ajustos de traç"
+    stabilization: "Estabilització"
+    pressureSensitivity: "Sensibilitat a la pressió"
+    taper: "Punta afilada"
+    reset: "Restableix"

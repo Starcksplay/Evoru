@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Fotoğrafı kaldır"
     closeButton: "Kapat"
     notebookBadge: "DEFTER"
+  penTuning:
+    title: "Çizgi ayarları"
+    stabilization: "Sabitleme"
+    pressureSensitivity: "Basınç hassasiyeti"
+    taper: "İncelen uçlar"
+    reset: "Sıfırla"

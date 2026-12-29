@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Retirer la photo"
     closeButton: "Fermer"
     notebookBadge: "CAHIER"
+  penTuning:
+    title: "Réglages du trait"
+    stabilization: "Stabilisation"
+    pressureSensitivity: "Sensibilité à la pression"
+    taper: "Pointes effilées"
+    reset: "Réinitialiser"

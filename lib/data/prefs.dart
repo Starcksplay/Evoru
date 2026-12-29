@@ -166,6 +166,53 @@ class Stows {
     true,
     volatile: !_isOnMainIsolate,
   );
+
+  // Per-pen stroke tuning (0.0 - 1.0) for Fountain, Ballpoint, and Pencil
+  final fountainPenStabilization = PlainStow<double>(
+    'evoruFountainStabilization',
+    0.25,
+    volatile: !_isOnMainIsolate,
+  );
+  final fountainPenPressure = PlainStow<double>(
+    'evoruFountainPressure',
+    0.60,
+    volatile: !_isOnMainIsolate,
+  );
+  final fountainPenTaper = PlainStow<double>(
+    'evoruFountainTaper',
+    0.35,
+    volatile: !_isOnMainIsolate,
+  );
+  final ballpointPenStabilization = PlainStow<double>(
+    'evoruBallpointStabilization',
+    0.25,
+    volatile: !_isOnMainIsolate,
+  );
+  final ballpointPenPressure = PlainStow<double>(
+    'evoruBallpointPressure',
+    0.0,
+    volatile: !_isOnMainIsolate,
+  );
+  final ballpointPenTaper = PlainStow<double>(
+    'evoruBallpointTaper',
+    0.0,
+    volatile: !_isOnMainIsolate,
+  );
+  final pencilStabilization = PlainStow<double>(
+    'evoruPencilStabilization',
+    0.15,
+    volatile: !_isOnMainIsolate,
+  );
+  final pencilPressure = PlainStow<double>(
+    'evoruPencilPressure',
+    0.45,
+    volatile: !_isOnMainIsolate,
+  );
+  final pencilTaper = PlainStow<double>(
+    'evoruPencilTaper',
+    0.20,
+    volatile: !_isOnMainIsolate,
+  );
   final lastOpenedNotePath = PlainStow(
     'lastOpenedNotePath',
     '',

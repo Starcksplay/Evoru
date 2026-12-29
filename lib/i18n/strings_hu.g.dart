@@ -253,6 +253,7 @@ class _Translations$evoru$hu extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$hu editor = _Translations$evoru$editor$hu._(_root);
 	@override late final _Translations$evoru$exportPdf$hu exportPdf = _Translations$evoru$exportPdf$hu._(_root);
 	@override late final _Translations$evoru$cover$hu cover = _Translations$evoru$cover$hu._(_root);
+	@override late final _Translations$evoru$penTuning$hu penTuning = _Translations$evoru$penTuning$hu._(_root);
 }
 
 // Path: home.tabs
@@ -1107,6 +1108,20 @@ class _Translations$evoru$cover$hu extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'Fotó eltávolítása';
 	@override String get closeButton => 'Bezárás';
 	@override String get notebookBadge => 'FÜZET';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$hu extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Vonásbeállítások';
+	@override String get stabilization => 'Stabilizálás';
+	@override String get pressureSensitivity => 'Nyomásérzékenység';
+	@override String get taper => 'Elvékonyodó végek';
+	@override String get reset => 'Visszaállítás';
 }
 
 // Path: sentry.consent.description

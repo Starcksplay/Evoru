@@ -251,6 +251,7 @@ class _Translations$evoru$fa extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$fa editor = _Translations$evoru$editor$fa._(_root);
 	@override late final _Translations$evoru$exportPdf$fa exportPdf = _Translations$evoru$exportPdf$fa._(_root);
 	@override late final _Translations$evoru$cover$fa cover = _Translations$evoru$cover$fa._(_root);
+	@override late final _Translations$evoru$penTuning$fa penTuning = _Translations$evoru$penTuning$fa._(_root);
 }
 
 // Path: home.tabs
@@ -1105,6 +1106,20 @@ class _Translations$evoru$cover$fa extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'حذف عکس';
 	@override String get closeButton => 'بستن';
 	@override String get notebookBadge => 'دفترچه';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$fa extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'تنظیمات خط';
+	@override String get stabilization => 'تثبیت‌کننده';
+	@override String get pressureSensitivity => 'حساسیت به فشار';
+	@override String get taper => 'نوک باریک';
+	@override String get reset => 'بازنشانی';
 }
 
 // Path: sentry.consent.description

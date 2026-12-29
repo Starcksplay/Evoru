@@ -540,3 +540,9 @@ evoru:
     removePhoto: "Quitar foto"
     closeButton: "Cerrar"
     notebookBadge: "CUADERNO"
+  penTuning:
+    title: "Ajustes de trazo"
+    stabilization: "Estabilización"
+    pressureSensitivity: "Sensibilidad a la presión"
+    taper: "Punta afilada"
+    reset: "Restablecer"

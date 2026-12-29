@@ -541,3 +541,9 @@ evoru:
     removePhoto: "Удалить фото"
     closeButton: "Закрыть"
     notebookBadge: "ТЕТРАДЬ"
+  penTuning:
+    title: "Настройки штриха"
+    stabilization: "Стабилизация"
+    pressureSensitivity: "Чувствительность к нажиму"
+    taper: "Заострённые концы"
+    reset: "Сбросить"

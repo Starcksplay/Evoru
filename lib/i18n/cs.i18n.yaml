@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Odebrat fotku"
     closeButton: "Zavřít"
     notebookBadge: "SEŠIT"
+  penTuning:
+    title: "Nastavení tahu"
+    stabilization: "Stabilizace"
+    pressureSensitivity: "Citlivost na přítlak"
+    taper: "Zúžené konce"
+    reset: "Obnovit"

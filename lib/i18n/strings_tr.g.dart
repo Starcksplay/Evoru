@@ -253,6 +253,7 @@ class _Translations$evoru$tr extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$tr editor = _Translations$evoru$editor$tr._(_root);
 	@override late final _Translations$evoru$exportPdf$tr exportPdf = _Translations$evoru$exportPdf$tr._(_root);
 	@override late final _Translations$evoru$cover$tr cover = _Translations$evoru$cover$tr._(_root);
+	@override late final _Translations$evoru$penTuning$tr penTuning = _Translations$evoru$penTuning$tr._(_root);
 }
 
 // Path: home.tabs
@@ -1107,6 +1108,20 @@ class _Translations$evoru$cover$tr extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'Fotoğrafı kaldır';
 	@override String get closeButton => 'Kapat';
 	@override String get notebookBadge => 'DEFTER';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$tr extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Çizgi ayarları';
+	@override String get stabilization => 'Sabitleme';
+	@override String get pressureSensitivity => 'Basınç hassasiyeti';
+	@override String get taper => 'İncelen uçlar';
+	@override String get reset => 'Sıfırla';
 }
 
 // Path: sentry.consent.description

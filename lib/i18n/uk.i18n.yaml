@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Видалити фото"
     closeButton: "Закрити"
     notebookBadge: "ЗОШИТ"
+  penTuning:
+    title: "Налаштування штриха"
+    stabilization: "Стабілізація"
+    pressureSensitivity: "Чутливість до натиску"
+    taper: "Загострені кінці"
+    reset: "Скинути"

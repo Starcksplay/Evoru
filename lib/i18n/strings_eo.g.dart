@@ -253,6 +253,7 @@ class _Translations$evoru$eo extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$eo editor = _Translations$evoru$editor$eo._(_root);
 	@override late final _Translations$evoru$exportPdf$eo exportPdf = _Translations$evoru$exportPdf$eo._(_root);
 	@override late final _Translations$evoru$cover$eo cover = _Translations$evoru$cover$eo._(_root);
+	@override late final _Translations$evoru$penTuning$eo penTuning = _Translations$evoru$penTuning$eo._(_root);
 }
 
 // Path: home.tabs
@@ -1107,6 +1108,20 @@ class _Translations$evoru$cover$eo extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'Forigi foton';
 	@override String get closeButton => 'Fermi';
 	@override String get notebookBadge => 'KAJERO';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$eo extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Agordoj de streko';
+	@override String get stabilization => 'Stabiligo';
+	@override String get pressureSensitivity => 'Prema sentemo';
+	@override String get taper => 'Pinta fino';
+	@override String get reset => 'Restarigi';
 }
 
 // Path: sentry.consent.description

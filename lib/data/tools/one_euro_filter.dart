@@ -1,0 +1,161 @@
+import 'dart:math' as math;
+
+/// Lightweight, allocation-free 2D One Euro Filter for real-time stylus stabilization.
+///
+/// - Cost: O(1) per pointer event, zero heap allocations.
+/// - Numerical safety: clamps `dt` to `[1/240s, 0.1s]` so duplicate timestamps or pauses
+///   never produce `NaN`, `Infinity`, or jumps.
+/// - Total bypass: when `stabilization <= 0.0`, returns the raw `(x, y)` untouched.
+class OneEuroFilter2D {
+  static const double _minDt = 1.0 / 240.0;
+  static const double _maxDt = 0.1;
+  static const double _defaultDt = 1.0 / 120.0;
+  static const double _dCutoff = 1.0;
+
+  bool _hasPrev = false;
+  double _lastTimeSec = 0.0;
+  double _prevX = 0.0;
+  double _prevY = 0.0;
+  double _prevDx = 0.0;
+  double _prevDy = 0.0;
+
+  void reset() {
+    _hasPrev = false;
+    _lastTimeSec = 0.0;
+    _prevX = 0.0;
+    _prevY = 0.0;
+    _prevDx = 0.0;
+    _prevDy = 0.0;
+  }
+
+  /// Maps normalized `stabilization` in `[0.0, 1.0]` to `(minCutoff, beta)`.
+  ///
+  /// - `0.15 - 0.35`: removes digitizer jitter with imperceptible latency (paper feel).
+  /// - `0.60 - 1.00`: strong smoothing for clean curves and headings.
+  static ({double minCutoff, double beta}) paramsForStabilization(
+    double stabilization,
+  ) {
+    final s = stabilization.clamp(0.0, 1.0);
+    final minCutoff = 6.0 * math.pow(0.06, s).toDouble();
+    final beta = 0.08 * math.pow(0.05, s).toDouble();
+    return (minCutoff: minCutoff, beta: beta);
+  }
+
+  static double _alpha(double cutoff, double dt) {
+    final tau = 1.0 / (2.0 * math.pi * cutoff);
+    return 1.0 / (1.0 + tau / dt);
+  }
+
+  /// Filters `(x, y)` at [timestampSec] with [stabilization] in `[0.0, 1.0]`.
+  /// Returns `(x, y)` unmodified when `stabilization <= 0.0`.
+  (double, double) filter(
+    double x,
+    double y,
+    double timestampSec, {
+    required double stabilization,
+  }) {
+    if (!x.isFinite || !y.isFinite) {
+      return _hasPrev ? (_prevX, _prevY) : (0.0, 0.0);
+    }
+
+    final s = stabilization.clamp(0.0, 1.0);
+    if (s <= 0.0) {
+      _hasPrev = true;
+      _lastTimeSec = timestampSec;
+      _prevX = x;
+      _prevY = y;
+      _prevDx = 0.0;
+      _prevDy = 0.0;
+      return (x, y);
+    }
+
+    if (!_hasPrev) {
+      _hasPrev = true;
+      _lastTimeSec = timestampSec;
+      _prevX = x;
+      _prevY = y;
+      _prevDx = 0.0;
+      _prevDy = 0.0;
+      return (x, y);
+    }
+
+    final rawDt = timestampSec - _lastTimeSec;
+    final dt = (!rawDt.isFinite || rawDt <= 0.0)
+        ? _defaultDt
+        : rawDt.clamp(_minDt, _maxDt);
+    _lastTimeSec = timestampSec;
+
+    final aD = _alpha(_dCutoff, dt);
+    final dx = (x - _prevX) / dt;
+    final dy = (y - _prevY) / dt;
+    final edx = _prevDx + aD * (dx - _prevDx);
+    final edy = _prevDy + aD * (dy - _prevDy);
+    _prevDx = edx;
+    _prevDy = edy;
+
+    final params = paramsForStabilization(s);
+    final cutoffX = params.minCutoff + params.beta * edx.abs();
+    final cutoffY = params.minCutoff + params.beta * edy.abs();
+
+    final ax = _alpha(cutoffX, dt);
+    final ay = _alpha(cutoffY, dt);
+
+    final fx = _prevX + ax * (x - _prevX);
+    final fy = _prevY + ay * (y - _prevY);
+    _prevX = fx;
+    _prevY = fy;
+    return (fx, fy);
+  }
+}
+
+/// Pure-Dart mapping from user-facing `[0.0, 1.0]` sliders to `perfect_freehand`
+/// `StrokeOptions` parameters (compatible with standard `.sbn2` serialization).
+class PenStrokeTuning {
+  final double stabilization;
+  final double pressureSensitivity;
+  final double taper;
+
+  const PenStrokeTuning({
+    required this.stabilization,
+    required this.pressureSensitivity,
+    required this.taper,
+  });
+
+  static const fountainDefaults = PenStrokeTuning(
+    stabilization: 0.25,
+    pressureSensitivity: 0.60,
+    taper: 0.35,
+  );
+
+  static const ballpointDefaults = PenStrokeTuning(
+    stabilization: 0.25,
+    pressureSensitivity: 0.0,
+    taper: 0.0,
+  );
+
+  static const pencilDefaults = PenStrokeTuning(
+    stabilization: 0.15,
+    pressureSensitivity: 0.45,
+    taper: 0.20,
+  );
+
+  /// Proportional `streamline` value for `StrokeOptions`.
+  double get streamline => (0.05 + stabilization.clamp(0.0, 1.0) * 0.45);
+
+  /// Proportional `smoothing` value for `StrokeOptions`.
+  double get smoothing => (0.05 + stabilization.clamp(0.0, 1.0) * 0.45);
+
+  /// `thinning` in `[0.0, 0.75]` so 0% is uniform ballpoint and 100% is expressive
+  /// without vanishing on light pressure.
+  double get thinning => (pressureSensitivity.clamp(0.0, 1.0) * 0.75);
+
+  /// Whether stylus pressure should affect stroke width.
+  bool get pressureEnabled => pressureSensitivity.clamp(0.0, 1.0) > 0.01;
+
+  /// Whether start/end tapering is enabled.
+  bool get taperEnabled => taper.clamp(0.0, 1.0) > 0.01;
+
+  /// `customTaper` length in page units when [taperEnabled] is true.
+  double? get customTaper =>
+      taperEnabled ? (6.0 + taper.clamp(0.0, 1.0) * 54.0) : null;
+}

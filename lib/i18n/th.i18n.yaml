@@ -542,3 +542,9 @@ evoru:
     removePhoto: "ลบรูปภาพ"
     closeButton: "ปิด"
     notebookBadge: "สมุดโน้ต"
+  penTuning:
+    title: "ตั้งค่าเส้น"
+    stabilization: "ลดการสั่น"
+    pressureSensitivity: "ความไวแรงกด"
+    taper: "ปลายเรียว"
+    reset: "รีเซ็ต"

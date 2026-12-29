@@ -252,6 +252,7 @@ class _Translations$evoru$th extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$th editor = _Translations$evoru$editor$th._(_root);
 	@override late final _Translations$evoru$exportPdf$th exportPdf = _Translations$evoru$exportPdf$th._(_root);
 	@override late final _Translations$evoru$cover$th cover = _Translations$evoru$cover$th._(_root);
+	@override late final _Translations$evoru$penTuning$th penTuning = _Translations$evoru$penTuning$th._(_root);
 }
 
 // Path: home.tabs
@@ -1106,6 +1107,20 @@ class _Translations$evoru$cover$th extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'ลบรูปภาพ';
 	@override String get closeButton => 'ปิด';
 	@override String get notebookBadge => 'สมุดโน้ต';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$th extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'ตั้งค่าเส้น';
+	@override String get stabilization => 'ลดการสั่น';
+	@override String get pressureSensitivity => 'ความไวแรงกด';
+	@override String get taper => 'ปลายเรียว';
+	@override String get reset => 'รีเซ็ต';
 }
 
 // Path: sentry.consent.description

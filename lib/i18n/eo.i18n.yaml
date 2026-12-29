@@ -542,3 +542,9 @@ evoru:
     removePhoto: "Forigi foton"
     closeButton: "Fermi"
     notebookBadge: "KAJERO"
+  penTuning:
+    title: "Agordoj de streko"
+    stabilization: "Stabiligo"
+    pressureSensitivity: "Prema sentemo"
+    taper: "Pinta fino"
+    reset: "Restarigi"

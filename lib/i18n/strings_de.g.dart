@@ -253,6 +253,7 @@ class _Translations$evoru$de extends Translations$evoru$en {
 	@override late final _Translations$evoru$editor$de editor = _Translations$evoru$editor$de._(_root);
 	@override late final _Translations$evoru$exportPdf$de exportPdf = _Translations$evoru$exportPdf$de._(_root);
 	@override late final _Translations$evoru$cover$de cover = _Translations$evoru$cover$de._(_root);
+	@override late final _Translations$evoru$penTuning$de penTuning = _Translations$evoru$penTuning$de._(_root);
 }
 
 // Path: home.tabs
@@ -1107,6 +1108,20 @@ class _Translations$evoru$cover$de extends Translations$evoru$cover$en {
 	@override String get removePhoto => 'Foto entfernen';
 	@override String get closeButton => 'Schließen';
 	@override String get notebookBadge => 'NOTIZBUCH';
+}
+
+// Path: evoru.penTuning
+class _Translations$evoru$penTuning$de extends Translations$evoru$penTuning$en {
+	_Translations$evoru$penTuning$de._(TranslationsDe root) : this._root = root, super.internal(root);
+
+	final TranslationsDe _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Stricheinstellungen';
+	@override String get stabilization => 'Stabilisierung';
+	@override String get pressureSensitivity => 'Druckempfindlichkeit';
+	@override String get taper => 'Zulaufende Spitzen';
+	@override String get reset => 'Zurücksetzen';
 }
 
 // Path: sentry.consent.description
