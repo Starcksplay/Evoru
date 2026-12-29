@@ -375,3 +375,141 @@ editor:
   pages: Páginas
   untitled: Sem título
   needsToSaveBeforeExiting: Salvando as suas alterações… Você pode sair do editor com segurança quando isto terminar
+
+evoru:
+  basedOnSaber: Baseado no Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Caderno"
+    addFolder: "+ Pasta"
+    newNotebookTitle: Novo caderno
+    newNotebookHint: Nome do caderno (ex. Física)
+    create: Criar
+  trash:
+    title: Lixeira
+    titleWithCount: Lixeira ($n)
+    emptyAction: Esvaziar lixeira
+    emptyTitle: A lixeira está vazia
+    emptySubtitle: As notas excluídas são mantidas por 30 dias antes de serem removidas permanentemente.
+    emptyConfirmTitle: Esvaziar lixeira
+    emptyConfirmBody: Todas as notas na lixeira local serão excluídas permanentemente. Essa ação não pode ser desfeita.
+    emptyConfirmButton: Esvaziar
+    emptiedSnack: Lixeira esvaziada
+    deleteForeverTitle: Excluir permanentemente
+    deleteForeverBody: 'Excluir "$name" permanentemente? Essa ação não pode ser desfeita.'
+    deleteForeverButton: Excluir
+    deletedForeverSnack: '"$name" excluída permanentemente'
+    restoreTooltip: Restaurar
+    deleteForeverTooltip: Excluir permanentemente
+    restoredSnack: '"$name" restaurada'
+    folderPrefix: "Pasta: $folder"
+    rootFolderName: Início
+    expiresToday: Expira hoje
+    daysLeftOne: Resta 1 dia
+    daysLeftMany: "$n dias restantes"
+    moveConfirmOne: A nota será movida para a Lixeira e poderá ser restaurada por 30 dias.
+    moveConfirmMany: As $n notas serão movidas para a Lixeira e poderão ser restauradas por 30 dias.
+    movedOneSnack: '"$name" movida para a Lixeira'
+    movedManySnack: "$n notas movidas para a Lixeira"
+    undo: Desfazer
+  drive:
+    title: Backup no Google Drive
+    subtitle: Pasta Evoru_Backup • MD5 incremental
+    sessionExpiredBanner: 'Sua sessão do Google expirou. Toque em "Reconectar" para continuar fazendo backup.'
+    statusExpired: Expirada
+    statusConnected: Conectado
+    signOutTooltip: Sair
+    reconnectButton: Reconectar com o Google
+    backupNowButton: Sincronizar agora
+    restoreButton: Restaurar do Drive
+    signInDescription: Entre com sua conta do Google para fazer backup dos seus cadernos automaticamente sem duplicatas.
+    signInButton: Entrar com o Google
+    wifiOnlySwitch: Fazer backup somente por Wi-Fi
+    trashOnDeleteSwitch: Também enviar para a lixeira do Drive ao excluir
+    lastBackupNever: "Último backup: nunca"
+    lastBackupAt: "Último backup: $date"
+    msgMobileOnly: O backup no Google Drive está disponível apenas no Android/iOS.
+    msgSigningIn: Entrando com o Google...
+    msgConnectedFallback: Google Drive conectado
+    msgConnectedAs: Conectado como $email
+    msgSignInError: "Erro ao entrar: $error"
+    msgSigningOut: Saindo...
+    msgSignedOut: Desconectado
+    msgBackupInProgress: Um backup já está em andamento.
+    msgOperationInProgress: Uma operação já está em andamento.
+    msgWaitingWifi: Aguardando conexão Wi-Fi.
+    msgNoInternet: Sem conexão com a internet.
+    msgWifiOnlyEnabled: 'O modo "Somente Wi-Fi" está ativado. Conecte-se ao Wi-Fi.'
+    msgPreparingBackup: Sincronizando...
+    msgSessionExpiredRetry: A sessão do Google expirou. Entre novamente.
+    msgSignInFirst: Entre com o Google primeiro.
+    msgCheckingProgress: Verificando $current/$total...
+    msgBackupSummary: "$uploaded enviadas, $skipped inalteradas"
+    msgBackupSummaryErrors: "$uploaded enviadas, $skipped inalteradas ($failed falharam)"
+    msgBackupConnectionError: Erro de conexão ao fazer backup para o Drive.
+    msgSearchingBackup: Procurando backup no Drive...
+    msgRestoringProgress: Restaurando $current/$total...
+    msgRestoreSummary: "$downloaded restauradas, $skipped atualizadas"
+    msgRestoreSummaryErrors: "$downloaded restauradas, $skipped atualizadas ($failed falharam)"
+    msgRestoreConnectionError: Erro de conexão ao restaurar do Drive.
+  settings:
+    pureDarkTitle: Modo escuro puro (AMOLED)
+    pureDarkSubtitle: "Usar fundo preto puro (#000000) no modo escuro"
+    accentBlue: Azul Evoru
+    accentCyan: Ciano
+    accentGold: Dourado
+    toolsSection: Ferramentas Evoru
+    shapeAssistantTitle: Assistente de formas
+    shapeAssistantSubtitle: Converter traços segurados em formas editáveis
+    microGesturesTitle: Gestos rápidos
+    microGesturesSubtitle: Rabiscar ou riscar sobre os traços para apagar instantaneamente
+    scribbleSensitivityTitle: Sensibilidade do rabisco
+    scribbleSensitivitySensitive: Sensível
+    scribbleSensitivityNormal: Normal
+    scribbleSensitivityStrict: Rigorosa
+    stylusOnlyTitle: Modo somente caneta ao abrir
+    stylusOnlySubtitle: Desativar o desenho com o dedo ao abrir uma nota (rejeição de palma)
+    rememberLastPageTitle: Lembrar última página
+    rememberLastPageSubtitle: Voltar automaticamente para a última página e posição de rolagem em cada caderno
+    openLastNoteTitle: Abrir último caderno ao iniciar
+    openLastNoteSubtitle: Retomar automaticamente de onde você parou
+    defaultTemplateTitle: Modelo padrão
+    defaultTemplateSubtitle: Padrão de papel automático para novos cadernos
+    patternNone: Em branco
+    patternLined: Pautado
+    patternGrid: Quadriculado
+    patternDots: Pontilhado
+    lineSpacingTitle: Espaçamento entre linhas
+    lineSpacingSubtitle: Espaçamento padrão para novos cadernos
+    customizeToolbarTitle: Personalizar barra de ferramentas
+    customizeToolbarSubtitle: Mostrar ou ocultar ferramentas secundárias (caneta, marca-texto, borracha, laço, desfazer/refazer permanecem sempre ativos)
+    toolPencil: Lápis grafite
+    toolLaser: Ponteiro laser
+    toolPhoto: Inserir imagem
+    toolText: Texto
+    toolFullscreen: Tela cheia
+    paperColorTitle: Cor de papel padrão
+    paperColorSubtitle: Tonalidade de fundo para novos cadernos
+    paperColorWhite: Branco
+    paperColorCream: Creme
+    paperColorWarmYellow: Bloco amarelo
+    paperColorSoftGray: Cinza suave
+    paperColorIceBlue: Azul gelo
+    patternIntensityTitle: Contraste das linhas do padrão
+    patternIntensitySubtitle: Visibilidade das linhas e pontos de fundo
+    intensitySoft: Suave
+    intensityNormal: Normal
+    intensityBold: Forte
+    lineThicknessTitle: Espessura de linha padrão
+  patterns:
+    graph: Papel milimetrado
+    isometric: Isométrico
+    twoColumns: Duas colunas
+    checklist: Lista de tarefas
+    planner: Planejador semanal
+  shapes:
+    line: Linha
+    arrow: Seta
+    rectangle: Retângulo
+    circle: Círculo
+    triangle: Triângulo
+    rhombus: Losango

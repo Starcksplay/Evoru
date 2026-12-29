@@ -378,3 +378,141 @@ editor:
   pages: Halaman
   untitled: Tanpa judul
   needsToSaveBeforeExiting: Menyimpan perubahanmu… Kamu bisa keluar dari editor dengan aman setelah selesai
+
+evoru:
+  basedOnSaber: Berbasis Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Buku Catatan"
+    addFolder: "+ Folder"
+    newNotebookTitle: Buku catatan baru
+    newNotebookHint: Nama buku catatan (mis. Fisika)
+    create: Buat
+  trash:
+    title: Sampah
+    titleWithCount: Sampah ($n)
+    emptyAction: Kosongkan sampah
+    emptyTitle: Sampah kosong
+    emptySubtitle: Catatan yang dihapus disimpan selama 30 hari sebelum dihapus permanen.
+    emptyConfirmTitle: Kosongkan sampah
+    emptyConfirmBody: Semua catatan di sampah lokal akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.
+    emptyConfirmButton: Kosongkan
+    emptiedSnack: Sampah dikosongkan
+    deleteForeverTitle: Hapus permanen
+    deleteForeverBody: 'Hapus "$name" secara permanen? Tindakan ini tidak dapat dibatalkan.'
+    deleteForeverButton: Hapus
+    deletedForeverSnack: '"$name" dihapus permanen'
+    restoreTooltip: Pulihkan
+    deleteForeverTooltip: Hapus permanen
+    restoredSnack: '"$name" dipulihkan'
+    folderPrefix: "Folder: $folder"
+    rootFolderName: Beranda
+    expiresToday: Kedaluwarsa hari ini
+    daysLeftOne: 1 hari tersisa
+    daysLeftMany: "$n hari tersisa"
+    moveConfirmOne: Catatan akan dipindahkan ke Sampah dan dapat dipulihkan selama 30 hari.
+    moveConfirmMany: "$n catatan akan dipindahkan ke Sampah dan dapat dipulihkan selama 30 hari."
+    movedOneSnack: '"$name" dipindahkan ke Sampah'
+    movedManySnack: "$n catatan dipindahkan ke Sampah"
+    undo: Urungkan
+  drive:
+    title: Cadangan Google Drive
+    subtitle: Folder Evoru_Backup • MD5 inkremental
+    sessionExpiredBanner: 'Sesi Google kamu telah berakhir. Ketuk "Hubungkan ulang" untuk melanjutkan pencadangan.'
+    statusExpired: Kedaluwarsa
+    statusConnected: Terhubung
+    signOutTooltip: Keluar
+    reconnectButton: Hubungkan ulang dengan Google
+    backupNowButton: Sinkronkan sekarang
+    restoreButton: Pulihkan dari Drive
+    signInDescription: Masuk dengan akun Google kamu untuk mencadangkan buku catatan secara otomatis tanpa duplikat.
+    signInButton: Masuk dengan Google
+    wifiOnlySwitch: Cadangkan hanya melalui Wi-Fi
+    trashOnDeleteSwitch: Kirim juga ke sampah Drive saat menghapus
+    lastBackupNever: "Cadangan terakhir: belum pernah"
+    lastBackupAt: "Cadangan terakhir: $date"
+    msgMobileOnly: Cadangan Google Drive hanya tersedia di Android/iOS.
+    msgSigningIn: Masuk dengan Google...
+    msgConnectedFallback: Google Drive terhubung
+    msgConnectedAs: Terhubung sebagai $email
+    msgSignInError: "Kesalahan masuk: $error"
+    msgSigningOut: Sedang keluar...
+    msgSignedOut: Telah keluar
+    msgBackupInProgress: Pencadangan sudah berlangsung.
+    msgOperationInProgress: Operasi sudah berlangsung.
+    msgWaitingWifi: Menunggu koneksi Wi-Fi.
+    msgNoInternet: Tidak ada koneksi internet.
+    msgWifiOnlyEnabled: 'Mode "Hanya Wi-Fi" diaktifkan. Hubungkan ke Wi-Fi.'
+    msgPreparingBackup: Menyinkronkan...
+    msgSessionExpiredRetry: Sesi Google berakhir. Silakan masuk kembali.
+    msgSignInFirst: Silakan masuk dengan Google terlebih dahulu.
+    msgCheckingProgress: Memeriksa $current/$total...
+    msgBackupSummary: "$uploaded diunggah, $skipped tidak berubah"
+    msgBackupSummaryErrors: "$uploaded diunggah, $skipped tidak berubah ($failed gagal)"
+    msgBackupConnectionError: Kesalahan koneksi saat mencadangkan ke Drive.
+    msgSearchingBackup: Mencari cadangan di Drive...
+    msgRestoringProgress: Memulihkan $current/$total...
+    msgRestoreSummary: "$downloaded dipulihkan, $skipped terbaru"
+    msgRestoreSummaryErrors: "$downloaded dipulihkan, $skipped terbaru ($failed gagal)"
+    msgRestoreConnectionError: Kesalahan koneksi saat memulihkan dari Drive.
+  settings:
+    pureDarkTitle: Mode gelap murni (AMOLED)
+    pureDarkSubtitle: "Gunakan latar belakang hitam murni (#000000) dalam mode gelap"
+    accentBlue: Biru Evoru
+    accentCyan: Sian
+    accentGold: Emas
+    toolsSection: Alat Evoru
+    shapeAssistantTitle: Asisten bentuk
+    shapeAssistantSubtitle: Ubah goresan yang ditahan menjadi bentuk yang dapat diedit
+    microGesturesTitle: Gestur cepat
+    microGesturesSubtitle: Coret atau arsir di atas goresan untuk menghapus seketika
+    scribbleSensitivityTitle: Sensitivitas coretan
+    scribbleSensitivitySensitive: Sensitif
+    scribbleSensitivityNormal: Normal
+    scribbleSensitivityStrict: Ketat
+    stylusOnlyTitle: Mode khusus stylus saat dibuka
+    stylusOnlySubtitle: Nonaktifkan menggambar dengan jari saat membuka catatan (penolakan telapak tangan)
+    rememberLastPageTitle: Ingat halaman terakhir
+    rememberLastPageSubtitle: Otomatis kembali ke halaman dan posisi gulir terakhir di setiap buku catatan
+    openLastNoteTitle: Buka buku catatan terakhir saat mulai
+    openLastNoteSubtitle: Lanjutkan otomatis dari tempat terakhir kali kamu tinggalkan
+    defaultTemplateTitle: Templat bawaan
+    defaultTemplateSubtitle: Pola kertas otomatis untuk buku catatan baru
+    patternNone: Kosong
+    patternLined: Bergaris
+    patternGrid: Kotak-kotak
+    patternDots: Titik-titik
+    lineSpacingTitle: Jarak baris
+    lineSpacingSubtitle: Jarak bawaan untuk buku catatan baru
+    customizeToolbarTitle: Sesuaikan bilah alat
+    customizeToolbarSubtitle: Tampilkan atau sembunyikan alat sekunder (pena, stabilo, penghapus, laso, urungkan/ulangi tetap selalu aktif)
+    toolPencil: Pensil grafit
+    toolLaser: Penunjuk laser
+    toolPhoto: Sisipkan gambar
+    toolText: Teks
+    toolFullscreen: Layar penuh
+    paperColorTitle: Warna kertas bawaan
+    paperColorSubtitle: Nuansa latar belakang untuk buku catatan baru
+    paperColorWhite: Putih
+    paperColorCream: Krem
+    paperColorWarmYellow: Kuning hangat
+    paperColorSoftGray: Abu-abu lembut
+    paperColorIceBlue: Biru es
+    patternIntensityTitle: Kontras garis pola
+    patternIntensitySubtitle: Keterlihatan garis dan titik latar belakang
+    intensitySoft: Lembut
+    intensityNormal: Normal
+    intensityBold: Tebal
+    lineThicknessTitle: Ketebalan garis bawaan
+  patterns:
+    graph: Kisi teknik
+    isometric: Isometrik
+    twoColumns: Dua kolom
+    checklist: Daftar periksa
+    planner: Perencana mingguan
+  shapes:
+    line: Garis
+    arrow: Panah
+    rectangle: Persegi panjang
+    circle: Lingkaran
+    triangle: Segitiga
+    rhombus: Belah ketupat

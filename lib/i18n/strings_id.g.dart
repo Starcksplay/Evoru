@@ -44,6 +44,7 @@ class TranslationsId extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$id appInfo = _Translations$appInfo$id._(_root);
 	@override late final _Translations$update$id update = _Translations$update$id._(_root);
 	@override late final _Translations$editor$id editor = _Translations$editor$id._(_root);
+	@override late final _Translations$evoru$id evoru = _Translations$evoru$id._(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class _Translations$editor$id extends Translations$editor$en {
 	@override String get pages => 'Halaman';
 	@override String get untitled => 'Tanpa judul';
 	@override String get needsToSaveBeforeExiting => 'Menyimpan perubahanmu… Kamu bisa keluar dari editor dengan aman setelah selesai';
+}
+
+// Path: evoru
+class _Translations$evoru$id extends Translations$evoru$en {
+	_Translations$evoru$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Berbasis Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$id notebook = _Translations$evoru$notebook$id._(_root);
+	@override late final _Translations$evoru$trash$id trash = _Translations$evoru$trash$id._(_root);
+	@override late final _Translations$evoru$drive$id drive = _Translations$evoru$drive$id._(_root);
+	@override late final _Translations$evoru$settings$id settings = _Translations$evoru$settings$id._(_root);
+	@override late final _Translations$evoru$patterns$id patterns = _Translations$evoru$patterns$id._(_root);
+	@override late final _Translations$evoru$shapes$id shapes = _Translations$evoru$shapes$id._(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class _Translations$editor$hud$id extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Nonaktifkan geser dengan satu jari';
 	@override String get unlockAxisAlignedPan => 'Buka kunci geser ke arah horizontal atau vertikal';
 	@override String get lockAxisAlignedPan => 'Kunci geser ke arah horizontal atau vertikal';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$id extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Buku Catatan';
+	@override String get addFolder => '+ Folder';
+	@override String get newNotebookTitle => 'Buku catatan baru';
+	@override String get newNotebookHint => 'Nama buku catatan (mis. Fisika)';
+	@override String get create => 'Buat';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$id extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Sampah';
+	@override String titleWithCount({required Object n}) => 'Sampah (${n})';
+	@override String get emptyAction => 'Kosongkan sampah';
+	@override String get emptyTitle => 'Sampah kosong';
+	@override String get emptySubtitle => 'Catatan yang dihapus disimpan selama 30 hari sebelum dihapus permanen.';
+	@override String get emptyConfirmTitle => 'Kosongkan sampah';
+	@override String get emptyConfirmBody => 'Semua catatan di sampah lokal akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.';
+	@override String get emptyConfirmButton => 'Kosongkan';
+	@override String get emptiedSnack => 'Sampah dikosongkan';
+	@override String get deleteForeverTitle => 'Hapus permanen';
+	@override String deleteForeverBody({required Object name}) => 'Hapus "${name}" secara permanen? Tindakan ini tidak dapat dibatalkan.';
+	@override String get deleteForeverButton => 'Hapus';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" dihapus permanen';
+	@override String get restoreTooltip => 'Pulihkan';
+	@override String get deleteForeverTooltip => 'Hapus permanen';
+	@override String restoredSnack({required Object name}) => '"${name}" dipulihkan';
+	@override String folderPrefix({required Object folder}) => 'Folder: ${folder}';
+	@override String get rootFolderName => 'Beranda';
+	@override String get expiresToday => 'Kedaluwarsa hari ini';
+	@override String get daysLeftOne => '1 hari tersisa';
+	@override String daysLeftMany({required Object n}) => '${n} hari tersisa';
+	@override String get moveConfirmOne => 'Catatan akan dipindahkan ke Sampah dan dapat dipulihkan selama 30 hari.';
+	@override String moveConfirmMany({required Object n}) => '${n} catatan akan dipindahkan ke Sampah dan dapat dipulihkan selama 30 hari.';
+	@override String movedOneSnack({required Object name}) => '"${name}" dipindahkan ke Sampah';
+	@override String movedManySnack({required Object n}) => '${n} catatan dipindahkan ke Sampah';
+	@override String get undo => 'Urungkan';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$id extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Cadangan Google Drive';
+	@override String get subtitle => 'Folder Evoru_Backup • MD5 inkremental';
+	@override String get sessionExpiredBanner => 'Sesi Google kamu telah berakhir. Ketuk "Hubungkan ulang" untuk melanjutkan pencadangan.';
+	@override String get statusExpired => 'Kedaluwarsa';
+	@override String get statusConnected => 'Terhubung';
+	@override String get signOutTooltip => 'Keluar';
+	@override String get reconnectButton => 'Hubungkan ulang dengan Google';
+	@override String get backupNowButton => 'Sinkronkan sekarang';
+	@override String get restoreButton => 'Pulihkan dari Drive';
+	@override String get signInDescription => 'Masuk dengan akun Google kamu untuk mencadangkan buku catatan secara otomatis tanpa duplikat.';
+	@override String get signInButton => 'Masuk dengan Google';
+	@override String get wifiOnlySwitch => 'Cadangkan hanya melalui Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'Kirim juga ke sampah Drive saat menghapus';
+	@override String get lastBackupNever => 'Cadangan terakhir: belum pernah';
+	@override String lastBackupAt({required Object date}) => 'Cadangan terakhir: ${date}';
+	@override String get msgMobileOnly => 'Cadangan Google Drive hanya tersedia di Android/iOS.';
+	@override String get msgSigningIn => 'Masuk dengan Google...';
+	@override String get msgConnectedFallback => 'Google Drive terhubung';
+	@override String msgConnectedAs({required Object email}) => 'Terhubung sebagai ${email}';
+	@override String msgSignInError({required Object error}) => 'Kesalahan masuk: ${error}';
+	@override String get msgSigningOut => 'Sedang keluar...';
+	@override String get msgSignedOut => 'Telah keluar';
+	@override String get msgBackupInProgress => 'Pencadangan sudah berlangsung.';
+	@override String get msgOperationInProgress => 'Operasi sudah berlangsung.';
+	@override String get msgWaitingWifi => 'Menunggu koneksi Wi-Fi.';
+	@override String get msgNoInternet => 'Tidak ada koneksi internet.';
+	@override String get msgWifiOnlyEnabled => 'Mode "Hanya Wi-Fi" diaktifkan. Hubungkan ke Wi-Fi.';
+	@override String get msgPreparingBackup => 'Menyinkronkan...';
+	@override String get msgSessionExpiredRetry => 'Sesi Google berakhir. Silakan masuk kembali.';
+	@override String get msgSignInFirst => 'Silakan masuk dengan Google terlebih dahulu.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'Memeriksa ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} diunggah, ${skipped} tidak berubah';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} diunggah, ${skipped} tidak berubah (${failed} gagal)';
+	@override String get msgBackupConnectionError => 'Kesalahan koneksi saat mencadangkan ke Drive.';
+	@override String get msgSearchingBackup => 'Mencari cadangan di Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'Memulihkan ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} dipulihkan, ${skipped} terbaru';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} dipulihkan, ${skipped} terbaru (${failed} gagal)';
+	@override String get msgRestoreConnectionError => 'Kesalahan koneksi saat memulihkan dari Drive.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$id extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Mode gelap murni (AMOLED)';
+	@override String get pureDarkSubtitle => 'Gunakan latar belakang hitam murni (#000000) dalam mode gelap';
+	@override String get accentBlue => 'Biru Evoru';
+	@override String get accentCyan => 'Sian';
+	@override String get accentGold => 'Emas';
+	@override String get toolsSection => 'Alat Evoru';
+	@override String get shapeAssistantTitle => 'Asisten bentuk';
+	@override String get shapeAssistantSubtitle => 'Ubah goresan yang ditahan menjadi bentuk yang dapat diedit';
+	@override String get microGesturesTitle => 'Gestur cepat';
+	@override String get microGesturesSubtitle => 'Coret atau arsir di atas goresan untuk menghapus seketika';
+	@override String get scribbleSensitivityTitle => 'Sensitivitas coretan';
+	@override String get scribbleSensitivitySensitive => 'Sensitif';
+	@override String get scribbleSensitivityNormal => 'Normal';
+	@override String get scribbleSensitivityStrict => 'Ketat';
+	@override String get stylusOnlyTitle => 'Mode khusus stylus saat dibuka';
+	@override String get stylusOnlySubtitle => 'Nonaktifkan menggambar dengan jari saat membuka catatan (penolakan telapak tangan)';
+	@override String get rememberLastPageTitle => 'Ingat halaman terakhir';
+	@override String get rememberLastPageSubtitle => 'Otomatis kembali ke halaman dan posisi gulir terakhir di setiap buku catatan';
+	@override String get openLastNoteTitle => 'Buka buku catatan terakhir saat mulai';
+	@override String get openLastNoteSubtitle => 'Lanjutkan otomatis dari tempat terakhir kali kamu tinggalkan';
+	@override String get defaultTemplateTitle => 'Templat bawaan';
+	@override String get defaultTemplateSubtitle => 'Pola kertas otomatis untuk buku catatan baru';
+	@override String get patternNone => 'Kosong';
+	@override String get patternLined => 'Bergaris';
+	@override String get patternGrid => 'Kotak-kotak';
+	@override String get patternDots => 'Titik-titik';
+	@override String get lineSpacingTitle => 'Jarak baris';
+	@override String get lineSpacingSubtitle => 'Jarak bawaan untuk buku catatan baru';
+	@override String get customizeToolbarTitle => 'Sesuaikan bilah alat';
+	@override String get customizeToolbarSubtitle => 'Tampilkan atau sembunyikan alat sekunder (pena, stabilo, penghapus, laso, urungkan/ulangi tetap selalu aktif)';
+	@override String get toolPencil => 'Pensil grafit';
+	@override String get toolLaser => 'Penunjuk laser';
+	@override String get toolPhoto => 'Sisipkan gambar';
+	@override String get toolText => 'Teks';
+	@override String get toolFullscreen => 'Layar penuh';
+	@override String get paperColorTitle => 'Warna kertas bawaan';
+	@override String get paperColorSubtitle => 'Nuansa latar belakang untuk buku catatan baru';
+	@override String get paperColorWhite => 'Putih';
+	@override String get paperColorCream => 'Krem';
+	@override String get paperColorWarmYellow => 'Kuning hangat';
+	@override String get paperColorSoftGray => 'Abu-abu lembut';
+	@override String get paperColorIceBlue => 'Biru es';
+	@override String get patternIntensityTitle => 'Kontras garis pola';
+	@override String get patternIntensitySubtitle => 'Keterlihatan garis dan titik latar belakang';
+	@override String get intensitySoft => 'Lembut';
+	@override String get intensityNormal => 'Normal';
+	@override String get intensityBold => 'Tebal';
+	@override String get lineThicknessTitle => 'Ketebalan garis bawaan';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$id extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Kisi teknik';
+	@override String get isometric => 'Isometrik';
+	@override String get twoColumns => 'Dua kolom';
+	@override String get checklist => 'Daftar periksa';
+	@override String get planner => 'Perencana mingguan';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$id extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Garis';
+	@override String get arrow => 'Panah';
+	@override String get rectangle => 'Persegi panjang';
+	@override String get circle => 'Lingkaran';
+	@override String get triangle => 'Segitiga';
+	@override String get rhombus => 'Belah ketupat';
 }
 
 // Path: sentry.consent.description

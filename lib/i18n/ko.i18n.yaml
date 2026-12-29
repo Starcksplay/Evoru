@@ -378,3 +378,141 @@ editor:
   pages(OUTDATED): 페이지
   untitled(OUTDATED): 제목 없음
   needsToSaveBeforeExiting(OUTDATED): 변경 사항 저장 중입니다... 완료되면 편집기를 안전하게 종료할 수 있습니다.
+
+evoru:
+  basedOnSaber: Saber 기반 (GPLv3)
+  notebook:
+    addNotebook: "+ 노트"
+    addFolder: "+ 폴더"
+    newNotebookTitle: 새 노트
+    newNotebookHint: "노트 이름 (예: 물리학)"
+    create: 만들기
+  trash:
+    title: 휴지통
+    titleWithCount: 휴지통 ($n)
+    emptyAction: 휴지통 비우기
+    emptyTitle: 휴지통이 비어 있습니다
+    emptySubtitle: 삭제된 노트는 영구 삭제되기 전까지 30일간 보관됩니다.
+    emptyConfirmTitle: 휴지통 비우기
+    emptyConfirmBody: 로컬 휴지통의 모든 노트가 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.
+    emptyConfirmButton: 비우기
+    emptiedSnack: 휴지통을 비웠습니다
+    deleteForeverTitle: 영구 삭제
+    deleteForeverBody: "\"$name\"을(를) 영구적으로 삭제할까요? 이 작업은 되돌릴 수 없습니다."
+    deleteForeverButton: 삭제
+    deletedForeverSnack: '"$name" 영구 삭제됨'
+    restoreTooltip: 복원
+    deleteForeverTooltip: 영구 삭제
+    restoredSnack: '"$name" 복원됨'
+    folderPrefix: "폴더: $folder"
+    rootFolderName: 홈
+    expiresToday: 오늘 만료
+    daysLeftOne: 1일 남음
+    daysLeftMany: "$n일 남음"
+    moveConfirmOne: 노트가 휴지통으로 이동되며 30일 동안 복원할 수 있습니다.
+    moveConfirmMany: "$n개의 노트가 휴지통으로 이동되며 30일 동안 복원할 수 있습니다."
+    movedOneSnack: '"$name" 휴지통으로 이동됨'
+    movedManySnack: "$n개의 노트를 휴지통으로 이동함"
+    undo: 실행 취소
+  drive:
+    title: Google Drive 백업
+    subtitle: Evoru_Backup 폴더 • 증분 MD5
+    sessionExpiredBanner: "Google 세션이 만료되었습니다. 백업을 계속하려면 \"다시 연결\"을 누르세요."
+    statusExpired: 만료됨
+    statusConnected: 연결됨
+    signOutTooltip: 로그아웃
+    reconnectButton: Google에 다시 연결
+    backupNowButton: 지금 동기화
+    restoreButton: Drive에서 복원
+    signInDescription: Google 계정으로 로그인하면 중복 없이 노트를 자동으로 백업할 수 있습니다.
+    signInButton: Google로 로그인
+    wifiOnlySwitch: Wi-Fi에서만 백업
+    trashOnDeleteSwitch: 삭제 시 Drive 휴지통으로도 보내기
+    lastBackupNever: "마지막 백업: 없음"
+    lastBackupAt: "마지막 백업: $date"
+    msgMobileOnly: Google Drive 백업은 Android/iOS에서만 사용할 수 있습니다.
+    msgSigningIn: Google로 로그인하는 중...
+    msgConnectedFallback: Google Drive 연결됨
+    msgConnectedAs: "$email(으)로 연결됨"
+    msgSignInError: "로그인 오류: $error"
+    msgSigningOut: 로그아웃 중...
+    msgSignedOut: 로그아웃됨
+    msgBackupInProgress: 백업이 이미 진행 중입니다.
+    msgOperationInProgress: 작업이 이미 진행 중입니다.
+    msgWaitingWifi: Wi-Fi 연결을 기다리는 중입니다.
+    msgNoInternet: 인터넷에 연결되어 있지 않습니다.
+    msgWifiOnlyEnabled: '"Wi-Fi 전용" 모드가 활성화되어 있습니다. Wi-Fi에 연결하세요.'
+    msgPreparingBackup: 동기화 중...
+    msgSessionExpiredRetry: Google 세션이 만료되었습니다. 다시 로그인해 주세요.
+    msgSignInFirst: 먼저 Google로 로그인해 주세요.
+    msgCheckingProgress: 확인 중 $current/$total...
+    msgBackupSummary: "$uploaded개 업로드됨, $skipped개 변경 없음"
+    msgBackupSummaryErrors: "$uploaded개 업로드됨, $skipped개 변경 없음 ($failed개 실패)"
+    msgBackupConnectionError: Drive에 백업하는 동안 연결 오류가 발생했습니다.
+    msgSearchingBackup: Drive에서 백업을 검색하는 중...
+    msgRestoringProgress: 복원 중 $current/$total...
+    msgRestoreSummary: "$downloaded개 복원됨, $skipped개 최신 상태"
+    msgRestoreSummaryErrors: "$downloaded개 복원됨, $skipped개 최신 상태 ($failed개 실패)"
+    msgRestoreConnectionError: Drive에서 복원하는 동안 연결 오류가 발생했습니다.
+  settings:
+    pureDarkTitle: 순수 다크 모드 (AMOLED)
+    pureDarkSubtitle: "다크 모드에서 순수 검정(#000000) 배경 사용"
+    accentBlue: Evoru 블루
+    accentCyan: 시안
+    accentGold: 골드
+    toolsSection: Evoru 도구
+    shapeAssistantTitle: 도형 도우미
+    shapeAssistantSubtitle: 길게 누른 획을 편집 가능한 도형으로 변환
+    microGesturesTitle: 빠른 제스처
+    microGesturesSubtitle: 획 위를 문지르거나 낙서하듯 그어 즉시 지우기
+    scribbleSensitivityTitle: 문질러 지우기 감도
+    scribbleSensitivitySensitive: 민감
+    scribbleSensitivityNormal: 보통
+    scribbleSensitivityStrict: 엄격
+    stylusOnlyTitle: 열 때 스타일러스 전용 모드
+    stylusOnlySubtitle: 노트를 열 때 손가락 그리기 비활성화 (팜 리젝션)
+    rememberLastPageTitle: 마지막 페이지 기억
+    rememberLastPageSubtitle: 각 노트북의 마지막 페이지와 스크롤 위치로 자동 복귀
+    openLastNoteTitle: 시작 시 마지막 노트북 열기
+    openLastNoteSubtitle: 중단했던 위치에서 자동으로 이어서 보기
+    defaultTemplateTitle: 기본 템플릿
+    defaultTemplateSubtitle: 새 노트북의 자동 용지 패턴
+    patternNone: 빈 페이지
+    patternLined: 줄 노트
+    patternGrid: 모눈
+    patternDots: 점선
+    lineSpacingTitle: 줄 간격
+    lineSpacingSubtitle: 새 노트북의 기본 간격
+    customizeToolbarTitle: 도구 모음 사용자 지정
+    customizeToolbarSubtitle: 보조 도구 표시 또는 숨기기 (펜, 형광펜, 지우개, 올가미, 실행 취소/다시 실행은 항상 활성화됨)
+    toolPencil: 흑연 연필
+    toolLaser: 레이저 포인터
+    toolPhoto: 이미지 삽입
+    toolText: 텍스트
+    toolFullscreen: 전체 화면
+    paperColorTitle: 기본 용지 색상
+    paperColorSubtitle: 새 노트북의 배경 색상
+    paperColorWhite: 화이트
+    paperColorCream: 크림
+    paperColorWarmYellow: 리갈 패드
+    paperColorSoftGray: 소프트 그레이
+    paperColorIceBlue: 아이스 블루
+    patternIntensityTitle: 패턴 선 대비
+    patternIntensitySubtitle: 배경 선과 점의 선명도
+    intensitySoft: 부드럽게
+    intensityNormal: 보통
+    intensityBold: 진하게
+    lineThicknessTitle: 기본 선 두께
+  patterns:
+    graph: 공학용 모눈
+    isometric: 등각 투영
+    twoColumns: 2단
+    checklist: 체크리스트
+    planner: 주간 플래너
+  shapes:
+    line: 직선
+    arrow: 화살표
+    rectangle: 사각형
+    circle: 원
+    triangle: 삼각형
+    rhombus: 마름모

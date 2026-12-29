@@ -44,6 +44,7 @@ class TranslationsVi extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$vi appInfo = _Translations$appInfo$vi._(_root);
 	@override late final _Translations$update$vi update = _Translations$update$vi._(_root);
 	@override late final _Translations$editor$vi editor = _Translations$editor$vi._(_root);
+	@override late final _Translations$evoru$vi evoru = _Translations$evoru$vi._(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class _Translations$editor$vi extends Translations$editor$en {
 	@override String get pages => 'Trang';
 	@override String get untitled => 'Chưa đặt tên';
 	@override String get needsToSaveBeforeExiting => 'Đang lưu… Bạn có thể rời trình chỉnh sửa khi hoàn tất';
+}
+
+// Path: evoru
+class _Translations$evoru$vi extends Translations$evoru$en {
+	_Translations$evoru$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Dựa trên Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$vi notebook = _Translations$evoru$notebook$vi._(_root);
+	@override late final _Translations$evoru$trash$vi trash = _Translations$evoru$trash$vi._(_root);
+	@override late final _Translations$evoru$drive$vi drive = _Translations$evoru$drive$vi._(_root);
+	@override late final _Translations$evoru$settings$vi settings = _Translations$evoru$settings$vi._(_root);
+	@override late final _Translations$evoru$patterns$vi patterns = _Translations$evoru$patterns$vi._(_root);
+	@override late final _Translations$evoru$shapes$vi shapes = _Translations$evoru$shapes$vi._(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class _Translations$editor$hud$vi extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Tắt di chuyển một ngón';
 	@override String get unlockAxisAlignedPan => 'Cho phép kéo trang tự do';
 	@override String get lockAxisAlignedPan => 'Khóa di chuyển theo trục';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$vi extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Sổ tay';
+	@override String get addFolder => '+ Thư mục';
+	@override String get newNotebookTitle => 'Sổ tay mới';
+	@override String get newNotebookHint => 'Tên sổ tay (vd. Vật lý)';
+	@override String get create => 'Tạo';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$vi extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Thùng rác';
+	@override String titleWithCount({required Object n}) => 'Thùng rác (${n})';
+	@override String get emptyAction => 'Dọn sạch thùng rác';
+	@override String get emptyTitle => 'Thùng rác trống';
+	@override String get emptySubtitle => 'Ghi chú đã xóa được giữ lại trong 30 ngày trước khi bị xóa vĩnh viễn.';
+	@override String get emptyConfirmTitle => 'Dọn sạch thùng rác';
+	@override String get emptyConfirmBody => 'Tất cả ghi chú trong thùng rác cục bộ sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác.';
+	@override String get emptyConfirmButton => 'Dọn sạch';
+	@override String get emptiedSnack => 'Đã dọn sạch thùng rác';
+	@override String get deleteForeverTitle => 'Xóa vĩnh viễn';
+	@override String deleteForeverBody({required Object name}) => 'Xóa vĩnh viễn "${name}"? Hành động này không thể hoàn tác.';
+	@override String get deleteForeverButton => 'Xóa';
+	@override String deletedForeverSnack({required Object name}) => 'Đã xóa vĩnh viễn "${name}"';
+	@override String get restoreTooltip => 'Khôi phục';
+	@override String get deleteForeverTooltip => 'Xóa vĩnh viễn';
+	@override String restoredSnack({required Object name}) => 'Đã khôi phục "${name}"';
+	@override String folderPrefix({required Object folder}) => 'Thư mục: ${folder}';
+	@override String get rootFolderName => 'Trang chủ';
+	@override String get expiresToday => 'Hết hạn hôm nay';
+	@override String get daysLeftOne => 'Còn 1 ngày';
+	@override String daysLeftMany({required Object n}) => 'Còn ${n} ngày';
+	@override String get moveConfirmOne => 'Ghi chú sẽ được chuyển vào Thùng rác và có thể khôi phục trong 30 ngày.';
+	@override String moveConfirmMany({required Object n}) => '${n} ghi chú sẽ được chuyển vào Thùng rác và có thể khôi phục trong 30 ngày.';
+	@override String movedOneSnack({required Object name}) => 'Đã chuyển "${name}" vào Thùng rác';
+	@override String movedManySnack({required Object n}) => '${n} ghi chú đã được chuyển vào Thùng rác';
+	@override String get undo => 'Hoàn tác';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$vi extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Sao lưu Google Drive';
+	@override String get subtitle => 'Thư mục Evoru_Backup • MD5 gia tăng';
+	@override String get sessionExpiredBanner => 'Phiên Google của bạn đã hết hạn. Nhấn "Kết nối lại" để tiếp tục sao lưu.';
+	@override String get statusExpired => 'Đã hết hạn';
+	@override String get statusConnected => 'Đã kết nối';
+	@override String get signOutTooltip => 'Đăng xuất';
+	@override String get reconnectButton => 'Kết nối lại với Google';
+	@override String get backupNowButton => 'Đồng bộ ngay';
+	@override String get restoreButton => 'Khôi phục từ Drive';
+	@override String get signInDescription => 'Đăng nhập bằng tài khoản Google của bạn để tự động sao lưu sổ tay mà không bị trùng lặp.';
+	@override String get signInButton => 'Đăng nhập bằng Google';
+	@override String get wifiOnlySwitch => 'Chỉ sao lưu qua Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'Đồng thời chuyển vào thùng rác Drive khi xóa';
+	@override String get lastBackupNever => 'Sao lưu gần nhất: chưa bao giờ';
+	@override String lastBackupAt({required Object date}) => 'Sao lưu gần nhất: ${date}';
+	@override String get msgMobileOnly => 'Sao lưu Google Drive chỉ khả dụng trên Android/iOS.';
+	@override String get msgSigningIn => 'Đang đăng nhập bằng Google...';
+	@override String get msgConnectedFallback => 'Đã kết nối Google Drive';
+	@override String msgConnectedAs({required Object email}) => 'Đã kết nối với ${email}';
+	@override String msgSignInError({required Object error}) => 'Lỗi đăng nhập: ${error}';
+	@override String get msgSigningOut => 'Đang đăng xuất...';
+	@override String get msgSignedOut => 'Đã đăng xuất';
+	@override String get msgBackupInProgress => 'Đang có một bản sao lưu đang chạy.';
+	@override String get msgOperationInProgress => 'Đang có một thao tác đang chạy.';
+	@override String get msgWaitingWifi => 'Đang chờ kết nối Wi-Fi.';
+	@override String get msgNoInternet => 'Không có kết nối internet.';
+	@override String get msgWifiOnlyEnabled => 'Chế độ "Chỉ Wi-Fi" đang bật. Hãy kết nối Wi-Fi.';
+	@override String get msgPreparingBackup => 'Đang đồng bộ...';
+	@override String get msgSessionExpiredRetry => 'Phiên Google đã hết hạn. Vui lòng đăng nhập lại.';
+	@override String get msgSignInFirst => 'Vui lòng đăng nhập bằng Google trước.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'Đang kiểm tra ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => 'Đã tải lên ${uploaded}, giữ nguyên ${skipped}';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => 'Đã tải lên ${uploaded}, giữ nguyên ${skipped} (${failed} thất bại)';
+	@override String get msgBackupConnectionError => 'Lỗi kết nối khi sao lưu lên Drive.';
+	@override String get msgSearchingBackup => 'Đang tìm bản sao lưu trên Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'Đang khôi phục ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => 'Đã khôi phục ${downloaded}, đã cập nhật ${skipped}';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => 'Đã khôi phục ${downloaded}, đã cập nhật ${skipped} (${failed} thất bại)';
+	@override String get msgRestoreConnectionError => 'Lỗi kết nối khi khôi phục từ Drive.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$vi extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Chế độ tối thuần (AMOLED)';
+	@override String get pureDarkSubtitle => 'Sử dụng nền đen thuần (#000000) trong chế độ tối';
+	@override String get accentBlue => 'Xanh Evoru';
+	@override String get accentCyan => 'Xanh lơ';
+	@override String get accentGold => 'Vàng kim';
+	@override String get toolsSection => 'Công cụ Evoru';
+	@override String get shapeAssistantTitle => 'Trợ lý hình khối';
+	@override String get shapeAssistantSubtitle => 'Chuyển đổi nét vẽ giữ yên thành hình khối có thể chỉnh sửa';
+	@override String get microGesturesTitle => 'Cử chỉ nhanh';
+	@override String get microGesturesSubtitle => 'Vẽ nguệch ngoạc hoặc gạch đè lên nét vẽ để xóa ngay lập tức';
+	@override String get scribbleSensitivityTitle => 'Độ nhạy gạch xóa';
+	@override String get scribbleSensitivitySensitive => 'Nhạy';
+	@override String get scribbleSensitivityNormal => 'Bình thường';
+	@override String get scribbleSensitivityStrict => 'Nghiêm ngặt';
+	@override String get stylusOnlyTitle => 'Chế độ chỉ dùng bút khi mở';
+	@override String get stylusOnlySubtitle => 'Tắt vẽ bằng ngón tay khi mở ghi chú (chống tì tay)';
+	@override String get rememberLastPageTitle => 'Nhớ trang cuối cùng';
+	@override String get rememberLastPageSubtitle => 'Tự động quay lại trang cuối cùng và vị trí cuộn trong mỗi sổ tay';
+	@override String get openLastNoteTitle => 'Mở sổ tay gần nhất khi khởi động';
+	@override String get openLastNoteSubtitle => 'Tự động tiếp tục từ nơi bạn đã dừng lại';
+	@override String get defaultTemplateTitle => 'Mẫu mặc định';
+	@override String get defaultTemplateSubtitle => 'Kiểu giấy tự động cho sổ tay mới';
+	@override String get patternNone => 'Trắng trơn';
+	@override String get patternLined => 'Kẻ ngang';
+	@override String get patternGrid => 'Ô vuông';
+	@override String get patternDots => 'Chấm bi';
+	@override String get lineSpacingTitle => 'Khoảng cách dòng';
+	@override String get lineSpacingSubtitle => 'Khoảng cách mặc định cho sổ tay mới';
+	@override String get customizeToolbarTitle => 'Tùy chỉnh thanh công cụ';
+	@override String get customizeToolbarSubtitle => 'Hiện hoặc ẩn các công cụ phụ (bút, bút dạ quang, tẩy, dây thòng lọng, hoàn tác/làm lại luôn bật)';
+	@override String get toolPencil => 'Bút chì than';
+	@override String get toolLaser => 'Đèn laser chỉ điểm';
+	@override String get toolPhoto => 'Chèn hình ảnh';
+	@override String get toolText => 'Văn bản';
+	@override String get toolFullscreen => 'Toàn màn hình';
+	@override String get paperColorTitle => 'Màu giấy mặc định';
+	@override String get paperColorSubtitle => 'Màu nền cho sổ tay mới';
+	@override String get paperColorWhite => 'Trắng';
+	@override String get paperColorCream => 'Kem';
+	@override String get paperColorWarmYellow => 'Vàng ghi chú';
+	@override String get paperColorSoftGray => 'Xám dịu';
+	@override String get paperColorIceBlue => 'Xanh băng';
+	@override String get patternIntensityTitle => 'Độ tương phản nét mẫu';
+	@override String get patternIntensitySubtitle => 'Độ rõ của các đường kẻ và dấu chấm nền';
+	@override String get intensitySoft => 'Nhẹ';
+	@override String get intensityNormal => 'Bình thường';
+	@override String get intensityBold => 'Đậm';
+	@override String get lineThicknessTitle => 'Độ dày nét mặc định';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$vi extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Lưới kỹ thuật';
+	@override String get isometric => 'Đẳng cự';
+	@override String get twoColumns => 'Hai cột';
+	@override String get checklist => 'Danh sách kiểm tra';
+	@override String get planner => 'Lịch tuần';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$vi extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Đường thẳng';
+	@override String get arrow => 'Mũi tên';
+	@override String get rectangle => 'Hình chữ nhật';
+	@override String get circle => 'Hình tròn';
+	@override String get triangle => 'Hình tam giác';
+	@override String get rhombus => 'Hình thoi';
 }
 
 // Path: sentry.consent.description

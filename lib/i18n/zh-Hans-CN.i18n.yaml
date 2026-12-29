@@ -378,3 +378,141 @@ editor:
   pages: 页面
   untitled: 未命名
   needsToSaveBeforeExiting: 正在保存您的更改… 完成后您可以安全地退出编辑器
+
+evoru:
+  basedOnSaber: 基于 Saber (GPLv3)
+  notebook:
+    addNotebook: "+ 笔记本"
+    addFolder: "+ 文件夹"
+    newNotebookTitle: 新建笔记本
+    newNotebookHint: 笔记本名称（例如：物理）
+    create: 创建
+  trash:
+    title: 回收站
+    titleWithCount: 回收站 ($n)
+    emptyAction: 清空回收站
+    emptyTitle: 回收站为空
+    emptySubtitle: 已删除的笔记会保留 30 天，之后将被永久删除。
+    emptyConfirmTitle: 清空回收站
+    emptyConfirmBody: 本地回收站中的所有笔记都将被永久删除。此操作无法撤销。
+    emptyConfirmButton: 清空
+    emptiedSnack: 已清空回收站
+    deleteForeverTitle: 永久删除
+    deleteForeverBody: 确定要永久删除“$name”吗？此操作无法撤销。
+    deleteForeverButton: 删除
+    deletedForeverSnack: 已永久删除“$name”
+    restoreTooltip: 恢复
+    deleteForeverTooltip: 永久删除
+    restoredSnack: 已恢复“$name”
+    folderPrefix: "文件夹：$folder"
+    rootFolderName: 主页
+    expiresToday: 今日过期
+    daysLeftOne: 剩余 1 天
+    daysLeftMany: 剩余 $n 天
+    moveConfirmOne: 该笔记将移至回收站，并可在 30 天内恢复。
+    moveConfirmMany: 这 $n 篇笔记将移至回收站，并可在 30 天内恢复。
+    movedOneSnack: 已将“$name”移至回收站
+    movedManySnack: 已将 $n 篇笔记移至回收站
+    undo: 撤销
+  drive:
+    title: Google Drive 备份
+    subtitle: Evoru_Backup 文件夹 • 增量 MD5
+    sessionExpiredBanner: 您的 Google 会话已过期。点击“重新连接”以继续备份。
+    statusExpired: 已过期
+    statusConnected: 已连接
+    signOutTooltip: 退出登录
+    reconnectButton: 使用 Google 重新连接
+    backupNowButton: 立即同步
+    restoreButton: 从 Drive 恢复
+    signInDescription: 使用您的 Google 账号登录，即可自动备份笔记本且不会产生重复文件。
+    signInButton: 使用 Google 登录
+    wifiOnlySwitch: 仅在 Wi-Fi 下备份
+    trashOnDeleteSwitch: 删除时同时移至 Drive 回收站
+    lastBackupNever: "上次备份：从未"
+    lastBackupAt: "上次备份：$date"
+    msgMobileOnly: Google Drive 备份仅适用于 Android/iOS。
+    msgSigningIn: 正在使用 Google 登录...
+    msgConnectedFallback: Google Drive 已连接
+    msgConnectedAs: 已连接为 $email
+    msgSignInError: "登录错误：$error"
+    msgSigningOut: 正在退出登录...
+    msgSignedOut: 已退出登录
+    msgBackupInProgress: 已有备份正在进行中。
+    msgOperationInProgress: 已有操作正在进行中。
+    msgWaitingWifi: 正在等待 Wi-Fi 连接。
+    msgNoInternet: 无网络连接。
+    msgWifiOnlyEnabled: 已启用“仅限 Wi-Fi”模式。请连接 Wi-Fi。
+    msgPreparingBackup: 正在同步...
+    msgSessionExpiredRetry: Google 会话已过期。请重新登录。
+    msgSignInFirst: 请先使用 Google 登录。
+    msgCheckingProgress: 正在检查 $current/$total...
+    msgBackupSummary: 已上传 $uploaded 项，未更改 $skipped 项
+    msgBackupSummaryErrors: 已上传 $uploaded 项，未更改 $skipped 项（$failed 项失败）
+    msgBackupConnectionError: 备份到 Drive 时发生连接错误。
+    msgSearchingBackup: 正在 Drive 中搜索备份...
+    msgRestoringProgress: 正在恢复 $current/$total...
+    msgRestoreSummary: 已恢复 $downloaded 项，已是最新 $skipped 项
+    msgRestoreSummaryErrors: 已恢复 $downloaded 项，已是最新 $skipped 项（$failed 项失败）
+    msgRestoreConnectionError: 从 Drive 恢复时发生连接错误。
+  settings:
+    pureDarkTitle: 纯黑深色模式 (AMOLED)
+    pureDarkSubtitle: "在深色模式下使用纯黑 (#000000) 背景"
+    accentBlue: Evoru 蓝
+    accentCyan: 青色
+    accentGold: 金色
+    toolsSection: Evoru 工具
+    shapeAssistantTitle: 图形助手
+    shapeAssistantSubtitle: 将按住的笔画转换为可编辑的图形
+    microGesturesTitle: 快捷手势
+    microGesturesSubtitle: 在笔画上涂抹或划擦即可立即擦除
+    scribbleSensitivityTitle: 涂抹擦除灵敏度
+    scribbleSensitivitySensitive: 灵敏
+    scribbleSensitivityNormal: 正常
+    scribbleSensitivityStrict: 严格
+    stylusOnlyTitle: 打开时仅限手写笔模式
+    stylusOnlySubtitle: 打开笔记时禁用手指书写（防误触）
+    rememberLastPageTitle: 记住上次浏览页面
+    rememberLastPageSubtitle: 自动返回每个笔记本的上次浏览页面和滚动位置
+    openLastNoteTitle: 启动时打开上次的笔记本
+    openLastNoteSubtitle: 自动从上次离开的位置继续
+    defaultTemplateTitle: 默认模板
+    defaultTemplateSubtitle: 新建笔记本的自动纸张底纹
+    patternNone: 空白
+    patternLined: 横线
+    patternGrid: 方格
+    patternDots: 点阵
+    lineSpacingTitle: 行间距
+    lineSpacingSubtitle: 新建笔记本的默认间距
+    customizeToolbarTitle: 自定义工具栏
+    customizeToolbarSubtitle: 显示或隐藏次要工具（钢笔、荧光笔、橡皮擦、套索、撤销/重做始终保持启用）
+    toolPencil: 石墨铅笔
+    toolLaser: 激光笔
+    toolPhoto: 插入图片
+    toolText: 文本
+    toolFullscreen: 全屏
+    paperColorTitle: 默认纸张颜色
+    paperColorSubtitle: 新建笔记本的背景色调
+    paperColorWhite: 白色
+    paperColorCream: 米白
+    paperColorWarmYellow: 淡黄便签纸
+    paperColorSoftGray: 柔和灰
+    paperColorIceBlue: 冰蓝
+    patternIntensityTitle: 底纹线条对比度
+    patternIntensitySubtitle: 背景线条和圆点的可见度
+    intensitySoft: 柔和
+    intensityNormal: 正常
+    intensityBold: 清晰
+    lineThicknessTitle: 默认线条粗细
+  patterns:
+    graph: 工程网格
+    isometric: 等距网格
+    twoColumns: 双栏
+    checklist: 清单
+    planner: 每周计划
+  shapes:
+    line: 直线
+    arrow: 箭头
+    rectangle: 矩形
+    circle: 圆形
+    triangle: 三角形
+    rhombus: 菱形

@@ -44,6 +44,7 @@ class TranslationsSl extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$sl appInfo = _Translations$appInfo$sl._(_root);
 	@override late final _Translations$update$sl update = _Translations$update$sl._(_root);
 	@override late final _Translations$editor$sl editor = _Translations$editor$sl._(_root);
+	@override late final _Translations$evoru$sl evoru = _Translations$evoru$sl._(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class _Translations$editor$sl extends Translations$editor$en {
 	@override String get pages => 'Strani';
 	@override String get untitled => 'Neimenovano';
 	@override String get needsToSaveBeforeExiting => 'Shranjevanje sprememb… Urejevalnik lahko varno zapustiš, ko bo končano';
+}
+
+// Path: evoru
+class _Translations$evoru$sl extends Translations$evoru$en {
+	_Translations$evoru$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Temelji na Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$sl notebook = _Translations$evoru$notebook$sl._(_root);
+	@override late final _Translations$evoru$trash$sl trash = _Translations$evoru$trash$sl._(_root);
+	@override late final _Translations$evoru$drive$sl drive = _Translations$evoru$drive$sl._(_root);
+	@override late final _Translations$evoru$settings$sl settings = _Translations$evoru$settings$sl._(_root);
+	@override late final _Translations$evoru$patterns$sl patterns = _Translations$evoru$patterns$sl._(_root);
+	@override late final _Translations$evoru$shapes$sl shapes = _Translations$evoru$shapes$sl._(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class _Translations$editor$hud$sl extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Onemogoči premikanje z enim prstom';
 	@override String get unlockAxisAlignedPan => 'Odkleni premikanje na vodoravno ali navpično';
 	@override String get lockAxisAlignedPan => 'Zakleni premikanje na vodoravno ali navpično';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$sl extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Beležnica';
+	@override String get addFolder => '+ Mapa';
+	@override String get newNotebookTitle => 'Nova beležnica';
+	@override String get newNotebookHint => 'Ime beležnice (npr. Fizika)';
+	@override String get create => 'Ustvari';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$sl extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Koš';
+	@override String titleWithCount({required Object n}) => 'Koš (${n})';
+	@override String get emptyAction => 'Izprazni koš';
+	@override String get emptyTitle => 'Koš je prazen';
+	@override String get emptySubtitle => 'Izbrisani zapiski se hranijo 30 dni, preden so trajno odstranjeni.';
+	@override String get emptyConfirmTitle => 'Izprazni koš';
+	@override String get emptyConfirmBody => 'Vsi zapiski v lokalnem košu bodo trajno izbrisani. Tega dejanja ni mogoče razveljaviti.';
+	@override String get emptyConfirmButton => 'Izprazni';
+	@override String get emptiedSnack => 'Koš izpraznjen';
+	@override String get deleteForeverTitle => 'Trajno izbriši';
+	@override String deleteForeverBody({required Object name}) => 'Trajno izbrišem "${name}"? Tega dejanja ni mogoče razveljaviti.';
+	@override String get deleteForeverButton => 'Izbriši';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" trajno izbrisan';
+	@override String get restoreTooltip => 'Obnovi';
+	@override String get deleteForeverTooltip => 'Trajno izbriši';
+	@override String restoredSnack({required Object name}) => '"${name}" obnovljen';
+	@override String folderPrefix({required Object folder}) => 'Mapa: ${folder}';
+	@override String get rootFolderName => 'Domov';
+	@override String get expiresToday => 'Poteče danes';
+	@override String get daysLeftOne => 'Preostal je 1 dan';
+	@override String daysLeftMany({required Object n}) => 'Preostalo dni: ${n}';
+	@override String get moveConfirmOne => 'Zapisek bo premaknjen v Koš in ga bo mogoče obnoviti 30 dni.';
+	@override String moveConfirmMany({required Object n}) => 'Izbrani zapiski (${n}) bodo premaknjeni v Koš in jih bo mogoče obnoviti 30 dni.';
+	@override String movedOneSnack({required Object name}) => '"${name}" premaknjen v Koš';
+	@override String movedManySnack({required Object n}) => 'Zapiski (${n}) premaknjeni v Koš';
+	@override String get undo => 'Razveljavi';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$sl extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Varnostno kopiranje v Google Drive';
+	@override String get subtitle => 'Mapa Evoru_Backup • Inkrementalni MD5';
+	@override String get sessionExpiredBanner => 'Tvoja Google seja je potekla. Tapni "Znova poveži" za nadaljevanje varnostnega kopiranja.';
+	@override String get statusExpired => 'Potekla';
+	@override String get statusConnected => 'Povezano';
+	@override String get signOutTooltip => 'Odjava';
+	@override String get reconnectButton => 'Znova poveži z Googlom';
+	@override String get backupNowButton => 'Sinhroniziraj zdaj';
+	@override String get restoreButton => 'Obnovi iz Drive';
+	@override String get signInDescription => 'Prijavi se z Google računom za samodejno varnostno kopiranje beležnic brez podvojitev.';
+	@override String get signInButton => 'Prijava z Googlom';
+	@override String get wifiOnlySwitch => 'Varnostno kopiraj samo prek Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'Ob brisanju pošlji tudi v koš v Drive';
+	@override String get lastBackupNever => 'Zadnja varnostna kopija: nikoli';
+	@override String lastBackupAt({required Object date}) => 'Zadnja varnostna kopija: ${date}';
+	@override String get msgMobileOnly => 'Varnostno kopiranje v Google Drive je na voljo samo v sistemih Android/iOS.';
+	@override String get msgSigningIn => 'Prijava z Googlom...';
+	@override String get msgConnectedFallback => 'Google Drive povezan';
+	@override String msgConnectedAs({required Object email}) => 'Povezano kot ${email}';
+	@override String msgSignInError({required Object error}) => 'Napaka pri prijavi: ${error}';
+	@override String get msgSigningOut => 'Odjava...';
+	@override String get msgSignedOut => 'Odjavljeno';
+	@override String get msgBackupInProgress => 'Varnostno kopiranje že poteka.';
+	@override String get msgOperationInProgress => 'Operacija že poteka.';
+	@override String get msgWaitingWifi => 'Čakanje na povezavo Wi-Fi.';
+	@override String get msgNoInternet => 'Ni internetne povezave.';
+	@override String get msgWifiOnlyEnabled => 'Način "Samo Wi-Fi" je omogočen. Poveži se z omrežjem Wi-Fi.';
+	@override String get msgPreparingBackup => 'Sinhroniziranje...';
+	@override String get msgSessionExpiredRetry => 'Google seja je potekla. Prosim, prijavi se znova.';
+	@override String get msgSignInFirst => 'Najprej se prijavi z Googlom.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'Preverjanje ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => 'Naloženo: ${uploaded}, nespremenjeno: ${skipped}';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => 'Naloženo: ${uploaded}, nespremenjeno: ${skipped} (neuspešno: ${failed})';
+	@override String get msgBackupConnectionError => 'Napaka povezave med varnostnim kopiranjem v Drive.';
+	@override String get msgSearchingBackup => 'Iskanje varnostne kopije v Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'Obnavljanje ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => 'Obnovljeno: ${downloaded}, posodobljeno: ${skipped}';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => 'Obnovljeno: ${downloaded}, posodobljeno: ${skipped} (neuspešno: ${failed})';
+	@override String get msgRestoreConnectionError => 'Napaka povezave med obnavljanjem iz Drive.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$sl extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Čisti temni način (AMOLED)';
+	@override String get pureDarkSubtitle => 'Uporabi čisto črno ozadje (#000000) v temnem načinu';
+	@override String get accentBlue => 'Evoru modra';
+	@override String get accentCyan => 'Cijan';
+	@override String get accentGold => 'Zlata';
+	@override String get toolsSection => 'Orodja Evoru';
+	@override String get shapeAssistantTitle => 'Pomočnik za oblike';
+	@override String get shapeAssistantSubtitle => 'Pretvori zadržane poteze v urejevalne oblike';
+	@override String get microGesturesTitle => 'Hitre poteze';
+	@override String get microGesturesSubtitle => 'Čečkaj ali prečrtaj čez poteze za takojšnje brisanje';
+	@override String get scribbleSensitivityTitle => 'Občutljivost čečkanja';
+	@override String get scribbleSensitivitySensitive => 'Občutljiva';
+	@override String get scribbleSensitivityNormal => 'Običajna';
+	@override String get scribbleSensitivityStrict => 'Stroga';
+	@override String get stylusOnlyTitle => 'Način samo pisala ob odprtju';
+	@override String get stylusOnlySubtitle => 'Onemogoči risanje s prstom ob odprtju zapiska (zavrnitev dlani)';
+	@override String get rememberLastPageTitle => 'Zapomni si zadnjo stran';
+	@override String get rememberLastPageSubtitle => 'Samodejno se vrni na zadnjo stran in položaj drsenja v vsaki beležnici';
+	@override String get openLastNoteTitle => 'Odpri zadnjo beležnico ob zagonu';
+	@override String get openLastNoteSubtitle => 'Samodejno nadaljuj, kjer si končal';
+	@override String get defaultTemplateTitle => 'Privzeta predloga';
+	@override String get defaultTemplateSubtitle => 'Samodejni vzorec papirja za nove beležnice';
+	@override String get patternNone => 'Prazno';
+	@override String get patternLined => 'Črtasto';
+	@override String get patternGrid => 'Kvadratasto';
+	@override String get patternDots => 'Pikčasto';
+	@override String get lineSpacingTitle => 'Razmik med vrsticami';
+	@override String get lineSpacingSubtitle => 'Privzeti razmik za nove beležnice';
+	@override String get customizeToolbarTitle => 'Prilagodi orodno vrstico';
+	@override String get customizeToolbarSubtitle => 'Prikaži ali skrij pomožna orodja (pisalo, označevalec, radirka, laso, razveljavi/uveljavi ostanejo vedno aktivni)';
+	@override String get toolPencil => 'Grafitni svinčnik';
+	@override String get toolLaser => 'Laserski kazalnik';
+	@override String get toolPhoto => 'Vstavi sliko';
+	@override String get toolText => 'Besedilo';
+	@override String get toolFullscreen => 'Celoten zaslon';
+	@override String get paperColorTitle => 'Privzeta barva papirja';
+	@override String get paperColorSubtitle => 'Odtenek ozadja za nove beležnice';
+	@override String get paperColorWhite => 'Bela';
+	@override String get paperColorCream => 'Kremna';
+	@override String get paperColorWarmYellow => 'Rumeni blok';
+	@override String get paperColorSoftGray => 'Nežno siva';
+	@override String get paperColorIceBlue => 'Ledeno modra';
+	@override String get patternIntensityTitle => 'Kontrast črt vzorca';
+	@override String get patternIntensitySubtitle => 'Vidnost črt in pik v ozadju';
+	@override String get intensitySoft => 'Nežen';
+	@override String get intensityNormal => 'Običajen';
+	@override String get intensityBold => 'Izrazit';
+	@override String get lineThicknessTitle => 'Privzeta debelina črt';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$sl extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Milimetrski papir';
+	@override String get isometric => 'Izometrična mreža';
+	@override String get twoColumns => 'Dva stolpca';
+	@override String get checklist => 'Kontrolni seznam';
+	@override String get planner => 'Tedenski načrtovalec';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$sl extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Črta';
+	@override String get arrow => 'Puščica';
+	@override String get rectangle => 'Pravokotnik';
+	@override String get circle => 'Krog';
+	@override String get triangle => 'Trikotnik';
+	@override String get rhombus => 'Romb';
 }
 
 // Path: sentry.consent.description

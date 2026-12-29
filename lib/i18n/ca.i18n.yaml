@@ -365,3 +365,141 @@ editor:
   pages: Folis
   untitled: Sense títol
   needsToSaveBeforeExiting: Desant canvis… pots tancar l'editor quan finalitzi el procés
+
+evoru:
+  basedOnSaber: Basat en Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Quadern"
+    addFolder: "+ Carpeta"
+    newNotebookTitle: Quadern nou
+    newNotebookHint: Nom del quadern (p. ex., Física)
+    create: Crea
+  trash:
+    title: Paperera
+    titleWithCount: Paperera ($n)
+    emptyAction: Buida la paperera
+    emptyTitle: La paperera és buida
+    emptySubtitle: Les notes suprimides es conserven durant 30 dies abans d'eliminar-se permanentment.
+    emptyConfirmTitle: Buida la paperera
+    emptyConfirmBody: Totes les notes de la paperera local s'eliminaran permanentment. Aquesta acció no es pot desfer.
+    emptyConfirmButton: Buida
+    emptiedSnack: S'ha buidat la paperera
+    deleteForeverTitle: Suprimeix permanentment
+    deleteForeverBody: 'Vols suprimir "$name" permanentment? Aquesta acció no es pot desfer.'
+    deleteForeverButton: Suprimeix
+    deletedForeverSnack: "S'ha suprimit \"$name\" permanentment"
+    restoreTooltip: Restaura
+    deleteForeverTooltip: Suprimeix permanentment
+    restoredSnack: "S'ha restaurat \"$name\""
+    folderPrefix: "Carpeta: $folder"
+    rootFolderName: Inici
+    expiresToday: Caduca avui
+    daysLeftOne: Queda 1 dia
+    daysLeftMany: Queden $n dies
+    moveConfirmOne: La nota es mourà a la paperera i es podrà restaurar durant 30 dies.
+    moveConfirmMany: Les $n notes es mouran a la paperera i es podran restaurar durant 30 dies.
+    movedOneSnack: "S'ha mogut \"$name\" a la paperera"
+    movedManySnack: "S'han mogut $n notes a la paperera"
+    undo: Desfés
+  drive:
+    title: Còpia de seguretat a Google Drive
+    subtitle: Carpeta Evoru_Backup • MD5 incremental
+    sessionExpiredBanner: 'La teva sessió de Google ha caducat. Toca "Torna a connectar" per continuar fent còpies de seguretat.'
+    statusExpired: Caducada
+    statusConnected: Connectat
+    signOutTooltip: Tanca la sessió
+    reconnectButton: Torna a connectar amb Google
+    backupNowButton: Sincronitza ara
+    restoreButton: Restaura des de Drive
+    signInDescription: Inicia sessió amb el teu compte de Google per fer còpies de seguretat dels quaderns automàticament i sense duplicats.
+    signInButton: Inicia sessió amb Google
+    wifiOnlySwitch: Fes còpies de seguretat només per Wi-Fi
+    trashOnDeleteSwitch: Envia també a la paperera de Drive en suprimir
+    lastBackupNever: "Última còpia de seguretat: mai"
+    lastBackupAt: "Última còpia de seguretat: $date"
+    msgMobileOnly: La còpia de seguretat a Google Drive només està disponible a Android/iOS.
+    msgSigningIn: S'està iniciant la sessió amb Google...
+    msgConnectedFallback: Google Drive connectat
+    msgConnectedAs: Connectat com a $email
+    msgSignInError: "Error en iniciar sessió: $error"
+    msgSigningOut: S'està tancant la sessió...
+    msgSignedOut: Sessió tancada
+    msgBackupInProgress: Ja hi ha una còpia de seguretat en curs.
+    msgOperationInProgress: Ja hi ha una operació en curs.
+    msgWaitingWifi: Esperant connexió Wi-Fi.
+    msgNoInternet: Sense connexió a internet.
+    msgWifiOnlyEnabled: "El mode \"Només Wi-Fi\" està activat. Connecta't a una xarxa Wi-Fi."
+    msgPreparingBackup: Sincronitzant...
+    msgSessionExpiredRetry: La sessió de Google ha caducat. Torna a iniciar sessió.
+    msgSignInFirst: Inicia sessió amb Google primer.
+    msgCheckingProgress: Comprovant $current/$total...
+    msgBackupSummary: "$uploaded pujats, $skipped sense canvis"
+    msgBackupSummaryErrors: "$uploaded pujats, $skipped sense canvis ($failed amb error)"
+    msgBackupConnectionError: Error de connexió en fer la còpia de seguretat a Drive.
+    msgSearchingBackup: Cercant còpia de seguretat a Drive...
+    msgRestoringProgress: Restaurant $current/$total...
+    msgRestoreSummary: "$downloaded restaurats, $skipped al dia"
+    msgRestoreSummaryErrors: "$downloaded restaurats, $skipped al dia ($failed amb error)"
+    msgRestoreConnectionError: Error de connexió en restaurar des de Drive.
+  settings:
+    pureDarkTitle: Mode fosc pur (AMOLED)
+    pureDarkSubtitle: "Fes servir fons negre pur (#000000) en mode fosc"
+    accentBlue: Blau Evoru
+    accentCyan: Cian
+    accentGold: Or
+    toolsSection: Eines d'Evoru
+    shapeAssistantTitle: Assistent de formes
+    shapeAssistantSubtitle: Converteix els traços mantinguts en formes editables
+    microGesturesTitle: Gestos ràpids
+    microGesturesSubtitle: Gargoteja o ratlla sobre els traços per esborrar-los a l'instant
+    scribbleSensitivityTitle: Sensibilitat del gargot
+    scribbleSensitivitySensitive: Sensible
+    scribbleSensitivityNormal: Normal
+    scribbleSensitivityStrict: Estricta
+    stylusOnlyTitle: Mode només llapis en obrir
+    stylusOnlySubtitle: Desactiva el dibuix amb el dit en obrir una nota (rebuig del palmell)
+    rememberLastPageTitle: Recorda l'última pàgina
+    rememberLastPageSubtitle: Torna automàticament a l'última pàgina i posició de desplaçament de cada quadern
+    openLastNoteTitle: Obre l'últim quadern en iniciar
+    openLastNoteSubtitle: Reprèn automàticament on ho vas deixar
+    defaultTemplateTitle: Plantilla predeterminada
+    defaultTemplateSubtitle: Patró de paper automàtic per als quaderns nous
+    patternNone: En blanc
+    patternLined: Ratllat
+    patternGrid: Quadriculat
+    patternDots: Puntejat
+    lineSpacingTitle: Interlineat
+    lineSpacingSubtitle: Espaiat predeterminat per als quaderns nous
+    customizeToolbarTitle: Personalitza la barra d'eines
+    customizeToolbarSubtitle: Mostra o amaga eines secundàries (bolígraf, marcador, goma, llaç i desfer/refer es mantenen sempre actius)
+    toolPencil: Llapis de grafit
+    toolLaser: Punter làser
+    toolPhoto: Insereix una imatge
+    toolText: Text
+    toolFullscreen: Pantalla completa
+    paperColorTitle: Color de paper predeterminat
+    paperColorSubtitle: To de fons per als quaderns nous
+    paperColorWhite: Blanc
+    paperColorCream: Crema
+    paperColorWarmYellow: Bloc groc
+    paperColorSoftGray: Gris suau
+    paperColorIceBlue: Blau gel
+    patternIntensityTitle: Contrast de les línies del patró
+    patternIntensitySubtitle: Visibilitat de les línies i els punts de fons
+    intensitySoft: Suau
+    intensityNormal: Normal
+    intensityBold: Marcat
+    lineThicknessTitle: Gruix de línia predeterminat
+  patterns:
+    graph: Graella tècnica
+    isometric: Isomètric
+    twoColumns: Dues columnes
+    checklist: Llista de verificació
+    planner: Planificador setmanal
+  shapes:
+    line: Línia
+    arrow: Fletxa
+    rectangle: Rectangle
+    circle: Cercle
+    triangle: Triangle
+    rhombus: Rombe

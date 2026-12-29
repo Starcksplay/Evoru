@@ -44,6 +44,7 @@ class TranslationsTh extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$th appInfo = _Translations$appInfo$th._(_root);
 	@override late final _Translations$update$th update = _Translations$update$th._(_root);
 	@override late final _Translations$editor$th editor = _Translations$editor$th._(_root);
+	@override late final _Translations$evoru$th evoru = _Translations$evoru$th._(_root);
 }
 
 // Path: common
@@ -232,6 +233,22 @@ class _Translations$editor$th extends Translations$editor$en {
 	@override String get pages => 'หน้า';
 	@override String get untitled => 'ไม่มีชื่อ';
 	@override String get needsToSaveBeforeExiting => 'กำลังบันทึกการเปลี่ยนแปลง… คุณสามารถออกจากโปรแกรมแก้ไขได้อย่างปลอดภัยเมื่อเสร็จสิ้น';
+}
+
+// Path: evoru
+class _Translations$evoru$th extends Translations$evoru$en {
+	_Translations$evoru$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'พัฒนาต่อยอดจาก Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$th notebook = _Translations$evoru$notebook$th._(_root);
+	@override late final _Translations$evoru$trash$th trash = _Translations$evoru$trash$th._(_root);
+	@override late final _Translations$evoru$drive$th drive = _Translations$evoru$drive$th._(_root);
+	@override late final _Translations$evoru$settings$th settings = _Translations$evoru$settings$th._(_root);
+	@override late final _Translations$evoru$patterns$th patterns = _Translations$evoru$patterns$th._(_root);
+	@override late final _Translations$evoru$shapes$th shapes = _Translations$evoru$shapes$th._(_root);
 }
 
 // Path: home.tabs
@@ -853,6 +870,189 @@ class _Translations$editor$hud$th extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'ปิดใช้งานการเลื่อนด้วยนิ้วเดียว';
 	@override String get unlockAxisAlignedPan => 'ปลดล็อกการแพนกล้องเป็นแนวนอนหรือแนวตั้ง';
 	@override String get lockAxisAlignedPan => 'ล็อกการแพนกล้องให้เป็นแนวนอนหรือแนวตั้ง';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$th extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ สมุดบันทึก';
+	@override String get addFolder => '+ โฟลเดอร์';
+	@override String get newNotebookTitle => 'สมุดบันทึกใหม่';
+	@override String get newNotebookHint => 'ชื่อสมุดบันทึก (เช่น ฟิสิกส์)';
+	@override String get create => 'สร้าง';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$th extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'ถังขยะ';
+	@override String titleWithCount({required Object n}) => 'ถังขยะ (${n})';
+	@override String get emptyAction => 'ล้างถังขยะ';
+	@override String get emptyTitle => 'ถังขยะว่างเปล่า';
+	@override String get emptySubtitle => 'บันทึกที่ลบจะถูกเก็บไว้ 30 วันก่อนที่จะถูกลบอย่างถาวร';
+	@override String get emptyConfirmTitle => 'ล้างถังขยะ';
+	@override String get emptyConfirmBody => 'บันทึกทั้งหมดในถังขยะบนเครื่องจะถูกลบอย่างถาวร การดำเนินการนี้ไม่สามารถย้อนกลับได้';
+	@override String get emptyConfirmButton => 'ล้าง';
+	@override String get emptiedSnack => 'ล้างถังขยะแล้ว';
+	@override String get deleteForeverTitle => 'ลบอย่างถาวร';
+	@override String deleteForeverBody({required Object name}) => 'ลบ "${name}" อย่างถาวรหรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้';
+	@override String get deleteForeverButton => 'ลบ';
+	@override String deletedForeverSnack({required Object name}) => 'ลบ "${name}" อย่างถาวรแล้ว';
+	@override String get restoreTooltip => 'กู้คืน';
+	@override String get deleteForeverTooltip => 'ลบอย่างถาวร';
+	@override String restoredSnack({required Object name}) => 'กู้คืน "${name}" แล้ว';
+	@override String folderPrefix({required Object folder}) => 'โฟลเดอร์: ${folder}';
+	@override String get rootFolderName => 'หน้าแรก';
+	@override String get expiresToday => 'หมดอายุวันนี้';
+	@override String get daysLeftOne => 'เหลืออีก 1 วัน';
+	@override String daysLeftMany({required Object n}) => 'เหลืออีก ${n} วัน';
+	@override String get moveConfirmOne => 'บันทึกจะถูกย้ายไปยังถังขยะและสามารถกู้คืนได้ภายใน 30 วัน';
+	@override String moveConfirmMany({required Object n}) => 'บันทึก ${n} รายการจะถูกย้ายไปยังถังขยะและสามารถกู้คืนได้ภายใน 30 วัน';
+	@override String movedOneSnack({required Object name}) => 'ย้าย "${name}" ไปยังถังขยะแล้ว';
+	@override String movedManySnack({required Object n}) => 'ย้ายบันทึก ${n} รายการไปยังถังขยะแล้ว';
+	@override String get undo => 'เลิกทำ';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$th extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'การสำรองข้อมูล Google Drive';
+	@override String get subtitle => 'โฟลเดอร์ Evoru_Backup • MD5 แบบส่วนเพิ่ม';
+	@override String get sessionExpiredBanner => 'เซสชัน Google ของคุณหมดอายุแล้ว แตะ "เชื่อมต่อใหม่" เพื่อสำรองข้อมูลต่อ';
+	@override String get statusExpired => 'หมดอายุ';
+	@override String get statusConnected => 'เชื่อมต่อแล้ว';
+	@override String get signOutTooltip => 'ออกจากระบบ';
+	@override String get reconnectButton => 'เชื่อมต่อ Google ใหม่';
+	@override String get backupNowButton => 'ซิงค์ตอนนี้';
+	@override String get restoreButton => 'กู้คืนจาก Drive';
+	@override String get signInDescription => 'ลงชื่อเข้าใช้ด้วยบัญชี Google ของคุณเพื่อสำรองข้อมูลสมุดบันทึกโดยอัตโนมัติแบบไม่ซ้ำซ้อน';
+	@override String get signInButton => 'ลงชื่อเข้าใช้ด้วย Google';
+	@override String get wifiOnlySwitch => 'สำรองข้อมูลเฉพาะเมื่อเชื่อมต่อ Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'ส่งไปยังถังขยะของ Drive ด้วยเมื่อลบ';
+	@override String get lastBackupNever => 'สำรองข้อมูลล่าสุด: ไม่เคย';
+	@override String lastBackupAt({required Object date}) => 'สำรองข้อมูลล่าสุด: ${date}';
+	@override String get msgMobileOnly => 'การสำรองข้อมูล Google Drive ใช้ได้เฉพาะบน Android/iOS เท่านั้น';
+	@override String get msgSigningIn => 'กำลังลงชื่อเข้าใช้ด้วย Google...';
+	@override String get msgConnectedFallback => 'เชื่อมต่อ Google Drive แล้ว';
+	@override String msgConnectedAs({required Object email}) => 'เชื่อมต่อในชื่อ ${email}';
+	@override String msgSignInError({required Object error}) => 'ข้อผิดพลาดในการลงชื่อเข้าใช้: ${error}';
+	@override String get msgSigningOut => 'กำลังออกจากระบบ...';
+	@override String get msgSignedOut => 'ออกจากระบบแล้ว';
+	@override String get msgBackupInProgress => 'กำลังสำรองข้อมูลอยู่แล้ว';
+	@override String get msgOperationInProgress => 'มีการดำเนินการอื่นกำลังทำงานอยู่แล้ว';
+	@override String get msgWaitingWifi => 'กำลังรอการเชื่อมต่อ Wi-Fi';
+	@override String get msgNoInternet => 'ไม่มีการเชื่อมต่ออินเทอร์เน็ต';
+	@override String get msgWifiOnlyEnabled => 'เปิดใช้โหมด "Wi-Fi เท่านั้น" อยู่ กรุณาเชื่อมต่อ Wi-Fi';
+	@override String get msgPreparingBackup => 'กำลังซิงค์...';
+	@override String get msgSessionExpiredRetry => 'เซสชัน Google หมดอายุ กรุณาลงชื่อเข้าใช้อีกครั้ง';
+	@override String get msgSignInFirst => 'กรุณาลงชื่อเข้าใช้ด้วย Google ก่อน';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'กำลังตรวจสอบ ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => 'อัปโหลดแล้ว ${uploaded}, ไม่เปลี่ยนแปลง ${skipped}';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => 'อัปโหลดแล้ว ${uploaded}, ไม่เปลี่ยนแปลง ${skipped} (ล้มเหลว ${failed})';
+	@override String get msgBackupConnectionError => 'เกิดข้อผิดพลาดในการเชื่อมต่อขณะสำรองข้อมูลไปยัง Drive';
+	@override String get msgSearchingBackup => 'กำลังค้นหาข้อมูลสำรองใน Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'กำลังกู้คืน ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => 'กู้คืนแล้ว ${downloaded}, เป็นปัจจุบันอยู่แล้ว ${skipped}';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => 'กู้คืนแล้ว ${downloaded}, เป็นปัจจุบันอยู่แล้ว ${skipped} (ล้มเหลว ${failed})';
+	@override String get msgRestoreConnectionError => 'เกิดข้อผิดพลาดในการเชื่อมต่อขณะกู้คืนจาก Drive';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$th extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'โหมดมืดสนิท (AMOLED)';
+	@override String get pureDarkSubtitle => 'ใช้พื้นหลังสีดำสนิท (#000000) ในโหมดมืด';
+	@override String get accentBlue => 'Evoru Blue';
+	@override String get accentCyan => 'ฟ้าอมเขียว';
+	@override String get accentGold => 'ทอง';
+	@override String get toolsSection => 'เครื่องมือ Evoru';
+	@override String get shapeAssistantTitle => 'ผู้ช่วยวาดรูปทรง';
+	@override String get shapeAssistantSubtitle => 'แปลงเส้นที่วาดค้างไว้ให้เป็นรูปทรงที่แก้ไขได้';
+	@override String get microGesturesTitle => 'ท่าทางด่วน';
+	@override String get microGesturesSubtitle => 'ขีดเขียนทับหรือขีดฆ่าเส้นเพื่อลบทันที';
+	@override String get scribbleSensitivityTitle => 'ความไวในการขีดฆ่า';
+	@override String get scribbleSensitivitySensitive => 'ไว';
+	@override String get scribbleSensitivityNormal => 'ปกติ';
+	@override String get scribbleSensitivityStrict => 'เข้มงวด';
+	@override String get stylusOnlyTitle => 'โหมดเฉพาะสไตลัสเมื่อเปิด';
+	@override String get stylusOnlySubtitle => 'ปิดการวาดด้วยนิ้วเมื่อเปิดบันทึก (ป้องกันการวางฝ่ามือ)';
+	@override String get rememberLastPageTitle => 'จดจำหน้าล่าสุด';
+	@override String get rememberLastPageSubtitle => 'กลับไปยังหน้าล่าสุดและตำแหน่งการเลื่อนในแต่ละสมุดบันทึกโดยอัตโนมัติ';
+	@override String get openLastNoteTitle => 'เปิดสมุดบันทึกล่าสุดเมื่อเริ่มแอป';
+	@override String get openLastNoteSubtitle => 'กลับมาทำต่อจากจุดเดิมโดยอัตโนมัติ';
+	@override String get defaultTemplateTitle => 'เทมเพลตเริ่มต้น';
+	@override String get defaultTemplateSubtitle => 'รูปแบบกระดาษอัตโนมัติสำหรับสมุดบันทึกใหม่';
+	@override String get patternNone => 'กระดาษเปล่า';
+	@override String get patternLined => 'มีเส้นบรรทัด';
+	@override String get patternGrid => 'ตาราง';
+	@override String get patternDots => 'จุดไข่ปลา';
+	@override String get lineSpacingTitle => 'ระยะห่างบรรทัด';
+	@override String get lineSpacingSubtitle => 'ระยะห่างเริ่มต้นสำหรับสมุดบันทึกใหม่';
+	@override String get customizeToolbarTitle => 'ปรับแต่งแถบเครื่องมือ';
+	@override String get customizeToolbarSubtitle => 'แสดงหรือซ่อนเครื่องมือรอง (ปากกา ปากกาเน้นข้อความ ยางลบ บ่วงบาศ และเลิกทำ/ทำซ้ำ จะเปิดใช้งานเสมอ)';
+	@override String get toolPencil => 'ดินสอแกรไฟต์';
+	@override String get toolLaser => 'เลเซอร์พอยเตอร์';
+	@override String get toolPhoto => 'แทรกรูปภาพ';
+	@override String get toolText => 'ข้อความ';
+	@override String get toolFullscreen => 'เต็มหน้าจอ';
+	@override String get paperColorTitle => 'สีกระดาษเริ่มต้น';
+	@override String get paperColorSubtitle => 'โทนสีพื้นหลังสำหรับสมุดบันทึกใหม่';
+	@override String get paperColorWhite => 'ขาว';
+	@override String get paperColorCream => 'ครีม';
+	@override String get paperColorWarmYellow => 'กระดาษโน้ตสีเหลือง';
+	@override String get paperColorSoftGray => 'เทาอ่อน';
+	@override String get paperColorIceBlue => 'ฟ้าไอซ์บลู';
+	@override String get patternIntensityTitle => 'ความเข้มของเส้นลายกระดาษ';
+	@override String get patternIntensitySubtitle => 'ความชัดเจนของเส้นและจุดพื้นหลัง';
+	@override String get intensitySoft => 'อ่อน';
+	@override String get intensityNormal => 'ปกติ';
+	@override String get intensityBold => 'เข้ม';
+	@override String get lineThicknessTitle => 'ความหนาเส้นเริ่มต้น';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$th extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'ตารางกราฟวิศวกรรม';
+	@override String get isometric => 'ไอโซเมตริก';
+	@override String get twoColumns => 'สองคอลัมน์';
+	@override String get checklist => 'รายการตรวจสอบ';
+	@override String get planner => 'ตารางวางแผนรายสัปดาห์';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$th extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'เส้นตรง';
+	@override String get arrow => 'ลูกศร';
+	@override String get rectangle => 'สี่เหลี่ยมผืนผ้า';
+	@override String get circle => 'วงกลม';
+	@override String get triangle => 'สามเหลี่ยม';
+	@override String get rhombus => 'สี่เหลี่ยมขนมเปียกปูน';
 }
 
 // Path: sentry.consent.description

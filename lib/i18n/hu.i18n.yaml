@@ -378,3 +378,141 @@ editor:
   pages: Oldalak
   untitled: Névtelen
   needsToSaveBeforeExiting: A módosítások mentése folyamatban… A szerkesztőt biztonságosan bezárhatja, ha elkészült
+
+evoru:
+  basedOnSaber: A Saber alapjain (GPLv3)
+  notebook:
+    addNotebook: "+ Jegyzetfüzet"
+    addFolder: "+ Mappa"
+    newNotebookTitle: Új jegyzetfüzet
+    newNotebookHint: Jegyzetfüzet neve (pl. Fizika)
+    create: Létrehozás
+  trash:
+    title: Kuka
+    titleWithCount: Kuka ($n)
+    emptyAction: Kuka ürítése
+    emptyTitle: A Kuka üres
+    emptySubtitle: A törölt jegyzetek 30 napig maradnak meg, mielőtt véglegesen törlődnek.
+    emptyConfirmTitle: Kuka ürítése
+    emptyConfirmBody: A helyi Kukában lévő összes jegyzet véglegesen törlődik. Ez a művelet nem vonható vissza.
+    emptyConfirmButton: Ürítés
+    emptiedSnack: Kuka kiürítve
+    deleteForeverTitle: Végleges törlés
+    deleteForeverBody: 'Véglegesen törli a(z) "$name" elemet? Ez a művelet nem vonható vissza.'
+    deleteForeverButton: Törlés
+    deletedForeverSnack: '"$name" véglegesen törölve'
+    restoreTooltip: Visszaállítás
+    deleteForeverTooltip: Végleges törlés
+    restoredSnack: '"$name" visszaállítva'
+    folderPrefix: "Mappa: $folder"
+    rootFolderName: Kezdőlap
+    expiresToday: Ma lejár
+    daysLeftOne: 1 nap van hátra
+    daysLeftMany: "$n nap van hátra"
+    moveConfirmOne: A jegyzet a Kukába kerül, és 30 napig visszaállítható.
+    moveConfirmMany: A(z) $n jegyzet a Kukába kerül, és 30 napig visszaállítható.
+    movedOneSnack: '"$name" áthelyezve a Kukába'
+    movedManySnack: "$n jegyzet áthelyezve a Kukába"
+    undo: Visszavonás
+  drive:
+    title: Google Drive biztonsági mentés
+    subtitle: Evoru_Backup mappa • Növekményes MD5
+    sessionExpiredBanner: 'A Google-munkamenet lejárt. Koppintson az "Újracsatlakozás" gombra a biztonsági mentés folytatásához.'
+    statusExpired: Lejárt
+    statusConnected: Csatlakoztatva
+    signOutTooltip: Kijelentkezés
+    reconnectButton: Újracsatlakozás Google-lal
+    backupNowButton: Szinkronizálás most
+    restoreButton: Visszaállítás a Drive-ról
+    signInDescription: Jelentkezzen be Google-fiókjával a jegyzetfüzetek automatikus, duplikációmentes mentéséhez.
+    signInButton: Bejelentkezés Google-lal
+    wifiOnlySwitch: Biztonsági mentés csak Wi-Fi-n
+    trashOnDeleteSwitch: Törléskor a Drive kukájába is kerüljön
+    lastBackupNever: "Utolsó mentés: soha"
+    lastBackupAt: "Utolsó mentés: $date"
+    msgMobileOnly: A Google Drive biztonsági mentés csak Android/iOS rendszeren érhető el.
+    msgSigningIn: Bejelentkezés Google-lal...
+    msgConnectedFallback: Google Drive csatlakoztatva
+    msgConnectedAs: Csatlakoztatva mint $email
+    msgSignInError: "Bejelentkezési hiba: $error"
+    msgSigningOut: Kijelentkezés...
+    msgSignedOut: Kijelentkezve
+    msgBackupInProgress: Már folyamatban van egy biztonsági mentés.
+    msgOperationInProgress: Már folyamatban van egy művelet.
+    msgWaitingWifi: Várakozás Wi-Fi-kapcsolatra.
+    msgNoInternet: Nincs internetkapcsolat.
+    msgWifiOnlyEnabled: 'A "Csak Wi-Fi" mód engedélyezve van. Csatlakozzon Wi-Fi-hez.'
+    msgPreparingBackup: Szinkronizálás...
+    msgSessionExpiredRetry: A Google-munkamenet lejárt. Kérjük, jelentkezzen be újra.
+    msgSignInFirst: Kérjük, először jelentkezzen be Google-lal.
+    msgCheckingProgress: Ellenőrzés $current/$total...
+    msgBackupSummary: "$uploaded feltöltve, $skipped változatlan"
+    msgBackupSummaryErrors: "$uploaded feltöltve, $skipped változatlan ($failed sikertelen)"
+    msgBackupConnectionError: Kapcsolódási hiba a Drive-ra történő mentés közben.
+    msgSearchingBackup: Biztonsági mentés keresése a Drive-on...
+    msgRestoringProgress: Visszaállítás $current/$total...
+    msgRestoreSummary: "$downloaded visszaállítva, $skipped naprakész"
+    msgRestoreSummaryErrors: "$downloaded visszaállítva, $skipped naprakész ($failed sikertelen)"
+    msgRestoreConnectionError: Kapcsolódási hiba a Drive-ról történő visszaállítás közben.
+  settings:
+    pureDarkTitle: Tiszta sötét mód (AMOLED)
+    pureDarkSubtitle: "Tiszta fekete (#000000) háttér használata sötét módban"
+    accentBlue: Evoru Kék
+    accentCyan: Cián
+    accentGold: Arany
+    toolsSection: Evoru Eszközök
+    shapeAssistantTitle: Alakzatsegéd
+    shapeAssistantSubtitle: A megtartott vonások átalakítása szerkeszthető alakzatokká
+    microGesturesTitle: Gyors gesztusok
+    microGesturesSubtitle: Firkáljon vagy satírozzon át vonásokat az azonnali törléshez
+    scribbleSensitivityTitle: Firkálás érzékenysége
+    scribbleSensitivitySensitive: Érzékeny
+    scribbleSensitivityNormal: Normál
+    scribbleSensitivityStrict: Szigorú
+    stylusOnlyTitle: Csak toll mód megnyitáskor
+    stylusOnlySubtitle: Ujjal való rajzolás letiltása jegyzet megnyitásakor (tenyérvédelem)
+    rememberLastPageTitle: Utolsó oldal megjegyzése
+    rememberLastPageSubtitle: Automatikus visszatérés az utolsó oldalra és görgetési pozícióra minden jegyzetfüzetben
+    openLastNoteTitle: Utolsó jegyzetfüzet megnyitása indításkor
+    openLastNoteSubtitle: Folytatás automatikusan onnan, ahol abbahagyta
+    defaultTemplateTitle: Alapértelmezett sablon
+    defaultTemplateSubtitle: Automatikus papírminta új jegyzetfüzetekhez
+    patternNone: Üres
+    patternLined: Vonalas
+    patternGrid: Kockás
+    patternDots: Pontozott
+    lineSpacingTitle: Sortávolság
+    lineSpacingSubtitle: Alapértelmezett távolság új jegyzetfüzetekhez
+    customizeToolbarTitle: Eszköztár testreszabása
+    customizeToolbarSubtitle: Másodlagos eszközök megjelenítése vagy elrejtése (toll, kiemelő, radír, lasszó, visszavonás/ismét mindig aktív marad)
+    toolPencil: Grafitceruza
+    toolLaser: Lézermutató
+    toolPhoto: Kép beszúrása
+    toolText: Szöveg
+    toolFullscreen: Teljes képernyő
+    paperColorTitle: Alapértelmezett papírszín
+    paperColorSubtitle: Háttérárnyalat új jegyzetfüzetekhez
+    paperColorWhite: Fehér
+    paperColorCream: Krém
+    paperColorWarmYellow: Jegyzet tömb sárga
+    paperColorSoftGray: Lágy szürke
+    paperColorIceBlue: Jégkék
+    patternIntensityTitle: Mintavonalak kontrasztja
+    patternIntensitySubtitle: A háttérvonalak és -pontok láthatósága
+    intensitySoft: Lágy
+    intensityNormal: Normál
+    intensityBold: Erős
+    lineThicknessTitle: Alapértelmezett vonalvastagság
+  patterns:
+    graph: Mérnöki rács
+    isometric: Izometrikus
+    twoColumns: Két oszlop
+    checklist: Ellenőrzőlista
+    planner: Heti tervező
+  shapes:
+    line: Vonal
+    arrow: Nyíl
+    rectangle: Téglalap
+    circle: Kör
+    triangle: Háromszög
+    rhombus: Rombusz

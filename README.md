@@ -27,7 +27,13 @@
 
 ### Rendimiento e idiomas
 - **Optimizado para tablets Android de gama media (4 GB RAM, ej. Lenovo Tab M11):** Deserialización en `Isolate` en segundo plano, caché liviana de bounding boxes (`fastBounds`), liberación de cachés derivadas en páginas fuera de pantalla, recordar última página y opción de abrir el último cuaderno al iniciar.
-- **Interfaz multilingüe:** Español, English y עברית (Hebreo).
+- **Interfaz multilingüe completa (28 idiomas):** todas las funciones y ajustes de Evoru traducidos a los 28 idiomas soportados por la app.
+
+---
+
+## Descarga (Android ARM64)
+
+Descargá el último APK desde la sección de **[Releases](https://github.com/Starcksplay/Evoru/releases/latest)**.
 
 ---
 

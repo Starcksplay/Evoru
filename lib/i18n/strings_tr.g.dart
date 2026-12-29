@@ -44,6 +44,7 @@ class TranslationsTr extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$tr appInfo = _Translations$appInfo$tr._(_root);
 	@override late final _Translations$update$tr update = _Translations$update$tr._(_root);
 	@override late final _Translations$editor$tr editor = _Translations$editor$tr._(_root);
+	@override late final _Translations$evoru$tr evoru = _Translations$evoru$tr._(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class _Translations$editor$tr extends Translations$editor$en {
 	@override String get pages => 'Sayfalar';
 	@override String get untitled => 'İsimsiz';
 	@override String get needsToSaveBeforeExiting => 'Değişiklikler kaydediliyor… kayıt tamamlandığında editörden güvenli biçimde çıkabilirsiniz.';
+}
+
+// Path: evoru
+class _Translations$evoru$tr extends Translations$evoru$en {
+	_Translations$evoru$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Saber tabanlı (GPLv3)';
+	@override late final _Translations$evoru$notebook$tr notebook = _Translations$evoru$notebook$tr._(_root);
+	@override late final _Translations$evoru$trash$tr trash = _Translations$evoru$trash$tr._(_root);
+	@override late final _Translations$evoru$drive$tr drive = _Translations$evoru$drive$tr._(_root);
+	@override late final _Translations$evoru$settings$tr settings = _Translations$evoru$settings$tr._(_root);
+	@override late final _Translations$evoru$patterns$tr patterns = _Translations$evoru$patterns$tr._(_root);
+	@override late final _Translations$evoru$shapes$tr shapes = _Translations$evoru$shapes$tr._(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class _Translations$editor$hud$tr extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Tek parmakla kaydırmayı kilitle';
 	@override String get unlockAxisAlignedPan => 'Yatay ve dikey hareket kilidini aç';
 	@override String get lockAxisAlignedPan => 'Yatay ve dikey hareketi kilitle';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$tr extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Defter';
+	@override String get addFolder => '+ Klasör';
+	@override String get newNotebookTitle => 'Yeni defter';
+	@override String get newNotebookHint => 'Defter adı (örn. Fizik)';
+	@override String get create => 'Oluştur';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$tr extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Çöp Kutusu';
+	@override String titleWithCount({required Object n}) => 'Çöp Kutusu (${n})';
+	@override String get emptyAction => 'Çöp kutusunu boşalt';
+	@override String get emptyTitle => 'Çöp kutusu boş';
+	@override String get emptySubtitle => 'Silinen notlar kalıcı olarak kaldırılmadan önce 30 gün boyunca saklanır.';
+	@override String get emptyConfirmTitle => 'Çöp kutusunu boşalt';
+	@override String get emptyConfirmBody => 'Yerel çöp kutusundaki tüm notlar kalıcı olarak silinecek. Bu işlem geri alınamaz.';
+	@override String get emptyConfirmButton => 'Boşalt';
+	@override String get emptiedSnack => 'Çöp kutusu boşaltıldı';
+	@override String get deleteForeverTitle => 'Kalıcı olarak sil';
+	@override String deleteForeverBody({required Object name}) => '"${name}" kalıcı olarak silinsin mi? Bu işlem geri alınamaz.';
+	@override String get deleteForeverButton => 'Sil';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" kalıcı olarak silindi';
+	@override String get restoreTooltip => 'Geri yükle';
+	@override String get deleteForeverTooltip => 'Kalıcı olarak sil';
+	@override String restoredSnack({required Object name}) => '"${name}" geri yüklendi';
+	@override String folderPrefix({required Object folder}) => 'Klasör: ${folder}';
+	@override String get rootFolderName => 'Ana Sayfa';
+	@override String get expiresToday => 'Bugün süresi doluyor';
+	@override String get daysLeftOne => '1 gün kaldı';
+	@override String daysLeftMany({required Object n}) => '${n} gün kaldı';
+	@override String get moveConfirmOne => 'Not Çöp Kutusuna taşınacak ve 30 gün boyunca geri yüklenebilecek.';
+	@override String moveConfirmMany({required Object n}) => '${n} not Çöp Kutusuna taşınacak ve 30 gün boyunca geri yüklenebilecek.';
+	@override String movedOneSnack({required Object name}) => '"${name}" Çöp Kutusuna taşındı';
+	@override String movedManySnack({required Object n}) => '${n} not Çöp Kutusuna taşındı';
+	@override String get undo => 'Geri al';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$tr extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Google Drive yedeği';
+	@override String get subtitle => 'Evoru_Backup klasörü • Artımlı MD5';
+	@override String get sessionExpiredBanner => 'Google oturumunuzun süresi doldu. Yedeklemeye devam etmek için "Yeniden bağlan" seçeneğine dokunun.';
+	@override String get statusExpired => 'Süresi doldu';
+	@override String get statusConnected => 'Bağlı';
+	@override String get signOutTooltip => 'Çıkış yap';
+	@override String get reconnectButton => 'Google ile yeniden bağlan';
+	@override String get backupNowButton => 'Şimdi eşitle';
+	@override String get restoreButton => 'Drive\'dan geri yükle';
+	@override String get signInDescription => 'Defterlerinizi yinelenen dosyalar olmadan otomatik yedeklemek için Google hesabınızla oturum açın.';
+	@override String get signInButton => 'Google ile oturum aç';
+	@override String get wifiOnlySwitch => 'Yalnızca Wi-Fi üzerinden yedekle';
+	@override String get trashOnDeleteSwitch => 'Silerken Drive çöp kutusuna da gönder';
+	@override String get lastBackupNever => 'Son yedekleme: hiç';
+	@override String lastBackupAt({required Object date}) => 'Son yedekleme: ${date}';
+	@override String get msgMobileOnly => 'Google Drive yedeği yalnızca Android/iOS\'ta kullanılabilir.';
+	@override String get msgSigningIn => 'Google ile oturum açılıyor...';
+	@override String get msgConnectedFallback => 'Google Drive bağlandı';
+	@override String msgConnectedAs({required Object email}) => '${email} olarak bağlandı';
+	@override String msgSignInError({required Object error}) => 'Oturum açma hatası: ${error}';
+	@override String get msgSigningOut => 'Çıkış yapılıyor...';
+	@override String get msgSignedOut => 'Oturum kapatıldı';
+	@override String get msgBackupInProgress => 'Zaten devam eden bir yedekleme var.';
+	@override String get msgOperationInProgress => 'Zaten devam eden bir işlem var.';
+	@override String get msgWaitingWifi => 'Wi-Fi bağlantısı bekleniyor.';
+	@override String get msgNoInternet => 'İnternet bağlantısı yok.';
+	@override String get msgWifiOnlyEnabled => '"Yalnızca Wi-Fi" modu etkin. Bir Wi-Fi ağına bağlanın.';
+	@override String get msgPreparingBackup => 'Eşitleniyor...';
+	@override String get msgSessionExpiredRetry => 'Google oturumunuzun süresi doldu. Lütfen tekrar oturum açın.';
+	@override String get msgSignInFirst => 'Lütfen önce Google ile oturum açın.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => '${current}/${total} denetleniyor...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} yüklendi, ${skipped} değişmedi';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} yüklendi, ${skipped} değişmedi (${failed} başarısız)';
+	@override String get msgBackupConnectionError => 'Drive\'a yedeklenirken bağlantı hatası oluştu.';
+	@override String get msgSearchingBackup => 'Drive\'da yedek aranıyor...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => '${current}/${total} geri yükleniyor...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} geri yüklendi, ${skipped} güncel';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} geri yüklendi, ${skipped} güncel (${failed} başarısız)';
+	@override String get msgRestoreConnectionError => 'Drive\'dan geri yüklenirken bağlantı hatası oluştu.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$tr extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Saf karanlık mod (AMOLED)';
+	@override String get pureDarkSubtitle => 'Karanlık modda saf siyah (#000000) arka plan kullan';
+	@override String get accentBlue => 'Evoru Mavisi';
+	@override String get accentCyan => 'Camgöbeği';
+	@override String get accentGold => 'Altın';
+	@override String get toolsSection => 'Evoru Araçları';
+	@override String get shapeAssistantTitle => 'Şekil asistanı';
+	@override String get shapeAssistantSubtitle => 'Basılı tutulan çizimleri düzenlenebilir şekillere dönüştür';
+	@override String get microGesturesTitle => 'Hızlı hareketler';
+	@override String get microGesturesSubtitle => 'Anında silmek için çizimlerin üzerini karalayın veya çizin';
+	@override String get scribbleSensitivityTitle => 'Karalama hassasiyeti';
+	@override String get scribbleSensitivitySensitive => 'Hassas';
+	@override String get scribbleSensitivityNormal => 'Normal';
+	@override String get scribbleSensitivityStrict => 'Sıkı';
+	@override String get stylusOnlyTitle => 'Açılışta yalnızca kalem modu';
+	@override String get stylusOnlySubtitle => 'Bir not açılırken parmakla çizmeyi devre dışı bırak (avuç içi reddi)';
+	@override String get rememberLastPageTitle => 'Son sayfayı hatırla';
+	@override String get rememberLastPageSubtitle => 'Her defterde otomatik olarak son sayfaya ve kaydırma konumuna dön';
+	@override String get openLastNoteTitle => 'Başlangıçta son defteri aç';
+	@override String get openLastNoteSubtitle => 'Kaldığınız yerden otomatik olarak devam edin';
+	@override String get defaultTemplateTitle => 'Varsayılan şablon';
+	@override String get defaultTemplateSubtitle => 'Yeni defterler için otomatik kağıt deseni';
+	@override String get patternNone => 'Boş';
+	@override String get patternLined => 'Çizgili';
+	@override String get patternGrid => 'Kareli';
+	@override String get patternDots => 'Noktalı';
+	@override String get lineSpacingTitle => 'Satır aralığı';
+	@override String get lineSpacingSubtitle => 'Yeni defterler için varsayılan aralık';
+	@override String get customizeToolbarTitle => 'Araç çubuğunu özelleştir';
+	@override String get customizeToolbarSubtitle => 'İkincil araçları göster veya gizle (kalem, fosforlu kalem, silgi, kement, geri al/yinele her zaman etkin kalır)';
+	@override String get toolPencil => 'Kurşun kalem';
+	@override String get toolLaser => 'Lazer işaretçi';
+	@override String get toolPhoto => 'Resim ekle';
+	@override String get toolText => 'Metin';
+	@override String get toolFullscreen => 'Tam ekran';
+	@override String get paperColorTitle => 'Varsayılan kağıt rengi';
+	@override String get paperColorSubtitle => 'Yeni defterler için arka plan tonu';
+	@override String get paperColorWhite => 'Beyaz';
+	@override String get paperColorCream => 'Krem';
+	@override String get paperColorWarmYellow => 'Sarı bloknot';
+	@override String get paperColorSoftGray => 'Yumuşak gri';
+	@override String get paperColorIceBlue => 'Buz mavisi';
+	@override String get patternIntensityTitle => 'Desen çizgi kontrastı';
+	@override String get patternIntensitySubtitle => 'Arka plan çizgi ve noktalarının görünürlüğü';
+	@override String get intensitySoft => 'Yumuşak';
+	@override String get intensityNormal => 'Normal';
+	@override String get intensityBold => 'Belirgin';
+	@override String get lineThicknessTitle => 'Varsayılan çizgi kalınlığı';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$tr extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Mühendislik karesi';
+	@override String get isometric => 'İzometrik';
+	@override String get twoColumns => 'İki sütun';
+	@override String get checklist => 'Kontrol listesi';
+	@override String get planner => 'Haftalık planlayıcı';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$tr extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Çizgi';
+	@override String get arrow => 'Ok';
+	@override String get rectangle => 'Dikdörtgen';
+	@override String get circle => 'Daire';
+	@override String get triangle => 'Üçgen';
+	@override String get rhombus => 'Eşkenar dörtgen';
 }
 
 // Path: sentry.consent.description

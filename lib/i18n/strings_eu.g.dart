@@ -44,6 +44,7 @@ class TranslationsEu extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$eu appInfo = _Translations$appInfo$eu._(_root);
 	@override late final _Translations$update$eu update = _Translations$update$eu._(_root);
 	@override late final _Translations$editor$eu editor = _Translations$editor$eu._(_root);
+	@override late final _Translations$evoru$eu evoru = _Translations$evoru$eu._(_root);
 }
 
 // Path: common
@@ -232,6 +233,22 @@ class _Translations$editor$eu extends Translations$editor$en {
 	@override String get pages => 'Orriak';
 	@override String get untitled => 'Deskribatuta ez dagoena';
 	@override String get needsToSaveBeforeExiting => 'Aldagai gaurtizten dituz... editoreare txertatu daiteko, gero amaituta dagoenean';
+}
+
+// Path: evoru
+class _Translations$evoru$eu extends Translations$evoru$en {
+	_Translations$evoru$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Saber-en oinarritua (GPLv3)';
+	@override late final _Translations$evoru$notebook$eu notebook = _Translations$evoru$notebook$eu._(_root);
+	@override late final _Translations$evoru$trash$eu trash = _Translations$evoru$trash$eu._(_root);
+	@override late final _Translations$evoru$drive$eu drive = _Translations$evoru$drive$eu._(_root);
+	@override late final _Translations$evoru$settings$eu settings = _Translations$evoru$settings$eu._(_root);
+	@override late final _Translations$evoru$patterns$eu patterns = _Translations$evoru$patterns$eu._(_root);
+	@override late final _Translations$evoru$shapes$eu shapes = _Translations$evoru$shapes$eu._(_root);
 }
 
 // Path: home.tabs
@@ -853,6 +870,189 @@ class _Translations$editor$hud$eu extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Desaktatu ir-behereko panaketa';
 	@override String get unlockAxisAlignedPan => 'Irekiak goian edo goera/ikurri gehiago egin';
 	@override String get lockAxisAlignedPan => 'Itxaldarpenak gohian edo gorriari lotu';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$eu extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Koadernoa';
+	@override String get addFolder => '+ Karpeta';
+	@override String get newNotebookTitle => 'Koaderno berria';
+	@override String get newNotebookHint => 'Koadernoaren izena (adib. Fisika)';
+	@override String get create => 'Sortu';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$eu extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Zakarrontzia';
+	@override String titleWithCount({required Object n}) => 'Zakarrontzia (${n})';
+	@override String get emptyAction => 'Hustu zakarrontzia';
+	@override String get emptyTitle => 'Zakarrontzia hutsik dago';
+	@override String get emptySubtitle => 'Ezabatutako oharrak 30 egunez gordetzen dira betiko ezabatu aurretik.';
+	@override String get emptyConfirmTitle => 'Hustu zakarrontzia';
+	@override String get emptyConfirmBody => 'Zakarrontzi lokaleko ohar guztiak betiko ezabatuko dira. Ekintza hau ezin da desegin.';
+	@override String get emptyConfirmButton => 'Hustu';
+	@override String get emptiedSnack => 'Zakarrontzia hustu da';
+	@override String get deleteForeverTitle => 'Ezabatu betiko';
+	@override String deleteForeverBody({required Object name}) => 'Betiko ezabatu "${name}"? Ekintza hau ezin da desegin.';
+	@override String get deleteForeverButton => 'Ezabatu';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" betiko ezabatu da';
+	@override String get restoreTooltip => 'Leheneratu';
+	@override String get deleteForeverTooltip => 'Ezabatu betiko';
+	@override String restoredSnack({required Object name}) => '"${name}" leheneratu da';
+	@override String folderPrefix({required Object folder}) => 'Karpeta: ${folder}';
+	@override String get rootFolderName => 'Hasiera';
+	@override String get expiresToday => 'Gaur iraungitzen da';
+	@override String get daysLeftOne => 'Egun 1 geratzen da';
+	@override String daysLeftMany({required Object n}) => '${n} egun geratzen dira';
+	@override String get moveConfirmOne => 'Oharra Zakarrontzira eramango da eta 30 egunez leheneratu ahal izango da.';
+	@override String moveConfirmMany({required Object n}) => '${n} ohar Zakarrontzira eramango dira eta 30 egunez leheneratu ahal izango dira.';
+	@override String movedOneSnack({required Object name}) => '"${name}" Zakarrontzira eraman da';
+	@override String movedManySnack({required Object n}) => '${n} ohar Zakarrontzira eraman dira';
+	@override String get undo => 'Desegin';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$eu extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Google Drive babeskopia';
+	@override String get subtitle => 'Evoru_Backup karpeta • MD5 inkrementala';
+	@override String get sessionExpiredBanner => 'Zure Google saioa iraungi da. Sakatu "Berriro konektatu" babeskopiak egiten jarraitzeko.';
+	@override String get statusExpired => 'Iraungita';
+	@override String get statusConnected => 'Konektatuta';
+	@override String get signOutTooltip => 'Itxi saioa';
+	@override String get reconnectButton => 'Berriro konektatu Google-rekin';
+	@override String get backupNowButton => 'Sinkronizatu orain';
+	@override String get restoreButton => 'Leheneratu Drive-tik';
+	@override String get signInDescription => 'Hasi saioa zure Google kontuarekin zure koadernoen babeskopia automatikoki eta bikoizturik gabe egiteko.';
+	@override String get signInButton => 'Hasi saioa Google-rekin';
+	@override String get wifiOnlySwitch => 'Egin babeskopia Wi-Fi bidez bakarrik';
+	@override String get trashOnDeleteSwitch => 'Bidali Drive-ko zakarrontzira ere ezabatzean';
+	@override String get lastBackupNever => 'Azken babeskopia: inoiz ez';
+	@override String lastBackupAt({required Object date}) => 'Azken babeskopia: ${date}';
+	@override String get msgMobileOnly => 'Google Drive babeskopia Android/iOS-en bakarrik dago erabilgarri.';
+	@override String get msgSigningIn => 'Google-rekin saioa hasten...';
+	@override String get msgConnectedFallback => 'Google Drive konektatuta';
+	@override String msgConnectedAs({required Object email}) => 'Konektatuta ${email} gisa';
+	@override String msgSignInError({required Object error}) => 'Saioa hasteko errorea: ${error}';
+	@override String get msgSigningOut => 'Saioa ixten...';
+	@override String get msgSignedOut => 'Saioa itxita';
+	@override String get msgBackupInProgress => 'Babeskopia bat abian da dagoeneko.';
+	@override String get msgOperationInProgress => 'Eragiketa bat abian da dagoeneko.';
+	@override String get msgWaitingWifi => 'Wi-Fi konexioaren zain.';
+	@override String get msgNoInternet => 'Ez dago Interneteko konexiorik.';
+	@override String get msgWifiOnlyEnabled => '"Wi-Fi bidez bakarrik" modua aktibatuta dago. Konektatu Wi-Fi sare batera.';
+	@override String get msgPreparingBackup => 'Sinkronizatzen...';
+	@override String get msgSessionExpiredRetry => 'Google saioa iraungi da. Hasi saioa berriro.';
+	@override String get msgSignInFirst => 'Hasi saioa Google-rekin lehenengo.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'Egiaztatzen ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} igota, ${skipped} aldatu gabe';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} igota, ${skipped} aldatu gabe (${failed} huts)';
+	@override String get msgBackupConnectionError => 'Konexio-errorea Drive-ra babeskopia egitean.';
+	@override String get msgSearchingBackup => 'Babeskopia bilatzen Drive-n...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'Leheneratzen ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} leheneratuta, ${skipped} eguneratuta';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} leheneratuta, ${skipped} eguneratuta (${failed} huts)';
+	@override String get msgRestoreConnectionError => 'Konexio-errorea Drive-tik leheneratzean.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$eu extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Modu ilun purua (AMOLED)';
+	@override String get pureDarkSubtitle => 'Erabili beltz puruko (#000000) atzeko planoa modu ilunean';
+	@override String get accentBlue => 'Evoru Urdina';
+	@override String get accentCyan => 'Ziana';
+	@override String get accentGold => 'Urrea';
+	@override String get toolsSection => 'Evoru Tresnak';
+	@override String get shapeAssistantTitle => 'Forma-laguntzailea';
+	@override String get shapeAssistantSubtitle => 'Bihurtu eutsitako trazuak forma editagarrietan';
+	@override String get microGesturesTitle => 'Keinu azkarrak';
+	@override String get microGesturesSubtitle => 'Zirriborratu edo marratu trazuen gainean berehala ezabatzeko';
+	@override String get scribbleSensitivityTitle => 'Zirriborroaren sentikortasuna';
+	@override String get scribbleSensitivitySensitive => 'Sentikorra';
+	@override String get scribbleSensitivityNormal => 'Normala';
+	@override String get scribbleSensitivityStrict => 'Zorrotza';
+	@override String get stylusOnlyTitle => 'Arkatza bakarrik modua irekitzean';
+	@override String get stylusOnlySubtitle => 'Desgaitu hatzarekin marraztea ohar bat irekitzean (ahurraren bazterketa)';
+	@override String get rememberLastPageTitle => 'Gogoratu azken orria';
+	@override String get rememberLastPageSubtitle => 'Itzuli automatikoki koaderno bakoitzeko azken orrira eta korritze-posiziora';
+	@override String get openLastNoteTitle => 'Ireki azken koadernoa abiaraztean';
+	@override String get openLastNoteSubtitle => 'Jarraitu automatikoki utzi zenuen tokitik';
+	@override String get defaultTemplateTitle => 'Txantiloi lehenetsia';
+	@override String get defaultTemplateSubtitle => 'Paper-eredu automatikoa koaderno berrietarako';
+	@override String get patternNone => 'Zuria';
+	@override String get patternLined => 'Marratua';
+	@override String get patternGrid => 'Koadrikulatua';
+	@override String get patternDots => 'Puntuduna';
+	@override String get lineSpacingTitle => 'Lerro-tartea';
+	@override String get lineSpacingSubtitle => 'Tarte lehenetsia koaderno berrietarako';
+	@override String get customizeToolbarTitle => 'Pertsonalizatu tresna-barra';
+	@override String get customizeToolbarSubtitle => 'Erakutsi edo ezkutatu bigarren mailako tresnak (boligrafoa, nabarmengailua, borragoma, lazua, desegin/berregin beti aktibo mantentzen dira)';
+	@override String get toolPencil => 'Grafito-arkatza';
+	@override String get toolLaser => 'Laser-erakuslea';
+	@override String get toolPhoto => 'Txertatu irudia';
+	@override String get toolText => 'Testua';
+	@override String get toolFullscreen => 'Pantaila osoa';
+	@override String get paperColorTitle => 'Paper-kolore lehenetsia';
+	@override String get paperColorSubtitle => 'Atzeko planoaren tonua koaderno berrietarako';
+	@override String get paperColorWhite => 'Zuria';
+	@override String get paperColorCream => 'Krema';
+	@override String get paperColorWarmYellow => 'Hori epela';
+	@override String get paperColorSoftGray => 'Gris leuna';
+	@override String get paperColorIceBlue => 'Izotz-urdina';
+	@override String get patternIntensityTitle => 'Eredu-lerroen kontrastea';
+	@override String get patternIntensitySubtitle => 'Atzeko planoko lerroen eta puntuen ikusgaitasuna';
+	@override String get intensitySoft => 'Leuna';
+	@override String get intensityNormal => 'Normala';
+	@override String get intensityBold => 'Lodia';
+	@override String get lineThicknessTitle => 'Lerro-lodiera lehenetsia';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$eu extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Ingeniaritza-sareta';
+	@override String get isometric => 'Isometrikoa';
+	@override String get twoColumns => 'Bi zutabe';
+	@override String get checklist => 'Kontrol-zerrenda';
+	@override String get planner => 'Asteko planifikatzailea';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$eu extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Lerroa';
+	@override String get arrow => 'Gezia';
+	@override String get rectangle => 'Laukizuzena';
+	@override String get circle => 'Zirkulua';
+	@override String get triangle => 'Triangelua';
+	@override String get rhombus => 'Erronboa';
 }
 
 // Path: sentry.consent.description

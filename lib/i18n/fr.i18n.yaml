@@ -378,3 +378,141 @@ editor:
   pages: Pages
   untitled: Sans titre
   needsToSaveBeforeExiting: Sauvegarde en cours… Vous pourrez quitter l'éditeur en toute sécurité une fois qu'elle sera terminée
+
+evoru:
+  basedOnSaber: Basé sur Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Cahier"
+    addFolder: "+ Dossier"
+    newNotebookTitle: Nouveau cahier
+    newNotebookHint: Nom du cahier (ex. Physique)
+    create: Créer
+  trash:
+    title: Corbeille
+    titleWithCount: Corbeille ($n)
+    emptyAction: Vider la corbeille
+    emptyTitle: La corbeille est vide
+    emptySubtitle: Les notes supprimées sont conservées pendant 30 jours avant d'être définitivement effacées.
+    emptyConfirmTitle: Vider la corbeille
+    emptyConfirmBody: Toutes les notes de la corbeille locale seront définitivement supprimées. Cette action est irréversible.
+    emptyConfirmButton: Vider
+    emptiedSnack: Corbeille vidée
+    deleteForeverTitle: Supprimer définitivement
+    deleteForeverBody: 'Supprimer définitivement "$name" ? Cette action est irréversible.'
+    deleteForeverButton: Supprimer
+    deletedForeverSnack: '"$name" supprimée définitivement'
+    restoreTooltip: Restaurer
+    deleteForeverTooltip: Supprimer définitivement
+    restoredSnack: '"$name" restaurée'
+    folderPrefix: "Dossier : $folder"
+    rootFolderName: Accueil
+    expiresToday: Expire aujourd'hui
+    daysLeftOne: 1 jour restant
+    daysLeftMany: "$n jours restants"
+    moveConfirmOne: La note sera déplacée vers la corbeille et pourra être restaurée pendant 30 jours.
+    moveConfirmMany: Les $n notes seront déplacées vers la corbeille et pourront être restaurées pendant 30 jours.
+    movedOneSnack: '"$name" déplacée vers la corbeille'
+    movedManySnack: "$n notes déplacées vers la corbeille"
+    undo: Annuler
+  drive:
+    title: Sauvegarde Google Drive
+    subtitle: Dossier Evoru_Backup • MD5 incrémentiel
+    sessionExpiredBanner: 'Votre session Google a expiré. Appuyez sur "Reconnecter" pour continuer la sauvegarde.'
+    statusExpired: Expirée
+    statusConnected: Connecté
+    signOutTooltip: Se déconnecter
+    reconnectButton: Se reconnecter avec Google
+    backupNowButton: Synchroniser maintenant
+    restoreButton: Restaurer depuis Drive
+    signInDescription: Connectez-vous avec votre compte Google pour sauvegarder automatiquement vos cahiers sans doublons.
+    signInButton: Se connecter avec Google
+    wifiOnlySwitch: Sauvegarder uniquement en Wi-Fi
+    trashOnDeleteSwitch: Envoyer aussi à la corbeille Drive lors de la suppression
+    lastBackupNever: "Dernière sauvegarde : jamais"
+    lastBackupAt: "Dernière sauvegarde : $date"
+    msgMobileOnly: La sauvegarde Google Drive est uniquement disponible sur Android/iOS.
+    msgSigningIn: Connexion à Google...
+    msgConnectedFallback: Google Drive connecté
+    msgConnectedAs: Connecté en tant que $email
+    msgSignInError: "Erreur de connexion : $error"
+    msgSigningOut: Déconnexion...
+    msgSignedOut: Déconnecté
+    msgBackupInProgress: Une sauvegarde est déjà en cours.
+    msgOperationInProgress: Une opération est déjà en cours.
+    msgWaitingWifi: En attente de connexion Wi-Fi.
+    msgNoInternet: Aucune connexion Internet.
+    msgWifiOnlyEnabled: 'Le mode "Wi-Fi uniquement" est activé. Connectez-vous au Wi-Fi.'
+    msgPreparingBackup: Synchronisation...
+    msgSessionExpiredRetry: La session Google a expiré. Veuillez vous reconnecter.
+    msgSignInFirst: Veuillez d'abord vous connecter avec Google.
+    msgCheckingProgress: Vérification $current/$total...
+    msgBackupSummary: "$uploaded envoyé(s), $skipped inchangé(s)"
+    msgBackupSummaryErrors: "$uploaded envoyé(s), $skipped inchangé(s) ($failed échec(s))"
+    msgBackupConnectionError: Erreur de connexion lors de la sauvegarde sur Drive.
+    msgSearchingBackup: Recherche de la sauvegarde dans Drive...
+    msgRestoringProgress: Restauration $current/$total...
+    msgRestoreSummary: "$downloaded restauré(s), $skipped à jour"
+    msgRestoreSummaryErrors: "$downloaded restauré(s), $skipped à jour ($failed échec(s))"
+    msgRestoreConnectionError: Erreur de connexion lors de la restauration depuis Drive.
+  settings:
+    pureDarkTitle: Mode sombre pur (AMOLED)
+    pureDarkSubtitle: "Utiliser un fond noir pur (#000000) en mode sombre"
+    accentBlue: Bleu Evoru
+    accentCyan: Cyan
+    accentGold: Or
+    toolsSection: Outils Evoru
+    shapeAssistantTitle: Assistant de formes
+    shapeAssistantSubtitle: Convertir les tracés maintenus en formes modifiables
+    microGesturesTitle: Gestes rapides
+    microGesturesSubtitle: Gribouillez ou rayez les tracés pour effacer instantanément
+    scribbleSensitivityTitle: Sensibilité du gribouillage
+    scribbleSensitivitySensitive: Sensible
+    scribbleSensitivityNormal: Normale
+    scribbleSensitivityStrict: Stricte
+    stylusOnlyTitle: Mode stylet uniquement à l'ouverture
+    stylusOnlySubtitle: Désactiver le dessin au doigt à l'ouverture d'une note (rejet de la paume)
+    rememberLastPageTitle: Mémoriser la dernière page
+    rememberLastPageSubtitle: Revenir automatiquement à la dernière page et position de défilement dans chaque cahier
+    openLastNoteTitle: Ouvrir le dernier cahier au démarrage
+    openLastNoteSubtitle: Reprendre automatiquement là où vous vous êtes arrêté
+    defaultTemplateTitle: Modèle par défaut
+    defaultTemplateSubtitle: Motif de papier automatique pour les nouveaux cahiers
+    patternNone: Vierge
+    patternLined: Ligné
+    patternGrid: Quadrillé
+    patternDots: Pointillé
+    lineSpacingTitle: Interligne
+    lineSpacingSubtitle: Espacement par défaut pour les nouveaux cahiers
+    customizeToolbarTitle: Personnaliser la barre d'outils
+    customizeToolbarSubtitle: Afficher ou masquer les outils secondaires (stylo, surligneur, gomme, lasso, annuler/rétablir restent toujours actifs)
+    toolPencil: Crayon graphite
+    toolLaser: Pointeur laser
+    toolPhoto: Insérer une image
+    toolText: Texte
+    toolFullscreen: Plein écran
+    paperColorTitle: Couleur de papier par défaut
+    paperColorSubtitle: Teinte d'arrière-plan pour les nouveaux cahiers
+    paperColorWhite: Blanc
+    paperColorCream: Crème
+    paperColorWarmYellow: Jaune chaud
+    paperColorSoftGray: Gris doux
+    paperColorIceBlue: Bleu glacier
+    patternIntensityTitle: Contraste des lignes du motif
+    patternIntensitySubtitle: Visibilité des lignes et des points d'arrière-plan
+    intensitySoft: Doux
+    intensityNormal: Normal
+    intensityBold: Prononcé
+    lineThicknessTitle: Épaisseur de ligne par défaut
+  patterns:
+    graph: Grille d'ingénierie
+    isometric: Isométrique
+    twoColumns: Deux colonnes
+    checklist: Liste de contrôle
+    planner: Semainier
+  shapes:
+    line: Ligne
+    arrow: Flèche
+    rectangle: Rectangle
+    circle: Cercle
+    triangle: Triangle
+    rhombus: Losange

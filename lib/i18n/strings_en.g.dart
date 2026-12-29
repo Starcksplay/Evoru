@@ -344,6 +344,7 @@ class Translations$evoru$en {
 	late final Translations$evoru$drive$en drive = Translations$evoru$drive$en.internal(_root);
 	late final Translations$evoru$settings$en settings = Translations$evoru$settings$en.internal(_root);
 	late final Translations$evoru$patterns$en patterns = Translations$evoru$patterns$en.internal(_root);
+	late final Translations$evoru$shapes$en shapes = Translations$evoru$shapes$en.internal(_root);
 }
 
 // Path: home.tabs
@@ -1836,6 +1837,33 @@ class Translations$evoru$patterns$en {
 
 	/// en: 'Weekly planner'
 	String get planner => 'Weekly planner';
+}
+
+// Path: evoru.shapes
+class Translations$evoru$shapes$en {
+	Translations$evoru$shapes$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Line'
+	String get line => 'Line';
+
+	/// en: 'Arrow'
+	String get arrow => 'Arrow';
+
+	/// en: 'Rectangle'
+	String get rectangle => 'Rectangle';
+
+	/// en: 'Circle'
+	String get circle => 'Circle';
+
+	/// en: 'Triangle'
+	String get triangle => 'Triangle';
+
+	/// en: 'Rhombus'
+	String get rhombus => 'Rhombus';
 }
 
 // Path: sentry.consent.description

@@ -378,3 +378,141 @@ editor:
   pages: Paĝoj
   untitled: Sentitola
   needsToSaveBeforeExiting: Konservado de viaj ŝanĝoj… Vi povas sekure forlasi la redaktilon, kiam ĝi finos.
+
+evoru:
+  basedOnSaber: Bazita sur Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Kajero"
+    addFolder: "+ Dosierujo"
+    newNotebookTitle: Nova kajero
+    newNotebookHint: Nomo de kajero (ekz. Fiziko)
+    create: Krei
+  trash:
+    title: Rubujo
+    titleWithCount: Rubujo ($n)
+    emptyAction: Malplenigi rubujon
+    emptyTitle: La rubujo estas malplena
+    emptySubtitle: Forigitaj notoj estas konservataj dum 30 tagoj antaŭ ol esti konstante forigitaj.
+    emptyConfirmTitle: Malplenigi rubujon
+    emptyConfirmBody: Ĉiuj notoj en la loka rubujo estos konstante forigitaj. Ĉi tiu ago ne estas malfarebla.
+    emptyConfirmButton: Malplenigi
+    emptiedSnack: Rubujo malplenigita
+    deleteForeverTitle: Forigi konstante
+    deleteForeverBody: 'Ĉu konstante forigi "$name"? Ĉi tiu ago ne estas malfarebla.'
+    deleteForeverButton: Forigi
+    deletedForeverSnack: '"$name" konstante forigita'
+    restoreTooltip: Restaŭri
+    deleteForeverTooltip: Forigi konstante
+    restoredSnack: '"$name" restaŭrita'
+    folderPrefix: "Dosierujo: $folder"
+    rootFolderName: Hejmo
+    expiresToday: Eksvalidiĝas hodiaŭ
+    daysLeftOne: 1 tago restas
+    daysLeftMany: "$n tagoj restas"
+    moveConfirmOne: La noto estos movita al la rubujo kaj povos esti restaŭrita dum 30 tagoj.
+    moveConfirmMany: La $n notoj estos movitaj al la rubujo kaj povos esti restaŭritaj dum 30 tagoj.
+    movedOneSnack: '"$name" movita al la rubujo'
+    movedManySnack: "$n notoj movitaj al la rubujo"
+    undo: Malfari
+  drive:
+    title: Sekurkopio en Google Drive
+    subtitle: Dosierujo Evoru_Backup • Pliiga MD5
+    sessionExpiredBanner: 'Via Google-seanco eksvalidiĝis. Tuŝu "Rekonekti" por daŭrigi sekurkopiadon.'
+    statusExpired: Eksvalidiĝinta
+    statusConnected: Konektita
+    signOutTooltip: Elsaluti
+    reconnectButton: Rekonekti kun Google
+    backupNowButton: Sinkronigi nun
+    restoreButton: Restaŭri el Drive
+    signInDescription: Ensalutu per via Google-konto por aŭtomate sekurkopii viajn kajerojn sen duoblaĵoj.
+    signInButton: Ensaluti per Google
+    wifiOnlySwitch: Sekurkopii nur per Wi-Fi
+    trashOnDeleteSwitch: Ankaŭ sendi al rubujo de Drive dum forigo
+    lastBackupNever: "Lasta sekurkopio: neniam"
+    lastBackupAt: "Lasta sekurkopio: $date"
+    msgMobileOnly: Sekurkopio en Google Drive disponeblas nur ĉe Android/iOS.
+    msgSigningIn: Ensalutado per Google...
+    msgConnectedFallback: Google Drive konektita
+    msgConnectedAs: Konektita kiel $email
+    msgSignInError: "Ensaluta eraro: $error"
+    msgSigningOut: Elsalutado...
+    msgSignedOut: Elsalutinta
+    msgBackupInProgress: Sekurkopiado jam okazas.
+    msgOperationInProgress: Operacio jam okazas.
+    msgWaitingWifi: Atendante Wi-Fi-konekton.
+    msgNoInternet: Neniu retkonekto.
+    msgWifiOnlyEnabled: 'Reĝimo "Nur Wi-Fi" estas ŝaltita. Konektiĝu al Wi-Fi.'
+    msgPreparingBackup: Sinkronigado...
+    msgSessionExpiredRetry: Google-seanco eksvalidiĝis. Bonvolu ensaluti denove.
+    msgSignInFirst: Bonvolu unue ensaluti per Google.
+    msgCheckingProgress: Kontrolado $current/$total...
+    msgBackupSummary: "$uploaded alŝutitaj, $skipped senŝanĝaj"
+    msgBackupSummaryErrors: "$uploaded alŝutitaj, $skipped senŝanĝaj ($failed malsukcesis)"
+    msgBackupConnectionError: Konekta eraro dum sekurkopiado al Drive.
+    msgSearchingBackup: Serĉado de sekurkopio en Drive...
+    msgRestoringProgress: Restaŭrado $current/$total...
+    msgRestoreSummary: "$downloaded restaŭritaj, $skipped ĝisdataj"
+    msgRestoreSummaryErrors: "$downloaded restaŭritaj, $skipped ĝisdataj ($failed malsukcesis)"
+    msgRestoreConnectionError: Konekta eraro dum restaŭrado el Drive.
+  settings:
+    pureDarkTitle: Pura malhela reĝimo (AMOLED)
+    pureDarkSubtitle: "Uzi pure nigran (#000000) fonon en malhela reĝimo"
+    accentBlue: Bluo Evoru
+    accentCyan: Cejana
+    accentGold: Ora
+    toolsSection: Iloj de Evoru
+    shapeAssistantTitle: Formo-asistanto
+    shapeAssistantSubtitle: Konverti tenitajn strekojn en redakteblajn formojn
+    microGesturesTitle: Rapidaj gestoj
+    microGesturesSubtitle: Skribaĉu aŭ trastreku sur strekoj por tuj forviŝi ilin
+    scribbleSensitivityTitle: Sentemo de skribaĉo
+    scribbleSensitivitySensitive: Sentema
+    scribbleSensitivityNormal: Normala
+    scribbleSensitivityStrict: Strikta
+    stylusOnlyTitle: Nur-grifela reĝimo ĉe malfermo
+    stylusOnlySubtitle: Malŝalti fingran desegnadon dum malfermo de noto (manplato-malakcepto)
+    rememberLastPageTitle: Memori lastan paĝon
+    rememberLastPageSubtitle: Aŭtomate reveni al la lasta paĝo kaj rulumpozicio en ĉiu kajero
+    openLastNoteTitle: Malfermi lastan kajeron ĉe starto
+    openLastNoteSubtitle: Aŭtomate daŭrigi de kie vi ĉesis
+    defaultTemplateTitle: Defaŭlta ŝablono
+    defaultTemplateSubtitle: Aŭtomata papera padrono por novaj kajeroj
+    patternNone: Malplena
+    patternLined: Linia
+    patternGrid: Krada
+    patternDots: Punkta
+    lineSpacingTitle: Linia interspaco
+    lineSpacingSubtitle: Defaŭlta interspaco por novaj kajeroj
+    customizeToolbarTitle: Agordi ilobreton
+    customizeToolbarSubtitle: Montri aŭ kaŝi duarangajn ilojn (plumo, emfazilo, skrapgumo, lazo kaj malfari/refari restas ĉiam aktivaj)
+    toolPencil: Grafita krajono
+    toolLaser: Lasera montrilo
+    toolPhoto: Enmeti bildon
+    toolText: Teksto
+    toolFullscreen: Plenekrane
+    paperColorTitle: Defaŭlta papera koloro
+    paperColorSubtitle: Fona nuanco por novaj kajeroj
+    paperColorWhite: Blanka
+    paperColorCream: Krema
+    paperColorWarmYellow: Flava skribbloko
+    paperColorSoftGray: Mola griza
+    paperColorIceBlue: Glacie blua
+    patternIntensityTitle: Kontrasto de padronaj linioj
+    patternIntensitySubtitle: Videbleco de fonaj linioj kaj punktoj
+    intensitySoft: Mola
+    intensityNormal: Normala
+    intensityBold: Forta
+    lineThicknessTitle: Defaŭlta linia dikeco
+  patterns:
+    graph: Inĝeniera krado
+    isometric: Izometria
+    twoColumns: Du kolumnoj
+    checklist: Kontrollisto
+    planner: Semajna planilo
+  shapes:
+    line: Linio
+    arrow: Sago
+    rectangle: Rektangulo
+    circle: Cirklo
+    triangle: Triangulo
+    rhombus: Rombo

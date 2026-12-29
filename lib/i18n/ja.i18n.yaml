@@ -369,3 +369,141 @@ editor:
   pages: ページ
   untitled: 無題
   needsToSaveBeforeExiting: 変更を保存する… 編集が終わったら、エディターを安全に終了することができます。
+
+evoru:
+  basedOnSaber: Saber ベース (GPLv3)
+  notebook:
+    addNotebook: "+ ノート"
+    addFolder: "+ フォルダ"
+    newNotebookTitle: 新しいノート
+    newNotebookHint: ノート名（例：物理）
+    create: 作成
+  trash:
+    title: ゴミ箱
+    titleWithCount: ゴミ箱 ($n)
+    emptyAction: ゴミ箱を空にする
+    emptyTitle: ゴミ箱は空です
+    emptySubtitle: 削除されたメモは30日間保持された後、完全に削除されます。
+    emptyConfirmTitle: ゴミ箱を空にする
+    emptyConfirmBody: ローカルのゴミ箱にあるすべてのメモが完全に削除されます。この操作は元に戻せません。
+    emptyConfirmButton: 空にする
+    emptiedSnack: ゴミ箱を空にしました
+    deleteForeverTitle: 完全に削除
+    deleteForeverBody: 「$name」を完全に削除しますか？この操作は元に戻せません。
+    deleteForeverButton: 削除
+    deletedForeverSnack: 「$name」を完全に削除しました
+    restoreTooltip: 復元
+    deleteForeverTooltip: 完全に削除
+    restoredSnack: 「$name」を復元しました
+    folderPrefix: "フォルダ: $folder"
+    rootFolderName: ホーム
+    expiresToday: 本日期限切れ
+    daysLeftOne: 残り1日
+    daysLeftMany: 残り $n 日
+    moveConfirmOne: メモはゴミ箱に移動され、30日間復元できます。
+    moveConfirmMany: "$n 件のメモはゴミ箱に移動され、30日間復元できます。"
+    movedOneSnack: 「$name」をゴミ箱に移動しました
+    movedManySnack: "$n 件のメモをゴミ箱に移動しました"
+    undo: 元に戻す
+  drive:
+    title: Google Drive バックアップ
+    subtitle: Evoru_Backup フォルダ • 増分 MD5
+    sessionExpiredBanner: Google セッションの有効期限が切れました。バックアップを続行するには「再接続」をタップしてください。
+    statusExpired: 期限切れ
+    statusConnected: 接続済み
+    signOutTooltip: ログアウト
+    reconnectButton: Google と再接続
+    backupNowButton: 今すぐ同期
+    restoreButton: Drive から復元
+    signInDescription: Google アカウントでログインすると、重複なしでノートを自動的にバックアップできます。
+    signInButton: Google でログイン
+    wifiOnlySwitch: Wi-Fi 接続時のみバックアップ
+    trashOnDeleteSwitch: 削除時に Drive のゴミ箱にも移動
+    lastBackupNever: "前回のバックアップ: なし"
+    lastBackupAt: "前回のバックアップ: $date"
+    msgMobileOnly: Google Drive バックアップは Android/iOS でのみ利用できます。
+    msgSigningIn: Google でログイン中...
+    msgConnectedFallback: Google Drive に接続しました
+    msgConnectedAs: "$email として接続中"
+    msgSignInError: "ログインエラー: $error"
+    msgSigningOut: ログアウト中...
+    msgSignedOut: ログアウトしました
+    msgBackupInProgress: バックアップはすでに進行中です。
+    msgOperationInProgress: 操作はすでに進行中です。
+    msgWaitingWifi: Wi-Fi 接続を待機しています。
+    msgNoInternet: インターネット接続がありません。
+    msgWifiOnlyEnabled: 「Wi-Fi のみ」モードが有効です。Wi-Fi に接続してください。
+    msgPreparingBackup: 同期中...
+    msgSessionExpiredRetry: Google セッションの有効期限が切れました。もう一度ログインしてください。
+    msgSignInFirst: 先に Google でログインしてください。
+    msgCheckingProgress: 確認中 $current/$total...
+    msgBackupSummary: "$uploaded 件アップロード、$skipped 件変更なし"
+    msgBackupSummaryErrors: "$uploaded 件アップロード、$skipped 件変更なし（$failed 件失敗）"
+    msgBackupConnectionError: Drive へのバックアップ中に接続エラーが発生しました。
+    msgSearchingBackup: Drive でバックアップを検索中...
+    msgRestoringProgress: 復元中 $current/$total...
+    msgRestoreSummary: "$downloaded 件復元、$skipped 件最新"
+    msgRestoreSummaryErrors: "$downloaded 件復元、$skipped 件最新（$failed 件失敗）"
+    msgRestoreConnectionError: Drive からの復元中に接続エラーが発生しました。
+  settings:
+    pureDarkTitle: ピュアダークモード (AMOLED)
+    pureDarkSubtitle: "ダークモードで完全な黒 (#000000) の背景を使用する"
+    accentBlue: Evoru ブルー
+    accentCyan: シアン
+    accentGold: ゴールド
+    toolsSection: Evoru ツール
+    shapeAssistantTitle: 図形アシスタント
+    shapeAssistantSubtitle: 長押ししたストロークを編集可能な図形に変換
+    microGesturesTitle: クイックジェスチャー
+    microGesturesSubtitle: ストロークの上をなぞって塗りつぶすように描くと即座に消去
+    scribbleSensitivityTitle: 塗りつぶし消去の感度
+    scribbleSensitivitySensitive: 高感度
+    scribbleSensitivityNormal: 標準
+    scribbleSensitivityStrict: 厳密
+    stylusOnlyTitle: 開いたときにスタイラス専用モード
+    stylusOnlySubtitle: メモを開くときに指での描画を無効化（パームリジェクション）
+    rememberLastPageTitle: 最後のページを記憶
+    rememberLastPageSubtitle: 各ノートの最後のページとスクロール位置に自動的に戻る
+    openLastNoteTitle: 起動時に最後のノートを開く
+    openLastNoteSubtitle: 前回の続きから自動的に再開する
+    defaultTemplateTitle: デフォルトのテンプレート
+    defaultTemplateSubtitle: 新しいノート用の自動用紙パターン
+    patternNone: 無地
+    patternLined: 横罫線
+    patternGrid: 方眼
+    patternDots: ドット
+    lineSpacingTitle: 行間隔
+    lineSpacingSubtitle: 新しいノートのデフォルト間隔
+    customizeToolbarTitle: ツールバーのカスタマイズ
+    customizeToolbarSubtitle: サブツールの表示・非表示（ペン、マーカー、消しゴム、投げ縄、元に戻す/やり直しは常に有効）
+    toolPencil: 鉛筆
+    toolLaser: レーザーポインター
+    toolPhoto: 画像を挿入
+    toolText: テキスト
+    toolFullscreen: 全画面表示
+    paperColorTitle: デフォルトの用紙色
+    paperColorSubtitle: 新しいノートの背景色
+    paperColorWhite: ホワイト
+    paperColorCream: クリーム
+    paperColorWarmYellow: リーガルパッド
+    paperColorSoftGray: ソフトグレー
+    paperColorIceBlue: アイスブルー
+    patternIntensityTitle: パターン線の濃さ
+    patternIntensitySubtitle: 背景の線やドットの見やすさ
+    intensitySoft: 薄い
+    intensityNormal: 標準
+    intensityBold: 濃い
+    lineThicknessTitle: デフォルトの線の太さ
+  patterns:
+    graph: グラフ方眼
+    isometric: 等角投影
+    twoColumns: 2列
+    checklist: チェックリスト
+    planner: 週間プランナー
+  shapes:
+    line: 直線
+    arrow: 矢印
+    rectangle: 長方形
+    circle: 円
+    triangle: 三角形
+    rhombus: ひし形

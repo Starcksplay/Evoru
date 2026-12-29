@@ -378,3 +378,141 @@ editor:
   pages: Seiten
   untitled: Unbenannt
   needsToSaveBeforeExiting: Deine Änderungen werden noch gespeichert… Warte einen Moment, um Datenverluste zu vermeiden.
+
+evoru:
+  basedOnSaber: Basiert auf Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Notizbuch"
+    addFolder: "+ Ordner"
+    newNotebookTitle: Neues Notizbuch
+    newNotebookHint: Name des Notizbuchs (z. B. Physik)
+    create: Erstellen
+  trash:
+    title: Papierkorb
+    titleWithCount: Papierkorb ($n)
+    emptyAction: Papierkorb leeren
+    emptyTitle: Der Papierkorb ist leer
+    emptySubtitle: Gelöschte Notizen werden 30 Tage lang aufbewahrt, bevor sie endgültig entfernt werden.
+    emptyConfirmTitle: Papierkorb leeren
+    emptyConfirmBody: Alle Notizen im lokalen Papierkorb werden endgültig gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.
+    emptyConfirmButton: Leeren
+    emptiedSnack: Papierkorb geleert
+    deleteForeverTitle: Endgültig löschen
+    deleteForeverBody: '"$name" endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.'
+    deleteForeverButton: Löschen
+    deletedForeverSnack: '"$name" endgültig gelöscht'
+    restoreTooltip: Wiederherstellen
+    deleteForeverTooltip: Endgültig löschen
+    restoredSnack: '"$name" wiederhergestellt'
+    folderPrefix: "Ordner: $folder"
+    rootFolderName: Start
+    expiresToday: Läuft heute ab
+    daysLeftOne: Noch 1 Tag
+    daysLeftMany: Noch $n Tage
+    moveConfirmOne: Die Notiz wird in den Papierkorb verschoben und kann 30 Tage lang wiederhergestellt werden.
+    moveConfirmMany: Die $n Notizen werden in den Papierkorb verschoben und können 30 Tage lang wiederhergestellt werden.
+    movedOneSnack: '"$name" in den Papierkorb verschoben'
+    movedManySnack: "$n Notizen in den Papierkorb verschoben"
+    undo: Rückgängig
+  drive:
+    title: Google Drive-Sicherung
+    subtitle: Ordner Evoru_Backup • Inkrementelles MD5
+    sessionExpiredBanner: 'Deine Google-Sitzung ist abgelaufen. Tippe auf "Erneut verbinden", um die Sicherung fortzusetzen.'
+    statusExpired: Abgelaufen
+    statusConnected: Verbunden
+    signOutTooltip: Abmelden
+    reconnectButton: Erneut mit Google verbinden
+    backupNowButton: Jetzt synchronisieren
+    restoreButton: Aus Drive wiederherstellen
+    signInDescription: Melde dich mit deinem Google-Konto an, um deine Notizbücher automatisch und ohne Duplikate zu sichern.
+    signInButton: Mit Google anmelden
+    wifiOnlySwitch: Nur über WLAN sichern
+    trashOnDeleteSwitch: Beim Löschen auch in den Drive-Papierkorb verschieben
+    lastBackupNever: "Letzte Sicherung: nie"
+    lastBackupAt: "Letzte Sicherung: $date"
+    msgMobileOnly: Die Google Drive-Sicherung ist nur unter Android/iOS verfügbar.
+    msgSigningIn: Anmeldung bei Google läuft...
+    msgConnectedFallback: Mit Google Drive verbunden
+    msgConnectedAs: Verbunden als $email
+    msgSignInError: "Anmeldefehler: $error"
+    msgSigningOut: Abmeldung läuft...
+    msgSignedOut: Abgemeldet
+    msgBackupInProgress: Eine Sicherung läuft bereits.
+    msgOperationInProgress: Ein Vorgang läuft bereits.
+    msgWaitingWifi: Warte auf WLAN-Verbindung.
+    msgNoInternet: Keine Internetverbindung.
+    msgWifiOnlyEnabled: 'Der Modus "Nur WLAN" ist aktiviert. Stelle eine WLAN-Verbindung her.'
+    msgPreparingBackup: Synchronisiere...
+    msgSessionExpiredRetry: Google-Sitzung abgelaufen. Bitte melde dich erneut an.
+    msgSignInFirst: Bitte melde dich zuerst mit Google an.
+    msgCheckingProgress: Prüfe $current/$total...
+    msgBackupSummary: "$uploaded hochgeladen, $skipped unverändert"
+    msgBackupSummaryErrors: "$uploaded hochgeladen, $skipped unverändert ($failed fehlgeschlagen)"
+    msgBackupConnectionError: Verbindungsfehler bei der Sicherung auf Drive.
+    msgSearchingBackup: Suche Sicherung in Drive...
+    msgRestoringProgress: Stelle $current/$total wieder her...
+    msgRestoreSummary: "$downloaded wiederhergestellt, $skipped aktuell"
+    msgRestoreSummaryErrors: "$downloaded wiederhergestellt, $skipped aktuell ($failed fehlgeschlagen)"
+    msgRestoreConnectionError: Verbindungsfehler bei der Wiederherstellung aus Drive.
+  settings:
+    pureDarkTitle: Reiner Dunkelmodus (AMOLED)
+    pureDarkSubtitle: "Im Dunkelmodus rein schwarzen Hintergrund (#000000) verwenden"
+    accentBlue: Evoru Blau
+    accentCyan: Cyan
+    accentGold: Gold
+    toolsSection: Evoru-Werkzeuge
+    shapeAssistantTitle: Formen-Assistent
+    shapeAssistantSubtitle: Gehaltene Striche in bearbeitbare Formen umwandeln
+    microGesturesTitle: Schnellgesten
+    microGesturesSubtitle: Über Striche kritzeln oder streichen, um sie sofort zu löschen
+    scribbleSensitivityTitle: Kritzel-Empfindlichkeit
+    scribbleSensitivitySensitive: Empfindlich
+    scribbleSensitivityNormal: Normal
+    scribbleSensitivityStrict: Streng
+    stylusOnlyTitle: Beim Öffnen nur Stift-Modus
+    stylusOnlySubtitle: Fingerzeichnen beim Öffnen einer Notiz deaktivieren (Handballenerkennung)
+    rememberLastPageTitle: Letzte Seite merken
+    rememberLastPageSubtitle: In jedem Notizbuch automatisch zur letzten Seite und Scroll-Position zurückkehren
+    openLastNoteTitle: Letztes Notizbuch beim Start öffnen
+    openLastNoteSubtitle: Automatisch dort fortfahren, wo du aufgehört hast
+    defaultTemplateTitle: Standardvorlage
+    defaultTemplateSubtitle: Automatisches Papiermuster für neue Notizbücher
+    patternNone: Blanko
+    patternLined: Liniert
+    patternGrid: Kariert
+    patternDots: Gepunktet
+    lineSpacingTitle: Zeilenabstand
+    lineSpacingSubtitle: Standardabstand für neue Notizbücher
+    customizeToolbarTitle: Symbolleiste anpassen
+    customizeToolbarSubtitle: Sekundäre Werkzeuge ein- oder ausblenden (Stift, Textmarker, Radierer, Lasso und Rückgängig/Wiederholen bleiben immer aktiv)
+    toolPencil: Bleistift
+    toolLaser: Laserpointer
+    toolPhoto: Bild einfügen
+    toolText: Text
+    toolFullscreen: Vollbild
+    paperColorTitle: Standard-Papierfarbe
+    paperColorSubtitle: Hintergrundton für neue Notizbücher
+    paperColorWhite: Weiß
+    paperColorCream: Creme
+    paperColorWarmYellow: Gelber Notizblock
+    paperColorSoftGray: Sanftes Grau
+    paperColorIceBlue: Eisblau
+    patternIntensityTitle: Kontrast der Musterlinien
+    patternIntensitySubtitle: Sichtbarkeit der Hintergrundlinien und -punkte
+    intensitySoft: Sanft
+    intensityNormal: Normal
+    intensityBold: Kräftig
+    lineThicknessTitle: Standard-Linienstärke
+  patterns:
+    graph: Millimeterpapier
+    isometric: Isometrisch
+    twoColumns: Zwei Spalten
+    checklist: Checkliste
+    planner: Wochenplaner
+  shapes:
+    line: Linie
+    arrow: Pfeil
+    rectangle: Rechteck
+    circle: Kreis
+    triangle: Dreieck
+    rhombus: Raute

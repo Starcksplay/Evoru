@@ -249,6 +249,7 @@ class _Translations$evoru$he extends Translations$evoru$en {
 	@override late final _Translations$evoru$drive$he drive = _Translations$evoru$drive$he._(_root);
 	@override late final _Translations$evoru$settings$he settings = _Translations$evoru$settings$he._(_root);
 	@override late final _Translations$evoru$patterns$he patterns = _Translations$evoru$patterns$he._(_root);
+	@override late final _Translations$evoru$shapes$he shapes = _Translations$evoru$shapes$he._(_root);
 }
 
 // Path: home.tabs
@@ -1039,6 +1040,21 @@ class _Translations$evoru$patterns$he extends Translations$evoru$patterns$en {
 	@override String get twoColumns => 'שתי עמודות';
 	@override String get checklist => 'רשימת מטלות';
 	@override String get planner => 'מתכנן שבועי';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$he extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'קו';
+	@override String get arrow => 'חץ';
+	@override String get rectangle => 'מלבן';
+	@override String get circle => 'עיגול';
+	@override String get triangle => 'משולש';
+	@override String get rhombus => 'מעוין';
 }
 
 // Path: sentry.consent.description

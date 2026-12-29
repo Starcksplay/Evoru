@@ -44,6 +44,7 @@ class TranslationsKo extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$ko appInfo = _Translations$appInfo$ko._(_root);
 	@override late final _Translations$update$ko update = _Translations$update$ko._(_root);
 	@override late final _Translations$editor$ko editor = _Translations$editor$ko._(_root);
+	@override late final _Translations$evoru$ko evoru = _Translations$evoru$ko._(_root);
 }
 
 // Path: common
@@ -232,6 +233,22 @@ class _Translations$editor$ko extends Translations$editor$en {
 	@override String get pages => '페이지';
 	@override String get untitled => '제목 없음';
 	@override String get needsToSaveBeforeExiting => '변경 사항 저장 중입니다... 완료되면 편집기를 안전하게 종료할 수 있습니다.';
+}
+
+// Path: evoru
+class _Translations$evoru$ko extends Translations$evoru$en {
+	_Translations$evoru$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Saber 기반 (GPLv3)';
+	@override late final _Translations$evoru$notebook$ko notebook = _Translations$evoru$notebook$ko._(_root);
+	@override late final _Translations$evoru$trash$ko trash = _Translations$evoru$trash$ko._(_root);
+	@override late final _Translations$evoru$drive$ko drive = _Translations$evoru$drive$ko._(_root);
+	@override late final _Translations$evoru$settings$ko settings = _Translations$evoru$settings$ko._(_root);
+	@override late final _Translations$evoru$patterns$ko patterns = _Translations$evoru$patterns$ko._(_root);
+	@override late final _Translations$evoru$shapes$ko shapes = _Translations$evoru$shapes$ko._(_root);
 }
 
 // Path: home.tabs
@@ -853,6 +870,189 @@ class _Translations$editor$hud$ko extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => '단일 손가락 팬 비활성화';
 	@override String get unlockAxisAlignedPan => '패닝을 수평 또는 수직으로 잠금 해제하세요';
 	@override String get lockAxisAlignedPan => '패닝을 수평 또는 수직으로 잠그기';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$ko extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ 노트';
+	@override String get addFolder => '+ 폴더';
+	@override String get newNotebookTitle => '새 노트';
+	@override String get newNotebookHint => '노트 이름 (예: 물리학)';
+	@override String get create => '만들기';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$ko extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '휴지통';
+	@override String titleWithCount({required Object n}) => '휴지통 (${n})';
+	@override String get emptyAction => '휴지통 비우기';
+	@override String get emptyTitle => '휴지통이 비어 있습니다';
+	@override String get emptySubtitle => '삭제된 노트는 영구 삭제되기 전까지 30일간 보관됩니다.';
+	@override String get emptyConfirmTitle => '휴지통 비우기';
+	@override String get emptyConfirmBody => '로컬 휴지통의 모든 노트가 영구적으로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.';
+	@override String get emptyConfirmButton => '비우기';
+	@override String get emptiedSnack => '휴지통을 비웠습니다';
+	@override String get deleteForeverTitle => '영구 삭제';
+	@override String deleteForeverBody({required Object name}) => '"${name}"을(를) 영구적으로 삭제할까요? 이 작업은 되돌릴 수 없습니다.';
+	@override String get deleteForeverButton => '삭제';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" 영구 삭제됨';
+	@override String get restoreTooltip => '복원';
+	@override String get deleteForeverTooltip => '영구 삭제';
+	@override String restoredSnack({required Object name}) => '"${name}" 복원됨';
+	@override String folderPrefix({required Object folder}) => '폴더: ${folder}';
+	@override String get rootFolderName => '홈';
+	@override String get expiresToday => '오늘 만료';
+	@override String get daysLeftOne => '1일 남음';
+	@override String daysLeftMany({required Object n}) => '${n}일 남음';
+	@override String get moveConfirmOne => '노트가 휴지통으로 이동되며 30일 동안 복원할 수 있습니다.';
+	@override String moveConfirmMany({required Object n}) => '${n}개의 노트가 휴지통으로 이동되며 30일 동안 복원할 수 있습니다.';
+	@override String movedOneSnack({required Object name}) => '"${name}" 휴지통으로 이동됨';
+	@override String movedManySnack({required Object n}) => '${n}개의 노트를 휴지통으로 이동함';
+	@override String get undo => '실행 취소';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$ko extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Google Drive 백업';
+	@override String get subtitle => 'Evoru_Backup 폴더 • 증분 MD5';
+	@override String get sessionExpiredBanner => 'Google 세션이 만료되었습니다. 백업을 계속하려면 "다시 연결"을 누르세요.';
+	@override String get statusExpired => '만료됨';
+	@override String get statusConnected => '연결됨';
+	@override String get signOutTooltip => '로그아웃';
+	@override String get reconnectButton => 'Google에 다시 연결';
+	@override String get backupNowButton => '지금 동기화';
+	@override String get restoreButton => 'Drive에서 복원';
+	@override String get signInDescription => 'Google 계정으로 로그인하면 중복 없이 노트를 자동으로 백업할 수 있습니다.';
+	@override String get signInButton => 'Google로 로그인';
+	@override String get wifiOnlySwitch => 'Wi-Fi에서만 백업';
+	@override String get trashOnDeleteSwitch => '삭제 시 Drive 휴지통으로도 보내기';
+	@override String get lastBackupNever => '마지막 백업: 없음';
+	@override String lastBackupAt({required Object date}) => '마지막 백업: ${date}';
+	@override String get msgMobileOnly => 'Google Drive 백업은 Android/iOS에서만 사용할 수 있습니다.';
+	@override String get msgSigningIn => 'Google로 로그인하는 중...';
+	@override String get msgConnectedFallback => 'Google Drive 연결됨';
+	@override String msgConnectedAs({required Object email}) => '${email}(으)로 연결됨';
+	@override String msgSignInError({required Object error}) => '로그인 오류: ${error}';
+	@override String get msgSigningOut => '로그아웃 중...';
+	@override String get msgSignedOut => '로그아웃됨';
+	@override String get msgBackupInProgress => '백업이 이미 진행 중입니다.';
+	@override String get msgOperationInProgress => '작업이 이미 진행 중입니다.';
+	@override String get msgWaitingWifi => 'Wi-Fi 연결을 기다리는 중입니다.';
+	@override String get msgNoInternet => '인터넷에 연결되어 있지 않습니다.';
+	@override String get msgWifiOnlyEnabled => '"Wi-Fi 전용" 모드가 활성화되어 있습니다. Wi-Fi에 연결하세요.';
+	@override String get msgPreparingBackup => '동기화 중...';
+	@override String get msgSessionExpiredRetry => 'Google 세션이 만료되었습니다. 다시 로그인해 주세요.';
+	@override String get msgSignInFirst => '먼저 Google로 로그인해 주세요.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => '확인 중 ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded}개 업로드됨, ${skipped}개 변경 없음';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded}개 업로드됨, ${skipped}개 변경 없음 (${failed}개 실패)';
+	@override String get msgBackupConnectionError => 'Drive에 백업하는 동안 연결 오류가 발생했습니다.';
+	@override String get msgSearchingBackup => 'Drive에서 백업을 검색하는 중...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => '복원 중 ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded}개 복원됨, ${skipped}개 최신 상태';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded}개 복원됨, ${skipped}개 최신 상태 (${failed}개 실패)';
+	@override String get msgRestoreConnectionError => 'Drive에서 복원하는 동안 연결 오류가 발생했습니다.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$ko extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => '순수 다크 모드 (AMOLED)';
+	@override String get pureDarkSubtitle => '다크 모드에서 순수 검정(#000000) 배경 사용';
+	@override String get accentBlue => 'Evoru 블루';
+	@override String get accentCyan => '시안';
+	@override String get accentGold => '골드';
+	@override String get toolsSection => 'Evoru 도구';
+	@override String get shapeAssistantTitle => '도형 도우미';
+	@override String get shapeAssistantSubtitle => '길게 누른 획을 편집 가능한 도형으로 변환';
+	@override String get microGesturesTitle => '빠른 제스처';
+	@override String get microGesturesSubtitle => '획 위를 문지르거나 낙서하듯 그어 즉시 지우기';
+	@override String get scribbleSensitivityTitle => '문질러 지우기 감도';
+	@override String get scribbleSensitivitySensitive => '민감';
+	@override String get scribbleSensitivityNormal => '보통';
+	@override String get scribbleSensitivityStrict => '엄격';
+	@override String get stylusOnlyTitle => '열 때 스타일러스 전용 모드';
+	@override String get stylusOnlySubtitle => '노트를 열 때 손가락 그리기 비활성화 (팜 리젝션)';
+	@override String get rememberLastPageTitle => '마지막 페이지 기억';
+	@override String get rememberLastPageSubtitle => '각 노트북의 마지막 페이지와 스크롤 위치로 자동 복귀';
+	@override String get openLastNoteTitle => '시작 시 마지막 노트북 열기';
+	@override String get openLastNoteSubtitle => '중단했던 위치에서 자동으로 이어서 보기';
+	@override String get defaultTemplateTitle => '기본 템플릿';
+	@override String get defaultTemplateSubtitle => '새 노트북의 자동 용지 패턴';
+	@override String get patternNone => '빈 페이지';
+	@override String get patternLined => '줄 노트';
+	@override String get patternGrid => '모눈';
+	@override String get patternDots => '점선';
+	@override String get lineSpacingTitle => '줄 간격';
+	@override String get lineSpacingSubtitle => '새 노트북의 기본 간격';
+	@override String get customizeToolbarTitle => '도구 모음 사용자 지정';
+	@override String get customizeToolbarSubtitle => '보조 도구 표시 또는 숨기기 (펜, 형광펜, 지우개, 올가미, 실행 취소/다시 실행은 항상 활성화됨)';
+	@override String get toolPencil => '흑연 연필';
+	@override String get toolLaser => '레이저 포인터';
+	@override String get toolPhoto => '이미지 삽입';
+	@override String get toolText => '텍스트';
+	@override String get toolFullscreen => '전체 화면';
+	@override String get paperColorTitle => '기본 용지 색상';
+	@override String get paperColorSubtitle => '새 노트북의 배경 색상';
+	@override String get paperColorWhite => '화이트';
+	@override String get paperColorCream => '크림';
+	@override String get paperColorWarmYellow => '리갈 패드';
+	@override String get paperColorSoftGray => '소프트 그레이';
+	@override String get paperColorIceBlue => '아이스 블루';
+	@override String get patternIntensityTitle => '패턴 선 대비';
+	@override String get patternIntensitySubtitle => '배경 선과 점의 선명도';
+	@override String get intensitySoft => '부드럽게';
+	@override String get intensityNormal => '보통';
+	@override String get intensityBold => '진하게';
+	@override String get lineThicknessTitle => '기본 선 두께';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$ko extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => '공학용 모눈';
+	@override String get isometric => '등각 투영';
+	@override String get twoColumns => '2단';
+	@override String get checklist => '체크리스트';
+	@override String get planner => '주간 플래너';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$ko extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => '직선';
+	@override String get arrow => '화살표';
+	@override String get rectangle => '사각형';
+	@override String get circle => '원';
+	@override String get triangle => '삼각형';
+	@override String get rhombus => '마름모';
 }
 
 // Path: sentry.consent.description

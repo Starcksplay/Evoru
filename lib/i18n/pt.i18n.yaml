@@ -358,3 +358,141 @@ editor:
   pages: Páginas
   untitled: Sem título
   needsToSaveBeforeExiting: A gravar as suas alterações… Pode sair do editor com segurança quando isto terminar
+
+evoru:
+  basedOnSaber: Baseado no Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Caderno"
+    addFolder: "+ Pasta"
+    newNotebookTitle: Novo caderno
+    newNotebookHint: Nome do caderno (ex. Física)
+    create: Criar
+  trash:
+    title: Reciclagem
+    titleWithCount: Reciclagem ($n)
+    emptyAction: Esvaziar reciclagem
+    emptyTitle: A reciclagem está vazia
+    emptySubtitle: As notas eliminadas são mantidas durante 30 dias antes de serem removidas permanentemente.
+    emptyConfirmTitle: Esvaziar reciclagem
+    emptyConfirmBody: Todas as notas na reciclagem local serão eliminadas permanentemente. Esta ação não pode ser anulada.
+    emptyConfirmButton: Esvaziar
+    emptiedSnack: Reciclagem esvaziada
+    deleteForeverTitle: Eliminar permanentemente
+    deleteForeverBody: 'Eliminar permanentemente "$name"? Esta ação não pode ser anulada.'
+    deleteForeverButton: Eliminar
+    deletedForeverSnack: '"$name" eliminada permanentemente'
+    restoreTooltip: Restaurar
+    deleteForeverTooltip: Eliminar permanentemente
+    restoredSnack: '"$name" restaurada'
+    folderPrefix: "Pasta: $folder"
+    rootFolderName: Início
+    expiresToday: Expira hoje
+    daysLeftOne: Resta 1 dia
+    daysLeftMany: "$n dias restantes"
+    moveConfirmOne: A nota será movida para a Reciclagem e pode ser restaurada durante 30 dias.
+    moveConfirmMany: As $n notas serão movidas para a Reciclagem e podem ser restauradas durante 30 dias.
+    movedOneSnack: '"$name" movida para a Reciclagem'
+    movedManySnack: "$n notas movidas para a Reciclagem"
+    undo: Anular
+  drive:
+    title: Cópia de segurança no Google Drive
+    subtitle: Pasta Evoru_Backup • MD5 incremental
+    sessionExpiredBanner: 'A sua sessão Google expirou. Toque em "Reconectar" para continuar a fazer cópias de segurança.'
+    statusExpired: Expirada
+    statusConnected: Ligado
+    signOutTooltip: Terminar sessão
+    reconnectButton: Reconectar com o Google
+    backupNowButton: Sincronizar agora
+    restoreButton: Restaurar do Drive
+    signInDescription: Inicie sessão com a sua conta Google para fazer cópias de segurança dos seus cadernos automaticamente e sem duplicados.
+    signInButton: Iniciar sessão com o Google
+    wifiOnlySwitch: Fazer cópia de segurança apenas por Wi-Fi
+    trashOnDeleteSwitch: Enviar também para o lixo do Drive ao eliminar
+    lastBackupNever: "Última cópia de segurança: nunca"
+    lastBackupAt: "Última cópia de segurança: $date"
+    msgMobileOnly: A cópia de segurança no Google Drive só está disponível no Android/iOS.
+    msgSigningIn: A iniciar sessão com o Google...
+    msgConnectedFallback: Google Drive ligado
+    msgConnectedAs: Ligado como $email
+    msgSignInError: "Erro ao iniciar sessão: $error"
+    msgSigningOut: A terminar sessão...
+    msgSignedOut: Sessão terminada
+    msgBackupInProgress: Já está uma cópia de segurança em curso.
+    msgOperationInProgress: Já está uma operação em curso.
+    msgWaitingWifi: A aguardar ligação Wi-Fi.
+    msgNoInternet: Sem ligação à Internet.
+    msgWifiOnlyEnabled: 'O modo "Apenas Wi-Fi" está ativado. Ligue-se a uma rede Wi-Fi.'
+    msgPreparingBackup: A sincronizar...
+    msgSessionExpiredRetry: A sessão Google expirou. Inicie sessão novamente.
+    msgSignInFirst: Inicie sessão com o Google primeiro.
+    msgCheckingProgress: A verificar $current/$total...
+    msgBackupSummary: "$uploaded carregadas, $skipped sem alterações"
+    msgBackupSummaryErrors: "$uploaded carregadas, $skipped sem alterações ($failed falharam)"
+    msgBackupConnectionError: Erro de ligação ao fazer a cópia de segurança para o Drive.
+    msgSearchingBackup: A procurar cópia de segurança no Drive...
+    msgRestoringProgress: A restaurar $current/$total...
+    msgRestoreSummary: "$downloaded restauradas, $skipped atualizadas"
+    msgRestoreSummaryErrors: "$downloaded restauradas, $skipped atualizadas ($failed falharam)"
+    msgRestoreConnectionError: Erro de ligação ao restaurar do Drive.
+  settings:
+    pureDarkTitle: Modo escuro puro (AMOLED)
+    pureDarkSubtitle: "Usar fundo preto puro (#000000) no modo escuro"
+    accentBlue: Azul Evoru
+    accentCyan: Ciano
+    accentGold: Dourado
+    toolsSection: Ferramentas Evoru
+    shapeAssistantTitle: Assistente de formas
+    shapeAssistantSubtitle: Converter traços mantidos em formas editáveis
+    microGesturesTitle: Gestos rápidos
+    microGesturesSubtitle: Rabiscar ou riscar sobre os traços para apagar instantaneamente
+    scribbleSensitivityTitle: Sensibilidade do rabisco
+    scribbleSensitivitySensitive: Sensível
+    scribbleSensitivityNormal: Normal
+    scribbleSensitivityStrict: Rigorosa
+    stylusOnlyTitle: Modo apenas caneta ao abrir
+    stylusOnlySubtitle: Desativar o desenho com o dedo ao abrir uma nota (rejeição de palma)
+    rememberLastPageTitle: Lembrar última página
+    rememberLastPageSubtitle: Regressar automaticamente à última página e posição de deslocamento em cada caderno
+    openLastNoteTitle: Abrir último caderno ao iniciar
+    openLastNoteSubtitle: Retomar automaticamente onde ficou
+    defaultTemplateTitle: Modelo predefinido
+    defaultTemplateSubtitle: Padrão de papel automático para novos cadernos
+    patternNone: Em branco
+    patternLined: Pautado
+    patternGrid: Quadriculado
+    patternDots: Pontilhado
+    lineSpacingTitle: Espaçamento entre linhas
+    lineSpacingSubtitle: Espaçamento predefinido para novos cadernos
+    customizeToolbarTitle: Personalizar barra de ferramentas
+    customizeToolbarSubtitle: Mostrar ou ocultar ferramentas secundárias (caneta, marcador, borracha, laço, desfazer/refazer permanecem sempre ativos)
+    toolPencil: Lápis de grafite
+    toolLaser: Ponteiro laser
+    toolPhoto: Inserir imagem
+    toolText: Texto
+    toolFullscreen: Ecrã inteiro
+    paperColorTitle: Cor de papel predefinida
+    paperColorSubtitle: Tonalidade de fundo para novos cadernos
+    paperColorWhite: Branco
+    paperColorCream: Creme
+    paperColorWarmYellow: Bloco amarelo
+    paperColorSoftGray: Cinzento suave
+    paperColorIceBlue: Azul gelo
+    patternIntensityTitle: Contraste das linhas do padrão
+    patternIntensitySubtitle: Visibilidade das linhas e pontos de fundo
+    intensitySoft: Suave
+    intensityNormal: Normal
+    intensityBold: Forte
+    lineThicknessTitle: Espessura de linha predefinida
+  patterns:
+    graph: Papel milimétrico
+    isometric: Isométrico
+    twoColumns: Duas colunas
+    checklist: Lista de tarefas
+    planner: Planeador semanal
+  shapes:
+    line: Linha
+    arrow: Seta
+    rectangle: Retângulo
+    circle: Círculo
+    triangle: Triângulo
+    rhombus: Losango

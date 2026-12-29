@@ -399,3 +399,141 @@ editor:
   pages(OUTDATED): Orriak
   untitled(OUTDATED): Deskribatuta ez dagoena
   needsToSaveBeforeExiting(OUTDATED): Aldagai gaurtizten dituz... editoreare txertatu daiteko, gero amaituta dagoenean
+
+evoru:
+  basedOnSaber: Saber-en oinarritua (GPLv3)
+  notebook:
+    addNotebook: "+ Koadernoa"
+    addFolder: "+ Karpeta"
+    newNotebookTitle: Koaderno berria
+    newNotebookHint: Koadernoaren izena (adib. Fisika)
+    create: Sortu
+  trash:
+    title: Zakarrontzia
+    titleWithCount: Zakarrontzia ($n)
+    emptyAction: Hustu zakarrontzia
+    emptyTitle: Zakarrontzia hutsik dago
+    emptySubtitle: Ezabatutako oharrak 30 egunez gordetzen dira betiko ezabatu aurretik.
+    emptyConfirmTitle: Hustu zakarrontzia
+    emptyConfirmBody: Zakarrontzi lokaleko ohar guztiak betiko ezabatuko dira. Ekintza hau ezin da desegin.
+    emptyConfirmButton: Hustu
+    emptiedSnack: Zakarrontzia hustu da
+    deleteForeverTitle: Ezabatu betiko
+    deleteForeverBody: 'Betiko ezabatu "$name"? Ekintza hau ezin da desegin.'
+    deleteForeverButton: Ezabatu
+    deletedForeverSnack: '"$name" betiko ezabatu da'
+    restoreTooltip: Leheneratu
+    deleteForeverTooltip: Ezabatu betiko
+    restoredSnack: '"$name" leheneratu da'
+    folderPrefix: "Karpeta: $folder"
+    rootFolderName: Hasiera
+    expiresToday: Gaur iraungitzen da
+    daysLeftOne: Egun 1 geratzen da
+    daysLeftMany: "$n egun geratzen dira"
+    moveConfirmOne: Oharra Zakarrontzira eramango da eta 30 egunez leheneratu ahal izango da.
+    moveConfirmMany: "$n ohar Zakarrontzira eramango dira eta 30 egunez leheneratu ahal izango dira."
+    movedOneSnack: '"$name" Zakarrontzira eraman da'
+    movedManySnack: "$n ohar Zakarrontzira eraman dira"
+    undo: Desegin
+  drive:
+    title: Google Drive babeskopia
+    subtitle: Evoru_Backup karpeta • MD5 inkrementala
+    sessionExpiredBanner: 'Zure Google saioa iraungi da. Sakatu "Berriro konektatu" babeskopiak egiten jarraitzeko.'
+    statusExpired: Iraungita
+    statusConnected: Konektatuta
+    signOutTooltip: Itxi saioa
+    reconnectButton: Berriro konektatu Google-rekin
+    backupNowButton: Sinkronizatu orain
+    restoreButton: Leheneratu Drive-tik
+    signInDescription: Hasi saioa zure Google kontuarekin zure koadernoen babeskopia automatikoki eta bikoizturik gabe egiteko.
+    signInButton: Hasi saioa Google-rekin
+    wifiOnlySwitch: Egin babeskopia Wi-Fi bidez bakarrik
+    trashOnDeleteSwitch: Bidali Drive-ko zakarrontzira ere ezabatzean
+    lastBackupNever: "Azken babeskopia: inoiz ez"
+    lastBackupAt: "Azken babeskopia: $date"
+    msgMobileOnly: Google Drive babeskopia Android/iOS-en bakarrik dago erabilgarri.
+    msgSigningIn: Google-rekin saioa hasten...
+    msgConnectedFallback: Google Drive konektatuta
+    msgConnectedAs: Konektatuta $email gisa
+    msgSignInError: "Saioa hasteko errorea: $error"
+    msgSigningOut: Saioa ixten...
+    msgSignedOut: Saioa itxita
+    msgBackupInProgress: Babeskopia bat abian da dagoeneko.
+    msgOperationInProgress: Eragiketa bat abian da dagoeneko.
+    msgWaitingWifi: Wi-Fi konexioaren zain.
+    msgNoInternet: Ez dago Interneteko konexiorik.
+    msgWifiOnlyEnabled: '"Wi-Fi bidez bakarrik" modua aktibatuta dago. Konektatu Wi-Fi sare batera.'
+    msgPreparingBackup: Sinkronizatzen...
+    msgSessionExpiredRetry: Google saioa iraungi da. Hasi saioa berriro.
+    msgSignInFirst: Hasi saioa Google-rekin lehenengo.
+    msgCheckingProgress: Egiaztatzen $current/$total...
+    msgBackupSummary: "$uploaded igota, $skipped aldatu gabe"
+    msgBackupSummaryErrors: "$uploaded igota, $skipped aldatu gabe ($failed huts)"
+    msgBackupConnectionError: Konexio-errorea Drive-ra babeskopia egitean.
+    msgSearchingBackup: Babeskopia bilatzen Drive-n...
+    msgRestoringProgress: Leheneratzen $current/$total...
+    msgRestoreSummary: "$downloaded leheneratuta, $skipped eguneratuta"
+    msgRestoreSummaryErrors: "$downloaded leheneratuta, $skipped eguneratuta ($failed huts)"
+    msgRestoreConnectionError: Konexio-errorea Drive-tik leheneratzean.
+  settings:
+    pureDarkTitle: Modu ilun purua (AMOLED)
+    pureDarkSubtitle: "Erabili beltz puruko (#000000) atzeko planoa modu ilunean"
+    accentBlue: Evoru Urdina
+    accentCyan: Ziana
+    accentGold: Urrea
+    toolsSection: Evoru Tresnak
+    shapeAssistantTitle: Forma-laguntzailea
+    shapeAssistantSubtitle: Bihurtu eutsitako trazuak forma editagarrietan
+    microGesturesTitle: Keinu azkarrak
+    microGesturesSubtitle: Zirriborratu edo marratu trazuen gainean berehala ezabatzeko
+    scribbleSensitivityTitle: Zirriborroaren sentikortasuna
+    scribbleSensitivitySensitive: Sentikorra
+    scribbleSensitivityNormal: Normala
+    scribbleSensitivityStrict: Zorrotza
+    stylusOnlyTitle: Arkatza bakarrik modua irekitzean
+    stylusOnlySubtitle: Desgaitu hatzarekin marraztea ohar bat irekitzean (ahurraren bazterketa)
+    rememberLastPageTitle: Gogoratu azken orria
+    rememberLastPageSubtitle: Itzuli automatikoki koaderno bakoitzeko azken orrira eta korritze-posiziora
+    openLastNoteTitle: Ireki azken koadernoa abiaraztean
+    openLastNoteSubtitle: Jarraitu automatikoki utzi zenuen tokitik
+    defaultTemplateTitle: Txantiloi lehenetsia
+    defaultTemplateSubtitle: Paper-eredu automatikoa koaderno berrietarako
+    patternNone: Zuria
+    patternLined: Marratua
+    patternGrid: Koadrikulatua
+    patternDots: Puntuduna
+    lineSpacingTitle: Lerro-tartea
+    lineSpacingSubtitle: Tarte lehenetsia koaderno berrietarako
+    customizeToolbarTitle: Pertsonalizatu tresna-barra
+    customizeToolbarSubtitle: Erakutsi edo ezkutatu bigarren mailako tresnak (boligrafoa, nabarmengailua, borragoma, lazua, desegin/berregin beti aktibo mantentzen dira)
+    toolPencil: Grafito-arkatza
+    toolLaser: Laser-erakuslea
+    toolPhoto: Txertatu irudia
+    toolText: Testua
+    toolFullscreen: Pantaila osoa
+    paperColorTitle: Paper-kolore lehenetsia
+    paperColorSubtitle: Atzeko planoaren tonua koaderno berrietarako
+    paperColorWhite: Zuria
+    paperColorCream: Krema
+    paperColorWarmYellow: Hori epela
+    paperColorSoftGray: Gris leuna
+    paperColorIceBlue: Izotz-urdina
+    patternIntensityTitle: Eredu-lerroen kontrastea
+    patternIntensitySubtitle: Atzeko planoko lerroen eta puntuen ikusgaitasuna
+    intensitySoft: Leuna
+    intensityNormal: Normala
+    intensityBold: Lodia
+    lineThicknessTitle: Lerro-lodiera lehenetsia
+  patterns:
+    graph: Ingeniaritza-sareta
+    isometric: Isometrikoa
+    twoColumns: Bi zutabe
+    checklist: Kontrol-zerrenda
+    planner: Asteko planifikatzailea
+  shapes:
+    line: Lerroa
+    arrow: Gezia
+    rectangle: Laukizuzena
+    circle: Zirkulua
+    triangle: Triangelua
+    rhombus: Erronboa

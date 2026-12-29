@@ -378,3 +378,141 @@ editor:
   pages: Strony
   untitled: Bez tytułu
   needsToSaveBeforeExiting: Zapisywanie twoich zmian… Możesz bezpiecznie zamknąć edytor kiedy się skończy
+
+evoru:
+  basedOnSaber: Oparte na Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Notatnik"
+    addFolder: "+ Folder"
+    newNotebookTitle: Nowy notatnik
+    newNotebookHint: Nazwa notatnika (np. Fizyka)
+    create: Utwórz
+  trash:
+    title: Kosz
+    titleWithCount: Kosz ($n)
+    emptyAction: Opróżnij kosz
+    emptyTitle: Kosz jest pusty
+    emptySubtitle: Usunięte notatki są przechowywane przez 30 dni przed trwałym usunięciem.
+    emptyConfirmTitle: Opróżnij kosz
+    emptyConfirmBody: Wszystkie notatki w lokalnym koszu zostaną trwale usunięte. Tej operacji nie można cofnąć.
+    emptyConfirmButton: Opróżnij
+    emptiedSnack: Kosz opróżniony
+    deleteForeverTitle: Usuń trwale
+    deleteForeverBody: "Czy trwale usunąć \"$name\"? Tej operacji nie można cofnąć."
+    deleteForeverButton: Usuń
+    deletedForeverSnack: '"$name" trwale usunięto'
+    restoreTooltip: Przywróć
+    deleteForeverTooltip: Usuń trwale
+    restoredSnack: '"$name" przywrócono'
+    folderPrefix: "Folder: $folder"
+    rootFolderName: Start
+    expiresToday: Wygasa dzisiaj
+    daysLeftOne: Pozostał 1 dzień
+    daysLeftMany: "Pozostało dni: $n"
+    moveConfirmOne: Notatka zostanie przeniesiona do Kosza i będzie można ją przywrócić przez 30 dni.
+    moveConfirmMany: "$n notatek zostanie przeniesionych do Kosza i będzie można je przywrócić przez 30 dni."
+    movedOneSnack: '"$name" przeniesiono do Kosza'
+    movedManySnack: "$n notatek przeniesiono do Kosza"
+    undo: Cofnij
+  drive:
+    title: Kopia zapasowa Google Drive
+    subtitle: Folder Evoru_Backup • Przyrostowe MD5
+    sessionExpiredBanner: "Twoja sesja Google wygasła. Kliknij \"Połącz ponownie\", aby kontynuować tworzenie kopii zapasowych."
+    statusExpired: Wygasła
+    statusConnected: Połączono
+    signOutTooltip: Wyloguj się
+    reconnectButton: Połącz ponownie z Google
+    backupNowButton: Synchronizuj teraz
+    restoreButton: Przywróć z Drive
+    signInDescription: Zaloguj się na swoje konto Google, aby automatycznie tworzyć kopie zapasowe notatników bez duplikatów.
+    signInButton: Zaloguj się przez Google
+    wifiOnlySwitch: Twórz kopie zapasowe tylko przez Wi-Fi
+    trashOnDeleteSwitch: Wysyłaj również do kosza Drive przy usuwaniu
+    lastBackupNever: "Ostatnia kopia zapasowa: nigdy"
+    lastBackupAt: "Ostatnia kopia zapasowa: $date"
+    msgMobileOnly: Kopia zapasowa Google Drive jest dostępna tylko na Androidzie/iOS.
+    msgSigningIn: Logowanie przez Google...
+    msgConnectedFallback: Połączono z Google Drive
+    msgConnectedAs: Połączono jako $email
+    msgSignInError: "Błąd logowania: $error"
+    msgSigningOut: Wylogowywanie...
+    msgSignedOut: Wylogowano
+    msgBackupInProgress: Tworzenie kopii zapasowej już trwa.
+    msgOperationInProgress: Operacja już trwa.
+    msgWaitingWifi: Oczekiwanie na połączenie Wi-Fi.
+    msgNoInternet: Brak połączenia z internetem.
+    msgWifiOnlyEnabled: "Tryb \"Tylko Wi-Fi\" jest włączony. Połącz się z Wi-Fi."
+    msgPreparingBackup: Synchronizowanie...
+    msgSessionExpiredRetry: Sesja Google wygasła. Zaloguj się ponownie.
+    msgSignInFirst: Najpierw zaloguj się przez Google.
+    msgCheckingProgress: Sprawdzanie $current/$total...
+    msgBackupSummary: "Przesłano: $uploaded, bez zmian: $skipped"
+    msgBackupSummaryErrors: "Przesłano: $uploaded, bez zmian: $skipped (niepowodzeń: $failed)"
+    msgBackupConnectionError: Błąd połączenia podczas tworzenia kopii zapasowej na Drive.
+    msgSearchingBackup: Wyszukiwanie kopii zapasowej na Drive...
+    msgRestoringProgress: Przywracanie $current/$total...
+    msgRestoreSummary: "Przywrócono: $downloaded, aktualne: $skipped"
+    msgRestoreSummaryErrors: "Przywrócono: $downloaded, aktualne: $skipped (niepowodzeń: $failed)"
+    msgRestoreConnectionError: Błąd połączenia podczas przywracania z Drive.
+  settings:
+    pureDarkTitle: Czysty tryb ciemny (AMOLED)
+    pureDarkSubtitle: "Użyj czystego czarnego tła (#000000) w trybie ciemnym"
+    accentBlue: Błękit Evoru
+    accentCyan: Cyjan
+    accentGold: Złoty
+    toolsSection: Narzędzia Evoru
+    shapeAssistantTitle: Asystent kształtów
+    shapeAssistantSubtitle: Zamieniaj przytrzymane pociągnięcia w edytowalne kształty
+    microGesturesTitle: Szybkie gesty
+    microGesturesSubtitle: Zamaluj lub przekreśl pociągnięcia, aby natychmiast je wymazać
+    scribbleSensitivityTitle: Czułość wymazywania bazgraniem
+    scribbleSensitivitySensitive: Wysoka
+    scribbleSensitivityNormal: Normalna
+    scribbleSensitivityStrict: Ścisła
+    stylusOnlyTitle: Tryb tylko rysik po otwarciu
+    stylusOnlySubtitle: Wyłącz rysowanie palcem po otwarciu notatki (odrzucanie dłoni)
+    rememberLastPageTitle: Zapamiętaj ostatnią stronę
+    rememberLastPageSubtitle: Automatycznie wracaj do ostatniej strony i pozycji przewijania w każdym notatniku
+    openLastNoteTitle: Otwórz ostatni notatnik przy starcie
+    openLastNoteSubtitle: Automatycznie wznów pracę w miejscu, w którym skończyłeś
+    defaultTemplateTitle: Domyślny szablon
+    defaultTemplateSubtitle: Automatyczny wzór papieru dla nowych notatników
+    patternNone: Puste
+    patternLined: Linie
+    patternGrid: Kratka
+    patternDots: Kropki
+    lineSpacingTitle: Odstęp między liniami
+    lineSpacingSubtitle: Domyślny odstęp dla nowych notatników
+    customizeToolbarTitle: Dostosuj pasek narzędzi
+    customizeToolbarSubtitle: Pokaż lub ukryj narzędzia dodatkowe (pióro, zakreślacz, gumka, lasso, cofnij/ponów pozostają zawsze aktywne)
+    toolPencil: Ołówek grafitowy
+    toolLaser: Wskaźnik laserowy
+    toolPhoto: Wstaw obraz
+    toolText: Tekst
+    toolFullscreen: Pełny ekran
+    paperColorTitle: Domyślny kolor papieru
+    paperColorSubtitle: Odcień tła dla nowych notatników
+    paperColorWhite: Biały
+    paperColorCream: Kremowy
+    paperColorWarmYellow: Żółty notatnik
+    paperColorSoftGray: Delikatny szary
+    paperColorIceBlue: Lodowy błękit
+    patternIntensityTitle: Kontrast linii wzoru
+    patternIntensitySubtitle: Widoczność linii i kropek tła
+    intensitySoft: Delikatny
+    intensityNormal: Normalny
+    intensityBold: Wyrazisty
+    lineThicknessTitle: Domyślna grubość linii
+  patterns:
+    graph: Papier milimetrowy
+    isometric: Izometryczny
+    twoColumns: Dwie kolumny
+    checklist: Lista kontrolna
+    planner: Planer tygodniowy
+  shapes:
+    line: Linia
+    arrow: Strzałka
+    rectangle: Prostokąt
+    circle: Koło
+    triangle: Trójkąt
+    rhombus: Romb

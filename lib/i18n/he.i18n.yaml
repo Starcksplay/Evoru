@@ -509,3 +509,10 @@ evoru:
     twoColumns: שתי עמודות
     checklist: רשימת מטלות
     planner: מתכנן שבועי
+  shapes:
+    line: קו
+    arrow: חץ
+    rectangle: מלבן
+    circle: עיגול
+    triangle: משולש
+    rhombus: מעוין

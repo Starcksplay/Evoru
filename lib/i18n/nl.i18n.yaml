@@ -378,3 +378,141 @@ editor:
   pages: Pagina's
   untitled: GeenNaam
   needsToSaveBeforeExiting: Je veranderingen bewaren… Je kunt de editor veilig verlaten als hij klaar is
+
+evoru:
+  basedOnSaber: Gebaseerd op Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Notitieboek"
+    addFolder: "+ Map"
+    newNotebookTitle: Nieuw notitieboek
+    newNotebookHint: Naam van notitieboek (bijv. Natuurkunde)
+    create: Maken
+  trash:
+    title: Prullenbak
+    titleWithCount: Prullenbak ($n)
+    emptyAction: Prullenbak legen
+    emptyTitle: Prullenbak is leeg
+    emptySubtitle: Verwijderde notities worden 30 dagen bewaard voordat ze definitief worden verwijderd.
+    emptyConfirmTitle: Prullenbak legen
+    emptyConfirmBody: Alle notities in de lokale prullenbak worden definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.
+    emptyConfirmButton: Legen
+    emptiedSnack: Prullenbak geleegd
+    deleteForeverTitle: Definitief verwijderen
+    deleteForeverBody: "\"$name\" definitief verwijderen? Deze actie kan niet ongedaan worden gemaakt."
+    deleteForeverButton: Verwijderen
+    deletedForeverSnack: '"$name" definitief verwijderd'
+    restoreTooltip: Herstellen
+    deleteForeverTooltip: Definitief verwijderen
+    restoredSnack: '"$name" hersteld'
+    folderPrefix: "Map: $folder"
+    rootFolderName: Start
+    expiresToday: Verloopt vandaag
+    daysLeftOne: Nog 1 dag
+    daysLeftMany: Nog $n dagen
+    moveConfirmOne: De notitie wordt verplaatst naar de Prullenbak en kan 30 dagen worden hersteld.
+    moveConfirmMany: De $n notities worden verplaatst naar de Prullenbak en kunnen 30 dagen worden hersteld.
+    movedOneSnack: '"$name" verplaatst naar Prullenbak'
+    movedManySnack: "$n notities verplaatst naar Prullenbak"
+    undo: Ongedaan maken
+  drive:
+    title: Google Drive-back-up
+    subtitle: Map Evoru_Backup • Incrementele MD5
+    sessionExpiredBanner: "Je Google-sessie is verlopen. Tik op \"Opnieuw verbinden\" om door te gaan met back-uppen."
+    statusExpired: Verlopen
+    statusConnected: Verbonden
+    signOutTooltip: Uitloggen
+    reconnectButton: Opnieuw verbinden met Google
+    backupNowButton: Nu synchroniseren
+    restoreButton: Herstellen vanaf Drive
+    signInDescription: Log in met je Google-account om automatisch een back-up van je notitieboeken te maken zonder duplicaten.
+    signInButton: Inloggen met Google
+    wifiOnlySwitch: Alleen back-uppen via Wi-Fi
+    trashOnDeleteSwitch: Bij verwijderen ook naar Drive-prullenbak sturen
+    lastBackupNever: "Laatste back-up: nooit"
+    lastBackupAt: "Laatste back-up: $date"
+    msgMobileOnly: Google Drive-back-up is alleen beschikbaar op Android/iOS.
+    msgSigningIn: Inloggen met Google...
+    msgConnectedFallback: Google Drive verbonden
+    msgConnectedAs: Verbonden als $email
+    msgSignInError: "Inlogfout: $error"
+    msgSigningOut: Uitloggen...
+    msgSignedOut: Uitgelogd
+    msgBackupInProgress: Er is al een back-up bezig.
+    msgOperationInProgress: Er is al een bewerking bezig.
+    msgWaitingWifi: Wachten op Wi-Fi-verbinding.
+    msgNoInternet: Geen internetverbinding.
+    msgWifiOnlyEnabled: "Modus \"Alleen Wi-Fi\" is ingeschakeld. Maak verbinding met Wi-Fi."
+    msgPreparingBackup: Synchroniseren...
+    msgSessionExpiredRetry: Google-sessie verlopen. Log opnieuw in.
+    msgSignInFirst: Log eerst in met Google.
+    msgCheckingProgress: Controleren $current/$total...
+    msgBackupSummary: "$uploaded geüpload, $skipped ongewijzigd"
+    msgBackupSummaryErrors: "$uploaded geüpload, $skipped ongewijzigd ($failed mislukt)"
+    msgBackupConnectionError: Verbindingsfout tijdens het back-uppen naar Drive.
+    msgSearchingBackup: Zoeken naar back-up in Drive...
+    msgRestoringProgress: Herstellen $current/$total...
+    msgRestoreSummary: "$downloaded hersteld, $skipped up-to-date"
+    msgRestoreSummaryErrors: "$downloaded hersteld, $skipped up-to-date ($failed mislukt)"
+    msgRestoreConnectionError: Verbindingsfout tijdens het herstellen vanaf Drive.
+  settings:
+    pureDarkTitle: Puur donkere modus (AMOLED)
+    pureDarkSubtitle: "Gebruik een puur zwarte (#000000) achtergrond in de donkere modus"
+    accentBlue: Evoru-blauw
+    accentCyan: Cyaan
+    accentGold: Goud
+    toolsSection: Evoru-hulpmiddelen
+    shapeAssistantTitle: Vormassistent
+    shapeAssistantSubtitle: Zet vastgehouden lijnen om in bewerkbare vormen
+    microGesturesTitle: Snelle gebaren
+    microGesturesSubtitle: Kras of krabbel over lijnen om ze direct te wissen
+    scribbleSensitivityTitle: Gevoeligheid van krassen
+    scribbleSensitivitySensitive: Gevoelig
+    scribbleSensitivityNormal: Normaal
+    scribbleSensitivityStrict: Strikt
+    stylusOnlyTitle: Alleen-stylusmodus bij openen
+    stylusOnlySubtitle: Schakel tekenen met de vinger uit bij het openen van een notitie (handpalmafkeuring)
+    rememberLastPageTitle: Laatste pagina onthouden
+    rememberLastPageSubtitle: Automatisch terugkeren naar de laatste pagina en schuifpositie in elk notitieboek
+    openLastNoteTitle: Laatste notitieboek openen bij opstarten
+    openLastNoteSubtitle: Automatisch hervatten waar je gebleven was
+    defaultTemplateTitle: Standaardsjabloon
+    defaultTemplateSubtitle: Automatisch papierpatroon voor nieuwe notitieboeken
+    patternNone: Blanco
+    patternLined: Gelinieerd
+    patternGrid: Raster
+    patternDots: Gestippeld
+    lineSpacingTitle: Regelafstand
+    lineSpacingSubtitle: Standaardafstand voor nieuwe notitieboeken
+    customizeToolbarTitle: Werkbalk aanpassen
+    customizeToolbarSubtitle: Secundaire hulpmiddelen tonen of verbergen (pen, markeerstift, gum, lasso, ongedaan maken/opnieuw blijven altijd actief)
+    toolPencil: Grafietpotlood
+    toolLaser: Laserpointer
+    toolPhoto: Afbeelding invoegen
+    toolText: Tekst
+    toolFullscreen: Volledig scherm
+    paperColorTitle: Standaard papierkleur
+    paperColorSubtitle: Achtergrondtint voor nieuwe notitieboeken
+    paperColorWhite: Wit
+    paperColorCream: Crème
+    paperColorWarmYellow: Geel schrijfblok
+    paperColorSoftGray: Zachtgrijs
+    paperColorIceBlue: IJsblauw
+    patternIntensityTitle: Contrast van patroonlijnen
+    patternIntensitySubtitle: Zichtbaarheid van achtergrondlijnen en stippen
+    intensitySoft: Zacht
+    intensityNormal: Normaal
+    intensityBold: Sterk
+    lineThicknessTitle: Standaard lijndikte
+  patterns:
+    graph: Technisch raster
+    isometric: Isometrisch
+    twoColumns: Twee kolommen
+    checklist: Controlelijst
+    planner: Weekplanner
+  shapes:
+    line: Lijn
+    arrow: Pijl
+    rectangle: Rechthoek
+    circle: Cirkel
+    triangle: Driehoek
+    rhombus: Ruit

@@ -377,3 +377,141 @@ editor:
   pages: Листы
   untitled: Без названия
   needsToSaveBeforeExiting: Сохраните Ваши изменения… Вы можете безопасно выйти из редактора, когда это будет сделано
+
+evoru:
+  basedOnSaber: На основе Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Блокнот"
+    addFolder: "+ Папка"
+    newNotebookTitle: Новый блокнот
+    newNotebookHint: Название блокнота (напр., Физика)
+    create: Создать
+  trash:
+    title: Корзина
+    titleWithCount: Корзина ($n)
+    emptyAction: Очистить корзину
+    emptyTitle: Корзина пуста
+    emptySubtitle: Удалённые заметки хранятся 30 дней перед окончательным удалением.
+    emptyConfirmTitle: Очистить корзину
+    emptyConfirmBody: Все заметки в локальной корзине будут удалены безвозвратно. Это действие нельзя отменить.
+    emptyConfirmButton: Очистить
+    emptiedSnack: Корзина очищена
+    deleteForeverTitle: Удалить навсегда
+    deleteForeverBody: 'Удалить "$name" навсегда? Это действие нельзя отменить.'
+    deleteForeverButton: Удалить
+    deletedForeverSnack: '"$name" удалена навсегда'
+    restoreTooltip: Восстановить
+    deleteForeverTooltip: Удалить навсегда
+    restoredSnack: '"$name" восстановлена'
+    folderPrefix: "Папка: $folder"
+    rootFolderName: Домашняя
+    expiresToday: Истекает сегодня
+    daysLeftOne: Остался 1 день
+    daysLeftMany: "Осталось дн.: $n"
+    moveConfirmOne: Заметка будет перемещена в Корзину, её можно восстановить в течение 30 дней.
+    moveConfirmMany: Заметки ($n) будут перемещены в Корзину, их можно восстановить в течение 30 дней.
+    movedOneSnack: '"$name" перемещена в Корзину'
+    movedManySnack: "$n заметок перемещено в Корзину"
+    undo: Отменить
+  drive:
+    title: Резервная копия Google Drive
+    subtitle: Папка Evoru_Backup • Инкрементальный MD5
+    sessionExpiredBanner: 'Срок действия сеанса Google истёк. Нажмите "Переподключить", чтобы продолжить резервное копирование.'
+    statusExpired: Истёк
+    statusConnected: Подключено
+    signOutTooltip: Выйти
+    reconnectButton: Переподключить Google
+    backupNowButton: Синхронизировать
+    restoreButton: Восстановить из Drive
+    signInDescription: Войдите в аккаунт Google для автоматического резервного копирования блокнотов без дубликатов.
+    signInButton: Войти через Google
+    wifiOnlySwitch: Копировать только по Wi-Fi
+    trashOnDeleteSwitch: Также отправлять в корзину Drive при удалении
+    lastBackupNever: "Последняя копия: никогда"
+    lastBackupAt: "Последняя копия: $date"
+    msgMobileOnly: Резервное копирование Google Drive доступно только на Android/iOS.
+    msgSigningIn: Вход через Google...
+    msgConnectedFallback: Google Drive подключён
+    msgConnectedAs: Подключено как $email
+    msgSignInError: "Ошибка входа: $error"
+    msgSigningOut: Выход...
+    msgSignedOut: Выход выполнен
+    msgBackupInProgress: Резервное копирование уже выполняется.
+    msgOperationInProgress: Операция уже выполняется.
+    msgWaitingWifi: Ожидание подключения Wi-Fi.
+    msgNoInternet: Нет подключения к интернету.
+    msgWifiOnlyEnabled: 'Включён режим "Только по Wi-Fi". Подключитесь к Wi-Fi.'
+    msgPreparingBackup: Синхронизация...
+    msgSessionExpiredRetry: Срок действия сеанса Google истёк. Войдите снова.
+    msgSignInFirst: Сначала войдите через Google.
+    msgCheckingProgress: Проверка $current/$total...
+    msgBackupSummary: "Загружено: $uploaded, без изменений: $skipped"
+    msgBackupSummaryErrors: "Загружено: $uploaded, без изменений: $skipped (ошибок: $failed)"
+    msgBackupConnectionError: Ошибка соединения при резервном копировании в Drive.
+    msgSearchingBackup: Поиск резервной копии в Drive...
+    msgRestoringProgress: Восстановление $current/$total...
+    msgRestoreSummary: "Восстановлено: $downloaded, актуально: $skipped"
+    msgRestoreSummaryErrors: "Восстановлено: $downloaded, актуально: $skipped (ошибок: $failed)"
+    msgRestoreConnectionError: Ошибка соединения при восстановлении из Drive.
+  settings:
+    pureDarkTitle: Чистый тёмный режим (AMOLED)
+    pureDarkSubtitle: "Использовать чисто чёрный фон (#000000) в тёмном режиме"
+    accentBlue: Синий Evoru
+    accentCyan: Голубой
+    accentGold: Золотой
+    toolsSection: Инструменты Evoru
+    shapeAssistantTitle: Помощник фигур
+    shapeAssistantSubtitle: Преобразовывать удержанные штрихи в редактируемые фигуры
+    microGesturesTitle: Быстрые жесты
+    microGesturesSubtitle: Зачёркивайте или штрихуйте поверх линий для мгновенного стирания
+    scribbleSensitivityTitle: Чувствительность зачёркивания
+    scribbleSensitivitySensitive: Чувствительная
+    scribbleSensitivityNormal: Обычная
+    scribbleSensitivityStrict: Строгая
+    stylusOnlyTitle: Режим «только стилус» при открытии
+    stylusOnlySubtitle: Отключать рисование пальцем при открытии заметки (защита от касания ладонью)
+    rememberLastPageTitle: Запоминать последнюю страницу
+    rememberLastPageSubtitle: Автоматически возвращаться к последней странице и положению прокрутки в каждом блокноте
+    openLastNoteTitle: Открывать последний блокнот при запуске
+    openLastNoteSubtitle: Автоматически продолжать с места остановки
+    defaultTemplateTitle: Шаблон по умолчанию
+    defaultTemplateSubtitle: Автоматический фон бумаги для новых блокнотов
+    patternNone: Чистый лист
+    patternLined: В линейку
+    patternGrid: В клетку
+    patternDots: В точку
+    lineSpacingTitle: Межстрочный интервал
+    lineSpacingSubtitle: Интервал по умолчанию для новых блокнотов
+    customizeToolbarTitle: Настроить панель инструментов
+    customizeToolbarSubtitle: Показать или скрыть дополнительные инструменты (ручка, маркер, ластик, лассо, отмена/повтор всегда активны)
+    toolPencil: Графитный карандаш
+    toolLaser: Лазерная указка
+    toolPhoto: Вставить изображение
+    toolText: Текст
+    toolFullscreen: На весь экран
+    paperColorTitle: Цвет бумаги по умолчанию
+    paperColorSubtitle: Оттенок фона для новых блокнотов
+    paperColorWhite: Белый
+    paperColorCream: Кремовый
+    paperColorWarmYellow: Жёлтый блокнот
+    paperColorSoftGray: Мягкий серый
+    paperColorIceBlue: Ледяной голубой
+    patternIntensityTitle: Контрастность разметки
+    patternIntensitySubtitle: Видимость фоновых линий и точек
+    intensitySoft: Мягкая
+    intensityNormal: Обычная
+    intensityBold: Яркая
+    lineThicknessTitle: Толщина линий по умолчанию
+  patterns:
+    graph: Миллиметровка
+    isometric: Изометрическая сетка
+    twoColumns: Две колонки
+    checklist: Чек-лист
+    planner: Недельный планировщик
+  shapes:
+    line: Линия
+    arrow: Стрелка
+    rectangle: Прямоугольник
+    circle: Круг
+    triangle: Треугольник
+    rhombus: Ромб

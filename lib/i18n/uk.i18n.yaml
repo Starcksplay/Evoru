@@ -378,3 +378,141 @@ editor:
   pages(OUTDATED): Сторінки
   untitled(OUTDATED): Без назви
   needsToSaveBeforeExiting(OUTDATED): Збереження ваших змін… Ви можете безпечно вийти з редактора, коли він закінчиться
+
+evoru:
+  basedOnSaber: На основі Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Нотатник"
+    addFolder: "+ Тека"
+    newNotebookTitle: Новий нотатник
+    newNotebookHint: Назва нотатника (напр., Фізика)
+    create: Створити
+  trash:
+    title: Кошик
+    titleWithCount: Кошик ($n)
+    emptyAction: Очистити кошик
+    emptyTitle: Кошик порожній
+    emptySubtitle: Видалені нотатки зберігаються протягом 30 днів перед остаточним видаленням.
+    emptyConfirmTitle: Очистити кошик
+    emptyConfirmBody: Усі нотатки в локальному кошику буде остаточно видалено. Цю дію неможливо скасувати.
+    emptyConfirmButton: Очистити
+    emptiedSnack: Кошик очищено
+    deleteForeverTitle: Видалити назавжди
+    deleteForeverBody: 'Видалити "$name" назавжди? Цю дію неможливо скасувати.'
+    deleteForeverButton: Видалити
+    deletedForeverSnack: '"$name" видалено назавжди'
+    restoreTooltip: Відновити
+    deleteForeverTooltip: Видалити назавжди
+    restoredSnack: '"$name" відновлено'
+    folderPrefix: "Тека: $folder"
+    rootFolderName: Головна
+    expiresToday: Термін спливає сьогодні
+    daysLeftOne: Залишився 1 день
+    daysLeftMany: Залишилося $n дн.
+    moveConfirmOne: Нотатку буде переміщено до Кошика, і її можна буде відновити протягом 30 днів.
+    moveConfirmMany: "$n нотаток буде переміщено до Кошика, і їх можна буде відновити протягом 30 днів."
+    movedOneSnack: '"$name" переміщено до Кошика'
+    movedManySnack: "$n нотаток переміщено до Кошика"
+    undo: Скасувати
+  drive:
+    title: Резервна копія Google Drive
+    subtitle: Тека Evoru_Backup • Інкрементний MD5
+    sessionExpiredBanner: 'Термін дії сеансу Google минув. Натисніть "Підключити знову", щоб продовжити резервне копіювання.'
+    statusExpired: Термін дії минув
+    statusConnected: Підключено
+    signOutTooltip: Вийти
+    reconnectButton: Підключити знову через Google
+    backupNowButton: Синхронізувати зараз
+    restoreButton: Відновити з Drive
+    signInDescription: Увійдіть в обліковий запис Google, щоб автоматично створювати резервні копії нотатників без дублікатів.
+    signInButton: Увійти через Google
+    wifiOnlySwitch: Резервне копіювання лише через Wi-Fi
+    trashOnDeleteSwitch: Також надсилати до кошика Drive під час видалення
+    lastBackupNever: "Останнє резервне копіювання: ніколи"
+    lastBackupAt: "Останнє резервне копіювання: $date"
+    msgMobileOnly: Резервне копіювання в Google Drive доступне лише на Android/iOS.
+    msgSigningIn: Вхід через Google...
+    msgConnectedFallback: Google Drive підключено
+    msgConnectedAs: Підключено як $email
+    msgSignInError: "Помилка входу: $error"
+    msgSigningOut: Вихід...
+    msgSignedOut: Вихід виконано
+    msgBackupInProgress: Резервне копіювання вже триває.
+    msgOperationInProgress: Операція вже триває.
+    msgWaitingWifi: Очікування з'єднання Wi-Fi.
+    msgNoInternet: Немає підключення до інтернету.
+    msgWifiOnlyEnabled: 'Увімкнено режим "Лише Wi-Fi". Підключіться до Wi-Fi.'
+    msgPreparingBackup: Синхронізація...
+    msgSessionExpiredRetry: Термін дії сеансу Google минув. Будь ласка, увійдіть знову.
+    msgSignInFirst: Будь ласка, спочатку увійдіть через Google.
+    msgCheckingProgress: Перевірка $current/$total...
+    msgBackupSummary: "$uploaded завантажено, $skipped без змін"
+    msgBackupSummaryErrors: "$uploaded завантажено, $skipped без змін ($failed помилок)"
+    msgBackupConnectionError: Помилка з'єднання під час резервного копіювання на Drive.
+    msgSearchingBackup: Пошук резервної копії на Drive...
+    msgRestoringProgress: Відновлення $current/$total...
+    msgRestoreSummary: "$downloaded відновлено, $skipped актуальні"
+    msgRestoreSummaryErrors: "$downloaded відновлено, $skipped актуальні ($failed помилок)"
+    msgRestoreConnectionError: Помилка з'єднання під час відновлення з Drive.
+  settings:
+    pureDarkTitle: Чистий темний режим (AMOLED)
+    pureDarkSubtitle: "Використовувати чисто чорний фон (#000000) у темному режимі"
+    accentBlue: Синій Evoru
+    accentCyan: Блакитний
+    accentGold: Золотий
+    toolsSection: Інструменти Evoru
+    shapeAssistantTitle: Помічник фігур
+    shapeAssistantSubtitle: Перетворювати утримувані штрихи на редаговані фігури
+    microGesturesTitle: Швидкі жести
+    microGesturesSubtitle: Заштрихуйте або перекресліть штрихи, щоб миттєво стерти
+    scribbleSensitivityTitle: Чутливість закреслення
+    scribbleSensitivitySensitive: Чутлива
+    scribbleSensitivityNormal: Звичайна
+    scribbleSensitivityStrict: Сувора
+    stylusOnlyTitle: Режим лише стилуса при відкритті
+    stylusOnlySubtitle: Вимикати малювання пальцем під час відкриття нотатки (захист від долоні)
+    rememberLastPageTitle: Запам'ятовувати останню сторінку
+    rememberLastPageSubtitle: Автоматично повертатися до останньої сторінки та позиції прокрутки в кожному нотатнику
+    openLastNoteTitle: Відкривати останній нотатник при запуску
+    openLastNoteSubtitle: Автоматично продовжувати з того місця, де ви зупинилися
+    defaultTemplateTitle: Шаблон за замовчуванням
+    defaultTemplateSubtitle: Автоматична розмітка паперу для нових нотатників
+    patternNone: Порожній
+    patternLined: У лінійку
+    patternGrid: У клітинку
+    patternDots: У крапку
+    lineSpacingTitle: Міжрядковий інтервал
+    lineSpacingSubtitle: Інтервал за замовчуванням для нових нотатників
+    customizeToolbarTitle: Налаштувати панель інструментів
+    customizeToolbarSubtitle: Показувати або приховувати додаткові інструменти (ручка, маркер, гумка, ласо, скасувати/повторити завжди активні)
+    toolPencil: Графітовий олівець
+    toolLaser: Лазерна вказівка
+    toolPhoto: Вставити зображення
+    toolText: Текст
+    toolFullscreen: На весь екран
+    paperColorTitle: Колір паперу за замовчуванням
+    paperColorSubtitle: Відтінок фону для нових нотатників
+    paperColorWhite: Білий
+    paperColorCream: Кремовий
+    paperColorWarmYellow: Жовтий блокнот
+    paperColorSoftGray: М'який сірий
+    paperColorIceBlue: Крижаний блакитний
+    patternIntensityTitle: Контраст ліній шаблону
+    patternIntensitySubtitle: Видимість ліній і крапок фону
+    intensitySoft: М'який
+    intensityNormal: Звичайний
+    intensityBold: Насичений
+    lineThicknessTitle: Товщина ліній за замовчуванням
+  patterns:
+    graph: Інженерна сітка
+    isometric: Ізометрична сітка
+    twoColumns: Дві колонки
+    checklist: Список справ
+    planner: Тижневий планувальник
+  shapes:
+    line: Лінія
+    arrow: Стрілка
+    rectangle: Прямокутник
+    circle: Коло
+    triangle: Трикутник
+    rhombus: Ромб

@@ -507,3 +507,10 @@ evoru:
     twoColumns: Dos columnas
     checklist: Lista de tareas
     planner: Planificador
+  shapes:
+    line: Línea
+    arrow: Flecha
+    rectangle: Rectángulo
+    circle: Círculo
+    triangle: Triángulo
+    rhombus: Rombo

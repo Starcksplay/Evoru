@@ -44,6 +44,7 @@ class TranslationsHu extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$hu appInfo = _Translations$appInfo$hu._(_root);
 	@override late final _Translations$update$hu update = _Translations$update$hu._(_root);
 	@override late final _Translations$editor$hu editor = _Translations$editor$hu._(_root);
+	@override late final _Translations$evoru$hu evoru = _Translations$evoru$hu._(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class _Translations$editor$hu extends Translations$editor$en {
 	@override String get pages => 'Oldalak';
 	@override String get untitled => 'Névtelen';
 	@override String get needsToSaveBeforeExiting => 'A módosítások mentése folyamatban… A szerkesztőt biztonságosan bezárhatja, ha elkészült';
+}
+
+// Path: evoru
+class _Translations$evoru$hu extends Translations$evoru$en {
+	_Translations$evoru$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'A Saber alapjain (GPLv3)';
+	@override late final _Translations$evoru$notebook$hu notebook = _Translations$evoru$notebook$hu._(_root);
+	@override late final _Translations$evoru$trash$hu trash = _Translations$evoru$trash$hu._(_root);
+	@override late final _Translations$evoru$drive$hu drive = _Translations$evoru$drive$hu._(_root);
+	@override late final _Translations$evoru$settings$hu settings = _Translations$evoru$settings$hu._(_root);
+	@override late final _Translations$evoru$patterns$hu patterns = _Translations$evoru$patterns$hu._(_root);
+	@override late final _Translations$evoru$shapes$hu shapes = _Translations$evoru$shapes$hu._(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class _Translations$editor$hud$hu extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Egyujjas lapozás letiltása';
 	@override String get unlockAxisAlignedPan => 'Pásztázás feloldása vízszintes vagy függőleges irányban';
 	@override String get lockAxisAlignedPan => 'Pásztázás rögzítése vízszintes vagy függőleges irányban';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$hu extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Jegyzetfüzet';
+	@override String get addFolder => '+ Mappa';
+	@override String get newNotebookTitle => 'Új jegyzetfüzet';
+	@override String get newNotebookHint => 'Jegyzetfüzet neve (pl. Fizika)';
+	@override String get create => 'Létrehozás';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$hu extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Kuka';
+	@override String titleWithCount({required Object n}) => 'Kuka (${n})';
+	@override String get emptyAction => 'Kuka ürítése';
+	@override String get emptyTitle => 'A Kuka üres';
+	@override String get emptySubtitle => 'A törölt jegyzetek 30 napig maradnak meg, mielőtt véglegesen törlődnek.';
+	@override String get emptyConfirmTitle => 'Kuka ürítése';
+	@override String get emptyConfirmBody => 'A helyi Kukában lévő összes jegyzet véglegesen törlődik. Ez a művelet nem vonható vissza.';
+	@override String get emptyConfirmButton => 'Ürítés';
+	@override String get emptiedSnack => 'Kuka kiürítve';
+	@override String get deleteForeverTitle => 'Végleges törlés';
+	@override String deleteForeverBody({required Object name}) => 'Véglegesen törli a(z) "${name}" elemet? Ez a művelet nem vonható vissza.';
+	@override String get deleteForeverButton => 'Törlés';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" véglegesen törölve';
+	@override String get restoreTooltip => 'Visszaállítás';
+	@override String get deleteForeverTooltip => 'Végleges törlés';
+	@override String restoredSnack({required Object name}) => '"${name}" visszaállítva';
+	@override String folderPrefix({required Object folder}) => 'Mappa: ${folder}';
+	@override String get rootFolderName => 'Kezdőlap';
+	@override String get expiresToday => 'Ma lejár';
+	@override String get daysLeftOne => '1 nap van hátra';
+	@override String daysLeftMany({required Object n}) => '${n} nap van hátra';
+	@override String get moveConfirmOne => 'A jegyzet a Kukába kerül, és 30 napig visszaállítható.';
+	@override String moveConfirmMany({required Object n}) => 'A(z) ${n} jegyzet a Kukába kerül, és 30 napig visszaállítható.';
+	@override String movedOneSnack({required Object name}) => '"${name}" áthelyezve a Kukába';
+	@override String movedManySnack({required Object n}) => '${n} jegyzet áthelyezve a Kukába';
+	@override String get undo => 'Visszavonás';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$hu extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Google Drive biztonsági mentés';
+	@override String get subtitle => 'Evoru_Backup mappa • Növekményes MD5';
+	@override String get sessionExpiredBanner => 'A Google-munkamenet lejárt. Koppintson az "Újracsatlakozás" gombra a biztonsági mentés folytatásához.';
+	@override String get statusExpired => 'Lejárt';
+	@override String get statusConnected => 'Csatlakoztatva';
+	@override String get signOutTooltip => 'Kijelentkezés';
+	@override String get reconnectButton => 'Újracsatlakozás Google-lal';
+	@override String get backupNowButton => 'Szinkronizálás most';
+	@override String get restoreButton => 'Visszaállítás a Drive-ról';
+	@override String get signInDescription => 'Jelentkezzen be Google-fiókjával a jegyzetfüzetek automatikus, duplikációmentes mentéséhez.';
+	@override String get signInButton => 'Bejelentkezés Google-lal';
+	@override String get wifiOnlySwitch => 'Biztonsági mentés csak Wi-Fi-n';
+	@override String get trashOnDeleteSwitch => 'Törléskor a Drive kukájába is kerüljön';
+	@override String get lastBackupNever => 'Utolsó mentés: soha';
+	@override String lastBackupAt({required Object date}) => 'Utolsó mentés: ${date}';
+	@override String get msgMobileOnly => 'A Google Drive biztonsági mentés csak Android/iOS rendszeren érhető el.';
+	@override String get msgSigningIn => 'Bejelentkezés Google-lal...';
+	@override String get msgConnectedFallback => 'Google Drive csatlakoztatva';
+	@override String msgConnectedAs({required Object email}) => 'Csatlakoztatva mint ${email}';
+	@override String msgSignInError({required Object error}) => 'Bejelentkezési hiba: ${error}';
+	@override String get msgSigningOut => 'Kijelentkezés...';
+	@override String get msgSignedOut => 'Kijelentkezve';
+	@override String get msgBackupInProgress => 'Már folyamatban van egy biztonsági mentés.';
+	@override String get msgOperationInProgress => 'Már folyamatban van egy művelet.';
+	@override String get msgWaitingWifi => 'Várakozás Wi-Fi-kapcsolatra.';
+	@override String get msgNoInternet => 'Nincs internetkapcsolat.';
+	@override String get msgWifiOnlyEnabled => 'A "Csak Wi-Fi" mód engedélyezve van. Csatlakozzon Wi-Fi-hez.';
+	@override String get msgPreparingBackup => 'Szinkronizálás...';
+	@override String get msgSessionExpiredRetry => 'A Google-munkamenet lejárt. Kérjük, jelentkezzen be újra.';
+	@override String get msgSignInFirst => 'Kérjük, először jelentkezzen be Google-lal.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'Ellenőrzés ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} feltöltve, ${skipped} változatlan';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} feltöltve, ${skipped} változatlan (${failed} sikertelen)';
+	@override String get msgBackupConnectionError => 'Kapcsolódási hiba a Drive-ra történő mentés közben.';
+	@override String get msgSearchingBackup => 'Biztonsági mentés keresése a Drive-on...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'Visszaállítás ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} visszaállítva, ${skipped} naprakész';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} visszaállítva, ${skipped} naprakész (${failed} sikertelen)';
+	@override String get msgRestoreConnectionError => 'Kapcsolódási hiba a Drive-ról történő visszaállítás közben.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$hu extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Tiszta sötét mód (AMOLED)';
+	@override String get pureDarkSubtitle => 'Tiszta fekete (#000000) háttér használata sötét módban';
+	@override String get accentBlue => 'Evoru Kék';
+	@override String get accentCyan => 'Cián';
+	@override String get accentGold => 'Arany';
+	@override String get toolsSection => 'Evoru Eszközök';
+	@override String get shapeAssistantTitle => 'Alakzatsegéd';
+	@override String get shapeAssistantSubtitle => 'A megtartott vonások átalakítása szerkeszthető alakzatokká';
+	@override String get microGesturesTitle => 'Gyors gesztusok';
+	@override String get microGesturesSubtitle => 'Firkáljon vagy satírozzon át vonásokat az azonnali törléshez';
+	@override String get scribbleSensitivityTitle => 'Firkálás érzékenysége';
+	@override String get scribbleSensitivitySensitive => 'Érzékeny';
+	@override String get scribbleSensitivityNormal => 'Normál';
+	@override String get scribbleSensitivityStrict => 'Szigorú';
+	@override String get stylusOnlyTitle => 'Csak toll mód megnyitáskor';
+	@override String get stylusOnlySubtitle => 'Ujjal való rajzolás letiltása jegyzet megnyitásakor (tenyérvédelem)';
+	@override String get rememberLastPageTitle => 'Utolsó oldal megjegyzése';
+	@override String get rememberLastPageSubtitle => 'Automatikus visszatérés az utolsó oldalra és görgetési pozícióra minden jegyzetfüzetben';
+	@override String get openLastNoteTitle => 'Utolsó jegyzetfüzet megnyitása indításkor';
+	@override String get openLastNoteSubtitle => 'Folytatás automatikusan onnan, ahol abbahagyta';
+	@override String get defaultTemplateTitle => 'Alapértelmezett sablon';
+	@override String get defaultTemplateSubtitle => 'Automatikus papírminta új jegyzetfüzetekhez';
+	@override String get patternNone => 'Üres';
+	@override String get patternLined => 'Vonalas';
+	@override String get patternGrid => 'Kockás';
+	@override String get patternDots => 'Pontozott';
+	@override String get lineSpacingTitle => 'Sortávolság';
+	@override String get lineSpacingSubtitle => 'Alapértelmezett távolság új jegyzetfüzetekhez';
+	@override String get customizeToolbarTitle => 'Eszköztár testreszabása';
+	@override String get customizeToolbarSubtitle => 'Másodlagos eszközök megjelenítése vagy elrejtése (toll, kiemelő, radír, lasszó, visszavonás/ismét mindig aktív marad)';
+	@override String get toolPencil => 'Grafitceruza';
+	@override String get toolLaser => 'Lézermutató';
+	@override String get toolPhoto => 'Kép beszúrása';
+	@override String get toolText => 'Szöveg';
+	@override String get toolFullscreen => 'Teljes képernyő';
+	@override String get paperColorTitle => 'Alapértelmezett papírszín';
+	@override String get paperColorSubtitle => 'Háttérárnyalat új jegyzetfüzetekhez';
+	@override String get paperColorWhite => 'Fehér';
+	@override String get paperColorCream => 'Krém';
+	@override String get paperColorWarmYellow => 'Jegyzet tömb sárga';
+	@override String get paperColorSoftGray => 'Lágy szürke';
+	@override String get paperColorIceBlue => 'Jégkék';
+	@override String get patternIntensityTitle => 'Mintavonalak kontrasztja';
+	@override String get patternIntensitySubtitle => 'A háttérvonalak és -pontok láthatósága';
+	@override String get intensitySoft => 'Lágy';
+	@override String get intensityNormal => 'Normál';
+	@override String get intensityBold => 'Erős';
+	@override String get lineThicknessTitle => 'Alapértelmezett vonalvastagság';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$hu extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Mérnöki rács';
+	@override String get isometric => 'Izometrikus';
+	@override String get twoColumns => 'Két oszlop';
+	@override String get checklist => 'Ellenőrzőlista';
+	@override String get planner => 'Heti tervező';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$hu extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Vonal';
+	@override String get arrow => 'Nyíl';
+	@override String get rectangle => 'Téglalap';
+	@override String get circle => 'Kör';
+	@override String get triangle => 'Háromszög';
+	@override String get rhombus => 'Rombusz';
 }
 
 // Path: sentry.consent.description

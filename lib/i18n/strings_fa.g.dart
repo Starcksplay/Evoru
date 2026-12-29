@@ -44,6 +44,7 @@ class TranslationsFa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$fa appInfo = _Translations$appInfo$fa._(_root);
 	@override late final _Translations$update$fa update = _Translations$update$fa._(_root);
 	@override late final _Translations$editor$fa editor = _Translations$editor$fa._(_root);
+	@override late final _Translations$evoru$fa evoru = _Translations$evoru$fa._(_root);
 }
 
 // Path: common
@@ -231,6 +232,22 @@ class _Translations$editor$fa extends Translations$editor$en {
 	@override String get pages => 'صفحات';
 	@override String get untitled => 'بدون عنوان';
 	@override String get needsToSaveBeforeExiting => 'در حال ذخیره تغییرات شما… می توانید با خیال راحت از ویرایشگر خارج شوید';
+}
+
+// Path: evoru
+class _Translations$evoru$fa extends Translations$evoru$en {
+	_Translations$evoru$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'بر پایه Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$fa notebook = _Translations$evoru$notebook$fa._(_root);
+	@override late final _Translations$evoru$trash$fa trash = _Translations$evoru$trash$fa._(_root);
+	@override late final _Translations$evoru$drive$fa drive = _Translations$evoru$drive$fa._(_root);
+	@override late final _Translations$evoru$settings$fa settings = _Translations$evoru$settings$fa._(_root);
+	@override late final _Translations$evoru$patterns$fa patterns = _Translations$evoru$patterns$fa._(_root);
+	@override late final _Translations$evoru$shapes$fa shapes = _Translations$evoru$shapes$fa._(_root);
 }
 
 // Path: home.tabs
@@ -852,6 +869,189 @@ class _Translations$editor$hud$fa extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'تحرک تک انگشتی را غیرفعال کنید';
 	@override String get unlockAxisAlignedPan => 'باز کردن قفل حرکت به حالت افقی یا عمودی';
 	@override String get lockAxisAlignedPan => 'پانینگ را به صورت افقی یا عمودی قفل کنید';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$fa extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ دفترچه';
+	@override String get addFolder => '+ پوشه';
+	@override String get newNotebookTitle => 'دفترچه جدید';
+	@override String get newNotebookHint => 'نام دفترچه (مثلاً فیزیک)';
+	@override String get create => 'ایجاد';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$fa extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'سطل زباله';
+	@override String titleWithCount({required Object n}) => 'سطل زباله (${n})';
+	@override String get emptyAction => 'خالی کردن سطل زباله';
+	@override String get emptyTitle => 'سطل زباله خالی است';
+	@override String get emptySubtitle => 'یادداشت‌های حذف‌شده به مدت ۳۰ روز پیش از حذف دائمی نگهداری می‌شوند.';
+	@override String get emptyConfirmTitle => 'خالی کردن سطل زباله';
+	@override String get emptyConfirmBody => 'تمام یادداشت‌های موجود در سطل زباله محلی برای همیشه حذف خواهند شد. این عمل قابل بازگشت نیست.';
+	@override String get emptyConfirmButton => 'خالی کردن';
+	@override String get emptiedSnack => 'سطل زباله خالی شد';
+	@override String get deleteForeverTitle => 'حذف دائمی';
+	@override String deleteForeverBody({required Object name}) => 'آیا "${name}" برای همیشه حذف شود؟ این عمل قابل بازگشت نیست.';
+	@override String get deleteForeverButton => 'حذف';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" برای همیشه حذف شد';
+	@override String get restoreTooltip => 'بازیابی';
+	@override String get deleteForeverTooltip => 'حذف دائمی';
+	@override String restoredSnack({required Object name}) => '"${name}" بازیابی شد';
+	@override String folderPrefix({required Object folder}) => 'پوشه: ${folder}';
+	@override String get rootFolderName => 'خانه';
+	@override String get expiresToday => 'امروز منقضی می‌شود';
+	@override String get daysLeftOne => '۱ روز باقی مانده';
+	@override String daysLeftMany({required Object n}) => '${n} روز باقی مانده';
+	@override String get moveConfirmOne => 'یادداشت به سطل زباله منتقل می‌شود و تا ۳۰ روز قابل بازیابی است.';
+	@override String moveConfirmMany({required Object n}) => '${n} یادداشت به سطل زباله منتقل می‌شوند و تا ۳۰ روز قابل بازیابی هستند.';
+	@override String movedOneSnack({required Object name}) => '"${name}" به سطل زباله منتقل شد';
+	@override String movedManySnack({required Object n}) => '${n} یادداشت به سطل زباله منتقل شد';
+	@override String get undo => 'واگرد';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$fa extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'پشتیبان‌گیری Google Drive';
+	@override String get subtitle => 'پوشه Evoru_Backup • MD5 افزایشی';
+	@override String get sessionExpiredBanner => 'نشست گوگل شما منقضی شده است. برای ادامه پشتیبان‌گیری، روی "اتصال مجدد" ضربه بزنید.';
+	@override String get statusExpired => 'منقضی‌شده';
+	@override String get statusConnected => 'متصل';
+	@override String get signOutTooltip => 'خروج';
+	@override String get reconnectButton => 'اتصال مجدد با گوگل';
+	@override String get backupNowButton => 'همگام‌سازی اکنون';
+	@override String get restoreButton => 'بازیابی از Drive';
+	@override String get signInDescription => 'برای پشتیبان‌گیری خودکار از دفترچه‌های خود بدون موارد تکراری، با حساب گوگل خود وارد شوید.';
+	@override String get signInButton => 'ورود با گوگل';
+	@override String get wifiOnlySwitch => 'پشتیبان‌گیری فقط از طریق Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'هنگام حذف، به سطل زباله Drive نیز ارسال شود';
+	@override String get lastBackupNever => 'آخرین پشتیبان‌گیری: هرگز';
+	@override String lastBackupAt({required Object date}) => 'آخرین پشتیبان‌گیری: ${date}';
+	@override String get msgMobileOnly => 'پشتیبان‌گیری Google Drive فقط در Android/iOS در دسترس است.';
+	@override String get msgSigningIn => 'در حال ورود با گوگل...';
+	@override String get msgConnectedFallback => 'Google Drive متصل شد';
+	@override String msgConnectedAs({required Object email}) => 'متصل با ${email}';
+	@override String msgSignInError({required Object error}) => 'خطای ورود: ${error}';
+	@override String get msgSigningOut => 'در حال خروج...';
+	@override String get msgSignedOut => 'خارج شدید';
+	@override String get msgBackupInProgress => 'یک پشتیبان‌گیری از قبل در حال انجام است.';
+	@override String get msgOperationInProgress => 'یک عملیات از قبل در حال انجام است.';
+	@override String get msgWaitingWifi => 'در انتظار اتصال Wi-Fi.';
+	@override String get msgNoInternet => 'اتصال اینترنت وجود ندارد.';
+	@override String get msgWifiOnlyEnabled => 'حالت "فقط Wi-Fi" فعال است. به Wi-Fi متصل شوید.';
+	@override String get msgPreparingBackup => 'در حال همگام‌سازی...';
+	@override String get msgSessionExpiredRetry => 'نشست گوگل منقضی شد. لطفاً دوباره وارد شوید.';
+	@override String get msgSignInFirst => 'لطفاً ابتدا با گوگل وارد شوید.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'در حال بررسی ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} بارگذاری شد، ${skipped} بدون تغییر';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} بارگذاری شد، ${skipped} بدون تغییر (${failed} ناموفق)';
+	@override String get msgBackupConnectionError => 'خطای اتصال هنگام پشتیبان‌گیری در Drive.';
+	@override String get msgSearchingBackup => 'در حال جستجوی نسخه پشتیبان در Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'در حال بازیابی ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} بازیابی شد، ${skipped} به‌روز است';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} بازیابی شد، ${skipped} به‌روز است (${failed} ناموفق)';
+	@override String get msgRestoreConnectionError => 'خطای اتصال هنگام بازیابی از Drive.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$fa extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'حالت تاریک خالص (AMOLED)';
+	@override String get pureDarkSubtitle => 'استفاده از پس‌زمینه مشکی خالص (#000000) در حالت تاریک';
+	@override String get accentBlue => 'آبی Evoru';
+	@override String get accentCyan => 'فیروزه‌ای';
+	@override String get accentGold => 'طلایی';
+	@override String get toolsSection => 'ابزارهای Evoru';
+	@override String get shapeAssistantTitle => 'دستیار اشکال';
+	@override String get shapeAssistantSubtitle => 'تبدیل خطوط نگهداشته‌شده به اشکال قابل ویرایش';
+	@override String get microGesturesTitle => 'ژست‌های سریع';
+	@override String get microGesturesSubtitle => 'برای پاک کردن فوری، روی خطوط خط‌خطی بکشید';
+	@override String get scribbleSensitivityTitle => 'حساسیت خط‌خطی';
+	@override String get scribbleSensitivitySensitive => 'حساس';
+	@override String get scribbleSensitivityNormal => 'عادی';
+	@override String get scribbleSensitivityStrict => 'سخت‌گیرانه';
+	@override String get stylusOnlyTitle => 'حالت فقط قلم هنگام باز کردن';
+	@override String get stylusOnlySubtitle => 'غیرفعال کردن طراحی با انگشت هنگام باز کردن یادداشت (تشخیص کف دست)';
+	@override String get rememberLastPageTitle => 'به خاطر سپردن آخرین صفحه';
+	@override String get rememberLastPageSubtitle => 'بازگشت خودکار به آخرین صفحه و موقعیت پیمایش در هر دفترچه';
+	@override String get openLastNoteTitle => 'باز کردن آخرین دفترچه در هنگام اجرا';
+	@override String get openLastNoteSubtitle => 'ادامه خودکار از جایی که متوقف شده بودید';
+	@override String get defaultTemplateTitle => 'قالب پیش‌فرض';
+	@override String get defaultTemplateSubtitle => 'الگوی کاغذ خودکار برای دفترچه‌های جدید';
+	@override String get patternNone => 'خالی';
+	@override String get patternLined => 'خط‌دار';
+	@override String get patternGrid => 'شطرنجی';
+	@override String get patternDots => 'نقطه‌دار';
+	@override String get lineSpacingTitle => 'فاصله خطوط';
+	@override String get lineSpacingSubtitle => 'فاصله پیش‌فرض برای دفترچه‌های جدید';
+	@override String get customizeToolbarTitle => 'سفارشی‌سازی نوار ابزار';
+	@override String get customizeToolbarSubtitle => 'نمایش یا مخفی کردن ابزارهای فرعی (قلم، ماژیک، پاک‌کن، کمند و واگرد/ازنو همیشه فعال می‌مانند)';
+	@override String get toolPencil => 'مداد گرافیتی';
+	@override String get toolLaser => 'اشاره‌گر لیزری';
+	@override String get toolPhoto => 'درج تصویر';
+	@override String get toolText => 'متن';
+	@override String get toolFullscreen => 'تمام‌صفحه';
+	@override String get paperColorTitle => 'رنگ کاغذ پیش‌فرض';
+	@override String get paperColorSubtitle => 'ته‌رنگ پس‌زمینه برای دفترچه‌های جدید';
+	@override String get paperColorWhite => 'سفید';
+	@override String get paperColorCream => 'کرم';
+	@override String get paperColorWarmYellow => 'زرد گرم';
+	@override String get paperColorSoftGray => 'خاکستری ملایم';
+	@override String get paperColorIceBlue => 'آبی یخی';
+	@override String get patternIntensityTitle => 'کنتراست خطوط الگو';
+	@override String get patternIntensitySubtitle => 'میزان وضوح خطوط و نقاط پس‌زمینه';
+	@override String get intensitySoft => 'ملایم';
+	@override String get intensityNormal => 'عادی';
+	@override String get intensityBold => 'پررنگ';
+	@override String get lineThicknessTitle => 'ضخامت خط پیش‌فرض';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$fa extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'شبکه مهندسی';
+	@override String get isometric => 'ایزومتریک';
+	@override String get twoColumns => 'دو ستونی';
+	@override String get checklist => 'فهرست بررسی';
+	@override String get planner => 'برنامه‌ریز هفتگی';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$fa extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'خط';
+	@override String get arrow => 'فلش';
+	@override String get rectangle => 'مستطیل';
+	@override String get circle => 'دایره';
+	@override String get triangle => 'مثلث';
+	@override String get rhombus => 'لوزی';
 }
 
 // Path: sentry.consent.description

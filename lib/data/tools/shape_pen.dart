@@ -13,15 +13,21 @@ import 'package:saber/data/tools/pen.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 enum ShapeKind {
-  line('Línea'),
-  arrow('Flecha'),
-  rectangle('Rectángulo'),
-  circle('Círculo'),
-  triangle('Triángulo'),
-  rhombus('Rombo');
+  line,
+  arrow,
+  rectangle,
+  circle,
+  triangle,
+  rhombus;
 
-  const ShapeKind(this.label);
-  final String label;
+  String get label => switch (this) {
+    ShapeKind.line => t.evoru.shapes.line,
+    ShapeKind.arrow => t.evoru.shapes.arrow,
+    ShapeKind.rectangle => t.evoru.shapes.rectangle,
+    ShapeKind.circle => t.evoru.shapes.circle,
+    ShapeKind.triangle => t.evoru.shapes.triangle,
+    ShapeKind.rhombus => t.evoru.shapes.rhombus,
+  };
 }
 
 class ShapePen extends Pen {

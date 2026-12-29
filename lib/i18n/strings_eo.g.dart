@@ -44,6 +44,7 @@ class TranslationsEo extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$eo appInfo = _Translations$appInfo$eo._(_root);
 	@override late final _Translations$update$eo update = _Translations$update$eo._(_root);
 	@override late final _Translations$editor$eo editor = _Translations$editor$eo._(_root);
+	@override late final _Translations$evoru$eo evoru = _Translations$evoru$eo._(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class _Translations$editor$eo extends Translations$editor$en {
 	@override String get pages => 'Paĝoj';
 	@override String get untitled => 'Sentitola';
 	@override String get needsToSaveBeforeExiting => 'Konservado de viaj ŝanĝoj… Vi povas sekure forlasi la redaktilon, kiam ĝi finos.';
+}
+
+// Path: evoru
+class _Translations$evoru$eo extends Translations$evoru$en {
+	_Translations$evoru$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Bazita sur Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$eo notebook = _Translations$evoru$notebook$eo._(_root);
+	@override late final _Translations$evoru$trash$eo trash = _Translations$evoru$trash$eo._(_root);
+	@override late final _Translations$evoru$drive$eo drive = _Translations$evoru$drive$eo._(_root);
+	@override late final _Translations$evoru$settings$eo settings = _Translations$evoru$settings$eo._(_root);
+	@override late final _Translations$evoru$patterns$eo patterns = _Translations$evoru$patterns$eo._(_root);
+	@override late final _Translations$evoru$shapes$eo shapes = _Translations$evoru$shapes$eo._(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class _Translations$editor$hud$eo extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Ŝlosu movadon per unu fingro';
 	@override String get unlockAxisAlignedPan => 'Malŝlosu movadon laŭ aksoj (horizontala/vertikala)';
 	@override String get lockAxisAlignedPan => 'Ŝlosu movadon laŭ aksoj (horizontala/vertikala)';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$eo extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Kajero';
+	@override String get addFolder => '+ Dosierujo';
+	@override String get newNotebookTitle => 'Nova kajero';
+	@override String get newNotebookHint => 'Nomo de kajero (ekz. Fiziko)';
+	@override String get create => 'Krei';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$eo extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Rubujo';
+	@override String titleWithCount({required Object n}) => 'Rubujo (${n})';
+	@override String get emptyAction => 'Malplenigi rubujon';
+	@override String get emptyTitle => 'La rubujo estas malplena';
+	@override String get emptySubtitle => 'Forigitaj notoj estas konservataj dum 30 tagoj antaŭ ol esti konstante forigitaj.';
+	@override String get emptyConfirmTitle => 'Malplenigi rubujon';
+	@override String get emptyConfirmBody => 'Ĉiuj notoj en la loka rubujo estos konstante forigitaj. Ĉi tiu ago ne estas malfarebla.';
+	@override String get emptyConfirmButton => 'Malplenigi';
+	@override String get emptiedSnack => 'Rubujo malplenigita';
+	@override String get deleteForeverTitle => 'Forigi konstante';
+	@override String deleteForeverBody({required Object name}) => 'Ĉu konstante forigi "${name}"? Ĉi tiu ago ne estas malfarebla.';
+	@override String get deleteForeverButton => 'Forigi';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" konstante forigita';
+	@override String get restoreTooltip => 'Restaŭri';
+	@override String get deleteForeverTooltip => 'Forigi konstante';
+	@override String restoredSnack({required Object name}) => '"${name}" restaŭrita';
+	@override String folderPrefix({required Object folder}) => 'Dosierujo: ${folder}';
+	@override String get rootFolderName => 'Hejmo';
+	@override String get expiresToday => 'Eksvalidiĝas hodiaŭ';
+	@override String get daysLeftOne => '1 tago restas';
+	@override String daysLeftMany({required Object n}) => '${n} tagoj restas';
+	@override String get moveConfirmOne => 'La noto estos movita al la rubujo kaj povos esti restaŭrita dum 30 tagoj.';
+	@override String moveConfirmMany({required Object n}) => 'La ${n} notoj estos movitaj al la rubujo kaj povos esti restaŭritaj dum 30 tagoj.';
+	@override String movedOneSnack({required Object name}) => '"${name}" movita al la rubujo';
+	@override String movedManySnack({required Object n}) => '${n} notoj movitaj al la rubujo';
+	@override String get undo => 'Malfari';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$eo extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Sekurkopio en Google Drive';
+	@override String get subtitle => 'Dosierujo Evoru_Backup • Pliiga MD5';
+	@override String get sessionExpiredBanner => 'Via Google-seanco eksvalidiĝis. Tuŝu "Rekonekti" por daŭrigi sekurkopiadon.';
+	@override String get statusExpired => 'Eksvalidiĝinta';
+	@override String get statusConnected => 'Konektita';
+	@override String get signOutTooltip => 'Elsaluti';
+	@override String get reconnectButton => 'Rekonekti kun Google';
+	@override String get backupNowButton => 'Sinkronigi nun';
+	@override String get restoreButton => 'Restaŭri el Drive';
+	@override String get signInDescription => 'Ensalutu per via Google-konto por aŭtomate sekurkopii viajn kajerojn sen duoblaĵoj.';
+	@override String get signInButton => 'Ensaluti per Google';
+	@override String get wifiOnlySwitch => 'Sekurkopii nur per Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'Ankaŭ sendi al rubujo de Drive dum forigo';
+	@override String get lastBackupNever => 'Lasta sekurkopio: neniam';
+	@override String lastBackupAt({required Object date}) => 'Lasta sekurkopio: ${date}';
+	@override String get msgMobileOnly => 'Sekurkopio en Google Drive disponeblas nur ĉe Android/iOS.';
+	@override String get msgSigningIn => 'Ensalutado per Google...';
+	@override String get msgConnectedFallback => 'Google Drive konektita';
+	@override String msgConnectedAs({required Object email}) => 'Konektita kiel ${email}';
+	@override String msgSignInError({required Object error}) => 'Ensaluta eraro: ${error}';
+	@override String get msgSigningOut => 'Elsalutado...';
+	@override String get msgSignedOut => 'Elsalutinta';
+	@override String get msgBackupInProgress => 'Sekurkopiado jam okazas.';
+	@override String get msgOperationInProgress => 'Operacio jam okazas.';
+	@override String get msgWaitingWifi => 'Atendante Wi-Fi-konekton.';
+	@override String get msgNoInternet => 'Neniu retkonekto.';
+	@override String get msgWifiOnlyEnabled => 'Reĝimo "Nur Wi-Fi" estas ŝaltita. Konektiĝu al Wi-Fi.';
+	@override String get msgPreparingBackup => 'Sinkronigado...';
+	@override String get msgSessionExpiredRetry => 'Google-seanco eksvalidiĝis. Bonvolu ensaluti denove.';
+	@override String get msgSignInFirst => 'Bonvolu unue ensaluti per Google.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'Kontrolado ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} alŝutitaj, ${skipped} senŝanĝaj';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} alŝutitaj, ${skipped} senŝanĝaj (${failed} malsukcesis)';
+	@override String get msgBackupConnectionError => 'Konekta eraro dum sekurkopiado al Drive.';
+	@override String get msgSearchingBackup => 'Serĉado de sekurkopio en Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'Restaŭrado ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} restaŭritaj, ${skipped} ĝisdataj';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} restaŭritaj, ${skipped} ĝisdataj (${failed} malsukcesis)';
+	@override String get msgRestoreConnectionError => 'Konekta eraro dum restaŭrado el Drive.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$eo extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Pura malhela reĝimo (AMOLED)';
+	@override String get pureDarkSubtitle => 'Uzi pure nigran (#000000) fonon en malhela reĝimo';
+	@override String get accentBlue => 'Bluo Evoru';
+	@override String get accentCyan => 'Cejana';
+	@override String get accentGold => 'Ora';
+	@override String get toolsSection => 'Iloj de Evoru';
+	@override String get shapeAssistantTitle => 'Formo-asistanto';
+	@override String get shapeAssistantSubtitle => 'Konverti tenitajn strekojn en redakteblajn formojn';
+	@override String get microGesturesTitle => 'Rapidaj gestoj';
+	@override String get microGesturesSubtitle => 'Skribaĉu aŭ trastreku sur strekoj por tuj forviŝi ilin';
+	@override String get scribbleSensitivityTitle => 'Sentemo de skribaĉo';
+	@override String get scribbleSensitivitySensitive => 'Sentema';
+	@override String get scribbleSensitivityNormal => 'Normala';
+	@override String get scribbleSensitivityStrict => 'Strikta';
+	@override String get stylusOnlyTitle => 'Nur-grifela reĝimo ĉe malfermo';
+	@override String get stylusOnlySubtitle => 'Malŝalti fingran desegnadon dum malfermo de noto (manplato-malakcepto)';
+	@override String get rememberLastPageTitle => 'Memori lastan paĝon';
+	@override String get rememberLastPageSubtitle => 'Aŭtomate reveni al la lasta paĝo kaj rulumpozicio en ĉiu kajero';
+	@override String get openLastNoteTitle => 'Malfermi lastan kajeron ĉe starto';
+	@override String get openLastNoteSubtitle => 'Aŭtomate daŭrigi de kie vi ĉesis';
+	@override String get defaultTemplateTitle => 'Defaŭlta ŝablono';
+	@override String get defaultTemplateSubtitle => 'Aŭtomata papera padrono por novaj kajeroj';
+	@override String get patternNone => 'Malplena';
+	@override String get patternLined => 'Linia';
+	@override String get patternGrid => 'Krada';
+	@override String get patternDots => 'Punkta';
+	@override String get lineSpacingTitle => 'Linia interspaco';
+	@override String get lineSpacingSubtitle => 'Defaŭlta interspaco por novaj kajeroj';
+	@override String get customizeToolbarTitle => 'Agordi ilobreton';
+	@override String get customizeToolbarSubtitle => 'Montri aŭ kaŝi duarangajn ilojn (plumo, emfazilo, skrapgumo, lazo kaj malfari/refari restas ĉiam aktivaj)';
+	@override String get toolPencil => 'Grafita krajono';
+	@override String get toolLaser => 'Lasera montrilo';
+	@override String get toolPhoto => 'Enmeti bildon';
+	@override String get toolText => 'Teksto';
+	@override String get toolFullscreen => 'Plenekrane';
+	@override String get paperColorTitle => 'Defaŭlta papera koloro';
+	@override String get paperColorSubtitle => 'Fona nuanco por novaj kajeroj';
+	@override String get paperColorWhite => 'Blanka';
+	@override String get paperColorCream => 'Krema';
+	@override String get paperColorWarmYellow => 'Flava skribbloko';
+	@override String get paperColorSoftGray => 'Mola griza';
+	@override String get paperColorIceBlue => 'Glacie blua';
+	@override String get patternIntensityTitle => 'Kontrasto de padronaj linioj';
+	@override String get patternIntensitySubtitle => 'Videbleco de fonaj linioj kaj punktoj';
+	@override String get intensitySoft => 'Mola';
+	@override String get intensityNormal => 'Normala';
+	@override String get intensityBold => 'Forta';
+	@override String get lineThicknessTitle => 'Defaŭlta linia dikeco';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$eo extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Inĝeniera krado';
+	@override String get isometric => 'Izometria';
+	@override String get twoColumns => 'Du kolumnoj';
+	@override String get checklist => 'Kontrollisto';
+	@override String get planner => 'Semajna planilo';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$eo extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Linio';
+	@override String get arrow => 'Sago';
+	@override String get rectangle => 'Rektangulo';
+	@override String get circle => 'Cirklo';
+	@override String get triangle => 'Triangulo';
+	@override String get rhombus => 'Rombo';
 }
 
 // Path: sentry.consent.description

@@ -44,6 +44,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$ru appInfo = _Translations$appInfo$ru._(_root);
 	@override late final _Translations$update$ru update = _Translations$update$ru._(_root);
 	@override late final _Translations$editor$ru editor = _Translations$editor$ru._(_root);
+	@override late final _Translations$evoru$ru evoru = _Translations$evoru$ru._(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class _Translations$editor$ru extends Translations$editor$en {
 	@override String get pages => 'Листы';
 	@override String get untitled => 'Без названия';
 	@override String get needsToSaveBeforeExiting => 'Сохраните Ваши изменения… Вы можете безопасно выйти из редактора, когда это будет сделано';
+}
+
+// Path: evoru
+class _Translations$evoru$ru extends Translations$evoru$en {
+	_Translations$evoru$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'На основе Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$ru notebook = _Translations$evoru$notebook$ru._(_root);
+	@override late final _Translations$evoru$trash$ru trash = _Translations$evoru$trash$ru._(_root);
+	@override late final _Translations$evoru$drive$ru drive = _Translations$evoru$drive$ru._(_root);
+	@override late final _Translations$evoru$settings$ru settings = _Translations$evoru$settings$ru._(_root);
+	@override late final _Translations$evoru$patterns$ru patterns = _Translations$evoru$patterns$ru._(_root);
+	@override late final _Translations$evoru$shapes$ru shapes = _Translations$evoru$shapes$ru._(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class _Translations$editor$hud$ru extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Запретить панораму одним пальцем';
 	@override String get unlockAxisAlignedPan => 'Разблокировать панораму по горизонтали или вертикали';
 	@override String get lockAxisAlignedPan => 'Блокировать панораму по горизонтали или вертикали';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$ru extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Блокнот';
+	@override String get addFolder => '+ Папка';
+	@override String get newNotebookTitle => 'Новый блокнот';
+	@override String get newNotebookHint => 'Название блокнота (напр., Физика)';
+	@override String get create => 'Создать';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$ru extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Корзина';
+	@override String titleWithCount({required Object n}) => 'Корзина (${n})';
+	@override String get emptyAction => 'Очистить корзину';
+	@override String get emptyTitle => 'Корзина пуста';
+	@override String get emptySubtitle => 'Удалённые заметки хранятся 30 дней перед окончательным удалением.';
+	@override String get emptyConfirmTitle => 'Очистить корзину';
+	@override String get emptyConfirmBody => 'Все заметки в локальной корзине будут удалены безвозвратно. Это действие нельзя отменить.';
+	@override String get emptyConfirmButton => 'Очистить';
+	@override String get emptiedSnack => 'Корзина очищена';
+	@override String get deleteForeverTitle => 'Удалить навсегда';
+	@override String deleteForeverBody({required Object name}) => 'Удалить "${name}" навсегда? Это действие нельзя отменить.';
+	@override String get deleteForeverButton => 'Удалить';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" удалена навсегда';
+	@override String get restoreTooltip => 'Восстановить';
+	@override String get deleteForeverTooltip => 'Удалить навсегда';
+	@override String restoredSnack({required Object name}) => '"${name}" восстановлена';
+	@override String folderPrefix({required Object folder}) => 'Папка: ${folder}';
+	@override String get rootFolderName => 'Домашняя';
+	@override String get expiresToday => 'Истекает сегодня';
+	@override String get daysLeftOne => 'Остался 1 день';
+	@override String daysLeftMany({required Object n}) => 'Осталось дн.: ${n}';
+	@override String get moveConfirmOne => 'Заметка будет перемещена в Корзину, её можно восстановить в течение 30 дней.';
+	@override String moveConfirmMany({required Object n}) => 'Заметки (${n}) будут перемещены в Корзину, их можно восстановить в течение 30 дней.';
+	@override String movedOneSnack({required Object name}) => '"${name}" перемещена в Корзину';
+	@override String movedManySnack({required Object n}) => '${n} заметок перемещено в Корзину';
+	@override String get undo => 'Отменить';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$ru extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Резервная копия Google Drive';
+	@override String get subtitle => 'Папка Evoru_Backup • Инкрементальный MD5';
+	@override String get sessionExpiredBanner => 'Срок действия сеанса Google истёк. Нажмите "Переподключить", чтобы продолжить резервное копирование.';
+	@override String get statusExpired => 'Истёк';
+	@override String get statusConnected => 'Подключено';
+	@override String get signOutTooltip => 'Выйти';
+	@override String get reconnectButton => 'Переподключить Google';
+	@override String get backupNowButton => 'Синхронизировать';
+	@override String get restoreButton => 'Восстановить из Drive';
+	@override String get signInDescription => 'Войдите в аккаунт Google для автоматического резервного копирования блокнотов без дубликатов.';
+	@override String get signInButton => 'Войти через Google';
+	@override String get wifiOnlySwitch => 'Копировать только по Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'Также отправлять в корзину Drive при удалении';
+	@override String get lastBackupNever => 'Последняя копия: никогда';
+	@override String lastBackupAt({required Object date}) => 'Последняя копия: ${date}';
+	@override String get msgMobileOnly => 'Резервное копирование Google Drive доступно только на Android/iOS.';
+	@override String get msgSigningIn => 'Вход через Google...';
+	@override String get msgConnectedFallback => 'Google Drive подключён';
+	@override String msgConnectedAs({required Object email}) => 'Подключено как ${email}';
+	@override String msgSignInError({required Object error}) => 'Ошибка входа: ${error}';
+	@override String get msgSigningOut => 'Выход...';
+	@override String get msgSignedOut => 'Выход выполнен';
+	@override String get msgBackupInProgress => 'Резервное копирование уже выполняется.';
+	@override String get msgOperationInProgress => 'Операция уже выполняется.';
+	@override String get msgWaitingWifi => 'Ожидание подключения Wi-Fi.';
+	@override String get msgNoInternet => 'Нет подключения к интернету.';
+	@override String get msgWifiOnlyEnabled => 'Включён режим "Только по Wi-Fi". Подключитесь к Wi-Fi.';
+	@override String get msgPreparingBackup => 'Синхронизация...';
+	@override String get msgSessionExpiredRetry => 'Срок действия сеанса Google истёк. Войдите снова.';
+	@override String get msgSignInFirst => 'Сначала войдите через Google.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'Проверка ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => 'Загружено: ${uploaded}, без изменений: ${skipped}';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => 'Загружено: ${uploaded}, без изменений: ${skipped} (ошибок: ${failed})';
+	@override String get msgBackupConnectionError => 'Ошибка соединения при резервном копировании в Drive.';
+	@override String get msgSearchingBackup => 'Поиск резервной копии в Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'Восстановление ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => 'Восстановлено: ${downloaded}, актуально: ${skipped}';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => 'Восстановлено: ${downloaded}, актуально: ${skipped} (ошибок: ${failed})';
+	@override String get msgRestoreConnectionError => 'Ошибка соединения при восстановлении из Drive.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$ru extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Чистый тёмный режим (AMOLED)';
+	@override String get pureDarkSubtitle => 'Использовать чисто чёрный фон (#000000) в тёмном режиме';
+	@override String get accentBlue => 'Синий Evoru';
+	@override String get accentCyan => 'Голубой';
+	@override String get accentGold => 'Золотой';
+	@override String get toolsSection => 'Инструменты Evoru';
+	@override String get shapeAssistantTitle => 'Помощник фигур';
+	@override String get shapeAssistantSubtitle => 'Преобразовывать удержанные штрихи в редактируемые фигуры';
+	@override String get microGesturesTitle => 'Быстрые жесты';
+	@override String get microGesturesSubtitle => 'Зачёркивайте или штрихуйте поверх линий для мгновенного стирания';
+	@override String get scribbleSensitivityTitle => 'Чувствительность зачёркивания';
+	@override String get scribbleSensitivitySensitive => 'Чувствительная';
+	@override String get scribbleSensitivityNormal => 'Обычная';
+	@override String get scribbleSensitivityStrict => 'Строгая';
+	@override String get stylusOnlyTitle => 'Режим «только стилус» при открытии';
+	@override String get stylusOnlySubtitle => 'Отключать рисование пальцем при открытии заметки (защита от касания ладонью)';
+	@override String get rememberLastPageTitle => 'Запоминать последнюю страницу';
+	@override String get rememberLastPageSubtitle => 'Автоматически возвращаться к последней странице и положению прокрутки в каждом блокноте';
+	@override String get openLastNoteTitle => 'Открывать последний блокнот при запуске';
+	@override String get openLastNoteSubtitle => 'Автоматически продолжать с места остановки';
+	@override String get defaultTemplateTitle => 'Шаблон по умолчанию';
+	@override String get defaultTemplateSubtitle => 'Автоматический фон бумаги для новых блокнотов';
+	@override String get patternNone => 'Чистый лист';
+	@override String get patternLined => 'В линейку';
+	@override String get patternGrid => 'В клетку';
+	@override String get patternDots => 'В точку';
+	@override String get lineSpacingTitle => 'Межстрочный интервал';
+	@override String get lineSpacingSubtitle => 'Интервал по умолчанию для новых блокнотов';
+	@override String get customizeToolbarTitle => 'Настроить панель инструментов';
+	@override String get customizeToolbarSubtitle => 'Показать или скрыть дополнительные инструменты (ручка, маркер, ластик, лассо, отмена/повтор всегда активны)';
+	@override String get toolPencil => 'Графитный карандаш';
+	@override String get toolLaser => 'Лазерная указка';
+	@override String get toolPhoto => 'Вставить изображение';
+	@override String get toolText => 'Текст';
+	@override String get toolFullscreen => 'На весь экран';
+	@override String get paperColorTitle => 'Цвет бумаги по умолчанию';
+	@override String get paperColorSubtitle => 'Оттенок фона для новых блокнотов';
+	@override String get paperColorWhite => 'Белый';
+	@override String get paperColorCream => 'Кремовый';
+	@override String get paperColorWarmYellow => 'Жёлтый блокнот';
+	@override String get paperColorSoftGray => 'Мягкий серый';
+	@override String get paperColorIceBlue => 'Ледяной голубой';
+	@override String get patternIntensityTitle => 'Контрастность разметки';
+	@override String get patternIntensitySubtitle => 'Видимость фоновых линий и точек';
+	@override String get intensitySoft => 'Мягкая';
+	@override String get intensityNormal => 'Обычная';
+	@override String get intensityBold => 'Яркая';
+	@override String get lineThicknessTitle => 'Толщина линий по умолчанию';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$ru extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Миллиметровка';
+	@override String get isometric => 'Изометрическая сетка';
+	@override String get twoColumns => 'Две колонки';
+	@override String get checklist => 'Чек-лист';
+	@override String get planner => 'Недельный планировщик';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$ru extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Линия';
+	@override String get arrow => 'Стрелка';
+	@override String get rectangle => 'Прямоугольник';
+	@override String get circle => 'Круг';
+	@override String get triangle => 'Треугольник';
+	@override String get rhombus => 'Ромб';
 }
 
 // Path: sentry.consent.description

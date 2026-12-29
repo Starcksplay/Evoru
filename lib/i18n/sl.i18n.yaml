@@ -378,3 +378,141 @@ editor:
   pages: Strani
   untitled: Neimenovano
   needsToSaveBeforeExiting: Shranjevanje sprememb… Urejevalnik lahko varno zapustiš, ko bo končano
+
+evoru:
+  basedOnSaber: Temelji na Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Beležnica"
+    addFolder: "+ Mapa"
+    newNotebookTitle: Nova beležnica
+    newNotebookHint: Ime beležnice (npr. Fizika)
+    create: Ustvari
+  trash:
+    title: Koš
+    titleWithCount: Koš ($n)
+    emptyAction: Izprazni koš
+    emptyTitle: Koš je prazen
+    emptySubtitle: Izbrisani zapiski se hranijo 30 dni, preden so trajno odstranjeni.
+    emptyConfirmTitle: Izprazni koš
+    emptyConfirmBody: Vsi zapiski v lokalnem košu bodo trajno izbrisani. Tega dejanja ni mogoče razveljaviti.
+    emptyConfirmButton: Izprazni
+    emptiedSnack: Koš izpraznjen
+    deleteForeverTitle: Trajno izbriši
+    deleteForeverBody: 'Trajno izbrišem "$name"? Tega dejanja ni mogoče razveljaviti.'
+    deleteForeverButton: Izbriši
+    deletedForeverSnack: '"$name" trajno izbrisan'
+    restoreTooltip: Obnovi
+    deleteForeverTooltip: Trajno izbriši
+    restoredSnack: '"$name" obnovljen'
+    folderPrefix: "Mapa: $folder"
+    rootFolderName: Domov
+    expiresToday: Poteče danes
+    daysLeftOne: Preostal je 1 dan
+    daysLeftMany: "Preostalo dni: $n"
+    moveConfirmOne: Zapisek bo premaknjen v Koš in ga bo mogoče obnoviti 30 dni.
+    moveConfirmMany: Izbrani zapiski ($n) bodo premaknjeni v Koš in jih bo mogoče obnoviti 30 dni.
+    movedOneSnack: '"$name" premaknjen v Koš'
+    movedManySnack: Zapiski ($n) premaknjeni v Koš
+    undo: Razveljavi
+  drive:
+    title: Varnostno kopiranje v Google Drive
+    subtitle: Mapa Evoru_Backup • Inkrementalni MD5
+    sessionExpiredBanner: 'Tvoja Google seja je potekla. Tapni "Znova poveži" za nadaljevanje varnostnega kopiranja.'
+    statusExpired: Potekla
+    statusConnected: Povezano
+    signOutTooltip: Odjava
+    reconnectButton: Znova poveži z Googlom
+    backupNowButton: Sinhroniziraj zdaj
+    restoreButton: Obnovi iz Drive
+    signInDescription: Prijavi se z Google računom za samodejno varnostno kopiranje beležnic brez podvojitev.
+    signInButton: Prijava z Googlom
+    wifiOnlySwitch: Varnostno kopiraj samo prek Wi-Fi
+    trashOnDeleteSwitch: Ob brisanju pošlji tudi v koš v Drive
+    lastBackupNever: "Zadnja varnostna kopija: nikoli"
+    lastBackupAt: "Zadnja varnostna kopija: $date"
+    msgMobileOnly: Varnostno kopiranje v Google Drive je na voljo samo v sistemih Android/iOS.
+    msgSigningIn: Prijava z Googlom...
+    msgConnectedFallback: Google Drive povezan
+    msgConnectedAs: Povezano kot $email
+    msgSignInError: "Napaka pri prijavi: $error"
+    msgSigningOut: Odjava...
+    msgSignedOut: Odjavljeno
+    msgBackupInProgress: Varnostno kopiranje že poteka.
+    msgOperationInProgress: Operacija že poteka.
+    msgWaitingWifi: Čakanje na povezavo Wi-Fi.
+    msgNoInternet: Ni internetne povezave.
+    msgWifiOnlyEnabled: 'Način "Samo Wi-Fi" je omogočen. Poveži se z omrežjem Wi-Fi.'
+    msgPreparingBackup: Sinhroniziranje...
+    msgSessionExpiredRetry: Google seja je potekla. Prosim, prijavi se znova.
+    msgSignInFirst: Najprej se prijavi z Googlom.
+    msgCheckingProgress: Preverjanje $current/$total...
+    msgBackupSummary: "Naloženo: $uploaded, nespremenjeno: $skipped"
+    msgBackupSummaryErrors: "Naloženo: $uploaded, nespremenjeno: $skipped (neuspešno: $failed)"
+    msgBackupConnectionError: Napaka povezave med varnostnim kopiranjem v Drive.
+    msgSearchingBackup: Iskanje varnostne kopije v Drive...
+    msgRestoringProgress: Obnavljanje $current/$total...
+    msgRestoreSummary: "Obnovljeno: $downloaded, posodobljeno: $skipped"
+    msgRestoreSummaryErrors: "Obnovljeno: $downloaded, posodobljeno: $skipped (neuspešno: $failed)"
+    msgRestoreConnectionError: Napaka povezave med obnavljanjem iz Drive.
+  settings:
+    pureDarkTitle: Čisti temni način (AMOLED)
+    pureDarkSubtitle: "Uporabi čisto črno ozadje (#000000) v temnem načinu"
+    accentBlue: Evoru modra
+    accentCyan: Cijan
+    accentGold: Zlata
+    toolsSection: Orodja Evoru
+    shapeAssistantTitle: Pomočnik za oblike
+    shapeAssistantSubtitle: Pretvori zadržane poteze v urejevalne oblike
+    microGesturesTitle: Hitre poteze
+    microGesturesSubtitle: Čečkaj ali prečrtaj čez poteze za takojšnje brisanje
+    scribbleSensitivityTitle: Občutljivost čečkanja
+    scribbleSensitivitySensitive: Občutljiva
+    scribbleSensitivityNormal: Običajna
+    scribbleSensitivityStrict: Stroga
+    stylusOnlyTitle: Način samo pisala ob odprtju
+    stylusOnlySubtitle: Onemogoči risanje s prstom ob odprtju zapiska (zavrnitev dlani)
+    rememberLastPageTitle: Zapomni si zadnjo stran
+    rememberLastPageSubtitle: Samodejno se vrni na zadnjo stran in položaj drsenja v vsaki beležnici
+    openLastNoteTitle: Odpri zadnjo beležnico ob zagonu
+    openLastNoteSubtitle: Samodejno nadaljuj, kjer si končal
+    defaultTemplateTitle: Privzeta predloga
+    defaultTemplateSubtitle: Samodejni vzorec papirja za nove beležnice
+    patternNone: Prazno
+    patternLined: Črtasto
+    patternGrid: Kvadratasto
+    patternDots: Pikčasto
+    lineSpacingTitle: Razmik med vrsticami
+    lineSpacingSubtitle: Privzeti razmik za nove beležnice
+    customizeToolbarTitle: Prilagodi orodno vrstico
+    customizeToolbarSubtitle: Prikaži ali skrij pomožna orodja (pisalo, označevalec, radirka, laso, razveljavi/uveljavi ostanejo vedno aktivni)
+    toolPencil: Grafitni svinčnik
+    toolLaser: Laserski kazalnik
+    toolPhoto: Vstavi sliko
+    toolText: Besedilo
+    toolFullscreen: Celoten zaslon
+    paperColorTitle: Privzeta barva papirja
+    paperColorSubtitle: Odtenek ozadja za nove beležnice
+    paperColorWhite: Bela
+    paperColorCream: Kremna
+    paperColorWarmYellow: Rumeni blok
+    paperColorSoftGray: Nežno siva
+    paperColorIceBlue: Ledeno modra
+    patternIntensityTitle: Kontrast črt vzorca
+    patternIntensitySubtitle: Vidnost črt in pik v ozadju
+    intensitySoft: Nežen
+    intensityNormal: Običajen
+    intensityBold: Izrazit
+    lineThicknessTitle: Privzeta debelina črt
+  patterns:
+    graph: Milimetrski papir
+    isometric: Izometrična mreža
+    twoColumns: Dva stolpca
+    checklist: Kontrolni seznam
+    planner: Tedenski načrtovalec
+  shapes:
+    line: Črta
+    arrow: Puščica
+    rectangle: Pravokotnik
+    circle: Krog
+    triangle: Trikotnik
+    rhombus: Romb

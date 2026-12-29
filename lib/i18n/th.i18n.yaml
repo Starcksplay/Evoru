@@ -378,3 +378,141 @@ editor:
   pages: หน้า
   untitled: ไม่มีชื่อ
   needsToSaveBeforeExiting: กำลังบันทึกการเปลี่ยนแปลง… คุณสามารถออกจากโปรแกรมแก้ไขได้อย่างปลอดภัยเมื่อเสร็จสิ้น
+
+evoru:
+  basedOnSaber: พัฒนาต่อยอดจาก Saber (GPLv3)
+  notebook:
+    addNotebook: "+ สมุดบันทึก"
+    addFolder: "+ โฟลเดอร์"
+    newNotebookTitle: สมุดบันทึกใหม่
+    newNotebookHint: ชื่อสมุดบันทึก (เช่น ฟิสิกส์)
+    create: สร้าง
+  trash:
+    title: ถังขยะ
+    titleWithCount: ถังขยะ ($n)
+    emptyAction: ล้างถังขยะ
+    emptyTitle: ถังขยะว่างเปล่า
+    emptySubtitle: บันทึกที่ลบจะถูกเก็บไว้ 30 วันก่อนที่จะถูกลบอย่างถาวร
+    emptyConfirmTitle: ล้างถังขยะ
+    emptyConfirmBody: บันทึกทั้งหมดในถังขยะบนเครื่องจะถูกลบอย่างถาวร การดำเนินการนี้ไม่สามารถย้อนกลับได้
+    emptyConfirmButton: ล้าง
+    emptiedSnack: ล้างถังขยะแล้ว
+    deleteForeverTitle: ลบอย่างถาวร
+    deleteForeverBody: 'ลบ "$name" อย่างถาวรหรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้'
+    deleteForeverButton: ลบ
+    deletedForeverSnack: 'ลบ "$name" อย่างถาวรแล้ว'
+    restoreTooltip: กู้คืน
+    deleteForeverTooltip: ลบอย่างถาวร
+    restoredSnack: 'กู้คืน "$name" แล้ว'
+    folderPrefix: "โฟลเดอร์: $folder"
+    rootFolderName: หน้าแรก
+    expiresToday: หมดอายุวันนี้
+    daysLeftOne: เหลืออีก 1 วัน
+    daysLeftMany: เหลืออีก $n วัน
+    moveConfirmOne: บันทึกจะถูกย้ายไปยังถังขยะและสามารถกู้คืนได้ภายใน 30 วัน
+    moveConfirmMany: บันทึก $n รายการจะถูกย้ายไปยังถังขยะและสามารถกู้คืนได้ภายใน 30 วัน
+    movedOneSnack: 'ย้าย "$name" ไปยังถังขยะแล้ว'
+    movedManySnack: ย้ายบันทึก $n รายการไปยังถังขยะแล้ว
+    undo: เลิกทำ
+  drive:
+    title: การสำรองข้อมูล Google Drive
+    subtitle: โฟลเดอร์ Evoru_Backup • MD5 แบบส่วนเพิ่ม
+    sessionExpiredBanner: 'เซสชัน Google ของคุณหมดอายุแล้ว แตะ "เชื่อมต่อใหม่" เพื่อสำรองข้อมูลต่อ'
+    statusExpired: หมดอายุ
+    statusConnected: เชื่อมต่อแล้ว
+    signOutTooltip: ออกจากระบบ
+    reconnectButton: เชื่อมต่อ Google ใหม่
+    backupNowButton: ซิงค์ตอนนี้
+    restoreButton: กู้คืนจาก Drive
+    signInDescription: ลงชื่อเข้าใช้ด้วยบัญชี Google ของคุณเพื่อสำรองข้อมูลสมุดบันทึกโดยอัตโนมัติแบบไม่ซ้ำซ้อน
+    signInButton: ลงชื่อเข้าใช้ด้วย Google
+    wifiOnlySwitch: สำรองข้อมูลเฉพาะเมื่อเชื่อมต่อ Wi-Fi
+    trashOnDeleteSwitch: ส่งไปยังถังขยะของ Drive ด้วยเมื่อลบ
+    lastBackupNever: "สำรองข้อมูลล่าสุด: ไม่เคย"
+    lastBackupAt: "สำรองข้อมูลล่าสุด: $date"
+    msgMobileOnly: การสำรองข้อมูล Google Drive ใช้ได้เฉพาะบน Android/iOS เท่านั้น
+    msgSigningIn: กำลังลงชื่อเข้าใช้ด้วย Google...
+    msgConnectedFallback: เชื่อมต่อ Google Drive แล้ว
+    msgConnectedAs: เชื่อมต่อในชื่อ $email
+    msgSignInError: "ข้อผิดพลาดในการลงชื่อเข้าใช้: $error"
+    msgSigningOut: กำลังออกจากระบบ...
+    msgSignedOut: ออกจากระบบแล้ว
+    msgBackupInProgress: กำลังสำรองข้อมูลอยู่แล้ว
+    msgOperationInProgress: มีการดำเนินการอื่นกำลังทำงานอยู่แล้ว
+    msgWaitingWifi: กำลังรอการเชื่อมต่อ Wi-Fi
+    msgNoInternet: ไม่มีการเชื่อมต่ออินเทอร์เน็ต
+    msgWifiOnlyEnabled: 'เปิดใช้โหมด "Wi-Fi เท่านั้น" อยู่ กรุณาเชื่อมต่อ Wi-Fi'
+    msgPreparingBackup: กำลังซิงค์...
+    msgSessionExpiredRetry: เซสชัน Google หมดอายุ กรุณาลงชื่อเข้าใช้อีกครั้ง
+    msgSignInFirst: กรุณาลงชื่อเข้าใช้ด้วย Google ก่อน
+    msgCheckingProgress: กำลังตรวจสอบ $current/$total...
+    msgBackupSummary: "อัปโหลดแล้ว $uploaded, ไม่เปลี่ยนแปลง $skipped"
+    msgBackupSummaryErrors: "อัปโหลดแล้ว $uploaded, ไม่เปลี่ยนแปลง $skipped (ล้มเหลว $failed)"
+    msgBackupConnectionError: เกิดข้อผิดพลาดในการเชื่อมต่อขณะสำรองข้อมูลไปยัง Drive
+    msgSearchingBackup: กำลังค้นหาข้อมูลสำรองใน Drive...
+    msgRestoringProgress: กำลังกู้คืน $current/$total...
+    msgRestoreSummary: "กู้คืนแล้ว $downloaded, เป็นปัจจุบันอยู่แล้ว $skipped"
+    msgRestoreSummaryErrors: "กู้คืนแล้ว $downloaded, เป็นปัจจุบันอยู่แล้ว $skipped (ล้มเหลว $failed)"
+    msgRestoreConnectionError: เกิดข้อผิดพลาดในการเชื่อมต่อขณะกู้คืนจาก Drive
+  settings:
+    pureDarkTitle: โหมดมืดสนิท (AMOLED)
+    pureDarkSubtitle: "ใช้พื้นหลังสีดำสนิท (#000000) ในโหมดมืด"
+    accentBlue: Evoru Blue
+    accentCyan: ฟ้าอมเขียว
+    accentGold: ทอง
+    toolsSection: เครื่องมือ Evoru
+    shapeAssistantTitle: ผู้ช่วยวาดรูปทรง
+    shapeAssistantSubtitle: แปลงเส้นที่วาดค้างไว้ให้เป็นรูปทรงที่แก้ไขได้
+    microGesturesTitle: ท่าทางด่วน
+    microGesturesSubtitle: ขีดเขียนทับหรือขีดฆ่าเส้นเพื่อลบทันที
+    scribbleSensitivityTitle: ความไวในการขีดฆ่า
+    scribbleSensitivitySensitive: ไว
+    scribbleSensitivityNormal: ปกติ
+    scribbleSensitivityStrict: เข้มงวด
+    stylusOnlyTitle: โหมดเฉพาะสไตลัสเมื่อเปิด
+    stylusOnlySubtitle: ปิดการวาดด้วยนิ้วเมื่อเปิดบันทึก (ป้องกันการวางฝ่ามือ)
+    rememberLastPageTitle: จดจำหน้าล่าสุด
+    rememberLastPageSubtitle: กลับไปยังหน้าล่าสุดและตำแหน่งการเลื่อนในแต่ละสมุดบันทึกโดยอัตโนมัติ
+    openLastNoteTitle: เปิดสมุดบันทึกล่าสุดเมื่อเริ่มแอป
+    openLastNoteSubtitle: กลับมาทำต่อจากจุดเดิมโดยอัตโนมัติ
+    defaultTemplateTitle: เทมเพลตเริ่มต้น
+    defaultTemplateSubtitle: รูปแบบกระดาษอัตโนมัติสำหรับสมุดบันทึกใหม่
+    patternNone: กระดาษเปล่า
+    patternLined: มีเส้นบรรทัด
+    patternGrid: ตาราง
+    patternDots: จุดไข่ปลา
+    lineSpacingTitle: ระยะห่างบรรทัด
+    lineSpacingSubtitle: ระยะห่างเริ่มต้นสำหรับสมุดบันทึกใหม่
+    customizeToolbarTitle: ปรับแต่งแถบเครื่องมือ
+    customizeToolbarSubtitle: แสดงหรือซ่อนเครื่องมือรอง (ปากกา ปากกาเน้นข้อความ ยางลบ บ่วงบาศ และเลิกทำ/ทำซ้ำ จะเปิดใช้งานเสมอ)
+    toolPencil: ดินสอแกรไฟต์
+    toolLaser: เลเซอร์พอยเตอร์
+    toolPhoto: แทรกรูปภาพ
+    toolText: ข้อความ
+    toolFullscreen: เต็มหน้าจอ
+    paperColorTitle: สีกระดาษเริ่มต้น
+    paperColorSubtitle: โทนสีพื้นหลังสำหรับสมุดบันทึกใหม่
+    paperColorWhite: ขาว
+    paperColorCream: ครีม
+    paperColorWarmYellow: กระดาษโน้ตสีเหลือง
+    paperColorSoftGray: เทาอ่อน
+    paperColorIceBlue: ฟ้าไอซ์บลู
+    patternIntensityTitle: ความเข้มของเส้นลายกระดาษ
+    patternIntensitySubtitle: ความชัดเจนของเส้นและจุดพื้นหลัง
+    intensitySoft: อ่อน
+    intensityNormal: ปกติ
+    intensityBold: เข้ม
+    lineThicknessTitle: ความหนาเส้นเริ่มต้น
+  patterns:
+    graph: ตารางกราฟวิศวกรรม
+    isometric: ไอโซเมตริก
+    twoColumns: สองคอลัมน์
+    checklist: รายการตรวจสอบ
+    planner: ตารางวางแผนรายสัปดาห์
+  shapes:
+    line: เส้นตรง
+    arrow: ลูกศร
+    rectangle: สี่เหลี่ยมผืนผ้า
+    circle: วงกลม
+    triangle: สามเหลี่ยม
+    rhombus: สี่เหลี่ยมขนมเปียกปูน

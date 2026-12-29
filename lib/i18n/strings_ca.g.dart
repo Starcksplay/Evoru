@@ -44,6 +44,7 @@ class TranslationsCa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$ca appInfo = _Translations$appInfo$ca._(_root);
 	@override late final _Translations$update$ca update = _Translations$update$ca._(_root);
 	@override late final _Translations$editor$ca editor = _Translations$editor$ca._(_root);
+	@override late final _Translations$evoru$ca evoru = _Translations$evoru$ca._(_root);
 }
 
 // Path: common
@@ -230,6 +231,22 @@ class _Translations$editor$ca extends Translations$editor$en {
 	@override String get pages => 'Folis';
 	@override String get untitled => 'Sense títol';
 	@override String get needsToSaveBeforeExiting => 'Desant canvis… pots tancar l\'editor quan finalitzi el procés';
+}
+
+// Path: evoru
+class _Translations$evoru$ca extends Translations$evoru$en {
+	_Translations$evoru$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+	final TranslationsCa _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Basat en Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$ca notebook = _Translations$evoru$notebook$ca._(_root);
+	@override late final _Translations$evoru$trash$ca trash = _Translations$evoru$trash$ca._(_root);
+	@override late final _Translations$evoru$drive$ca drive = _Translations$evoru$drive$ca._(_root);
+	@override late final _Translations$evoru$settings$ca settings = _Translations$evoru$settings$ca._(_root);
+	@override late final _Translations$evoru$patterns$ca patterns = _Translations$evoru$patterns$ca._(_root);
+	@override late final _Translations$evoru$shapes$ca shapes = _Translations$evoru$shapes$ca._(_root);
 }
 
 // Path: home.tabs
@@ -817,6 +834,189 @@ class _Translations$editor$hud$ca extends Translations$editor$hud$en {
 	@override String get unlockSingleFingerPan => 'Activar el paneo con un dedo';
 	@override String get lockSingleFingerPan => 'Desactiva el paneo con un dedo';
 	@override String get unlockAxisAlignedPan => 'Desbloquea el paneo a horizontal o vertical';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$ca extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+	final TranslationsCa _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Quadern';
+	@override String get addFolder => '+ Carpeta';
+	@override String get newNotebookTitle => 'Quadern nou';
+	@override String get newNotebookHint => 'Nom del quadern (p. ex., Física)';
+	@override String get create => 'Crea';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$ca extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+	final TranslationsCa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Paperera';
+	@override String titleWithCount({required Object n}) => 'Paperera (${n})';
+	@override String get emptyAction => 'Buida la paperera';
+	@override String get emptyTitle => 'La paperera és buida';
+	@override String get emptySubtitle => 'Les notes suprimides es conserven durant 30 dies abans d\'eliminar-se permanentment.';
+	@override String get emptyConfirmTitle => 'Buida la paperera';
+	@override String get emptyConfirmBody => 'Totes les notes de la paperera local s\'eliminaran permanentment. Aquesta acció no es pot desfer.';
+	@override String get emptyConfirmButton => 'Buida';
+	@override String get emptiedSnack => 'S\'ha buidat la paperera';
+	@override String get deleteForeverTitle => 'Suprimeix permanentment';
+	@override String deleteForeverBody({required Object name}) => 'Vols suprimir "${name}" permanentment? Aquesta acció no es pot desfer.';
+	@override String get deleteForeverButton => 'Suprimeix';
+	@override String deletedForeverSnack({required Object name}) => 'S\'ha suprimit "${name}" permanentment';
+	@override String get restoreTooltip => 'Restaura';
+	@override String get deleteForeverTooltip => 'Suprimeix permanentment';
+	@override String restoredSnack({required Object name}) => 'S\'ha restaurat "${name}"';
+	@override String folderPrefix({required Object folder}) => 'Carpeta: ${folder}';
+	@override String get rootFolderName => 'Inici';
+	@override String get expiresToday => 'Caduca avui';
+	@override String get daysLeftOne => 'Queda 1 dia';
+	@override String daysLeftMany({required Object n}) => 'Queden ${n} dies';
+	@override String get moveConfirmOne => 'La nota es mourà a la paperera i es podrà restaurar durant 30 dies.';
+	@override String moveConfirmMany({required Object n}) => 'Les ${n} notes es mouran a la paperera i es podran restaurar durant 30 dies.';
+	@override String movedOneSnack({required Object name}) => 'S\'ha mogut "${name}" a la paperera';
+	@override String movedManySnack({required Object n}) => 'S\'han mogut ${n} notes a la paperera';
+	@override String get undo => 'Desfés';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$ca extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+	final TranslationsCa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Còpia de seguretat a Google Drive';
+	@override String get subtitle => 'Carpeta Evoru_Backup • MD5 incremental';
+	@override String get sessionExpiredBanner => 'La teva sessió de Google ha caducat. Toca "Torna a connectar" per continuar fent còpies de seguretat.';
+	@override String get statusExpired => 'Caducada';
+	@override String get statusConnected => 'Connectat';
+	@override String get signOutTooltip => 'Tanca la sessió';
+	@override String get reconnectButton => 'Torna a connectar amb Google';
+	@override String get backupNowButton => 'Sincronitza ara';
+	@override String get restoreButton => 'Restaura des de Drive';
+	@override String get signInDescription => 'Inicia sessió amb el teu compte de Google per fer còpies de seguretat dels quaderns automàticament i sense duplicats.';
+	@override String get signInButton => 'Inicia sessió amb Google';
+	@override String get wifiOnlySwitch => 'Fes còpies de seguretat només per Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'Envia també a la paperera de Drive en suprimir';
+	@override String get lastBackupNever => 'Última còpia de seguretat: mai';
+	@override String lastBackupAt({required Object date}) => 'Última còpia de seguretat: ${date}';
+	@override String get msgMobileOnly => 'La còpia de seguretat a Google Drive només està disponible a Android/iOS.';
+	@override String get msgSigningIn => 'S\'està iniciant la sessió amb Google...';
+	@override String get msgConnectedFallback => 'Google Drive connectat';
+	@override String msgConnectedAs({required Object email}) => 'Connectat com a ${email}';
+	@override String msgSignInError({required Object error}) => 'Error en iniciar sessió: ${error}';
+	@override String get msgSigningOut => 'S\'està tancant la sessió...';
+	@override String get msgSignedOut => 'Sessió tancada';
+	@override String get msgBackupInProgress => 'Ja hi ha una còpia de seguretat en curs.';
+	@override String get msgOperationInProgress => 'Ja hi ha una operació en curs.';
+	@override String get msgWaitingWifi => 'Esperant connexió Wi-Fi.';
+	@override String get msgNoInternet => 'Sense connexió a internet.';
+	@override String get msgWifiOnlyEnabled => 'El mode "Només Wi-Fi" està activat. Connecta\'t a una xarxa Wi-Fi.';
+	@override String get msgPreparingBackup => 'Sincronitzant...';
+	@override String get msgSessionExpiredRetry => 'La sessió de Google ha caducat. Torna a iniciar sessió.';
+	@override String get msgSignInFirst => 'Inicia sessió amb Google primer.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'Comprovant ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} pujats, ${skipped} sense canvis';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} pujats, ${skipped} sense canvis (${failed} amb error)';
+	@override String get msgBackupConnectionError => 'Error de connexió en fer la còpia de seguretat a Drive.';
+	@override String get msgSearchingBackup => 'Cercant còpia de seguretat a Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'Restaurant ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} restaurats, ${skipped} al dia';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} restaurats, ${skipped} al dia (${failed} amb error)';
+	@override String get msgRestoreConnectionError => 'Error de connexió en restaurar des de Drive.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$ca extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+	final TranslationsCa _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Mode fosc pur (AMOLED)';
+	@override String get pureDarkSubtitle => 'Fes servir fons negre pur (#000000) en mode fosc';
+	@override String get accentBlue => 'Blau Evoru';
+	@override String get accentCyan => 'Cian';
+	@override String get accentGold => 'Or';
+	@override String get toolsSection => 'Eines d\'Evoru';
+	@override String get shapeAssistantTitle => 'Assistent de formes';
+	@override String get shapeAssistantSubtitle => 'Converteix els traços mantinguts en formes editables';
+	@override String get microGesturesTitle => 'Gestos ràpids';
+	@override String get microGesturesSubtitle => 'Gargoteja o ratlla sobre els traços per esborrar-los a l\'instant';
+	@override String get scribbleSensitivityTitle => 'Sensibilitat del gargot';
+	@override String get scribbleSensitivitySensitive => 'Sensible';
+	@override String get scribbleSensitivityNormal => 'Normal';
+	@override String get scribbleSensitivityStrict => 'Estricta';
+	@override String get stylusOnlyTitle => 'Mode només llapis en obrir';
+	@override String get stylusOnlySubtitle => 'Desactiva el dibuix amb el dit en obrir una nota (rebuig del palmell)';
+	@override String get rememberLastPageTitle => 'Recorda l\'última pàgina';
+	@override String get rememberLastPageSubtitle => 'Torna automàticament a l\'última pàgina i posició de desplaçament de cada quadern';
+	@override String get openLastNoteTitle => 'Obre l\'últim quadern en iniciar';
+	@override String get openLastNoteSubtitle => 'Reprèn automàticament on ho vas deixar';
+	@override String get defaultTemplateTitle => 'Plantilla predeterminada';
+	@override String get defaultTemplateSubtitle => 'Patró de paper automàtic per als quaderns nous';
+	@override String get patternNone => 'En blanc';
+	@override String get patternLined => 'Ratllat';
+	@override String get patternGrid => 'Quadriculat';
+	@override String get patternDots => 'Puntejat';
+	@override String get lineSpacingTitle => 'Interlineat';
+	@override String get lineSpacingSubtitle => 'Espaiat predeterminat per als quaderns nous';
+	@override String get customizeToolbarTitle => 'Personalitza la barra d\'eines';
+	@override String get customizeToolbarSubtitle => 'Mostra o amaga eines secundàries (bolígraf, marcador, goma, llaç i desfer/refer es mantenen sempre actius)';
+	@override String get toolPencil => 'Llapis de grafit';
+	@override String get toolLaser => 'Punter làser';
+	@override String get toolPhoto => 'Insereix una imatge';
+	@override String get toolText => 'Text';
+	@override String get toolFullscreen => 'Pantalla completa';
+	@override String get paperColorTitle => 'Color de paper predeterminat';
+	@override String get paperColorSubtitle => 'To de fons per als quaderns nous';
+	@override String get paperColorWhite => 'Blanc';
+	@override String get paperColorCream => 'Crema';
+	@override String get paperColorWarmYellow => 'Bloc groc';
+	@override String get paperColorSoftGray => 'Gris suau';
+	@override String get paperColorIceBlue => 'Blau gel';
+	@override String get patternIntensityTitle => 'Contrast de les línies del patró';
+	@override String get patternIntensitySubtitle => 'Visibilitat de les línies i els punts de fons';
+	@override String get intensitySoft => 'Suau';
+	@override String get intensityNormal => 'Normal';
+	@override String get intensityBold => 'Marcat';
+	@override String get lineThicknessTitle => 'Gruix de línia predeterminat';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$ca extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+	final TranslationsCa _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Graella tècnica';
+	@override String get isometric => 'Isomètric';
+	@override String get twoColumns => 'Dues columnes';
+	@override String get checklist => 'Llista de verificació';
+	@override String get planner => 'Planificador setmanal';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$ca extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+	final TranslationsCa _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Línia';
+	@override String get arrow => 'Fletxa';
+	@override String get rectangle => 'Rectangle';
+	@override String get circle => 'Cercle';
+	@override String get triangle => 'Triangle';
+	@override String get rhombus => 'Rombe';
 }
 
 // Path: sentry.consent.description

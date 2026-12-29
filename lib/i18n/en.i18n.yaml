@@ -509,3 +509,10 @@ evoru:
     twoColumns: Two columns
     checklist: Checklist
     planner: Weekly planner
+  shapes:
+    line: Line
+    arrow: Arrow
+    rectangle: Rectangle
+    circle: Circle
+    triangle: Triangle
+    rhombus: Rhombus

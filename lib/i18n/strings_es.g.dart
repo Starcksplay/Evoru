@@ -247,6 +247,7 @@ class _Translations$evoru$es extends Translations$evoru$en {
 	@override late final _Translations$evoru$drive$es drive = _Translations$evoru$drive$es._(_root);
 	@override late final _Translations$evoru$settings$es settings = _Translations$evoru$settings$es._(_root);
 	@override late final _Translations$evoru$patterns$es patterns = _Translations$evoru$patterns$es._(_root);
+	@override late final _Translations$evoru$shapes$es shapes = _Translations$evoru$shapes$es._(_root);
 }
 
 // Path: home.tabs
@@ -1037,6 +1038,21 @@ class _Translations$evoru$patterns$es extends Translations$evoru$patterns$en {
 	@override String get twoColumns => 'Dos columnas';
 	@override String get checklist => 'Lista de tareas';
 	@override String get planner => 'Planificador';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$es extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$es._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Línea';
+	@override String get arrow => 'Flecha';
+	@override String get rectangle => 'Rectángulo';
+	@override String get circle => 'Círculo';
+	@override String get triangle => 'Triángulo';
+	@override String get rhombus => 'Rombo';
 }
 
 // Path: sentry.consent.description

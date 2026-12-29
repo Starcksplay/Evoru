@@ -44,6 +44,7 @@ class TranslationsCs extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$cs appInfo = _Translations$appInfo$cs._(_root);
 	@override late final _Translations$update$cs update = _Translations$update$cs._(_root);
 	@override late final _Translations$editor$cs editor = _Translations$editor$cs._(_root);
+	@override late final _Translations$evoru$cs evoru = _Translations$evoru$cs._(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class _Translations$editor$cs extends Translations$editor$en {
 	@override String get pages => 'Stránky';
 	@override String get untitled => 'Nepojmenovaná poznámka';
 	@override String get needsToSaveBeforeExiting => 'Ukládání změn… Po skončení této operace můžete editor bezpečně opustit';
+}
+
+// Path: evoru
+class _Translations$evoru$cs extends Translations$evoru$en {
+	_Translations$evoru$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Založeno na Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$cs notebook = _Translations$evoru$notebook$cs._(_root);
+	@override late final _Translations$evoru$trash$cs trash = _Translations$evoru$trash$cs._(_root);
+	@override late final _Translations$evoru$drive$cs drive = _Translations$evoru$drive$cs._(_root);
+	@override late final _Translations$evoru$settings$cs settings = _Translations$evoru$settings$cs._(_root);
+	@override late final _Translations$evoru$patterns$cs patterns = _Translations$evoru$patterns$cs._(_root);
+	@override late final _Translations$evoru$shapes$cs shapes = _Translations$evoru$shapes$cs._(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class _Translations$editor$hud$cs extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Zamknout posouvání jedním prsem';
 	@override String get unlockAxisAlignedPan => 'Odemknout horizontální a vertikální posouvání';
 	@override String get lockAxisAlignedPan => 'Zamknout horizontální a vertikální posouvání';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$cs extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Sešit';
+	@override String get addFolder => '+ Složka';
+	@override String get newNotebookTitle => 'Nový sešit';
+	@override String get newNotebookHint => 'Název sešitu (např. Fyzika)';
+	@override String get create => 'Vytvořit';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$cs extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Koš';
+	@override String titleWithCount({required Object n}) => 'Koš (${n})';
+	@override String get emptyAction => 'Vysypat koš';
+	@override String get emptyTitle => 'Koš je prázdný';
+	@override String get emptySubtitle => 'Smazané poznámky se uchovávají po dobu 30 dnů, než budou trvale odstraněny.';
+	@override String get emptyConfirmTitle => 'Vysypat koš';
+	@override String get emptyConfirmBody => 'Všechny poznámky v místním koši budou trvale smazány. Tuto akci nelze vrátit zpět.';
+	@override String get emptyConfirmButton => 'Vysypat';
+	@override String get emptiedSnack => 'Koš byl vysypán';
+	@override String get deleteForeverTitle => 'Trvale smazat';
+	@override String deleteForeverBody({required Object name}) => 'Trvale smazat "${name}"? Tuto akci nelze vrátit zpět.';
+	@override String get deleteForeverButton => 'Smazat';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" trvale smazáno';
+	@override String get restoreTooltip => 'Obnovit';
+	@override String get deleteForeverTooltip => 'Trvale smazat';
+	@override String restoredSnack({required Object name}) => '"${name}" obnoveno';
+	@override String folderPrefix({required Object folder}) => 'Složka: ${folder}';
+	@override String get rootFolderName => 'Domů';
+	@override String get expiresToday => 'Vyprší dnes';
+	@override String get daysLeftOne => 'Zbývá 1 den';
+	@override String daysLeftMany({required Object n}) => 'Zbývá ${n} dnů';
+	@override String get moveConfirmOne => 'Poznámka bude přesunuta do koše a lze ji obnovit po dobu 30 dnů.';
+	@override String moveConfirmMany({required Object n}) => '${n} poznámek bude přesunuto do koše a lze je obnovit po dobu 30 dnů.';
+	@override String movedOneSnack({required Object name}) => '"${name}" přesunuto do koše';
+	@override String movedManySnack({required Object n}) => '${n} poznámek přesunuto do koše';
+	@override String get undo => 'Zpět';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$cs extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Záloha na Google Drive';
+	@override String get subtitle => 'Složka Evoru_Backup • Přírůstkové MD5';
+	@override String get sessionExpiredBanner => 'Platnost relace Google vypršela. Klepnutím na "Znovu připojit" pokračujte v zálohování.';
+	@override String get statusExpired => 'Vypršela';
+	@override String get statusConnected => 'Připojeno';
+	@override String get signOutTooltip => 'Odhlásit se';
+	@override String get reconnectButton => 'Znovu připojit přes Google';
+	@override String get backupNowButton => 'Synchronizovat nyní';
+	@override String get restoreButton => 'Obnovit z Drive';
+	@override String get signInDescription => 'Přihlaste se účtem Google a automaticky zálohujte své sešity bez duplicit.';
+	@override String get signInButton => 'Přihlásit se přes Google';
+	@override String get wifiOnlySwitch => 'Zálohovat pouze přes Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'Při smazání přesunout také do koše na Drive';
+	@override String get lastBackupNever => 'Poslední záloha: nikdy';
+	@override String lastBackupAt({required Object date}) => 'Poslední záloha: ${date}';
+	@override String get msgMobileOnly => 'Záloha na Google Drive je dostupná pouze v systému Android/iOS.';
+	@override String get msgSigningIn => 'Přihlašování přes Google...';
+	@override String get msgConnectedFallback => 'Google Drive připojen';
+	@override String msgConnectedAs({required Object email}) => 'Připojen jako ${email}';
+	@override String msgSignInError({required Object error}) => 'Chyba přihlášení: ${error}';
+	@override String get msgSigningOut => 'Odhlašování...';
+	@override String get msgSignedOut => 'Odhlášeno';
+	@override String get msgBackupInProgress => 'Zálohování již probíhá.';
+	@override String get msgOperationInProgress => 'Operace již probíhá.';
+	@override String get msgWaitingWifi => 'Čekání na připojení Wi-Fi.';
+	@override String get msgNoInternet => 'Žádné připojení k internetu.';
+	@override String get msgWifiOnlyEnabled => 'Režim "Pouze Wi-Fi" je zapnutý. Připojte se k Wi-Fi.';
+	@override String get msgPreparingBackup => 'Synchronizace...';
+	@override String get msgSessionExpiredRetry => 'Platnost relace Google vypršela. Přihlaste se prosím znovu.';
+	@override String get msgSignInFirst => 'Nejprve se prosím přihlaste přes Google.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'Kontrola ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} nahráno, ${skipped} beze změny';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} nahráno, ${skipped} beze změny (${failed} selhalo)';
+	@override String get msgBackupConnectionError => 'Chyba připojení při zálohování na Drive.';
+	@override String get msgSearchingBackup => 'Hledání zálohy na Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'Obnovování ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} obnoveno, ${skipped} aktuálních';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} obnoveno, ${skipped} aktuálních (${failed} selhalo)';
+	@override String get msgRestoreConnectionError => 'Chyba připojení při obnovování z Drive.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$cs extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Čistě tmavý režim (AMOLED)';
+	@override String get pureDarkSubtitle => 'Použít v tmavém režimu čistě černé pozadí (#000000)';
+	@override String get accentBlue => 'Evoru modrá';
+	@override String get accentCyan => 'Azurová';
+	@override String get accentGold => 'Zlatá';
+	@override String get toolsSection => 'Nástroje Evoru';
+	@override String get shapeAssistantTitle => 'Asistent tvarů';
+	@override String get shapeAssistantSubtitle => 'Převést podržené tahy na upravitelné tvary';
+	@override String get microGesturesTitle => 'Rychlá gesta';
+	@override String get microGesturesSubtitle => 'Přečmáráním nebo škrtnutím tahů je okamžitě smažete';
+	@override String get scribbleSensitivityTitle => 'Citlivost přečmárání';
+	@override String get scribbleSensitivitySensitive => 'Citlivá';
+	@override String get scribbleSensitivityNormal => 'Normální';
+	@override String get scribbleSensitivityStrict => 'Přísná';
+	@override String get stylusOnlyTitle => 'Režim pouze stylusu při otevření';
+	@override String get stylusOnlySubtitle => 'Zakázat kreslení prstem při otevření poznámky (odmítnutí dlaně)';
+	@override String get rememberLastPageTitle => 'Zapamatovat si poslední stránku';
+	@override String get rememberLastPageSubtitle => 'Automaticky se vrátit na poslední stránku a pozici posouvání v každém sešitu';
+	@override String get openLastNoteTitle => 'Otevřít poslední sešit při spuštění';
+	@override String get openLastNoteSubtitle => 'Automaticky pokračovat tam, kde jste přestali';
+	@override String get defaultTemplateTitle => 'Výchozí šablona';
+	@override String get defaultTemplateSubtitle => 'Automatický vzor papíru pro nové sešity';
+	@override String get patternNone => 'Prázdný';
+	@override String get patternLined => 'Linkovaný';
+	@override String get patternGrid => 'Čtverečkovaný';
+	@override String get patternDots => 'Tečkovaný';
+	@override String get lineSpacingTitle => 'Řádkování';
+	@override String get lineSpacingSubtitle => 'Výchozí rozestupy pro nové sešity';
+	@override String get customizeToolbarTitle => 'Přizpůsobit panel nástrojů';
+	@override String get customizeToolbarSubtitle => 'Zobrazit nebo skrýt vedlejší nástroje (pero, zvýrazňovač, guma, laso a zpět/vpřed zůstávají vždy aktivní)';
+	@override String get toolPencil => 'Grafitová tužka';
+	@override String get toolLaser => 'Laserové ukazovátko';
+	@override String get toolPhoto => 'Vložit obrázek';
+	@override String get toolText => 'Text';
+	@override String get toolFullscreen => 'Celá obrazovka';
+	@override String get paperColorTitle => 'Výchozí barva papíru';
+	@override String get paperColorSubtitle => 'Odstín pozadí pro nové sešity';
+	@override String get paperColorWhite => 'Bílá';
+	@override String get paperColorCream => 'Krémová';
+	@override String get paperColorWarmYellow => 'Žlutý blok';
+	@override String get paperColorSoftGray => 'Jemně šedá';
+	@override String get paperColorIceBlue => 'Ledově modrá';
+	@override String get patternIntensityTitle => 'Kontrast čar vzoru';
+	@override String get patternIntensitySubtitle => 'Viditelnost čar a teček na pozadí';
+	@override String get intensitySoft => 'Jemný';
+	@override String get intensityNormal => 'Normální';
+	@override String get intensityBold => 'Výrazný';
+	@override String get lineThicknessTitle => 'Výchozí tloušťka čáry';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$cs extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Technická mřížka';
+	@override String get isometric => 'Izometrický';
+	@override String get twoColumns => 'Dva sloupce';
+	@override String get checklist => 'Kontrolní seznam';
+	@override String get planner => 'Týdenní plánovač';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$cs extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Čára';
+	@override String get arrow => 'Šipka';
+	@override String get rectangle => 'Obdélník';
+	@override String get circle => 'Kruh';
+	@override String get triangle => 'Trojúhelník';
+	@override String get rhombus => 'Kosočtverec';
 }
 
 // Path: sentry.consent.description

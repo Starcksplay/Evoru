@@ -44,6 +44,7 @@ class TranslationsNl extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$nl appInfo = _Translations$appInfo$nl._(_root);
 	@override late final _Translations$update$nl update = _Translations$update$nl._(_root);
 	@override late final _Translations$editor$nl editor = _Translations$editor$nl._(_root);
+	@override late final _Translations$evoru$nl evoru = _Translations$evoru$nl._(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class _Translations$editor$nl extends Translations$editor$en {
 	@override String get pages => 'Pagina\'s';
 	@override String get untitled => 'GeenNaam';
 	@override String get needsToSaveBeforeExiting => 'Je veranderingen bewaren… Je kunt de editor veilig verlaten als hij klaar is';
+}
+
+// Path: evoru
+class _Translations$evoru$nl extends Translations$evoru$en {
+	_Translations$evoru$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Gebaseerd op Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$nl notebook = _Translations$evoru$notebook$nl._(_root);
+	@override late final _Translations$evoru$trash$nl trash = _Translations$evoru$trash$nl._(_root);
+	@override late final _Translations$evoru$drive$nl drive = _Translations$evoru$drive$nl._(_root);
+	@override late final _Translations$evoru$settings$nl settings = _Translations$evoru$settings$nl._(_root);
+	@override late final _Translations$evoru$patterns$nl patterns = _Translations$evoru$patterns$nl._(_root);
+	@override late final _Translations$evoru$shapes$nl shapes = _Translations$evoru$shapes$nl._(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class _Translations$editor$hud$nl extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Schakel rondkijken met één vinger uit';
 	@override String get unlockAxisAlignedPan => 'Ontgrendel horizontaal of verticaal rondkijken';
 	@override String get lockAxisAlignedPan => 'Vergrendel horizontaal of verticaal rondkijken';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$nl extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Notitieboek';
+	@override String get addFolder => '+ Map';
+	@override String get newNotebookTitle => 'Nieuw notitieboek';
+	@override String get newNotebookHint => 'Naam van notitieboek (bijv. Natuurkunde)';
+	@override String get create => 'Maken';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$nl extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Prullenbak';
+	@override String titleWithCount({required Object n}) => 'Prullenbak (${n})';
+	@override String get emptyAction => 'Prullenbak legen';
+	@override String get emptyTitle => 'Prullenbak is leeg';
+	@override String get emptySubtitle => 'Verwijderde notities worden 30 dagen bewaard voordat ze definitief worden verwijderd.';
+	@override String get emptyConfirmTitle => 'Prullenbak legen';
+	@override String get emptyConfirmBody => 'Alle notities in de lokale prullenbak worden definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.';
+	@override String get emptyConfirmButton => 'Legen';
+	@override String get emptiedSnack => 'Prullenbak geleegd';
+	@override String get deleteForeverTitle => 'Definitief verwijderen';
+	@override String deleteForeverBody({required Object name}) => '"${name}" definitief verwijderen? Deze actie kan niet ongedaan worden gemaakt.';
+	@override String get deleteForeverButton => 'Verwijderen';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" definitief verwijderd';
+	@override String get restoreTooltip => 'Herstellen';
+	@override String get deleteForeverTooltip => 'Definitief verwijderen';
+	@override String restoredSnack({required Object name}) => '"${name}" hersteld';
+	@override String folderPrefix({required Object folder}) => 'Map: ${folder}';
+	@override String get rootFolderName => 'Start';
+	@override String get expiresToday => 'Verloopt vandaag';
+	@override String get daysLeftOne => 'Nog 1 dag';
+	@override String daysLeftMany({required Object n}) => 'Nog ${n} dagen';
+	@override String get moveConfirmOne => 'De notitie wordt verplaatst naar de Prullenbak en kan 30 dagen worden hersteld.';
+	@override String moveConfirmMany({required Object n}) => 'De ${n} notities worden verplaatst naar de Prullenbak en kunnen 30 dagen worden hersteld.';
+	@override String movedOneSnack({required Object name}) => '"${name}" verplaatst naar Prullenbak';
+	@override String movedManySnack({required Object n}) => '${n} notities verplaatst naar Prullenbak';
+	@override String get undo => 'Ongedaan maken';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$nl extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Google Drive-back-up';
+	@override String get subtitle => 'Map Evoru_Backup • Incrementele MD5';
+	@override String get sessionExpiredBanner => 'Je Google-sessie is verlopen. Tik op "Opnieuw verbinden" om door te gaan met back-uppen.';
+	@override String get statusExpired => 'Verlopen';
+	@override String get statusConnected => 'Verbonden';
+	@override String get signOutTooltip => 'Uitloggen';
+	@override String get reconnectButton => 'Opnieuw verbinden met Google';
+	@override String get backupNowButton => 'Nu synchroniseren';
+	@override String get restoreButton => 'Herstellen vanaf Drive';
+	@override String get signInDescription => 'Log in met je Google-account om automatisch een back-up van je notitieboeken te maken zonder duplicaten.';
+	@override String get signInButton => 'Inloggen met Google';
+	@override String get wifiOnlySwitch => 'Alleen back-uppen via Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'Bij verwijderen ook naar Drive-prullenbak sturen';
+	@override String get lastBackupNever => 'Laatste back-up: nooit';
+	@override String lastBackupAt({required Object date}) => 'Laatste back-up: ${date}';
+	@override String get msgMobileOnly => 'Google Drive-back-up is alleen beschikbaar op Android/iOS.';
+	@override String get msgSigningIn => 'Inloggen met Google...';
+	@override String get msgConnectedFallback => 'Google Drive verbonden';
+	@override String msgConnectedAs({required Object email}) => 'Verbonden als ${email}';
+	@override String msgSignInError({required Object error}) => 'Inlogfout: ${error}';
+	@override String get msgSigningOut => 'Uitloggen...';
+	@override String get msgSignedOut => 'Uitgelogd';
+	@override String get msgBackupInProgress => 'Er is al een back-up bezig.';
+	@override String get msgOperationInProgress => 'Er is al een bewerking bezig.';
+	@override String get msgWaitingWifi => 'Wachten op Wi-Fi-verbinding.';
+	@override String get msgNoInternet => 'Geen internetverbinding.';
+	@override String get msgWifiOnlyEnabled => 'Modus "Alleen Wi-Fi" is ingeschakeld. Maak verbinding met Wi-Fi.';
+	@override String get msgPreparingBackup => 'Synchroniseren...';
+	@override String get msgSessionExpiredRetry => 'Google-sessie verlopen. Log opnieuw in.';
+	@override String get msgSignInFirst => 'Log eerst in met Google.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'Controleren ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} geüpload, ${skipped} ongewijzigd';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} geüpload, ${skipped} ongewijzigd (${failed} mislukt)';
+	@override String get msgBackupConnectionError => 'Verbindingsfout tijdens het back-uppen naar Drive.';
+	@override String get msgSearchingBackup => 'Zoeken naar back-up in Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'Herstellen ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} hersteld, ${skipped} up-to-date';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} hersteld, ${skipped} up-to-date (${failed} mislukt)';
+	@override String get msgRestoreConnectionError => 'Verbindingsfout tijdens het herstellen vanaf Drive.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$nl extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Puur donkere modus (AMOLED)';
+	@override String get pureDarkSubtitle => 'Gebruik een puur zwarte (#000000) achtergrond in de donkere modus';
+	@override String get accentBlue => 'Evoru-blauw';
+	@override String get accentCyan => 'Cyaan';
+	@override String get accentGold => 'Goud';
+	@override String get toolsSection => 'Evoru-hulpmiddelen';
+	@override String get shapeAssistantTitle => 'Vormassistent';
+	@override String get shapeAssistantSubtitle => 'Zet vastgehouden lijnen om in bewerkbare vormen';
+	@override String get microGesturesTitle => 'Snelle gebaren';
+	@override String get microGesturesSubtitle => 'Kras of krabbel over lijnen om ze direct te wissen';
+	@override String get scribbleSensitivityTitle => 'Gevoeligheid van krassen';
+	@override String get scribbleSensitivitySensitive => 'Gevoelig';
+	@override String get scribbleSensitivityNormal => 'Normaal';
+	@override String get scribbleSensitivityStrict => 'Strikt';
+	@override String get stylusOnlyTitle => 'Alleen-stylusmodus bij openen';
+	@override String get stylusOnlySubtitle => 'Schakel tekenen met de vinger uit bij het openen van een notitie (handpalmafkeuring)';
+	@override String get rememberLastPageTitle => 'Laatste pagina onthouden';
+	@override String get rememberLastPageSubtitle => 'Automatisch terugkeren naar de laatste pagina en schuifpositie in elk notitieboek';
+	@override String get openLastNoteTitle => 'Laatste notitieboek openen bij opstarten';
+	@override String get openLastNoteSubtitle => 'Automatisch hervatten waar je gebleven was';
+	@override String get defaultTemplateTitle => 'Standaardsjabloon';
+	@override String get defaultTemplateSubtitle => 'Automatisch papierpatroon voor nieuwe notitieboeken';
+	@override String get patternNone => 'Blanco';
+	@override String get patternLined => 'Gelinieerd';
+	@override String get patternGrid => 'Raster';
+	@override String get patternDots => 'Gestippeld';
+	@override String get lineSpacingTitle => 'Regelafstand';
+	@override String get lineSpacingSubtitle => 'Standaardafstand voor nieuwe notitieboeken';
+	@override String get customizeToolbarTitle => 'Werkbalk aanpassen';
+	@override String get customizeToolbarSubtitle => 'Secundaire hulpmiddelen tonen of verbergen (pen, markeerstift, gum, lasso, ongedaan maken/opnieuw blijven altijd actief)';
+	@override String get toolPencil => 'Grafietpotlood';
+	@override String get toolLaser => 'Laserpointer';
+	@override String get toolPhoto => 'Afbeelding invoegen';
+	@override String get toolText => 'Tekst';
+	@override String get toolFullscreen => 'Volledig scherm';
+	@override String get paperColorTitle => 'Standaard papierkleur';
+	@override String get paperColorSubtitle => 'Achtergrondtint voor nieuwe notitieboeken';
+	@override String get paperColorWhite => 'Wit';
+	@override String get paperColorCream => 'Crème';
+	@override String get paperColorWarmYellow => 'Geel schrijfblok';
+	@override String get paperColorSoftGray => 'Zachtgrijs';
+	@override String get paperColorIceBlue => 'IJsblauw';
+	@override String get patternIntensityTitle => 'Contrast van patroonlijnen';
+	@override String get patternIntensitySubtitle => 'Zichtbaarheid van achtergrondlijnen en stippen';
+	@override String get intensitySoft => 'Zacht';
+	@override String get intensityNormal => 'Normaal';
+	@override String get intensityBold => 'Sterk';
+	@override String get lineThicknessTitle => 'Standaard lijndikte';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$nl extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Technisch raster';
+	@override String get isometric => 'Isometrisch';
+	@override String get twoColumns => 'Twee kolommen';
+	@override String get checklist => 'Controlelijst';
+	@override String get planner => 'Weekplanner';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$nl extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Lijn';
+	@override String get arrow => 'Pijl';
+	@override String get rectangle => 'Rechthoek';
+	@override String get circle => 'Cirkel';
+	@override String get triangle => 'Driehoek';
+	@override String get rhombus => 'Ruit';
 }
 
 // Path: sentry.consent.description

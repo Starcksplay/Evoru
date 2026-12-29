@@ -377,3 +377,141 @@ editor:
   pages: صفحات
   untitled: بدون عنوان
   needsToSaveBeforeExiting: حفظ التغييرات… يمكنك الخروج بأمان من المحرر عند الانتهاء
+
+evoru:
+  basedOnSaber: مبني على Saber (GPLv3)
+  notebook:
+    addNotebook: "+ دفتر ملاحظات"
+    addFolder: "+ مجلد"
+    newNotebookTitle: دفتر ملاحظات جديد
+    newNotebookHint: "اسم الدفتر (مثال: الفيزياء)"
+    create: إنشاء
+  trash:
+    title: سلة المهملات
+    titleWithCount: سلة المهملات ($n)
+    emptyAction: إفراغ سلة المهملات
+    emptyTitle: سلة المهملات فارغة
+    emptySubtitle: تُحفظ الملاحظات المحذوفة لمدة 30 يومًا قبل حذفها نهائيًا.
+    emptyConfirmTitle: إفراغ سلة المهملات
+    emptyConfirmBody: سيتم حذف جميع الملاحظات في سلة المهملات المحلية نهائيًا. لا يمكن التراجع عن هذا الإجراء.
+    emptyConfirmButton: إفراغ
+    emptiedSnack: تم إفراغ سلة المهملات
+    deleteForeverTitle: حذف نهائي
+    deleteForeverBody: 'هل تريد حذف "$name" نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.'
+    deleteForeverButton: حذف
+    deletedForeverSnack: 'تم حذف "$name" نهائيًا'
+    restoreTooltip: استعادة
+    deleteForeverTooltip: حذف نهائي
+    restoredSnack: 'تمت استعادة "$name"'
+    folderPrefix: "المجلد: $folder"
+    rootFolderName: الرئيسية
+    expiresToday: تنتهي صلاحيتها اليوم
+    daysLeftOne: متبقي يوم واحد
+    daysLeftMany: "متبقي $n أيام"
+    moveConfirmOne: ستُنقل الملاحظة إلى سلة المهملات ويمكن استعادتها خلال 30 يومًا.
+    moveConfirmMany: ستُنقل الملاحظات ($n) إلى سلة المهملات ويمكن استعادتها خلال 30 يومًا.
+    movedOneSnack: 'تم نقل "$name" إلى سلة المهملات'
+    movedManySnack: "تم نقل $n ملاحظات إلى سلة المهملات"
+    undo: تراجع
+  drive:
+    title: النسخ الاحتياطي على Google Drive
+    subtitle: مجلد Evoru_Backup • MD5 تزايدي
+    sessionExpiredBanner: 'انتهت صلاحية جلسة Google. اضغط على "إعادة الاتصال" لمتابعة النسخ الاحتياطي.'
+    statusExpired: منتهية الصلاحية
+    statusConnected: متصل
+    signOutTooltip: تسجيل الخروج
+    reconnectButton: إعادة الاتصال بـ Google
+    backupNowButton: مزامنة الآن
+    restoreButton: استعادة من Drive
+    signInDescription: سجّل الدخول بحسابك في Google لنسخ دفاتر ملاحظاتك احتياطيًا تلقائيًا دون تكرار.
+    signInButton: تسجيل الدخول باستخدام Google
+    wifiOnlySwitch: النسخ الاحتياطي عبر Wi-Fi فقط
+    trashOnDeleteSwitch: نقل إلى سلة مهملات Drive أيضًا عند الحذف
+    lastBackupNever: "آخر نسخة احتياطية: أبدًا"
+    lastBackupAt: "آخر نسخة احتياطية: $date"
+    msgMobileOnly: النسخ الاحتياطي على Google Drive متاح على Android/iOS فقط.
+    msgSigningIn: جارٍ تسجيل الدخول باستخدام Google...
+    msgConnectedFallback: تم الاتصال بـ Google Drive
+    msgConnectedAs: متصل بصفتك $email
+    msgSignInError: "خطأ في تسجيل الدخول: $error"
+    msgSigningOut: جارٍ تسجيل الخروج...
+    msgSignedOut: تم تسجيل الخروج
+    msgBackupInProgress: توجد عملية نسخ احتياطي قيد التقدم بالفعل.
+    msgOperationInProgress: توجد عملية قيد التقدم بالفعل.
+    msgWaitingWifi: في انتظار الاتصال بشبكة Wi-Fi.
+    msgNoInternet: لا يوجد اتصال بالإنترنت.
+    msgWifiOnlyEnabled: 'وضع "Wi-Fi فقط" مفعّل. اتصل بشبكة Wi-Fi.'
+    msgPreparingBackup: جارٍ المزامنة...
+    msgSessionExpiredRetry: انتهت صلاحية جلسة Google. يُرجى تسجيل الدخول مرة أخرى.
+    msgSignInFirst: يُرجى تسجيل الدخول باستخدام Google أولًا.
+    msgCheckingProgress: جارٍ التحقق من $current/$total...
+    msgBackupSummary: "تم رفع $uploaded، دون تغيير $skipped"
+    msgBackupSummaryErrors: "تم رفع $uploaded، دون تغيير $skipped (فشل $failed)"
+    msgBackupConnectionError: حدث خطأ في الاتصال أثناء النسخ الاحتياطي إلى Drive.
+    msgSearchingBackup: جارٍ البحث عن النسخة الاحتياطية في Drive...
+    msgRestoringProgress: جارٍ استعادة $current/$total...
+    msgRestoreSummary: "تمت استعادة $downloaded، محدّث $skipped"
+    msgRestoreSummaryErrors: "تمت استعادة $downloaded، محدّث $skipped (فشل $failed)"
+    msgRestoreConnectionError: حدث خطأ في الاتصال أثناء الاستعادة من Drive.
+  settings:
+    pureDarkTitle: الوضع الداكن الخالص (AMOLED)
+    pureDarkSubtitle: "استخدام خلفية سوداء خالصة (#000000) في الوضع الداكن"
+    accentBlue: أزرق Evoru
+    accentCyan: سماوي
+    accentGold: ذهبي
+    toolsSection: أدوات Evoru
+    shapeAssistantTitle: مساعد الأشكال
+    shapeAssistantSubtitle: تحويل الخطوط المثبتة إلى أشكال قابلة للتعديل
+    microGesturesTitle: إيماءات سريعة
+    microGesturesSubtitle: اخربش أو امسح فوق الخطوط لحذفها فورًا
+    scribbleSensitivityTitle: حساسية الخربشة
+    scribbleSensitivitySensitive: حساس
+    scribbleSensitivityNormal: عادي
+    scribbleSensitivityStrict: صارم
+    stylusOnlyTitle: وضع القلم فقط عند الفتح
+    stylusOnlySubtitle: تعطيل الرسم بالإصبع عند فتح ملاحظة (منع لمس راحة اليد)
+    rememberLastPageTitle: تذكّر آخر صفحة
+    rememberLastPageSubtitle: العودة تلقائيًا إلى آخر صفحة وموضع تمرير في كل دفتر
+    openLastNoteTitle: فتح آخر دفتر عند البدء
+    openLastNoteSubtitle: استئناف العمل تلقائيًا من حيث توقفت
+    defaultTemplateTitle: القالب الافتراضي
+    defaultTemplateSubtitle: نمط الورق التلقائي للدفاتر الجديدة
+    patternNone: فارغ
+    patternLined: مسطّر
+    patternGrid: شبكة
+    patternDots: منقّط
+    lineSpacingTitle: تباعد الأسطر
+    lineSpacingSubtitle: التباعد الافتراضي للدفاتر الجديدة
+    customizeToolbarTitle: تخصيص شريط الأدوات
+    customizeToolbarSubtitle: إظهار أو إخفاء الأدوات الثانوية (القلم، أداة التمييز، الممحاة، التحديد، والتراجع/الإعادة تبقى نشطة دائمًا)
+    toolPencil: قلم رصاص
+    toolLaser: مؤشر ليزر
+    toolPhoto: إدراج صورة
+    toolText: نص
+    toolFullscreen: ملء الشاشة
+    paperColorTitle: لون الورق الافتراضي
+    paperColorSubtitle: لون الخلفية للدفاتر الجديدة
+    paperColorWhite: أبيض
+    paperColorCream: كريمي
+    paperColorWarmYellow: ورق قانوني أصفر
+    paperColorSoftGray: رمادي ناعم
+    paperColorIceBlue: أزرق ثلجي
+    patternIntensityTitle: تباين خطوط النمط
+    patternIntensitySubtitle: وضوح الخطوط والنقاط في الخلفية
+    intensitySoft: ناعم
+    intensityNormal: عادي
+    intensityBold: واضح
+    lineThicknessTitle: سُمك الخط الافتراضي
+  patterns:
+    graph: شبكة هندسية
+    isometric: متساوي القياس
+    twoColumns: عمودان
+    checklist: قائمة مهام
+    planner: مخطط أسبوعي
+  shapes:
+    line: خط
+    arrow: سهم
+    rectangle: مستطيل
+    circle: دائرة
+    triangle: مثلث
+    rhombus: معيّن

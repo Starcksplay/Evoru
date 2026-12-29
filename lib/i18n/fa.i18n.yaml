@@ -372,3 +372,141 @@ editor:
   pages: صفحات
   untitled: بدون عنوان
   needsToSaveBeforeExiting: در حال ذخیره تغییرات شما… می توانید با خیال راحت از ویرایشگر خارج شوید
+
+evoru:
+  basedOnSaber: بر پایه Saber (GPLv3)
+  notebook:
+    addNotebook: "+ دفترچه"
+    addFolder: "+ پوشه"
+    newNotebookTitle: دفترچه جدید
+    newNotebookHint: نام دفترچه (مثلاً فیزیک)
+    create: ایجاد
+  trash:
+    title: سطل زباله
+    titleWithCount: سطل زباله ($n)
+    emptyAction: خالی کردن سطل زباله
+    emptyTitle: سطل زباله خالی است
+    emptySubtitle: یادداشت‌های حذف‌شده به مدت ۳۰ روز پیش از حذف دائمی نگهداری می‌شوند.
+    emptyConfirmTitle: خالی کردن سطل زباله
+    emptyConfirmBody: تمام یادداشت‌های موجود در سطل زباله محلی برای همیشه حذف خواهند شد. این عمل قابل بازگشت نیست.
+    emptyConfirmButton: خالی کردن
+    emptiedSnack: سطل زباله خالی شد
+    deleteForeverTitle: حذف دائمی
+    deleteForeverBody: 'آیا "$name" برای همیشه حذف شود؟ این عمل قابل بازگشت نیست.'
+    deleteForeverButton: حذف
+    deletedForeverSnack: '"$name" برای همیشه حذف شد'
+    restoreTooltip: بازیابی
+    deleteForeverTooltip: حذف دائمی
+    restoredSnack: '"$name" بازیابی شد'
+    folderPrefix: "پوشه: $folder"
+    rootFolderName: خانه
+    expiresToday: امروز منقضی می‌شود
+    daysLeftOne: ۱ روز باقی مانده
+    daysLeftMany: "$n روز باقی مانده"
+    moveConfirmOne: یادداشت به سطل زباله منتقل می‌شود و تا ۳۰ روز قابل بازیابی است.
+    moveConfirmMany: "$n یادداشت به سطل زباله منتقل می‌شوند و تا ۳۰ روز قابل بازیابی هستند."
+    movedOneSnack: '"$name" به سطل زباله منتقل شد'
+    movedManySnack: "$n یادداشت به سطل زباله منتقل شد"
+    undo: واگرد
+  drive:
+    title: پشتیبان‌گیری Google Drive
+    subtitle: پوشه Evoru_Backup • MD5 افزایشی
+    sessionExpiredBanner: 'نشست گوگل شما منقضی شده است. برای ادامه پشتیبان‌گیری، روی "اتصال مجدد" ضربه بزنید.'
+    statusExpired: منقضی‌شده
+    statusConnected: متصل
+    signOutTooltip: خروج
+    reconnectButton: اتصال مجدد با گوگل
+    backupNowButton: همگام‌سازی اکنون
+    restoreButton: بازیابی از Drive
+    signInDescription: برای پشتیبان‌گیری خودکار از دفترچه‌های خود بدون موارد تکراری، با حساب گوگل خود وارد شوید.
+    signInButton: ورود با گوگل
+    wifiOnlySwitch: پشتیبان‌گیری فقط از طریق Wi-Fi
+    trashOnDeleteSwitch: هنگام حذف، به سطل زباله Drive نیز ارسال شود
+    lastBackupNever: "آخرین پشتیبان‌گیری: هرگز"
+    lastBackupAt: "آخرین پشتیبان‌گیری: $date"
+    msgMobileOnly: پشتیبان‌گیری Google Drive فقط در Android/iOS در دسترس است.
+    msgSigningIn: در حال ورود با گوگل...
+    msgConnectedFallback: Google Drive متصل شد
+    msgConnectedAs: متصل با $email
+    msgSignInError: "خطای ورود: $error"
+    msgSigningOut: در حال خروج...
+    msgSignedOut: خارج شدید
+    msgBackupInProgress: یک پشتیبان‌گیری از قبل در حال انجام است.
+    msgOperationInProgress: یک عملیات از قبل در حال انجام است.
+    msgWaitingWifi: در انتظار اتصال Wi-Fi.
+    msgNoInternet: اتصال اینترنت وجود ندارد.
+    msgWifiOnlyEnabled: 'حالت "فقط Wi-Fi" فعال است. به Wi-Fi متصل شوید.'
+    msgPreparingBackup: در حال همگام‌سازی...
+    msgSessionExpiredRetry: نشست گوگل منقضی شد. لطفاً دوباره وارد شوید.
+    msgSignInFirst: لطفاً ابتدا با گوگل وارد شوید.
+    msgCheckingProgress: در حال بررسی $current/$total...
+    msgBackupSummary: "$uploaded بارگذاری شد، $skipped بدون تغییر"
+    msgBackupSummaryErrors: "$uploaded بارگذاری شد، $skipped بدون تغییر ($failed ناموفق)"
+    msgBackupConnectionError: خطای اتصال هنگام پشتیبان‌گیری در Drive.
+    msgSearchingBackup: در حال جستجوی نسخه پشتیبان در Drive...
+    msgRestoringProgress: در حال بازیابی $current/$total...
+    msgRestoreSummary: "$downloaded بازیابی شد، $skipped به‌روز است"
+    msgRestoreSummaryErrors: "$downloaded بازیابی شد، $skipped به‌روز است ($failed ناموفق)"
+    msgRestoreConnectionError: خطای اتصال هنگام بازیابی از Drive.
+  settings:
+    pureDarkTitle: حالت تاریک خالص (AMOLED)
+    pureDarkSubtitle: "استفاده از پس‌زمینه مشکی خالص (#000000) در حالت تاریک"
+    accentBlue: آبی Evoru
+    accentCyan: فیروزه‌ای
+    accentGold: طلایی
+    toolsSection: ابزارهای Evoru
+    shapeAssistantTitle: دستیار اشکال
+    shapeAssistantSubtitle: تبدیل خطوط نگهداشته‌شده به اشکال قابل ویرایش
+    microGesturesTitle: ژست‌های سریع
+    microGesturesSubtitle: برای پاک کردن فوری، روی خطوط خط‌خطی بکشید
+    scribbleSensitivityTitle: حساسیت خط‌خطی
+    scribbleSensitivitySensitive: حساس
+    scribbleSensitivityNormal: عادی
+    scribbleSensitivityStrict: سخت‌گیرانه
+    stylusOnlyTitle: حالت فقط قلم هنگام باز کردن
+    stylusOnlySubtitle: غیرفعال کردن طراحی با انگشت هنگام باز کردن یادداشت (تشخیص کف دست)
+    rememberLastPageTitle: به خاطر سپردن آخرین صفحه
+    rememberLastPageSubtitle: بازگشت خودکار به آخرین صفحه و موقعیت پیمایش در هر دفترچه
+    openLastNoteTitle: باز کردن آخرین دفترچه در هنگام اجرا
+    openLastNoteSubtitle: ادامه خودکار از جایی که متوقف شده بودید
+    defaultTemplateTitle: قالب پیش‌فرض
+    defaultTemplateSubtitle: الگوی کاغذ خودکار برای دفترچه‌های جدید
+    patternNone: خالی
+    patternLined: خط‌دار
+    patternGrid: شطرنجی
+    patternDots: نقطه‌دار
+    lineSpacingTitle: فاصله خطوط
+    lineSpacingSubtitle: فاصله پیش‌فرض برای دفترچه‌های جدید
+    customizeToolbarTitle: سفارشی‌سازی نوار ابزار
+    customizeToolbarSubtitle: نمایش یا مخفی کردن ابزارهای فرعی (قلم، ماژیک، پاک‌کن، کمند و واگرد/ازنو همیشه فعال می‌مانند)
+    toolPencil: مداد گرافیتی
+    toolLaser: اشاره‌گر لیزری
+    toolPhoto: درج تصویر
+    toolText: متن
+    toolFullscreen: تمام‌صفحه
+    paperColorTitle: رنگ کاغذ پیش‌فرض
+    paperColorSubtitle: ته‌رنگ پس‌زمینه برای دفترچه‌های جدید
+    paperColorWhite: سفید
+    paperColorCream: کرم
+    paperColorWarmYellow: زرد گرم
+    paperColorSoftGray: خاکستری ملایم
+    paperColorIceBlue: آبی یخی
+    patternIntensityTitle: کنتراست خطوط الگو
+    patternIntensitySubtitle: میزان وضوح خطوط و نقاط پس‌زمینه
+    intensitySoft: ملایم
+    intensityNormal: عادی
+    intensityBold: پررنگ
+    lineThicknessTitle: ضخامت خط پیش‌فرض
+  patterns:
+    graph: شبکه مهندسی
+    isometric: ایزومتریک
+    twoColumns: دو ستونی
+    checklist: فهرست بررسی
+    planner: برنامه‌ریز هفتگی
+  shapes:
+    line: خط
+    arrow: فلش
+    rectangle: مستطیل
+    circle: دایره
+    triangle: مثلث
+    rhombus: لوزی

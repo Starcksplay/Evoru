@@ -378,3 +378,141 @@ editor:
   pages: Sayfalar
   untitled: İsimsiz
   needsToSaveBeforeExiting: Değişiklikler kaydediliyor… kayıt tamamlandığında editörden güvenli biçimde çıkabilirsiniz.
+
+evoru:
+  basedOnSaber: Saber tabanlı (GPLv3)
+  notebook:
+    addNotebook: "+ Defter"
+    addFolder: "+ Klasör"
+    newNotebookTitle: Yeni defter
+    newNotebookHint: Defter adı (örn. Fizik)
+    create: Oluştur
+  trash:
+    title: Çöp Kutusu
+    titleWithCount: Çöp Kutusu ($n)
+    emptyAction: Çöp kutusunu boşalt
+    emptyTitle: Çöp kutusu boş
+    emptySubtitle: Silinen notlar kalıcı olarak kaldırılmadan önce 30 gün boyunca saklanır.
+    emptyConfirmTitle: Çöp kutusunu boşalt
+    emptyConfirmBody: Yerel çöp kutusundaki tüm notlar kalıcı olarak silinecek. Bu işlem geri alınamaz.
+    emptyConfirmButton: Boşalt
+    emptiedSnack: Çöp kutusu boşaltıldı
+    deleteForeverTitle: Kalıcı olarak sil
+    deleteForeverBody: '"$name" kalıcı olarak silinsin mi? Bu işlem geri alınamaz.'
+    deleteForeverButton: Sil
+    deletedForeverSnack: '"$name" kalıcı olarak silindi'
+    restoreTooltip: Geri yükle
+    deleteForeverTooltip: Kalıcı olarak sil
+    restoredSnack: '"$name" geri yüklendi'
+    folderPrefix: "Klasör: $folder"
+    rootFolderName: Ana Sayfa
+    expiresToday: Bugün süresi doluyor
+    daysLeftOne: 1 gün kaldı
+    daysLeftMany: "$n gün kaldı"
+    moveConfirmOne: Not Çöp Kutusuna taşınacak ve 30 gün boyunca geri yüklenebilecek.
+    moveConfirmMany: "$n not Çöp Kutusuna taşınacak ve 30 gün boyunca geri yüklenebilecek."
+    movedOneSnack: '"$name" Çöp Kutusuna taşındı'
+    movedManySnack: "$n not Çöp Kutusuna taşındı"
+    undo: Geri al
+  drive:
+    title: Google Drive yedeği
+    subtitle: Evoru_Backup klasörü • Artımlı MD5
+    sessionExpiredBanner: 'Google oturumunuzun süresi doldu. Yedeklemeye devam etmek için "Yeniden bağlan" seçeneğine dokunun.'
+    statusExpired: Süresi doldu
+    statusConnected: Bağlı
+    signOutTooltip: Çıkış yap
+    reconnectButton: Google ile yeniden bağlan
+    backupNowButton: Şimdi eşitle
+    restoreButton: Drive'dan geri yükle
+    signInDescription: Defterlerinizi yinelenen dosyalar olmadan otomatik yedeklemek için Google hesabınızla oturum açın.
+    signInButton: Google ile oturum aç
+    wifiOnlySwitch: Yalnızca Wi-Fi üzerinden yedekle
+    trashOnDeleteSwitch: Silerken Drive çöp kutusuna da gönder
+    lastBackupNever: "Son yedekleme: hiç"
+    lastBackupAt: "Son yedekleme: $date"
+    msgMobileOnly: Google Drive yedeği yalnızca Android/iOS'ta kullanılabilir.
+    msgSigningIn: Google ile oturum açılıyor...
+    msgConnectedFallback: Google Drive bağlandı
+    msgConnectedAs: $email olarak bağlandı
+    msgSignInError: "Oturum açma hatası: $error"
+    msgSigningOut: Çıkış yapılıyor...
+    msgSignedOut: Oturum kapatıldı
+    msgBackupInProgress: Zaten devam eden bir yedekleme var.
+    msgOperationInProgress: Zaten devam eden bir işlem var.
+    msgWaitingWifi: Wi-Fi bağlantısı bekleniyor.
+    msgNoInternet: İnternet bağlantısı yok.
+    msgWifiOnlyEnabled: '"Yalnızca Wi-Fi" modu etkin. Bir Wi-Fi ağına bağlanın.'
+    msgPreparingBackup: Eşitleniyor...
+    msgSessionExpiredRetry: Google oturumunuzun süresi doldu. Lütfen tekrar oturum açın.
+    msgSignInFirst: Lütfen önce Google ile oturum açın.
+    msgCheckingProgress: $current/$total denetleniyor...
+    msgBackupSummary: "$uploaded yüklendi, $skipped değişmedi"
+    msgBackupSummaryErrors: "$uploaded yüklendi, $skipped değişmedi ($failed başarısız)"
+    msgBackupConnectionError: Drive'a yedeklenirken bağlantı hatası oluştu.
+    msgSearchingBackup: Drive'da yedek aranıyor...
+    msgRestoringProgress: $current/$total geri yükleniyor...
+    msgRestoreSummary: "$downloaded geri yüklendi, $skipped güncel"
+    msgRestoreSummaryErrors: "$downloaded geri yüklendi, $skipped güncel ($failed başarısız)"
+    msgRestoreConnectionError: Drive'dan geri yüklenirken bağlantı hatası oluştu.
+  settings:
+    pureDarkTitle: Saf karanlık mod (AMOLED)
+    pureDarkSubtitle: "Karanlık modda saf siyah (#000000) arka plan kullan"
+    accentBlue: Evoru Mavisi
+    accentCyan: Camgöbeği
+    accentGold: Altın
+    toolsSection: Evoru Araçları
+    shapeAssistantTitle: Şekil asistanı
+    shapeAssistantSubtitle: Basılı tutulan çizimleri düzenlenebilir şekillere dönüştür
+    microGesturesTitle: Hızlı hareketler
+    microGesturesSubtitle: Anında silmek için çizimlerin üzerini karalayın veya çizin
+    scribbleSensitivityTitle: Karalama hassasiyeti
+    scribbleSensitivitySensitive: Hassas
+    scribbleSensitivityNormal: Normal
+    scribbleSensitivityStrict: Sıkı
+    stylusOnlyTitle: Açılışta yalnızca kalem modu
+    stylusOnlySubtitle: Bir not açılırken parmakla çizmeyi devre dışı bırak (avuç içi reddi)
+    rememberLastPageTitle: Son sayfayı hatırla
+    rememberLastPageSubtitle: Her defterde otomatik olarak son sayfaya ve kaydırma konumuna dön
+    openLastNoteTitle: Başlangıçta son defteri aç
+    openLastNoteSubtitle: Kaldığınız yerden otomatik olarak devam edin
+    defaultTemplateTitle: Varsayılan şablon
+    defaultTemplateSubtitle: Yeni defterler için otomatik kağıt deseni
+    patternNone: Boş
+    patternLined: Çizgili
+    patternGrid: Kareli
+    patternDots: Noktalı
+    lineSpacingTitle: Satır aralığı
+    lineSpacingSubtitle: Yeni defterler için varsayılan aralık
+    customizeToolbarTitle: Araç çubuğunu özelleştir
+    customizeToolbarSubtitle: İkincil araçları göster veya gizle (kalem, fosforlu kalem, silgi, kement, geri al/yinele her zaman etkin kalır)
+    toolPencil: Kurşun kalem
+    toolLaser: Lazer işaretçi
+    toolPhoto: Resim ekle
+    toolText: Metin
+    toolFullscreen: Tam ekran
+    paperColorTitle: Varsayılan kağıt rengi
+    paperColorSubtitle: Yeni defterler için arka plan tonu
+    paperColorWhite: Beyaz
+    paperColorCream: Krem
+    paperColorWarmYellow: Sarı bloknot
+    paperColorSoftGray: Yumuşak gri
+    paperColorIceBlue: Buz mavisi
+    patternIntensityTitle: Desen çizgi kontrastı
+    patternIntensitySubtitle: Arka plan çizgi ve noktalarının görünürlüğü
+    intensitySoft: Yumuşak
+    intensityNormal: Normal
+    intensityBold: Belirgin
+    lineThicknessTitle: Varsayılan çizgi kalınlığı
+  patterns:
+    graph: Mühendislik karesi
+    isometric: İzometrik
+    twoColumns: İki sütun
+    checklist: Kontrol listesi
+    planner: Haftalık planlayıcı
+  shapes:
+    line: Çizgi
+    arrow: Ok
+    rectangle: Dikdörtgen
+    circle: Daire
+    triangle: Üçgen
+    rhombus: Eşkenar dörtgen

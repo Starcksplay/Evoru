@@ -378,3 +378,141 @@ editor:
   pages: Trang
   untitled: Chưa đặt tên
   needsToSaveBeforeExiting: Đang lưu… Bạn có thể rời trình chỉnh sửa khi hoàn tất
+
+evoru:
+  basedOnSaber: Dựa trên Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Sổ tay"
+    addFolder: "+ Thư mục"
+    newNotebookTitle: Sổ tay mới
+    newNotebookHint: Tên sổ tay (vd. Vật lý)
+    create: Tạo
+  trash:
+    title: Thùng rác
+    titleWithCount: Thùng rác ($n)
+    emptyAction: Dọn sạch thùng rác
+    emptyTitle: Thùng rác trống
+    emptySubtitle: Ghi chú đã xóa được giữ lại trong 30 ngày trước khi bị xóa vĩnh viễn.
+    emptyConfirmTitle: Dọn sạch thùng rác
+    emptyConfirmBody: Tất cả ghi chú trong thùng rác cục bộ sẽ bị xóa vĩnh viễn. Hành động này không thể hoàn tác.
+    emptyConfirmButton: Dọn sạch
+    emptiedSnack: Đã dọn sạch thùng rác
+    deleteForeverTitle: Xóa vĩnh viễn
+    deleteForeverBody: 'Xóa vĩnh viễn "$name"? Hành động này không thể hoàn tác.'
+    deleteForeverButton: Xóa
+    deletedForeverSnack: 'Đã xóa vĩnh viễn "$name"'
+    restoreTooltip: Khôi phục
+    deleteForeverTooltip: Xóa vĩnh viễn
+    restoredSnack: 'Đã khôi phục "$name"'
+    folderPrefix: "Thư mục: $folder"
+    rootFolderName: Trang chủ
+    expiresToday: Hết hạn hôm nay
+    daysLeftOne: Còn 1 ngày
+    daysLeftMany: Còn $n ngày
+    moveConfirmOne: Ghi chú sẽ được chuyển vào Thùng rác và có thể khôi phục trong 30 ngày.
+    moveConfirmMany: "$n ghi chú sẽ được chuyển vào Thùng rác và có thể khôi phục trong 30 ngày."
+    movedOneSnack: 'Đã chuyển "$name" vào Thùng rác'
+    movedManySnack: "$n ghi chú đã được chuyển vào Thùng rác"
+    undo: Hoàn tác
+  drive:
+    title: Sao lưu Google Drive
+    subtitle: Thư mục Evoru_Backup • MD5 gia tăng
+    sessionExpiredBanner: 'Phiên Google của bạn đã hết hạn. Nhấn "Kết nối lại" để tiếp tục sao lưu.'
+    statusExpired: Đã hết hạn
+    statusConnected: Đã kết nối
+    signOutTooltip: Đăng xuất
+    reconnectButton: Kết nối lại với Google
+    backupNowButton: Đồng bộ ngay
+    restoreButton: Khôi phục từ Drive
+    signInDescription: Đăng nhập bằng tài khoản Google của bạn để tự động sao lưu sổ tay mà không bị trùng lặp.
+    signInButton: Đăng nhập bằng Google
+    wifiOnlySwitch: Chỉ sao lưu qua Wi-Fi
+    trashOnDeleteSwitch: Đồng thời chuyển vào thùng rác Drive khi xóa
+    lastBackupNever: "Sao lưu gần nhất: chưa bao giờ"
+    lastBackupAt: "Sao lưu gần nhất: $date"
+    msgMobileOnly: Sao lưu Google Drive chỉ khả dụng trên Android/iOS.
+    msgSigningIn: Đang đăng nhập bằng Google...
+    msgConnectedFallback: Đã kết nối Google Drive
+    msgConnectedAs: Đã kết nối với $email
+    msgSignInError: "Lỗi đăng nhập: $error"
+    msgSigningOut: Đang đăng xuất...
+    msgSignedOut: Đã đăng xuất
+    msgBackupInProgress: Đang có một bản sao lưu đang chạy.
+    msgOperationInProgress: Đang có một thao tác đang chạy.
+    msgWaitingWifi: Đang chờ kết nối Wi-Fi.
+    msgNoInternet: Không có kết nối internet.
+    msgWifiOnlyEnabled: 'Chế độ "Chỉ Wi-Fi" đang bật. Hãy kết nối Wi-Fi.'
+    msgPreparingBackup: Đang đồng bộ...
+    msgSessionExpiredRetry: Phiên Google đã hết hạn. Vui lòng đăng nhập lại.
+    msgSignInFirst: Vui lòng đăng nhập bằng Google trước.
+    msgCheckingProgress: Đang kiểm tra $current/$total...
+    msgBackupSummary: "Đã tải lên $uploaded, giữ nguyên $skipped"
+    msgBackupSummaryErrors: "Đã tải lên $uploaded, giữ nguyên $skipped ($failed thất bại)"
+    msgBackupConnectionError: Lỗi kết nối khi sao lưu lên Drive.
+    msgSearchingBackup: Đang tìm bản sao lưu trên Drive...
+    msgRestoringProgress: Đang khôi phục $current/$total...
+    msgRestoreSummary: "Đã khôi phục $downloaded, đã cập nhật $skipped"
+    msgRestoreSummaryErrors: "Đã khôi phục $downloaded, đã cập nhật $skipped ($failed thất bại)"
+    msgRestoreConnectionError: Lỗi kết nối khi khôi phục từ Drive.
+  settings:
+    pureDarkTitle: Chế độ tối thuần (AMOLED)
+    pureDarkSubtitle: "Sử dụng nền đen thuần (#000000) trong chế độ tối"
+    accentBlue: Xanh Evoru
+    accentCyan: Xanh lơ
+    accentGold: Vàng kim
+    toolsSection: Công cụ Evoru
+    shapeAssistantTitle: Trợ lý hình khối
+    shapeAssistantSubtitle: Chuyển đổi nét vẽ giữ yên thành hình khối có thể chỉnh sửa
+    microGesturesTitle: Cử chỉ nhanh
+    microGesturesSubtitle: Vẽ nguệch ngoạc hoặc gạch đè lên nét vẽ để xóa ngay lập tức
+    scribbleSensitivityTitle: Độ nhạy gạch xóa
+    scribbleSensitivitySensitive: Nhạy
+    scribbleSensitivityNormal: Bình thường
+    scribbleSensitivityStrict: Nghiêm ngặt
+    stylusOnlyTitle: Chế độ chỉ dùng bút khi mở
+    stylusOnlySubtitle: Tắt vẽ bằng ngón tay khi mở ghi chú (chống tì tay)
+    rememberLastPageTitle: Nhớ trang cuối cùng
+    rememberLastPageSubtitle: Tự động quay lại trang cuối cùng và vị trí cuộn trong mỗi sổ tay
+    openLastNoteTitle: Mở sổ tay gần nhất khi khởi động
+    openLastNoteSubtitle: Tự động tiếp tục từ nơi bạn đã dừng lại
+    defaultTemplateTitle: Mẫu mặc định
+    defaultTemplateSubtitle: Kiểu giấy tự động cho sổ tay mới
+    patternNone: Trắng trơn
+    patternLined: Kẻ ngang
+    patternGrid: Ô vuông
+    patternDots: Chấm bi
+    lineSpacingTitle: Khoảng cách dòng
+    lineSpacingSubtitle: Khoảng cách mặc định cho sổ tay mới
+    customizeToolbarTitle: Tùy chỉnh thanh công cụ
+    customizeToolbarSubtitle: Hiện hoặc ẩn các công cụ phụ (bút, bút dạ quang, tẩy, dây thòng lọng, hoàn tác/làm lại luôn bật)
+    toolPencil: Bút chì than
+    toolLaser: Đèn laser chỉ điểm
+    toolPhoto: Chèn hình ảnh
+    toolText: Văn bản
+    toolFullscreen: Toàn màn hình
+    paperColorTitle: Màu giấy mặc định
+    paperColorSubtitle: Màu nền cho sổ tay mới
+    paperColorWhite: Trắng
+    paperColorCream: Kem
+    paperColorWarmYellow: Vàng ghi chú
+    paperColorSoftGray: Xám dịu
+    paperColorIceBlue: Xanh băng
+    patternIntensityTitle: Độ tương phản nét mẫu
+    patternIntensitySubtitle: Độ rõ của các đường kẻ và dấu chấm nền
+    intensitySoft: Nhẹ
+    intensityNormal: Bình thường
+    intensityBold: Đậm
+    lineThicknessTitle: Độ dày nét mặc định
+  patterns:
+    graph: Lưới kỹ thuật
+    isometric: Đẳng cự
+    twoColumns: Hai cột
+    checklist: Danh sách kiểm tra
+    planner: Lịch tuần
+  shapes:
+    line: Đường thẳng
+    arrow: Mũi tên
+    rectangle: Hình chữ nhật
+    circle: Hình tròn
+    triangle: Hình tam giác
+    rhombus: Hình thoi

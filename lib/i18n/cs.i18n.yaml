@@ -378,3 +378,141 @@ editor:
   pages: Stránky
   untitled: Nepojmenovaná poznámka
   needsToSaveBeforeExiting: Ukládání změn… Po skončení této operace můžete editor bezpečně opustit
+
+evoru:
+  basedOnSaber: Založeno na Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Sešit"
+    addFolder: "+ Složka"
+    newNotebookTitle: Nový sešit
+    newNotebookHint: Název sešitu (např. Fyzika)
+    create: Vytvořit
+  trash:
+    title: Koš
+    titleWithCount: Koš ($n)
+    emptyAction: Vysypat koš
+    emptyTitle: Koš je prázdný
+    emptySubtitle: Smazané poznámky se uchovávají po dobu 30 dnů, než budou trvale odstraněny.
+    emptyConfirmTitle: Vysypat koš
+    emptyConfirmBody: Všechny poznámky v místním koši budou trvale smazány. Tuto akci nelze vrátit zpět.
+    emptyConfirmButton: Vysypat
+    emptiedSnack: Koš byl vysypán
+    deleteForeverTitle: Trvale smazat
+    deleteForeverBody: 'Trvale smazat "$name"? Tuto akci nelze vrátit zpět.'
+    deleteForeverButton: Smazat
+    deletedForeverSnack: '"$name" trvale smazáno'
+    restoreTooltip: Obnovit
+    deleteForeverTooltip: Trvale smazat
+    restoredSnack: '"$name" obnoveno'
+    folderPrefix: "Složka: $folder"
+    rootFolderName: Domů
+    expiresToday: Vyprší dnes
+    daysLeftOne: Zbývá 1 den
+    daysLeftMany: Zbývá $n dnů
+    moveConfirmOne: Poznámka bude přesunuta do koše a lze ji obnovit po dobu 30 dnů.
+    moveConfirmMany: "$n poznámek bude přesunuto do koše a lze je obnovit po dobu 30 dnů."
+    movedOneSnack: '"$name" přesunuto do koše'
+    movedManySnack: "$n poznámek přesunuto do koše"
+    undo: Zpět
+  drive:
+    title: Záloha na Google Drive
+    subtitle: Složka Evoru_Backup • Přírůstkové MD5
+    sessionExpiredBanner: 'Platnost relace Google vypršela. Klepnutím na "Znovu připojit" pokračujte v zálohování.'
+    statusExpired: Vypršela
+    statusConnected: Připojeno
+    signOutTooltip: Odhlásit se
+    reconnectButton: Znovu připojit přes Google
+    backupNowButton: Synchronizovat nyní
+    restoreButton: Obnovit z Drive
+    signInDescription: Přihlaste se účtem Google a automaticky zálohujte své sešity bez duplicit.
+    signInButton: Přihlásit se přes Google
+    wifiOnlySwitch: Zálohovat pouze přes Wi-Fi
+    trashOnDeleteSwitch: Při smazání přesunout také do koše na Drive
+    lastBackupNever: "Poslední záloha: nikdy"
+    lastBackupAt: "Poslední záloha: $date"
+    msgMobileOnly: Záloha na Google Drive je dostupná pouze v systému Android/iOS.
+    msgSigningIn: Přihlašování přes Google...
+    msgConnectedFallback: Google Drive připojen
+    msgConnectedAs: Připojen jako $email
+    msgSignInError: "Chyba přihlášení: $error"
+    msgSigningOut: Odhlašování...
+    msgSignedOut: Odhlášeno
+    msgBackupInProgress: Zálohování již probíhá.
+    msgOperationInProgress: Operace již probíhá.
+    msgWaitingWifi: Čekání na připojení Wi-Fi.
+    msgNoInternet: Žádné připojení k internetu.
+    msgWifiOnlyEnabled: 'Režim "Pouze Wi-Fi" je zapnutý. Připojte se k Wi-Fi.'
+    msgPreparingBackup: Synchronizace...
+    msgSessionExpiredRetry: Platnost relace Google vypršela. Přihlaste se prosím znovu.
+    msgSignInFirst: Nejprve se prosím přihlaste přes Google.
+    msgCheckingProgress: Kontrola $current/$total...
+    msgBackupSummary: "$uploaded nahráno, $skipped beze změny"
+    msgBackupSummaryErrors: "$uploaded nahráno, $skipped beze změny ($failed selhalo)"
+    msgBackupConnectionError: Chyba připojení při zálohování na Drive.
+    msgSearchingBackup: Hledání zálohy na Drive...
+    msgRestoringProgress: Obnovování $current/$total...
+    msgRestoreSummary: "$downloaded obnoveno, $skipped aktuálních"
+    msgRestoreSummaryErrors: "$downloaded obnoveno, $skipped aktuálních ($failed selhalo)"
+    msgRestoreConnectionError: Chyba připojení při obnovování z Drive.
+  settings:
+    pureDarkTitle: Čistě tmavý režim (AMOLED)
+    pureDarkSubtitle: "Použít v tmavém režimu čistě černé pozadí (#000000)"
+    accentBlue: Evoru modrá
+    accentCyan: Azurová
+    accentGold: Zlatá
+    toolsSection: Nástroje Evoru
+    shapeAssistantTitle: Asistent tvarů
+    shapeAssistantSubtitle: Převést podržené tahy na upravitelné tvary
+    microGesturesTitle: Rychlá gesta
+    microGesturesSubtitle: Přečmáráním nebo škrtnutím tahů je okamžitě smažete
+    scribbleSensitivityTitle: Citlivost přečmárání
+    scribbleSensitivitySensitive: Citlivá
+    scribbleSensitivityNormal: Normální
+    scribbleSensitivityStrict: Přísná
+    stylusOnlyTitle: Režim pouze stylusu při otevření
+    stylusOnlySubtitle: Zakázat kreslení prstem při otevření poznámky (odmítnutí dlaně)
+    rememberLastPageTitle: Zapamatovat si poslední stránku
+    rememberLastPageSubtitle: Automaticky se vrátit na poslední stránku a pozici posouvání v každém sešitu
+    openLastNoteTitle: Otevřít poslední sešit při spuštění
+    openLastNoteSubtitle: Automaticky pokračovat tam, kde jste přestali
+    defaultTemplateTitle: Výchozí šablona
+    defaultTemplateSubtitle: Automatický vzor papíru pro nové sešity
+    patternNone: Prázdný
+    patternLined: Linkovaný
+    patternGrid: Čtverečkovaný
+    patternDots: Tečkovaný
+    lineSpacingTitle: Řádkování
+    lineSpacingSubtitle: Výchozí rozestupy pro nové sešity
+    customizeToolbarTitle: Přizpůsobit panel nástrojů
+    customizeToolbarSubtitle: Zobrazit nebo skrýt vedlejší nástroje (pero, zvýrazňovač, guma, laso a zpět/vpřed zůstávají vždy aktivní)
+    toolPencil: Grafitová tužka
+    toolLaser: Laserové ukazovátko
+    toolPhoto: Vložit obrázek
+    toolText: Text
+    toolFullscreen: Celá obrazovka
+    paperColorTitle: Výchozí barva papíru
+    paperColorSubtitle: Odstín pozadí pro nové sešity
+    paperColorWhite: Bílá
+    paperColorCream: Krémová
+    paperColorWarmYellow: Žlutý blok
+    paperColorSoftGray: Jemně šedá
+    paperColorIceBlue: Ledově modrá
+    patternIntensityTitle: Kontrast čar vzoru
+    patternIntensitySubtitle: Viditelnost čar a teček na pozadí
+    intensitySoft: Jemný
+    intensityNormal: Normální
+    intensityBold: Výrazný
+    lineThicknessTitle: Výchozí tloušťka čáry
+  patterns:
+    graph: Technická mřížka
+    isometric: Izometrický
+    twoColumns: Dva sloupce
+    checklist: Kontrolní seznam
+    planner: Týdenní plánovač
+  shapes:
+    line: Čára
+    arrow: Šipka
+    rectangle: Obdélník
+    circle: Kruh
+    triangle: Trojúhelník
+    rhombus: Kosočtverec

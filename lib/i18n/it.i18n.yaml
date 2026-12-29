@@ -378,3 +378,141 @@ editor:
   pages: Pagine
   untitled: Senza titolo
   needsToSaveBeforeExiting: Salvataggio delle modifiche… Puoi tranquillamente uscire dall'editor una volta completato
+
+evoru:
+  basedOnSaber: Based on Saber (GPLv3)
+  notebook:
+    addNotebook: "+ Quaderno"
+    addFolder: "+ Cartella"
+    newNotebookTitle: Nuovo quaderno
+    newNotebookHint: Nome del quaderno (es. Fisica)
+    create: Crea
+  trash:
+    title: Cestino
+    titleWithCount: Cestino ($n)
+    emptyAction: Svuota cestino
+    emptyTitle: Il cestino è vuoto
+    emptySubtitle: Le note eliminate vengono conservate per 30 giorni prima di essere rimosse definitivamente.
+    emptyConfirmTitle: Svuota cestino
+    emptyConfirmBody: Tutte le note nel cestino locale verranno eliminate definitivamente. Questa azione non può essere annullata.
+    emptyConfirmButton: Svuota
+    emptiedSnack: Cestino svuotato
+    deleteForeverTitle: Elimina definitivamente
+    deleteForeverBody: "Eliminare definitivamente \"$name\"? Questa azione non può essere annullata."
+    deleteForeverButton: Elimina
+    deletedForeverSnack: '"$name" eliminata definitivamente'
+    restoreTooltip: Ripristina
+    deleteForeverTooltip: Elimina definitivamente
+    restoredSnack: '"$name" ripristinata'
+    folderPrefix: "Cartella: $folder"
+    rootFolderName: Home
+    expiresToday: Scade oggi
+    daysLeftOne: 1 giorno rimanente
+    daysLeftMany: "$n giorni rimanenti"
+    moveConfirmOne: La nota verrà spostata nel Cestino e potrà essere ripristinata per 30 giorni.
+    moveConfirmMany: Le $n note verranno spostate nel Cestino e potranno essere ripristinate per 30 giorni.
+    movedOneSnack: '"$name" spostata nel Cestino'
+    movedManySnack: "$n note spostate nel Cestino"
+    undo: Annulla
+  drive:
+    title: Backup su Google Drive
+    subtitle: Cartella Evoru_Backup • MD5 incrementale
+    sessionExpiredBanner: "La sessione Google è scaduta. Tocca \"Riconnetti\" per continuare il backup."
+    statusExpired: Scaduta
+    statusConnected: Connesso
+    signOutTooltip: Esci
+    reconnectButton: Riconnetti con Google
+    backupNowButton: Sincronizza ora
+    restoreButton: Ripristina da Drive
+    signInDescription: Accedi con il tuo account Google per eseguire automaticamente il backup dei tuoi quaderni senza duplicati.
+    signInButton: Accedi con Google
+    wifiOnlySwitch: Esegui backup solo su Wi-Fi
+    trashOnDeleteSwitch: Sposta anche nel cestino di Drive quando elimini
+    lastBackupNever: "Ultimo backup: mai"
+    lastBackupAt: "Ultimo backup: $date"
+    msgMobileOnly: Il backup su Google Drive è disponibile solo su Android/iOS.
+    msgSigningIn: Accesso con Google in corso...
+    msgConnectedFallback: Google Drive connesso
+    msgConnectedAs: Connesso come $email
+    msgSignInError: "Errore di accesso: $error"
+    msgSigningOut: Disconnessione in corso...
+    msgSignedOut: Disconnesso
+    msgBackupInProgress: È già in corso un backup.
+    msgOperationInProgress: È già in corso un'operazione.
+    msgWaitingWifi: In attesa della connessione Wi-Fi.
+    msgNoInternet: Nessuna connessione a Internet.
+    msgWifiOnlyEnabled: "La modalità \"Solo Wi-Fi\" è attiva. Connettiti al Wi-Fi."
+    msgPreparingBackup: Sincronizzazione in corso...
+    msgSessionExpiredRetry: Sessione Google scaduta. Accedi nuovamente.
+    msgSignInFirst: Accedi prima con Google.
+    msgCheckingProgress: Controllo $current/$total...
+    msgBackupSummary: "$uploaded caricati, $skipped invariati"
+    msgBackupSummaryErrors: "$uploaded caricati, $skipped invariati ($failed non riusciti)"
+    msgBackupConnectionError: Errore di connessione durante il backup su Drive.
+    msgSearchingBackup: Ricerca del backup su Drive...
+    msgRestoringProgress: Ripristino $current/$total...
+    msgRestoreSummary: "$downloaded ripristinati, $skipped già aggiornati"
+    msgRestoreSummaryErrors: "$downloaded ripristinati, $skipped già aggiornati ($failed non riusciti)"
+    msgRestoreConnectionError: Errore di connessione durante il ripristino da Drive.
+  settings:
+    pureDarkTitle: Modalità scura pura (AMOLED)
+    pureDarkSubtitle: "Usa sfondo nero puro (#000000) in modalità scura"
+    accentBlue: Blu Evoru
+    accentCyan: Ciano
+    accentGold: Oro
+    toolsSection: Strumenti Evoru
+    shapeAssistantTitle: Assistente forme
+    shapeAssistantSubtitle: Converti i tratti mantenuti in forme modificabili
+    microGesturesTitle: Gesti rapidi
+    microGesturesSubtitle: Scarabocchia o cancella sopra i tratti per eliminarli all'istante
+    scribbleSensitivityTitle: Sensibilità scarabocchio
+    scribbleSensitivitySensitive: Sensibile
+    scribbleSensitivityNormal: Normale
+    scribbleSensitivityStrict: Rigida
+    stylusOnlyTitle: Modalità solo stilo all'apertura
+    stylusOnlySubtitle: Disattiva il disegno con il dito all'apertura di una nota (rifiuto del palmo)
+    rememberLastPageTitle: Ricorda ultima pagina
+    rememberLastPageSubtitle: Torna automaticamente all'ultima pagina e posizione di scorrimento in ogni quaderno
+    openLastNoteTitle: Apri ultimo quaderno all'avvio
+    openLastNoteSubtitle: Riprendi automaticamente da dove avevi interrotto
+    defaultTemplateTitle: Modello predefinito
+    defaultTemplateSubtitle: Motivo automatico della pagina per i nuovi quaderni
+    patternNone: Vuoto
+    patternLined: Righe
+    patternGrid: Griglia
+    patternDots: Punti
+    lineSpacingTitle: Interlinea
+    lineSpacingSubtitle: Spaziatura predefinita per i nuovi quaderni
+    customizeToolbarTitle: Personalizza barra degli strumenti
+    customizeToolbarSubtitle: Mostra o nascondi gli strumenti secondari (penna, evidenziatore, gomma, lazo, annulla/ripeti restano sempre attivi)
+    toolPencil: Matita grafite
+    toolLaser: Puntatore laser
+    toolPhoto: Inserisci immagine
+    toolText: Testo
+    toolFullscreen: Schermo intero
+    paperColorTitle: Colore foglio predefinito
+    paperColorSubtitle: Tonalità di sfondo per i nuovi quaderni
+    paperColorWhite: Bianco
+    paperColorCream: Crema
+    paperColorWarmYellow: Blocco giallo
+    paperColorSoftGray: Grigio tenue
+    paperColorIceBlue: Blu ghiaccio
+    patternIntensityTitle: Contrasto linee del motivo
+    patternIntensitySubtitle: Visibilità delle linee e dei punti di sfondo
+    intensitySoft: Tenue
+    intensityNormal: Normale
+    intensityBold: Intenso
+    lineThicknessTitle: Spessore linea predefinito
+  patterns:
+    graph: Carta millimetrata
+    isometric: Isometrico
+    twoColumns: Due colonne
+    checklist: Lista di controllo
+    planner: Planner settimanale
+  shapes:
+    line: Linea
+    arrow: Freccia
+    rectangle: Rettangolo
+    circle: Cerchio
+    triangle: Triangolo
+    rhombus: Rombo

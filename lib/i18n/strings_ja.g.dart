@@ -44,6 +44,7 @@ class TranslationsJa extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$ja appInfo = _Translations$appInfo$ja._(_root);
 	@override late final _Translations$update$ja update = _Translations$update$ja._(_root);
 	@override late final _Translations$editor$ja editor = _Translations$editor$ja._(_root);
+	@override late final _Translations$evoru$ja evoru = _Translations$evoru$ja._(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class _Translations$editor$ja extends Translations$editor$en {
 	@override String get pages => 'ページ';
 	@override String get untitled => '無題';
 	@override String get needsToSaveBeforeExiting => '変更を保存する… 編集が終わったら、エディターを安全に終了することができます。';
+}
+
+// Path: evoru
+class _Translations$evoru$ja extends Translations$evoru$en {
+	_Translations$evoru$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Saber ベース (GPLv3)';
+	@override late final _Translations$evoru$notebook$ja notebook = _Translations$evoru$notebook$ja._(_root);
+	@override late final _Translations$evoru$trash$ja trash = _Translations$evoru$trash$ja._(_root);
+	@override late final _Translations$evoru$drive$ja drive = _Translations$evoru$drive$ja._(_root);
+	@override late final _Translations$evoru$settings$ja settings = _Translations$evoru$settings$ja._(_root);
+	@override late final _Translations$evoru$patterns$ja patterns = _Translations$evoru$patterns$ja._(_root);
+	@override late final _Translations$evoru$shapes$ja shapes = _Translations$evoru$shapes$ja._(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class _Translations$editor$hud$ja extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => '一本指でのパン操作を無効にする';
 	@override String get unlockAxisAlignedPan => '水平または垂直へのパンロックを解除';
 	@override String get lockAxisAlignedPan => 'パンニングを水平または垂直にロックする';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$ja extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ ノート';
+	@override String get addFolder => '+ フォルダ';
+	@override String get newNotebookTitle => '新しいノート';
+	@override String get newNotebookHint => 'ノート名（例：物理）';
+	@override String get create => '作成';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$ja extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'ゴミ箱';
+	@override String titleWithCount({required Object n}) => 'ゴミ箱 (${n})';
+	@override String get emptyAction => 'ゴミ箱を空にする';
+	@override String get emptyTitle => 'ゴミ箱は空です';
+	@override String get emptySubtitle => '削除されたメモは30日間保持された後、完全に削除されます。';
+	@override String get emptyConfirmTitle => 'ゴミ箱を空にする';
+	@override String get emptyConfirmBody => 'ローカルのゴミ箱にあるすべてのメモが完全に削除されます。この操作は元に戻せません。';
+	@override String get emptyConfirmButton => '空にする';
+	@override String get emptiedSnack => 'ゴミ箱を空にしました';
+	@override String get deleteForeverTitle => '完全に削除';
+	@override String deleteForeverBody({required Object name}) => '「${name}」を完全に削除しますか？この操作は元に戻せません。';
+	@override String get deleteForeverButton => '削除';
+	@override String deletedForeverSnack({required Object name}) => '「${name}」を完全に削除しました';
+	@override String get restoreTooltip => '復元';
+	@override String get deleteForeverTooltip => '完全に削除';
+	@override String restoredSnack({required Object name}) => '「${name}」を復元しました';
+	@override String folderPrefix({required Object folder}) => 'フォルダ: ${folder}';
+	@override String get rootFolderName => 'ホーム';
+	@override String get expiresToday => '本日期限切れ';
+	@override String get daysLeftOne => '残り1日';
+	@override String daysLeftMany({required Object n}) => '残り ${n} 日';
+	@override String get moveConfirmOne => 'メモはゴミ箱に移動され、30日間復元できます。';
+	@override String moveConfirmMany({required Object n}) => '${n} 件のメモはゴミ箱に移動され、30日間復元できます。';
+	@override String movedOneSnack({required Object name}) => '「${name}」をゴミ箱に移動しました';
+	@override String movedManySnack({required Object n}) => '${n} 件のメモをゴミ箱に移動しました';
+	@override String get undo => '元に戻す';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$ja extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Google Drive バックアップ';
+	@override String get subtitle => 'Evoru_Backup フォルダ • 増分 MD5';
+	@override String get sessionExpiredBanner => 'Google セッションの有効期限が切れました。バックアップを続行するには「再接続」をタップしてください。';
+	@override String get statusExpired => '期限切れ';
+	@override String get statusConnected => '接続済み';
+	@override String get signOutTooltip => 'ログアウト';
+	@override String get reconnectButton => 'Google と再接続';
+	@override String get backupNowButton => '今すぐ同期';
+	@override String get restoreButton => 'Drive から復元';
+	@override String get signInDescription => 'Google アカウントでログインすると、重複なしでノートを自動的にバックアップできます。';
+	@override String get signInButton => 'Google でログイン';
+	@override String get wifiOnlySwitch => 'Wi-Fi 接続時のみバックアップ';
+	@override String get trashOnDeleteSwitch => '削除時に Drive のゴミ箱にも移動';
+	@override String get lastBackupNever => '前回のバックアップ: なし';
+	@override String lastBackupAt({required Object date}) => '前回のバックアップ: ${date}';
+	@override String get msgMobileOnly => 'Google Drive バックアップは Android/iOS でのみ利用できます。';
+	@override String get msgSigningIn => 'Google でログイン中...';
+	@override String get msgConnectedFallback => 'Google Drive に接続しました';
+	@override String msgConnectedAs({required Object email}) => '${email} として接続中';
+	@override String msgSignInError({required Object error}) => 'ログインエラー: ${error}';
+	@override String get msgSigningOut => 'ログアウト中...';
+	@override String get msgSignedOut => 'ログアウトしました';
+	@override String get msgBackupInProgress => 'バックアップはすでに進行中です。';
+	@override String get msgOperationInProgress => '操作はすでに進行中です。';
+	@override String get msgWaitingWifi => 'Wi-Fi 接続を待機しています。';
+	@override String get msgNoInternet => 'インターネット接続がありません。';
+	@override String get msgWifiOnlyEnabled => '「Wi-Fi のみ」モードが有効です。Wi-Fi に接続してください。';
+	@override String get msgPreparingBackup => '同期中...';
+	@override String get msgSessionExpiredRetry => 'Google セッションの有効期限が切れました。もう一度ログインしてください。';
+	@override String get msgSignInFirst => '先に Google でログインしてください。';
+	@override String msgCheckingProgress({required Object current, required Object total}) => '確認中 ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} 件アップロード、${skipped} 件変更なし';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} 件アップロード、${skipped} 件変更なし（${failed} 件失敗）';
+	@override String get msgBackupConnectionError => 'Drive へのバックアップ中に接続エラーが発生しました。';
+	@override String get msgSearchingBackup => 'Drive でバックアップを検索中...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => '復元中 ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} 件復元、${skipped} 件最新';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} 件復元、${skipped} 件最新（${failed} 件失敗）';
+	@override String get msgRestoreConnectionError => 'Drive からの復元中に接続エラーが発生しました。';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$ja extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'ピュアダークモード (AMOLED)';
+	@override String get pureDarkSubtitle => 'ダークモードで完全な黒 (#000000) の背景を使用する';
+	@override String get accentBlue => 'Evoru ブルー';
+	@override String get accentCyan => 'シアン';
+	@override String get accentGold => 'ゴールド';
+	@override String get toolsSection => 'Evoru ツール';
+	@override String get shapeAssistantTitle => '図形アシスタント';
+	@override String get shapeAssistantSubtitle => '長押ししたストロークを編集可能な図形に変換';
+	@override String get microGesturesTitle => 'クイックジェスチャー';
+	@override String get microGesturesSubtitle => 'ストロークの上をなぞって塗りつぶすように描くと即座に消去';
+	@override String get scribbleSensitivityTitle => '塗りつぶし消去の感度';
+	@override String get scribbleSensitivitySensitive => '高感度';
+	@override String get scribbleSensitivityNormal => '標準';
+	@override String get scribbleSensitivityStrict => '厳密';
+	@override String get stylusOnlyTitle => '開いたときにスタイラス専用モード';
+	@override String get stylusOnlySubtitle => 'メモを開くときに指での描画を無効化（パームリジェクション）';
+	@override String get rememberLastPageTitle => '最後のページを記憶';
+	@override String get rememberLastPageSubtitle => '各ノートの最後のページとスクロール位置に自動的に戻る';
+	@override String get openLastNoteTitle => '起動時に最後のノートを開く';
+	@override String get openLastNoteSubtitle => '前回の続きから自動的に再開する';
+	@override String get defaultTemplateTitle => 'デフォルトのテンプレート';
+	@override String get defaultTemplateSubtitle => '新しいノート用の自動用紙パターン';
+	@override String get patternNone => '無地';
+	@override String get patternLined => '横罫線';
+	@override String get patternGrid => '方眼';
+	@override String get patternDots => 'ドット';
+	@override String get lineSpacingTitle => '行間隔';
+	@override String get lineSpacingSubtitle => '新しいノートのデフォルト間隔';
+	@override String get customizeToolbarTitle => 'ツールバーのカスタマイズ';
+	@override String get customizeToolbarSubtitle => 'サブツールの表示・非表示（ペン、マーカー、消しゴム、投げ縄、元に戻す/やり直しは常に有効）';
+	@override String get toolPencil => '鉛筆';
+	@override String get toolLaser => 'レーザーポインター';
+	@override String get toolPhoto => '画像を挿入';
+	@override String get toolText => 'テキスト';
+	@override String get toolFullscreen => '全画面表示';
+	@override String get paperColorTitle => 'デフォルトの用紙色';
+	@override String get paperColorSubtitle => '新しいノートの背景色';
+	@override String get paperColorWhite => 'ホワイト';
+	@override String get paperColorCream => 'クリーム';
+	@override String get paperColorWarmYellow => 'リーガルパッド';
+	@override String get paperColorSoftGray => 'ソフトグレー';
+	@override String get paperColorIceBlue => 'アイスブルー';
+	@override String get patternIntensityTitle => 'パターン線の濃さ';
+	@override String get patternIntensitySubtitle => '背景の線やドットの見やすさ';
+	@override String get intensitySoft => '薄い';
+	@override String get intensityNormal => '標準';
+	@override String get intensityBold => '濃い';
+	@override String get lineThicknessTitle => 'デフォルトの線の太さ';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$ja extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'グラフ方眼';
+	@override String get isometric => '等角投影';
+	@override String get twoColumns => '2列';
+	@override String get checklist => 'チェックリスト';
+	@override String get planner => '週間プランナー';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$ja extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => '直線';
+	@override String get arrow => '矢印';
+	@override String get rectangle => '長方形';
+	@override String get circle => '円';
+	@override String get triangle => '三角形';
+	@override String get rhombus => 'ひし形';
 }
 
 // Path: sentry.consent.description

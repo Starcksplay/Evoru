@@ -44,6 +44,7 @@ class TranslationsZhHansCn extends Translations with BaseTranslations<AppLocale,
 	@override late final Translations$appInfo$zh_Hans_CN appInfo = Translations$appInfo$zh_Hans_CN.internal(_root);
 	@override late final Translations$update$zh_Hans_CN update = Translations$update$zh_Hans_CN.internal(_root);
 	@override late final Translations$editor$zh_Hans_CN editor = Translations$editor$zh_Hans_CN.internal(_root);
+	@override late final Translations$evoru$zh_Hans_CN evoru = Translations$evoru$zh_Hans_CN.internal(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class Translations$editor$zh_Hans_CN extends Translations$editor$en {
 	@override String get pages => '页面';
 	@override String get untitled => '未命名';
 	@override String get needsToSaveBeforeExiting => '正在保存您的更改… 完成后您可以安全地退出编辑器';
+}
+
+// Path: evoru
+class Translations$evoru$zh_Hans_CN extends Translations$evoru$en {
+	Translations$evoru$zh_Hans_CN.internal(TranslationsZhHansCn root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHansCn _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => '基于 Saber (GPLv3)';
+	@override late final Translations$evoru$notebook$zh_Hans_CN notebook = Translations$evoru$notebook$zh_Hans_CN.internal(_root);
+	@override late final Translations$evoru$trash$zh_Hans_CN trash = Translations$evoru$trash$zh_Hans_CN.internal(_root);
+	@override late final Translations$evoru$drive$zh_Hans_CN drive = Translations$evoru$drive$zh_Hans_CN.internal(_root);
+	@override late final Translations$evoru$settings$zh_Hans_CN settings = Translations$evoru$settings$zh_Hans_CN.internal(_root);
+	@override late final Translations$evoru$patterns$zh_Hans_CN patterns = Translations$evoru$patterns$zh_Hans_CN.internal(_root);
+	@override late final Translations$evoru$shapes$zh_Hans_CN shapes = Translations$evoru$shapes$zh_Hans_CN.internal(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class Translations$editor$hud$zh_Hans_CN extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => '禁用单指平移';
 	@override String get unlockAxisAlignedPan => '解锁水平或垂直平移';
 	@override String get lockAxisAlignedPan => '锁定水平或垂直平移';
+}
+
+// Path: evoru.notebook
+class Translations$evoru$notebook$zh_Hans_CN extends Translations$evoru$notebook$en {
+	Translations$evoru$notebook$zh_Hans_CN.internal(TranslationsZhHansCn root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHansCn _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ 笔记本';
+	@override String get addFolder => '+ 文件夹';
+	@override String get newNotebookTitle => '新建笔记本';
+	@override String get newNotebookHint => '笔记本名称（例如：物理）';
+	@override String get create => '创建';
+}
+
+// Path: evoru.trash
+class Translations$evoru$trash$zh_Hans_CN extends Translations$evoru$trash$en {
+	Translations$evoru$trash$zh_Hans_CN.internal(TranslationsZhHansCn root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHansCn _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => '回收站';
+	@override String titleWithCount({required Object n}) => '回收站 (${n})';
+	@override String get emptyAction => '清空回收站';
+	@override String get emptyTitle => '回收站为空';
+	@override String get emptySubtitle => '已删除的笔记会保留 30 天，之后将被永久删除。';
+	@override String get emptyConfirmTitle => '清空回收站';
+	@override String get emptyConfirmBody => '本地回收站中的所有笔记都将被永久删除。此操作无法撤销。';
+	@override String get emptyConfirmButton => '清空';
+	@override String get emptiedSnack => '已清空回收站';
+	@override String get deleteForeverTitle => '永久删除';
+	@override String deleteForeverBody({required Object name}) => '确定要永久删除“${name}”吗？此操作无法撤销。';
+	@override String get deleteForeverButton => '删除';
+	@override String deletedForeverSnack({required Object name}) => '已永久删除“${name}”';
+	@override String get restoreTooltip => '恢复';
+	@override String get deleteForeverTooltip => '永久删除';
+	@override String restoredSnack({required Object name}) => '已恢复“${name}”';
+	@override String folderPrefix({required Object folder}) => '文件夹：${folder}';
+	@override String get rootFolderName => '主页';
+	@override String get expiresToday => '今日过期';
+	@override String get daysLeftOne => '剩余 1 天';
+	@override String daysLeftMany({required Object n}) => '剩余 ${n} 天';
+	@override String get moveConfirmOne => '该笔记将移至回收站，并可在 30 天内恢复。';
+	@override String moveConfirmMany({required Object n}) => '这 ${n} 篇笔记将移至回收站，并可在 30 天内恢复。';
+	@override String movedOneSnack({required Object name}) => '已将“${name}”移至回收站';
+	@override String movedManySnack({required Object n}) => '已将 ${n} 篇笔记移至回收站';
+	@override String get undo => '撤销';
+}
+
+// Path: evoru.drive
+class Translations$evoru$drive$zh_Hans_CN extends Translations$evoru$drive$en {
+	Translations$evoru$drive$zh_Hans_CN.internal(TranslationsZhHansCn root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHansCn _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Google Drive 备份';
+	@override String get subtitle => 'Evoru_Backup 文件夹 • 增量 MD5';
+	@override String get sessionExpiredBanner => '您的 Google 会话已过期。点击“重新连接”以继续备份。';
+	@override String get statusExpired => '已过期';
+	@override String get statusConnected => '已连接';
+	@override String get signOutTooltip => '退出登录';
+	@override String get reconnectButton => '使用 Google 重新连接';
+	@override String get backupNowButton => '立即同步';
+	@override String get restoreButton => '从 Drive 恢复';
+	@override String get signInDescription => '使用您的 Google 账号登录，即可自动备份笔记本且不会产生重复文件。';
+	@override String get signInButton => '使用 Google 登录';
+	@override String get wifiOnlySwitch => '仅在 Wi-Fi 下备份';
+	@override String get trashOnDeleteSwitch => '删除时同时移至 Drive 回收站';
+	@override String get lastBackupNever => '上次备份：从未';
+	@override String lastBackupAt({required Object date}) => '上次备份：${date}';
+	@override String get msgMobileOnly => 'Google Drive 备份仅适用于 Android/iOS。';
+	@override String get msgSigningIn => '正在使用 Google 登录...';
+	@override String get msgConnectedFallback => 'Google Drive 已连接';
+	@override String msgConnectedAs({required Object email}) => '已连接为 ${email}';
+	@override String msgSignInError({required Object error}) => '登录错误：${error}';
+	@override String get msgSigningOut => '正在退出登录...';
+	@override String get msgSignedOut => '已退出登录';
+	@override String get msgBackupInProgress => '已有备份正在进行中。';
+	@override String get msgOperationInProgress => '已有操作正在进行中。';
+	@override String get msgWaitingWifi => '正在等待 Wi-Fi 连接。';
+	@override String get msgNoInternet => '无网络连接。';
+	@override String get msgWifiOnlyEnabled => '已启用“仅限 Wi-Fi”模式。请连接 Wi-Fi。';
+	@override String get msgPreparingBackup => '正在同步...';
+	@override String get msgSessionExpiredRetry => 'Google 会话已过期。请重新登录。';
+	@override String get msgSignInFirst => '请先使用 Google 登录。';
+	@override String msgCheckingProgress({required Object current, required Object total}) => '正在检查 ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '已上传 ${uploaded} 项，未更改 ${skipped} 项';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '已上传 ${uploaded} 项，未更改 ${skipped} 项（${failed} 项失败）';
+	@override String get msgBackupConnectionError => '备份到 Drive 时发生连接错误。';
+	@override String get msgSearchingBackup => '正在 Drive 中搜索备份...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => '正在恢复 ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '已恢复 ${downloaded} 项，已是最新 ${skipped} 项';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '已恢复 ${downloaded} 项，已是最新 ${skipped} 项（${failed} 项失败）';
+	@override String get msgRestoreConnectionError => '从 Drive 恢复时发生连接错误。';
+}
+
+// Path: evoru.settings
+class Translations$evoru$settings$zh_Hans_CN extends Translations$evoru$settings$en {
+	Translations$evoru$settings$zh_Hans_CN.internal(TranslationsZhHansCn root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHansCn _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => '纯黑深色模式 (AMOLED)';
+	@override String get pureDarkSubtitle => '在深色模式下使用纯黑 (#000000) 背景';
+	@override String get accentBlue => 'Evoru 蓝';
+	@override String get accentCyan => '青色';
+	@override String get accentGold => '金色';
+	@override String get toolsSection => 'Evoru 工具';
+	@override String get shapeAssistantTitle => '图形助手';
+	@override String get shapeAssistantSubtitle => '将按住的笔画转换为可编辑的图形';
+	@override String get microGesturesTitle => '快捷手势';
+	@override String get microGesturesSubtitle => '在笔画上涂抹或划擦即可立即擦除';
+	@override String get scribbleSensitivityTitle => '涂抹擦除灵敏度';
+	@override String get scribbleSensitivitySensitive => '灵敏';
+	@override String get scribbleSensitivityNormal => '正常';
+	@override String get scribbleSensitivityStrict => '严格';
+	@override String get stylusOnlyTitle => '打开时仅限手写笔模式';
+	@override String get stylusOnlySubtitle => '打开笔记时禁用手指书写（防误触）';
+	@override String get rememberLastPageTitle => '记住上次浏览页面';
+	@override String get rememberLastPageSubtitle => '自动返回每个笔记本的上次浏览页面和滚动位置';
+	@override String get openLastNoteTitle => '启动时打开上次的笔记本';
+	@override String get openLastNoteSubtitle => '自动从上次离开的位置继续';
+	@override String get defaultTemplateTitle => '默认模板';
+	@override String get defaultTemplateSubtitle => '新建笔记本的自动纸张底纹';
+	@override String get patternNone => '空白';
+	@override String get patternLined => '横线';
+	@override String get patternGrid => '方格';
+	@override String get patternDots => '点阵';
+	@override String get lineSpacingTitle => '行间距';
+	@override String get lineSpacingSubtitle => '新建笔记本的默认间距';
+	@override String get customizeToolbarTitle => '自定义工具栏';
+	@override String get customizeToolbarSubtitle => '显示或隐藏次要工具（钢笔、荧光笔、橡皮擦、套索、撤销/重做始终保持启用）';
+	@override String get toolPencil => '石墨铅笔';
+	@override String get toolLaser => '激光笔';
+	@override String get toolPhoto => '插入图片';
+	@override String get toolText => '文本';
+	@override String get toolFullscreen => '全屏';
+	@override String get paperColorTitle => '默认纸张颜色';
+	@override String get paperColorSubtitle => '新建笔记本的背景色调';
+	@override String get paperColorWhite => '白色';
+	@override String get paperColorCream => '米白';
+	@override String get paperColorWarmYellow => '淡黄便签纸';
+	@override String get paperColorSoftGray => '柔和灰';
+	@override String get paperColorIceBlue => '冰蓝';
+	@override String get patternIntensityTitle => '底纹线条对比度';
+	@override String get patternIntensitySubtitle => '背景线条和圆点的可见度';
+	@override String get intensitySoft => '柔和';
+	@override String get intensityNormal => '正常';
+	@override String get intensityBold => '清晰';
+	@override String get lineThicknessTitle => '默认线条粗细';
+}
+
+// Path: evoru.patterns
+class Translations$evoru$patterns$zh_Hans_CN extends Translations$evoru$patterns$en {
+	Translations$evoru$patterns$zh_Hans_CN.internal(TranslationsZhHansCn root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHansCn _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => '工程网格';
+	@override String get isometric => '等距网格';
+	@override String get twoColumns => '双栏';
+	@override String get checklist => '清单';
+	@override String get planner => '每周计划';
+}
+
+// Path: evoru.shapes
+class Translations$evoru$shapes$zh_Hans_CN extends Translations$evoru$shapes$en {
+	Translations$evoru$shapes$zh_Hans_CN.internal(TranslationsZhHansCn root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHansCn _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => '直线';
+	@override String get arrow => '箭头';
+	@override String get rectangle => '矩形';
+	@override String get circle => '圆形';
+	@override String get triangle => '三角形';
+	@override String get rhombus => '菱形';
 }
 
 // Path: sentry.consent.description

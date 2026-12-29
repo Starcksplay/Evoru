@@ -44,6 +44,7 @@ class TranslationsFr extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$appInfo$fr appInfo = _Translations$appInfo$fr._(_root);
 	@override late final _Translations$update$fr update = _Translations$update$fr._(_root);
 	@override late final _Translations$editor$fr editor = _Translations$editor$fr._(_root);
+	@override late final _Translations$evoru$fr evoru = _Translations$evoru$fr._(_root);
 }
 
 // Path: common
@@ -233,6 +234,22 @@ class _Translations$editor$fr extends Translations$editor$en {
 	@override String get pages => 'Pages';
 	@override String get untitled => 'Sans titre';
 	@override String get needsToSaveBeforeExiting => 'Sauvegarde en cours… Vous pourrez quitter l\'éditeur en toute sécurité une fois qu\'elle sera terminée';
+}
+
+// Path: evoru
+class _Translations$evoru$fr extends Translations$evoru$en {
+	_Translations$evoru$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get basedOnSaber => 'Basé sur Saber (GPLv3)';
+	@override late final _Translations$evoru$notebook$fr notebook = _Translations$evoru$notebook$fr._(_root);
+	@override late final _Translations$evoru$trash$fr trash = _Translations$evoru$trash$fr._(_root);
+	@override late final _Translations$evoru$drive$fr drive = _Translations$evoru$drive$fr._(_root);
+	@override late final _Translations$evoru$settings$fr settings = _Translations$evoru$settings$fr._(_root);
+	@override late final _Translations$evoru$patterns$fr patterns = _Translations$evoru$patterns$fr._(_root);
+	@override late final _Translations$evoru$shapes$fr shapes = _Translations$evoru$shapes$fr._(_root);
 }
 
 // Path: home.tabs
@@ -854,6 +871,189 @@ class _Translations$editor$hud$fr extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Désactiver le défilement à un seul doigt';
 	@override String get unlockAxisAlignedPan => 'Déverrouiller le panoramique à l\'horizontale ou à la verticale';
 	@override String get lockAxisAlignedPan => 'Verrouiller le panoramique à l\'horizontale ou à la verticale';
+}
+
+// Path: evoru.notebook
+class _Translations$evoru$notebook$fr extends Translations$evoru$notebook$en {
+	_Translations$evoru$notebook$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get addNotebook => '+ Cahier';
+	@override String get addFolder => '+ Dossier';
+	@override String get newNotebookTitle => 'Nouveau cahier';
+	@override String get newNotebookHint => 'Nom du cahier (ex. Physique)';
+	@override String get create => 'Créer';
+}
+
+// Path: evoru.trash
+class _Translations$evoru$trash$fr extends Translations$evoru$trash$en {
+	_Translations$evoru$trash$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Corbeille';
+	@override String titleWithCount({required Object n}) => 'Corbeille (${n})';
+	@override String get emptyAction => 'Vider la corbeille';
+	@override String get emptyTitle => 'La corbeille est vide';
+	@override String get emptySubtitle => 'Les notes supprimées sont conservées pendant 30 jours avant d\'être définitivement effacées.';
+	@override String get emptyConfirmTitle => 'Vider la corbeille';
+	@override String get emptyConfirmBody => 'Toutes les notes de la corbeille locale seront définitivement supprimées. Cette action est irréversible.';
+	@override String get emptyConfirmButton => 'Vider';
+	@override String get emptiedSnack => 'Corbeille vidée';
+	@override String get deleteForeverTitle => 'Supprimer définitivement';
+	@override String deleteForeverBody({required Object name}) => 'Supprimer définitivement "${name}" ? Cette action est irréversible.';
+	@override String get deleteForeverButton => 'Supprimer';
+	@override String deletedForeverSnack({required Object name}) => '"${name}" supprimée définitivement';
+	@override String get restoreTooltip => 'Restaurer';
+	@override String get deleteForeverTooltip => 'Supprimer définitivement';
+	@override String restoredSnack({required Object name}) => '"${name}" restaurée';
+	@override String folderPrefix({required Object folder}) => 'Dossier : ${folder}';
+	@override String get rootFolderName => 'Accueil';
+	@override String get expiresToday => 'Expire aujourd\'hui';
+	@override String get daysLeftOne => '1 jour restant';
+	@override String daysLeftMany({required Object n}) => '${n} jours restants';
+	@override String get moveConfirmOne => 'La note sera déplacée vers la corbeille et pourra être restaurée pendant 30 jours.';
+	@override String moveConfirmMany({required Object n}) => 'Les ${n} notes seront déplacées vers la corbeille et pourront être restaurées pendant 30 jours.';
+	@override String movedOneSnack({required Object name}) => '"${name}" déplacée vers la corbeille';
+	@override String movedManySnack({required Object n}) => '${n} notes déplacées vers la corbeille';
+	@override String get undo => 'Annuler';
+}
+
+// Path: evoru.drive
+class _Translations$evoru$drive$fr extends Translations$evoru$drive$en {
+	_Translations$evoru$drive$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Sauvegarde Google Drive';
+	@override String get subtitle => 'Dossier Evoru_Backup • MD5 incrémentiel';
+	@override String get sessionExpiredBanner => 'Votre session Google a expiré. Appuyez sur "Reconnecter" pour continuer la sauvegarde.';
+	@override String get statusExpired => 'Expirée';
+	@override String get statusConnected => 'Connecté';
+	@override String get signOutTooltip => 'Se déconnecter';
+	@override String get reconnectButton => 'Se reconnecter avec Google';
+	@override String get backupNowButton => 'Synchroniser maintenant';
+	@override String get restoreButton => 'Restaurer depuis Drive';
+	@override String get signInDescription => 'Connectez-vous avec votre compte Google pour sauvegarder automatiquement vos cahiers sans doublons.';
+	@override String get signInButton => 'Se connecter avec Google';
+	@override String get wifiOnlySwitch => 'Sauvegarder uniquement en Wi-Fi';
+	@override String get trashOnDeleteSwitch => 'Envoyer aussi à la corbeille Drive lors de la suppression';
+	@override String get lastBackupNever => 'Dernière sauvegarde : jamais';
+	@override String lastBackupAt({required Object date}) => 'Dernière sauvegarde : ${date}';
+	@override String get msgMobileOnly => 'La sauvegarde Google Drive est uniquement disponible sur Android/iOS.';
+	@override String get msgSigningIn => 'Connexion à Google...';
+	@override String get msgConnectedFallback => 'Google Drive connecté';
+	@override String msgConnectedAs({required Object email}) => 'Connecté en tant que ${email}';
+	@override String msgSignInError({required Object error}) => 'Erreur de connexion : ${error}';
+	@override String get msgSigningOut => 'Déconnexion...';
+	@override String get msgSignedOut => 'Déconnecté';
+	@override String get msgBackupInProgress => 'Une sauvegarde est déjà en cours.';
+	@override String get msgOperationInProgress => 'Une opération est déjà en cours.';
+	@override String get msgWaitingWifi => 'En attente de connexion Wi-Fi.';
+	@override String get msgNoInternet => 'Aucune connexion Internet.';
+	@override String get msgWifiOnlyEnabled => 'Le mode "Wi-Fi uniquement" est activé. Connectez-vous au Wi-Fi.';
+	@override String get msgPreparingBackup => 'Synchronisation...';
+	@override String get msgSessionExpiredRetry => 'La session Google a expiré. Veuillez vous reconnecter.';
+	@override String get msgSignInFirst => 'Veuillez d\'abord vous connecter avec Google.';
+	@override String msgCheckingProgress({required Object current, required Object total}) => 'Vérification ${current}/${total}...';
+	@override String msgBackupSummary({required Object uploaded, required Object skipped}) => '${uploaded} envoyé(s), ${skipped} inchangé(s)';
+	@override String msgBackupSummaryErrors({required Object uploaded, required Object skipped, required Object failed}) => '${uploaded} envoyé(s), ${skipped} inchangé(s) (${failed} échec(s))';
+	@override String get msgBackupConnectionError => 'Erreur de connexion lors de la sauvegarde sur Drive.';
+	@override String get msgSearchingBackup => 'Recherche de la sauvegarde dans Drive...';
+	@override String msgRestoringProgress({required Object current, required Object total}) => 'Restauration ${current}/${total}...';
+	@override String msgRestoreSummary({required Object downloaded, required Object skipped}) => '${downloaded} restauré(s), ${skipped} à jour';
+	@override String msgRestoreSummaryErrors({required Object downloaded, required Object skipped, required Object failed}) => '${downloaded} restauré(s), ${skipped} à jour (${failed} échec(s))';
+	@override String get msgRestoreConnectionError => 'Erreur de connexion lors de la restauration depuis Drive.';
+}
+
+// Path: evoru.settings
+class _Translations$evoru$settings$fr extends Translations$evoru$settings$en {
+	_Translations$evoru$settings$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get pureDarkTitle => 'Mode sombre pur (AMOLED)';
+	@override String get pureDarkSubtitle => 'Utiliser un fond noir pur (#000000) en mode sombre';
+	@override String get accentBlue => 'Bleu Evoru';
+	@override String get accentCyan => 'Cyan';
+	@override String get accentGold => 'Or';
+	@override String get toolsSection => 'Outils Evoru';
+	@override String get shapeAssistantTitle => 'Assistant de formes';
+	@override String get shapeAssistantSubtitle => 'Convertir les tracés maintenus en formes modifiables';
+	@override String get microGesturesTitle => 'Gestes rapides';
+	@override String get microGesturesSubtitle => 'Gribouillez ou rayez les tracés pour effacer instantanément';
+	@override String get scribbleSensitivityTitle => 'Sensibilité du gribouillage';
+	@override String get scribbleSensitivitySensitive => 'Sensible';
+	@override String get scribbleSensitivityNormal => 'Normale';
+	@override String get scribbleSensitivityStrict => 'Stricte';
+	@override String get stylusOnlyTitle => 'Mode stylet uniquement à l\'ouverture';
+	@override String get stylusOnlySubtitle => 'Désactiver le dessin au doigt à l\'ouverture d\'une note (rejet de la paume)';
+	@override String get rememberLastPageTitle => 'Mémoriser la dernière page';
+	@override String get rememberLastPageSubtitle => 'Revenir automatiquement à la dernière page et position de défilement dans chaque cahier';
+	@override String get openLastNoteTitle => 'Ouvrir le dernier cahier au démarrage';
+	@override String get openLastNoteSubtitle => 'Reprendre automatiquement là où vous vous êtes arrêté';
+	@override String get defaultTemplateTitle => 'Modèle par défaut';
+	@override String get defaultTemplateSubtitle => 'Motif de papier automatique pour les nouveaux cahiers';
+	@override String get patternNone => 'Vierge';
+	@override String get patternLined => 'Ligné';
+	@override String get patternGrid => 'Quadrillé';
+	@override String get patternDots => 'Pointillé';
+	@override String get lineSpacingTitle => 'Interligne';
+	@override String get lineSpacingSubtitle => 'Espacement par défaut pour les nouveaux cahiers';
+	@override String get customizeToolbarTitle => 'Personnaliser la barre d\'outils';
+	@override String get customizeToolbarSubtitle => 'Afficher ou masquer les outils secondaires (stylo, surligneur, gomme, lasso, annuler/rétablir restent toujours actifs)';
+	@override String get toolPencil => 'Crayon graphite';
+	@override String get toolLaser => 'Pointeur laser';
+	@override String get toolPhoto => 'Insérer une image';
+	@override String get toolText => 'Texte';
+	@override String get toolFullscreen => 'Plein écran';
+	@override String get paperColorTitle => 'Couleur de papier par défaut';
+	@override String get paperColorSubtitle => 'Teinte d\'arrière-plan pour les nouveaux cahiers';
+	@override String get paperColorWhite => 'Blanc';
+	@override String get paperColorCream => 'Crème';
+	@override String get paperColorWarmYellow => 'Jaune chaud';
+	@override String get paperColorSoftGray => 'Gris doux';
+	@override String get paperColorIceBlue => 'Bleu glacier';
+	@override String get patternIntensityTitle => 'Contraste des lignes du motif';
+	@override String get patternIntensitySubtitle => 'Visibilité des lignes et des points d\'arrière-plan';
+	@override String get intensitySoft => 'Doux';
+	@override String get intensityNormal => 'Normal';
+	@override String get intensityBold => 'Prononcé';
+	@override String get lineThicknessTitle => 'Épaisseur de ligne par défaut';
+}
+
+// Path: evoru.patterns
+class _Translations$evoru$patterns$fr extends Translations$evoru$patterns$en {
+	_Translations$evoru$patterns$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get graph => 'Grille d\'ingénierie';
+	@override String get isometric => 'Isométrique';
+	@override String get twoColumns => 'Deux colonnes';
+	@override String get checklist => 'Liste de contrôle';
+	@override String get planner => 'Semainier';
+}
+
+// Path: evoru.shapes
+class _Translations$evoru$shapes$fr extends Translations$evoru$shapes$en {
+	_Translations$evoru$shapes$fr._(TranslationsFr root) : this._root = root, super.internal(root);
+
+	final TranslationsFr _root; // ignore: unused_field
+
+	// Translations
+	@override String get line => 'Ligne';
+	@override String get arrow => 'Flèche';
+	@override String get rectangle => 'Rectangle';
+	@override String get circle => 'Cercle';
+	@override String get triangle => 'Triangle';
+	@override String get rhombus => 'Losange';
 }
 
 // Path: sentry.consent.description
