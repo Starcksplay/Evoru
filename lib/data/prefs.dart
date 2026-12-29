@@ -273,6 +273,16 @@ class Stows {
     '',
     volatile: !_isOnMainIsolate,
   );
+  final driveBackupUserName = PlainStow(
+    'driveBackupUserName',
+    '',
+    volatile: !_isOnMainIsolate,
+  );
+  final driveBackupUserPhotoUrl = PlainStow(
+    'driveBackupUserPhotoUrl',
+    '',
+    volatile: !_isOnMainIsolate,
+  );
   static StrokeOptions _strokeOptionsFromJson(Object json) {
     final opts = StrokeOptions.fromJson(json as Map<String, dynamic>);
     // Auto-upgrade legacy blurry defaults (streamline 0.5 / smoothing 0.0)

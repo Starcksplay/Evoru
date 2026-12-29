@@ -13,6 +13,16 @@ class GoogleDriveBackupCard extends StatelessWidget {
     return 'Último respaldo: ${DateFormat('dd/MM/yyyy HH:mm').format(dt)}';
   }
 
+  String _initials(String? name, String email) {
+    final source = (name != null && name.trim().isNotEmpty) ? name.trim() : email;
+    if (source.isEmpty) return 'G';
+    final parts = source.split(RegExp(r'\s+'));
+    if (parts.length >= 2 && parts[0].isNotEmpty && parts[1].isNotEmpty) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    return source[0].toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
     final service = DriveBackupService.instance;
@@ -25,142 +35,285 @@ class GoogleDriveBackupCard extends StatelessWidget {
         stows.driveBackupWifiOnly,
         stows.driveBackupLastSuccessIso,
         stows.driveBackupUserEmail,
+        stows.driveBackupUserName,
+        stows.driveBackupUserPhotoUrl,
       ]),
       builder: (context, _) {
         final email = service.signedInEmail;
+        final name = service.signedInName;
+        final photoUrl = service.signedInPhotoUrl;
         final isSignedIn = email != null;
 
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Card(
             elevation: 0,
             color: colorScheme.surfaceContainerLow,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(20),
               side: BorderSide(color: colorScheme.outlineVariant),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.cloud_done_outlined, color: colorScheme.primary),
-                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.cloud_done_rounded,
+                          color: colorScheme.onPrimaryContainer,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          'Copia de seguridad con Google Drive',
-                          style: textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Copia de seguridad con Google Drive',
+                              style: textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              'Carpeta SaberM11_Backup • Incremental por MD5',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
                   if (service.sessionExpired) ...[
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: colorScheme.errorContainer,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Text(
-                        'La sesión de Google venció. Tocá "Iniciar sesión con Google" para reconectar.',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onErrorContainer,
-                        ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            size: 18,
+                            color: colorScheme.onErrorContainer,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'La sesión de Google venció. Tocá "Reconectar" para seguir respaldando.',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onErrorContainer,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                   ],
                   if (isSignedIn) ...[
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.account_circle,
-                          size: 18,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            email,
-                            style: textTheme.bodyMedium,
-                            overflow: TextOverflow.ellipsis,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: colorScheme.outlineVariant.withValues(
+                            alpha: 0.6,
                           ),
                         ),
-                        TextButton(
-                          onPressed: service.isBusy ? null : service.signOut,
-                          child: const Text('Cerrar sesión'),
-                        ),
-                      ],
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 22,
+                            backgroundColor: colorScheme.primaryContainer,
+                            foregroundImage: (photoUrl != null &&
+                                    photoUrl.isNotEmpty)
+                                ? NetworkImage(photoUrl)
+                                : null,
+                            onForegroundImageError:
+                                (photoUrl != null && photoUrl.isNotEmpty)
+                                ? (_, _) {}
+                                : null,
+                            child: Text(
+                              _initials(name, email),
+                              style: textTheme.titleSmall?.copyWith(
+                                color: colorScheme.onPrimaryContainer,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        (name != null && name.isNotEmpty)
+                                            ? name
+                                            : email,
+                                        style: textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: service.sessionExpired
+                                            ? colorScheme.errorContainer
+                                            : Colors.green.withValues(
+                                                alpha: 0.16,
+                                              ),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        service.sessionExpired
+                                            ? 'Vencida'
+                                            : 'Conectado',
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: service.sessionExpired
+                                              ? colorScheme.onErrorContainer
+                                              : Colors.green.shade700,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (name != null && name.isNotEmpty)
+                                  Text(
+                                    email,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Cerrar sesión',
+                            onPressed: service.isBusy ? null : service.signOut,
+                            icon: const Icon(Icons.logout_rounded, size: 20),
+                          ),
+                        ],
+                      ),
                     ),
-                    if (service.sessionExpired)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
+                    const SizedBox(height: 12),
+                    if (service.sessionExpired) ...[
+                      SizedBox(
+                        width: double.infinity,
                         child: FilledButton.icon(
                           onPressed: service.isBusy ? null : service.signIn,
-                          icon: const Icon(Icons.login),
-                          label: const Text('Iniciar sesión con Google'),
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Reconectar con Google'),
                         ),
                       ),
-                    const SizedBox(height: 4),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                      const SizedBox(height: 8),
+                    ],
+                    Row(
                       children: [
-                        FilledButton.icon(
-                          onPressed: service.isBusy
-                              ? null
-                              : () async {
-                                  final res = await service.backupAll(
-                                    interactive: true,
-                                  );
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(res.message)),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: service.isBusy
+                                ? null
+                                : () async {
+                                    final res = await service.backupAll(
+                                      interactive: true,
                                     );
-                                  }
-                                },
-                          icon: const Icon(Icons.backup),
-                          label: const Text('Respaldar ahora'),
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            SnackBar(
+                                              content: Text(res.message),
+                                            ),
+                                          );
+                                    }
+                                  },
+                            icon: const Icon(Icons.backup_rounded, size: 18),
+                            label: const Text('Respaldar ahora'),
+                          ),
                         ),
-                        OutlinedButton.icon(
-                          onPressed: service.isBusy
-                              ? null
-                              : () async {
-                                  final res = await service.restoreAll();
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(res.message)),
-                                    );
-                                  }
-                                },
-                          icon: const Icon(Icons.cloud_download_outlined),
-                          label: const Text('Restaurar desde Drive'),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: service.isBusy
+                                ? null
+                                : () async {
+                                    final res = await service.restoreAll();
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                            SnackBar(
+                                              content: Text(res.message),
+                                            ),
+                                          );
+                                    }
+                                  },
+                            icon: const Icon(
+                              Icons.cloud_download_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Restaurar'),
+                          ),
                         ),
                       ],
                     ),
                   ] else ...[
                     Text(
-                      'Guardá tus cuadernos (.sbn2) en la carpeta SaberM11_Backup sin duplicados.',
+                      'Iniciá sesión con tu cuenta de Google para respaldar tus cuadernos automáticamente sin duplicados.',
                       style: textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    FilledButton.icon(
-                      onPressed: service.isBusy ? null : service.signIn,
-                      icon: const Icon(Icons.login),
-                      label: const Text('Iniciar sesión con Google'),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: service.isBusy ? null : service.signIn,
+                        icon: const Icon(Icons.login_rounded),
+                        label: const Text('Iniciar sesión con Google'),
+                      ),
                     ),
                   ],
                   if (service.isBusy) ...[
                     const SizedBox(height: 12),
-                    LinearProgressIndicator(value: service.progress),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(value: service.progress),
+                    ),
                   ],
                   if (service.statusMessage != null &&
                       service.statusMessage!.isNotEmpty) ...[
@@ -173,6 +326,7 @@ class GoogleDriveBackupCard extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 8),
+                  const Divider(height: 16),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
                     dense: true,
@@ -182,11 +336,23 @@ class GoogleDriveBackupCard extends StatelessWidget {
                       stows.driveBackupWifiOnly.value = value;
                     },
                   ),
-                  Text(
-                    _formatLastBackup(stows.driveBackupLastSuccessIso.value),
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 14,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        _formatLastBackup(
+                          stows.driveBackupLastSuccessIso.value,
+                        ),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

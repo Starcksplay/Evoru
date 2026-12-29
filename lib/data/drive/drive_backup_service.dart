@@ -87,6 +87,16 @@ class DriveBackupService extends ChangeNotifier {
     return saved.isNotEmpty ? saved : null;
   }
 
+  String? get signedInName {
+    final saved = stows.driveBackupUserName.value;
+    return saved.isNotEmpty ? saved : null;
+  }
+
+  String? get signedInPhotoUrl {
+    final saved = stows.driveBackupUserPhotoUrl.value;
+    return saved.isNotEmpty ? saved : null;
+  }
+
   bool get isSignedIn => signedInEmail != null;
 
   bool get isSupportedPlatform => Platform.isAndroid || Platform.isIOS;
@@ -101,22 +111,30 @@ class DriveBackupService extends ChangeNotifier {
     }
   }
 
-  Future<String?> _fetchConnectedEmail(Map<String, String> headers) async {
+  Future<({String? email, String? name, String? photoUrl})>
+  _fetchConnectedProfile(Map<String, String> headers) async {
     try {
       final resp = await http.get(
-        Uri.parse('$_driveAboutUrl?fields=user(emailAddress,displayName)'),
+        Uri.parse(
+          '$_driveAboutUrl?fields=user(emailAddress,displayName,photoLink)',
+        ),
         headers: headers,
       );
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body) as Map<String, dynamic>;
         final user = data['user'] as Map<String, dynamic>?;
         final email = user?['emailAddress'] as String?;
-        if (email != null && email.isNotEmpty) return email;
+        final name = user?['displayName'] as String?;
+        var photoUrl = user?['photoLink'] as String?;
+        if (photoUrl != null && photoUrl.startsWith('//')) {
+          photoUrl = 'https:$photoUrl';
+        }
+        return (email: email, name: name, photoUrl: photoUrl);
       }
     } catch (e) {
-      _log.warning('Failed to fetch Drive user email: $e');
+      _log.warning('Failed to fetch Drive user profile: $e');
     }
-    return null;
+    return (email: null, name: null, photoUrl: null);
   }
 
   Future<bool> signIn() async {
@@ -136,8 +154,13 @@ class DriveBackupService extends ChangeNotifier {
         'Authorization': 'Bearer ${authz.accessToken}',
         'X-Goog-AuthUser': '0',
       };
-      final email = await _fetchConnectedEmail(headers) ?? 'Google Drive conectado';
+      final profile = await _fetchConnectedProfile(headers);
+      final email = (profile.email != null && profile.email!.isNotEmpty)
+          ? profile.email!
+          : 'Google Drive conectado';
       stows.driveBackupUserEmail.value = email;
+      stows.driveBackupUserName.value = profile.name ?? '';
+      stows.driveBackupUserPhotoUrl.value = profile.photoUrl ?? '';
       _sessionExpired = false;
       _setStatus('Conectado como $email');
       return true;
@@ -168,6 +191,8 @@ class DriveBackupService extends ChangeNotifier {
     } finally {
       _sessionExpired = false;
       stows.driveBackupUserEmail.value = '';
+      stows.driveBackupUserName.value = '';
+      stows.driveBackupUserPhotoUrl.value = '';
       _setStatus('Sesión cerrada');
       _setBusy(false);
     }
