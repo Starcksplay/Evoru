@@ -607,4 +607,115 @@ void main() {
       expect(strict.isScratch, isFalse);
     });
   });
+
+  group('GestureEraser realistic 1000px-page regression suite', () {
+    List<Offset> _genLetterZ({double cx = 400, double cy = 300, double scale = 26}) {
+      const ctrl = [
+        Offset(-0.6, -0.6),
+        Offset(0.6, -0.6),
+        Offset(-0.6, 0.6),
+        Offset(0.65, 0.6),
+      ];
+      final pts = <Offset>[];
+      for (int i = 0; i < ctrl.length - 1; i++) {
+        for (int s = 0; s < 6; s++) {
+          final t = s / 6.0;
+          pts.add(Offset(
+            cx + (ctrl[i].dx + t * (ctrl[i + 1].dx - ctrl[i].dx)) * scale,
+            cy + (ctrl[i].dy + t * (ctrl[i + 1].dy - ctrl[i].dy)) * scale,
+          ));
+        }
+      }
+      pts.add(Offset(cx + ctrl.last.dx * scale, cy + ctrl.last.dy * scale));
+      return pts;
+    }
+
+    List<Offset> _genShortSignature({double cx = 400, double cy = 500}) {
+      // Realistic cursive signature with flowing loops and horizontal tail (no tight scrubbing)
+      return [
+        for (int i = 0; i <= 60; i++)
+          () {
+            final t = i / 60.0;
+            final x = cx - 90.0 + 180.0 * t + 14.0 * math.sin(t * 4 * math.pi);
+            final y = cy - 22.0 * math.sin(t * 3 * math.pi) * (1.0 - 0.5 * t);
+            return Offset(x, y);
+          }(),
+      ];
+    }
+
+    test('positives: fast horizontal, diagonal, short-over-word, and tight zigzag ALL erase', () {
+      final wordStrokes = <List<Offset>>[
+        [const Offset(340, 285), const Offset(340, 315)],
+        [const Offset(375, 285), const Offset(375, 315)],
+        [const Offset(410, 285), const Offset(410, 315)],
+        [const Offset(445, 285), const Offset(445, 315)],
+      ];
+      final wordBounds = [for (final s in wordStrokes) _boundsOf(s)];
+
+      final cases = <String, List<Offset>>{
+        'fast_horizontal_1000px': _genWideFastM11Scribble(cx: 395, cy: 300, width: 110, ampY: 11),
+        'diagonal_scribble_1000px': _genZigZag(cx: 395, cy: 300, width: 120, height: 42, passes: 5, angleRad: 0.65),
+        'short_over_word_1000px': _genZigZag(cx: 395, cy: 300, width: 58, height: 26, passes: 4, angleRad: 0.1),
+        'tight_zigzag_1000px': _genZigZag(cx: 395, cy: 300, width: 70, height: 18, passes: 6, angleRad: -0.15),
+      };
+
+      for (final entry in cases.entries) {
+        final res = GestureEraser.evaluate(
+          scratchRawPoints: entry.value,
+          existingStrokePolylines: wordStrokes,
+          existingStrokeBounds: wordBounds,
+          existingShapes: const [],
+          sensitivity: 1,
+          enableLog: false,
+        );
+        expect(
+          res.isScratch,
+          isTrue,
+          reason: '${entry.key} MUST erase (reason=${res.reason}, rev=${res.maxReversals}, hits=${res.crossEvents})',
+        );
+      }
+    });
+
+    test('negatives: cursive m/w/z/e/s, underline, 1.5-turn closed spiral, short signature, and long straight line NEVER erase', () {
+      // Existing word written above/beside the test strokes
+      final existingWord = <List<Offset>>[
+        [const Offset(340, 260), const Offset(340, 290)],
+        [const Offset(380, 260), const Offset(380, 290)],
+        [const Offset(420, 260), const Offset(420, 290)],
+      ];
+      final existingBounds = [for (final s in existingWord) _boundsOf(s)];
+
+      final negatives = <String, List<Offset>>{
+        'cursive_m_beside_word': _genLetterM(cx: 460, cy: 275, scale: 26),
+        'cursive_w_beside_word': _genLetterW(cx: 460, cy: 275, scale: 26),
+        'cursive_z_over_ink': _genLetterZ(cx: 380, cy: 275, scale: 26),
+        'cursive_e_over_ink': _genE(cx: 380, cy: 275, scale: 26),
+        'cursive_s_over_ink': _genLetterS(cx: 380, cy: 275, scale: 18),
+        'underline_below_word': [
+          for (int i = 0; i <= 24; i++) Offset(320.0 + i * 6.0, 298.0),
+        ],
+        'closed_1_5_turn_spiral_over_ink': _genO(cx: 380, cy: 275, rx: 32, ry: 28, turns: 1.5),
+        'short_signature_in_blank': _genShortSignature(cx: 400, cy: 500),
+        'long_straight_line_across_word': [
+          for (int i = 0; i <= 30; i++) Offset(260.0 + i * 10.0, 275.0),
+        ],
+      };
+
+      for (final entry in negatives.entries) {
+        final res = GestureEraser.evaluate(
+          scratchRawPoints: entry.value,
+          existingStrokePolylines: existingWord,
+          existingStrokeBounds: existingBounds,
+          existingShapes: const [],
+          sensitivity: 1,
+          enableLog: false,
+        );
+        expect(
+          res.isScratch,
+          isFalse,
+          reason: '${entry.key} MUST NOT erase (reason=${res.reason}, rev=${res.maxReversals}, hits=${res.crossEvents})',
+        );
+      }
+    });
+  });
 }
