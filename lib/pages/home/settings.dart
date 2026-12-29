@@ -178,7 +178,6 @@ class _SettingsPageState extends State<SettingsPage> {
             sliver: SliverList.list(
               children: [
                 const GoogleDriveBackupCard(),
-                const Padding(padding: .all(8), child: AppInfo()),
                 SettingsSubtitle(subtitle: t.settings.prefCategories.general),
                 SettingsDropdown(
                   title: t.settings.prefLabels.locale,
@@ -681,6 +680,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   pref: stows.evoruExperimentalPenTuning,
                   afterChange: (_) => Pen.refreshActivePenOptions(),
                 ),
+                const Divider(height: 24),
+                const Padding(padding: .all(8), child: AppInfo()),
               ],
             ),
           ),
