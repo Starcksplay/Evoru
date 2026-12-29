@@ -1,0 +1,961 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:http/http.dart' as http;
+import 'package:logging/logging.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/prefs.dart';
+import 'package:saber/pages/editor/editor.dart';
+
+class DriveBackupSummary {
+  final int uploaded;
+  final int skipped;
+  final int downloaded;
+  final int failed;
+  final String message;
+
+  const DriveBackupSummary({
+    this.uploaded = 0,
+    this.skipped = 0,
+    this.downloaded = 0,
+    this.failed = 0,
+    required this.message,
+  });
+}
+
+class _DriveRemoteItem {
+  final String id;
+  final String name;
+  final String mimeType;
+  final String? md5Checksum;
+
+  const _DriveRemoteItem({
+    required this.id,
+    required this.name,
+    required this.mimeType,
+    this.md5Checksum,
+  });
+
+  bool get isFolder => mimeType == 'application/vnd.google-apps.folder';
+}
+
+class _UnauthorizedDriveException implements Exception {
+  const _UnauthorizedDriveException();
+}
+
+/// Lightweight incremental Google Drive backup service (REST v3 + MD5).
+/// - Zero duplicates: tracks fileId + md5 in drive_sync_index.json and checks
+///   Drive's md5Checksum before uploading; updates existing files via PATCH.
+/// - Preserves subfolder hierarchy inside SaberM11_Backup.
+/// - Uses FileManager.writeFile (atomic .tmp + .bak) when restoring.
+class DriveBackupService extends ChangeNotifier {
+  DriveBackupService._();
+  static final DriveBackupService instance = DriveBackupService._();
+
+  static final _log = Logger('DriveBackupService');
+
+  static const driveScope = 'https://www.googleapis.com/auth/drive.file';
+  static const rootFolderName = 'SaberM11_Backup';
+  static const _indexFileName = 'drive_sync_index.json';
+  static const _driveFilesUrl = 'https://www.googleapis.com/drive/v3/files';
+  static const _driveUploadUrl =
+      'https://www.googleapis.com/upload/drive/v3/files';
+
+  bool _initialized = false;
+  GoogleSignInAccount? _account;
+  bool _isBusy = false;
+  bool _sessionExpired = false;
+  String? _statusMessage;
+  double? _progress;
+  Map<String, Map<String, String>>? _syncIndexCache;
+
+  GoogleSignInAccount? get account => _account;
+  bool get isBusy => _isBusy;
+  bool get sessionExpired => _sessionExpired;
+  String? get statusMessage => _statusMessage;
+  double? get progress => _progress;
+
+  String? get signedInEmail {
+    if (_account != null) return _account!.email;
+    final saved = stows.driveBackupUserEmail.value;
+    return saved.isNotEmpty ? saved : null;
+  }
+
+  bool get isSignedIn => signedInEmail != null;
+
+  bool get isSupportedPlatform => Platform.isAndroid || Platform.isIOS;
+
+  Future<void> ensureInitialized() async {
+    if (_initialized || !isSupportedPlatform) return;
+    _initialized = true;
+    try {
+      await GoogleSignIn.instance.initialize();
+      final silentFuture = GoogleSignIn.instance
+          .attemptLightweightAuthentication();
+      if (silentFuture != null) {
+        final restored = await silentFuture;
+        if (restored != null) {
+          _account = restored;
+          stows.driveBackupUserEmail.value = restored.email;
+          _sessionExpired = false;
+          notifyListeners();
+        }
+      }
+    } catch (e) {
+      _log.warning('GoogleSignIn init failed: $e');
+    }
+  }
+
+  Future<bool> signIn() async {
+    if (!isSupportedPlatform) {
+      _setStatus('Google Drive solo está disponible en Android/iOS.');
+      return false;
+    }
+    if (_isBusy) return false;
+    _setBusy(true, message: 'Iniciando sesión con Google...');
+    try {
+      await ensureInitialized();
+      final user = await GoogleSignIn.instance.authenticate(
+        scopeHint: const [driveScope],
+      );
+      final headers = await user.authorizationClient.authorizationHeaders(
+        const [driveScope],
+        promptIfNecessary: true,
+      );
+      if (headers == null) {
+        _sessionExpired = true;
+        _setStatus('No se otorgó permiso de Google Drive.');
+        return false;
+      }
+      _account = user;
+      stows.driveBackupUserEmail.value = user.email;
+      _sessionExpired = false;
+      _setStatus('Conectado como ${user.email}');
+      return true;
+    } catch (e) {
+      _log.warning('Google sign-in error: $e');
+      _setStatus('Error al iniciar sesión con Google.');
+      return false;
+    } finally {
+      _setBusy(false);
+    }
+  }
+
+  Future<void> signOut() async {
+    if (!isSupportedPlatform || _isBusy) return;
+    _setBusy(true, message: 'Cerrando sesión...');
+    try {
+      await ensureInitialized();
+      await GoogleSignIn.instance.signOut();
+    } catch (e) {
+      _log.warning('Google sign-out error: $e');
+    } finally {
+      _account = null;
+      _sessionExpired = false;
+      stows.driveBackupUserEmail.value = '';
+      _setStatus('Sesión cerrada');
+      _setBusy(false);
+    }
+  }
+
+  Future<Map<String, String>?> _getAuthHeaders({
+    required bool interactive,
+  }) async {
+    if (!isSupportedPlatform) return null;
+    await ensureInitialized();
+
+    if (_account == null) {
+      try {
+        final silentFuture = GoogleSignIn.instance
+            .attemptLightweightAuthentication();
+        if (silentFuture != null) {
+          _account = await silentFuture;
+        }
+      } catch (e) {
+        _log.warning('Silent auth failed: $e');
+      }
+    }
+
+    if (_account == null) {
+      if (interactive) {
+        try {
+          _account = await GoogleSignIn.instance.authenticate(
+            scopeHint: const [driveScope],
+          );
+          stows.driveBackupUserEmail.value = _account!.email;
+        } catch (e) {
+          _log.warning('Interactive auth failed: $e');
+          return null;
+        }
+      } else {
+        if (stows.driveBackupUserEmail.value.isNotEmpty) {
+          _sessionExpired = true;
+          notifyListeners();
+        }
+        return null;
+      }
+    }
+
+    try {
+      final headers = await _account!.authorizationClient.authorizationHeaders(
+        const [driveScope],
+        promptIfNecessary: interactive,
+      );
+      if (headers == null) {
+        _sessionExpired = true;
+        notifyListeners();
+        return null;
+      }
+      _sessionExpired = false;
+      return headers;
+    } catch (e) {
+      _log.warning('Auth headers failed: $e');
+      _sessionExpired = true;
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<bool> _canUseNetwork({required bool checkWifiSetting}) async {
+    try {
+      final results = await Connectivity().checkConnectivity();
+      if (results.isEmpty || results.every((r) => r == ConnectivityResult.none)) {
+        return false;
+      }
+      if (checkWifiSetting && stows.driveBackupWifiOnly.value) {
+        return results.contains(ConnectivityResult.wifi) ||
+            results.contains(ConnectivityResult.ethernet);
+      }
+      return true;
+    } catch (e) {
+      _log.warning('Connectivity check failed: $e');
+      return true;
+    }
+  }
+
+  Future<File> _getIndexFile() async {
+    final supportDir = await getApplicationSupportDirectory();
+    return File(p.join(supportDir.path, _indexFileName));
+  }
+
+  Future<Map<String, Map<String, String>>> _loadSyncIndex() async {
+    if (_syncIndexCache != null) return _syncIndexCache!;
+    try {
+      final file = await _getIndexFile();
+      if (file.existsSync()) {
+        final raw = jsonDecode(await file.readAsString());
+        if (raw is Map) {
+          final parsed = <String, Map<String, String>>{};
+          raw.forEach((key, value) {
+            if (key is String && value is Map) {
+              parsed[key] = {
+                'fileId': '${value['fileId'] ?? ''}',
+                'md5': '${value['md5'] ?? ''}',
+              };
+            }
+          });
+          _syncIndexCache = parsed;
+          return parsed;
+        }
+      }
+    } catch (e) {
+      _log.warning('Failed to read drive_sync_index.json: $e');
+    }
+    _syncIndexCache = {};
+    return _syncIndexCache!;
+  }
+
+  Future<void> _saveSyncIndex(Map<String, Map<String, String>> index) async {
+    _syncIndexCache = index;
+    try {
+      final file = await _getIndexFile();
+      final tmp = File('${file.path}.tmp');
+      await tmp.writeAsString(jsonEncode(index), flush: true);
+      await tmp.rename(file.path);
+    } catch (e) {
+      _log.warning('Failed to save drive_sync_index.json: $e');
+    }
+  }
+
+  static String _normalizeRelPath(String rawPath) {
+    var normalized = rawPath.replaceAll('\\', '/');
+    while (normalized.startsWith('/')) {
+      normalized = normalized.substring(1);
+    }
+    return normalized;
+  }
+
+  static String _escapeDriveQuery(String input) {
+    return input.replaceAll('\\', '\\\\').replaceAll("'", "\\'");
+  }
+
+  Future<String> _ensureDriveFolder(
+    String name,
+    String? parentId,
+    Map<String, String> headers,
+    Map<String, String> folderCache,
+  ) async {
+    final cacheKey = '${parentId ?? 'root'}/$name';
+    final cached = folderCache[cacheKey];
+    if (cached != null) return cached;
+
+    final escapedName = _escapeDriveQuery(name);
+    final parentClause = parentId != null
+        ? "'$parentId' in parents and "
+        : "'root' in parents and ";
+    final query =
+        "${parentClause}mimeType='application/vnd.google-apps.folder' and name='$escapedName' and trashed=false";
+
+    final listUri = Uri.parse(_driveFilesUrl).replace(
+      queryParameters: {
+        'q': query,
+        'fields': 'files(id,name)',
+        'spaces': 'drive',
+        'pageSize': '10',
+      },
+    );
+    final listResp = await http.get(listUri, headers: headers);
+    _checkAuthStatus(listResp);
+    if (listResp.statusCode == 200) {
+      final data = jsonDecode(listResp.body) as Map<String, dynamic>;
+      final files = (data['files'] as List?) ?? const [];
+      if (files.isNotEmpty) {
+        final id = (files.first as Map)['id'] as String;
+        folderCache[cacheKey] = id;
+        return id;
+      }
+    }
+
+    final createBody = <String, dynamic>{
+      'name': name,
+      'mimeType': 'application/vnd.google-apps.folder',
+      if (parentId != null) 'parents': [parentId],
+    };
+    final createResp = await http.post(
+      Uri.parse('$_driveFilesUrl?fields=id'),
+      headers: {...headers, 'Content-Type': 'application/json; charset=UTF-8'},
+      body: jsonEncode(createBody),
+    );
+    _checkAuthStatus(createResp);
+    if (createResp.statusCode != 200 && createResp.statusCode != 201) {
+      throw Exception(
+        'Failed to create Drive folder "$name": ${createResp.statusCode}',
+      );
+    }
+    final created = jsonDecode(createResp.body) as Map<String, dynamic>;
+    final id = created['id'] as String;
+    folderCache[cacheKey] = id;
+    return id;
+  }
+
+  Future<String> _ensureSubfolderPath(
+    String rootFolderId,
+    String relativeDir,
+    Map<String, String> headers,
+    Map<String, String> folderCache,
+  ) async {
+    if (relativeDir.isEmpty || relativeDir == '.') return rootFolderId;
+    final segments = relativeDir
+        .split('/')
+        .where((s) => s.isNotEmpty && s != '.')
+        .toList();
+    var currentId = rootFolderId;
+    for (final seg in segments) {
+      currentId = await _ensureDriveFolder(seg, currentId, headers, folderCache);
+    }
+    return currentId;
+  }
+
+  Future<List<_DriveRemoteItem>> _listFolderChildren(
+    String folderId,
+    Map<String, String> headers,
+  ) async {
+    final items = <_DriveRemoteItem>[];
+    String? pageToken;
+    do {
+      final uri = Uri.parse(_driveFilesUrl).replace(
+        queryParameters: {
+          'q': "'$folderId' in parents and trashed=false",
+          'fields':
+              'nextPageToken,files(id,name,mimeType,md5Checksum,modifiedTime,size)',
+          'spaces': 'drive',
+          'pageSize': '1000',
+          if (pageToken != null) 'pageToken': pageToken,
+        },
+      );
+      final resp = await http.get(uri, headers: headers);
+      _checkAuthStatus(resp);
+      if (resp.statusCode != 200) {
+        throw Exception('Drive list failed: ${resp.statusCode}');
+      }
+      final data = jsonDecode(resp.body) as Map<String, dynamic>;
+      final rawFiles = (data['files'] as List?) ?? const [];
+      for (final item in rawFiles) {
+        if (item is Map) {
+          items.add(
+            _DriveRemoteItem(
+              id: '${item['id']}',
+              name: '${item['name']}',
+              mimeType: '${item['mimeType'] ?? ''}',
+              md5Checksum: item['md5Checksum'] as String?,
+            ),
+          );
+        }
+      }
+      pageToken = data['nextPageToken'] as String?;
+    } while (pageToken != null && pageToken.isNotEmpty);
+    return items;
+  }
+
+  /// Recursively builds a map of relativePath -> _DriveRemoteItem for all files under [folderId].
+  Future<Map<String, _DriveRemoteItem>> _listRemoteTree(
+    String folderId,
+    String prefix,
+    Map<String, String> headers,
+  ) async {
+    final result = <String, _DriveRemoteItem>{};
+    final children = await _listFolderChildren(folderId, headers);
+    for (final item in children) {
+      final rel = prefix.isEmpty ? item.name : '$prefix/${item.name}';
+      if (item.isFolder) {
+        final sub = await _listRemoteTree(item.id, rel, headers);
+        result.addAll(sub);
+      } else {
+        result[rel] = item;
+      }
+    }
+    return result;
+  }
+
+  Future<(String fileId, String? md5)> _patchFileMedia(
+    String fileId,
+    Uint8List bytes,
+    Map<String, String> headers,
+  ) async {
+    final uri = Uri.parse(
+      '$_driveUploadUrl/$fileId?uploadType=media&fields=id,md5Checksum',
+    );
+    final resp = await http.patch(
+      uri,
+      headers: {...headers, 'Content-Type': 'application/octet-stream'},
+      body: bytes,
+    );
+    _checkAuthStatus(resp);
+    if (resp.statusCode != 200) {
+      throw Exception('Drive PATCH failed ($fileId): ${resp.statusCode}');
+    }
+    final data = jsonDecode(resp.body) as Map<String, dynamic>;
+    return (data['id'] as String, data['md5Checksum'] as String?);
+  }
+
+  Future<(String fileId, String? md5)> _createFileMultipart(
+    String fileName,
+    String parentId,
+    Uint8List bytes,
+    Map<String, String> headers,
+  ) async {
+    final boundary = 'saber_m11_${DateTime.now().microsecondsSinceEpoch}';
+    final metadataJson = jsonEncode({
+      'name': fileName,
+      'parents': [parentId],
+    });
+
+    final bodyBuilder = BytesBuilder(copy: false)
+      ..add(utf8.encode('--$boundary\r\n'))
+      ..add(utf8.encode('Content-Type: application/json; charset=UTF-8\r\n\r\n'))
+      ..add(utf8.encode(metadataJson))
+      ..add(utf8.encode('\r\n--$boundary\r\n'))
+      ..add(utf8.encode('Content-Type: application/octet-stream\r\n\r\n'))
+      ..add(bytes)
+      ..add(utf8.encode('\r\n--$boundary--\r\n'));
+
+    final uri = Uri.parse(
+      '$_driveUploadUrl?uploadType=multipart&fields=id,md5Checksum',
+    );
+    final resp = await http.post(
+      uri,
+      headers: {
+        ...headers,
+        'Content-Type': 'multipart/related; boundary=$boundary',
+      },
+      body: bodyBuilder.takeBytes(),
+    );
+    _checkAuthStatus(resp);
+    if (resp.statusCode != 200 && resp.statusCode != 201) {
+      throw Exception('Drive POST multipart failed: ${resp.statusCode}');
+    }
+    final data = jsonDecode(resp.body) as Map<String, dynamic>;
+    return (data['id'] as String, data['md5Checksum'] as String?);
+  }
+
+  Future<Uint8List> _downloadFile(
+    String fileId,
+    Map<String, String> headers,
+  ) async {
+    final uri = Uri.parse('$_driveFilesUrl/$fileId?alt=media');
+    final resp = await http.get(uri, headers: headers);
+    _checkAuthStatus(resp);
+    if (resp.statusCode != 200) {
+      throw Exception('Drive download failed ($fileId): ${resp.statusCode}');
+    }
+    return resp.bodyBytes;
+  }
+
+  void _checkAuthStatus(http.Response resp) {
+    if (resp.statusCode == 401) {
+      throw const _UnauthorizedDriveException();
+    }
+  }
+
+  Future<List<(String relPath, File file)>> _collectLocalSbn2Files() async {
+    final rootDir = FileManager.getRootDirectory();
+    if (!rootDir.existsSync()) return const [];
+    final rootNormalized = rootDir.path.replaceAll('\\', '/');
+    final out = <(String, File)>[];
+    await for (final entity in rootDir.list(recursive: true, followLinks: false)) {
+      if (entity is! File) continue;
+      final fullNorm = entity.path.replaceAll('\\', '/');
+      if (!fullNorm.endsWith(Editor.extension)) continue;
+      if (fullNorm.endsWith('.tmp') || fullNorm.endsWith('.bak')) continue;
+      final rel = _normalizeRelPath(fullNorm.replaceFirst(rootNormalized, ''));
+      if (rel.isEmpty) continue;
+      out.add((rel, entity));
+    }
+    return out;
+  }
+
+  /// Incremental backup of all local .sbn2 files to Drive/SaberM11_Backup.
+  Future<DriveBackupSummary> backupAll({bool interactive = true}) async {
+    if (!isSupportedPlatform) {
+      return const DriveBackupSummary(
+        message: 'Solo disponible en Android/iOS.',
+      );
+    }
+    if (_isBusy) {
+      return const DriveBackupSummary(
+        message: 'Ya hay un respaldo en progreso.',
+      );
+    }
+
+    if (!await _canUseNetwork(checkWifiSetting: !interactive)) {
+      final msg = stows.driveBackupWifiOnly.value
+          ? 'Esperando conexión Wi-Fi.'
+          : 'Sin conexión a internet.';
+      if (interactive) _setStatus(msg);
+      return DriveBackupSummary(message: msg);
+    }
+    if (interactive && !await _canUseNetwork(checkWifiSetting: true)) {
+      const msg = 'Modo "Solo con Wi-Fi" activado. Conectate a Wi-Fi.';
+      _setStatus(msg);
+      return const DriveBackupSummary(message: msg);
+    }
+
+    _setBusy(true, message: 'Preparando respaldo...', progress: 0.0);
+    int uploaded = 0;
+    int skipped = 0;
+    int failed = 0;
+
+    try {
+      final headers = await _getAuthHeaders(interactive: interactive);
+      if (headers == null) {
+        final msg = _sessionExpired
+            ? 'Sesión de Google vencida. Volvé a iniciar sesión.'
+            : 'Iniciá sesión con Google primero.';
+        _setStatus(msg);
+        return DriveBackupSummary(message: msg);
+      }
+
+      final folderCache = <String, String>{};
+      final rootId = await _ensureDriveFolder(
+        rootFolderName,
+        null,
+        headers,
+        folderCache,
+      );
+      final remoteFiles = await _listRemoteTree(rootId, '', headers);
+      final localFiles = await _collectLocalSbn2Files();
+      final index = await _loadSyncIndex();
+
+      final total = localFiles.length;
+      for (int i = 0; i < total; i++) {
+        final (relPath, file) = localFiles[i];
+        _setProgress(
+          total > 0 ? (i / total) : 1.0,
+          message: 'Revisando ${i + 1}/$total...',
+        );
+        try {
+          final bytes = await file.readAsBytes();
+          if (bytes.isEmpty) {
+            skipped++;
+            continue;
+          }
+          final localMd5 = md5.convert(bytes).toString();
+          final remote = remoteFiles[relPath];
+          final indexed = index[relPath];
+
+          if (remote != null && remote.md5Checksum == localMd5) {
+            index[relPath] = {'fileId': remote.id, 'md5': localMd5};
+            skipped++;
+            continue;
+          }
+
+          if (remote != null) {
+            // Update existing Drive fileId via PATCH (zero duplicates)
+            final (id, serverMd5) = await _patchFileMedia(
+              remote.id,
+              bytes,
+              headers,
+            );
+            index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
+            uploaded++;
+          } else if (indexed != null &&
+              (indexed['fileId']?.isNotEmpty ?? false)) {
+            // Try PATCH on indexed fileId; if deleted remotely (404), create once
+            try {
+              final (id, serverMd5) = await _patchFileMedia(
+                indexed['fileId']!,
+                bytes,
+                headers,
+              );
+              index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
+              uploaded++;
+            } catch (_) {
+              final dirPath = p.posix.dirname(relPath);
+              final fileName = p.posix.basename(relPath);
+              final parentId = await _ensureSubfolderPath(
+                rootId,
+                dirPath,
+                headers,
+                folderCache,
+              );
+              final (id, serverMd5) = await _createFileMultipart(
+                fileName,
+                parentId,
+                bytes,
+                headers,
+              );
+              index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
+              uploaded++;
+            }
+          } else {
+            // Brand new file: create once with POST multipart
+            final dirPath = p.posix.dirname(relPath);
+            final fileName = p.posix.basename(relPath);
+            final parentId = await _ensureSubfolderPath(
+              rootId,
+              dirPath,
+              headers,
+              folderCache,
+            );
+            final (id, serverMd5) = await _createFileMultipart(
+              fileName,
+              parentId,
+              bytes,
+              headers,
+            );
+            index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
+            uploaded++;
+          }
+        } on _UnauthorizedDriveException {
+          rethrow;
+        } catch (e) {
+          _log.warning('Failed to backup $relPath: $e');
+          failed++;
+        }
+      }
+
+      await _saveSyncIndex(index);
+      stows.driveBackupLastSuccessIso.value = DateTime.now().toIso8601String();
+      stows.driveBackupLastStartupCheckMs.value =
+          DateTime.now().millisecondsSinceEpoch;
+
+      final msg = failed > 0
+          ? '$uploaded subidos, $skipped sin cambios ($failed con error)'
+          : '$uploaded subidos, $skipped sin cambios';
+      _setStatus(msg);
+      return DriveBackupSummary(
+        uploaded: uploaded,
+        skipped: skipped,
+        failed: failed,
+        message: msg,
+      );
+    } on _UnauthorizedDriveException {
+      _sessionExpired = true;
+      const msg = 'Sesión de Google expirada. Tocá "Iniciar sesión" de nuevo.';
+      _setStatus(msg);
+      return const DriveBackupSummary(message: msg);
+    } catch (e) {
+      _log.warning('Drive backup failed: $e');
+      const msg = 'Error de conexión al respaldar en Drive.';
+      _setStatus(msg);
+      return const DriveBackupSummary(message: msg);
+    } finally {
+      _setBusy(false);
+    }
+  }
+
+  /// Lightweight incremental backup of a single .sbn2 note (used on note exit,
+  /// AppLifecycleState.paused, or 15-minute long-session timer).
+  Future<void> backupSingleNote(String notePathWithoutExt) async {
+    if (!isSupportedPlatform || !isSignedIn || _isBusy) return;
+    if (notePathWithoutExt.isEmpty) return;
+
+    try {
+      if (!await _canUseNetwork(checkWifiSetting: true)) return;
+
+      final sbn2RelWithSlash = notePathWithoutExt.endsWith(Editor.extension)
+          ? notePathWithoutExt
+          : '$notePathWithoutExt${Editor.extension}';
+      final file = FileManager.getFile(sbn2RelWithSlash);
+      if (!file.existsSync()) return;
+
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) return;
+
+      final relPath = _normalizeRelPath(sbn2RelWithSlash);
+      final localMd5 = md5.convert(bytes).toString();
+      final index = await _loadSyncIndex();
+      final indexed = index[relPath];
+
+      // Zero network traffic if MD5 already matches local sync index
+      if (indexed != null &&
+          indexed['md5'] == localMd5 &&
+          (indexed['fileId']?.isNotEmpty ?? false)) {
+        return;
+      }
+
+      final headers = await _getAuthHeaders(interactive: false);
+      if (headers == null) return;
+
+      final folderCache = <String, String>{};
+      final rootId = await _ensureDriveFolder(
+        rootFolderName,
+        null,
+        headers,
+        folderCache,
+      );
+      final dirPath = p.posix.dirname(relPath);
+      final fileName = p.posix.basename(relPath);
+      final parentId = await _ensureSubfolderPath(
+        rootId,
+        dirPath,
+        headers,
+        folderCache,
+      );
+
+      String? targetFileId = indexed?['fileId'];
+      if (targetFileId == null || targetFileId.isEmpty) {
+        // Check if file already exists in Drive folder to avoid duplicates
+        final folderItems = await _listFolderChildren(parentId, headers);
+        for (final item in folderItems) {
+          if (!item.isFolder && item.name == fileName) {
+            if (item.md5Checksum == localMd5) {
+              index[relPath] = {'fileId': item.id, 'md5': localMd5};
+              await _saveSyncIndex(index);
+              return;
+            }
+            targetFileId = item.id;
+            break;
+          }
+        }
+      }
+
+      if (targetFileId != null && targetFileId.isNotEmpty) {
+        try {
+          final (id, serverMd5) = await _patchFileMedia(
+            targetFileId,
+            bytes,
+            headers,
+          );
+          index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
+        } catch (_) {
+          final (id, serverMd5) = await _createFileMultipart(
+            fileName,
+            parentId,
+            bytes,
+            headers,
+          );
+          index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
+        }
+      } else {
+        final (id, serverMd5) = await _createFileMultipart(
+          fileName,
+          parentId,
+          bytes,
+          headers,
+        );
+        index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
+      }
+
+      await _saveSyncIndex(index);
+      stows.driveBackupLastSuccessIso.value = DateTime.now().toIso8601String();
+      notifyListeners();
+    } on _UnauthorizedDriveException {
+      _sessionExpired = true;
+      notifyListeners();
+    } catch (e) {
+      _log.fine('Background single-note backup skipped/failed: $e');
+    }
+  }
+
+  /// Restores .sbn2 files from Drive/SaberM11_Backup using atomic .tmp + .bak writes.
+  Future<DriveBackupSummary> restoreAll() async {
+    if (!isSupportedPlatform) {
+      return const DriveBackupSummary(
+        message: 'Solo disponible en Android/iOS.',
+      );
+    }
+    if (_isBusy) {
+      return const DriveBackupSummary(
+        message: 'Ya hay una operación en progreso.',
+      );
+    }
+    if (!await _canUseNetwork(checkWifiSetting: true)) {
+      final msg = stows.driveBackupWifiOnly.value
+          ? 'Modo "Solo con Wi-Fi" activado. Conectate a Wi-Fi.'
+          : 'Sin conexión a internet.';
+      _setStatus(msg);
+      return DriveBackupSummary(message: msg);
+    }
+
+    _setBusy(true, message: 'Buscando respaldo en Drive...', progress: 0.0);
+    int downloaded = 0;
+    int skipped = 0;
+    int failed = 0;
+
+    try {
+      final headers = await _getAuthHeaders(interactive: true);
+      if (headers == null) {
+        final msg = _sessionExpired
+            ? 'Sesión de Google vencida. Volvé a iniciar sesión.'
+            : 'Iniciá sesión con Google primero.';
+        _setStatus(msg);
+        return DriveBackupSummary(message: msg);
+      }
+
+      final folderCache = <String, String>{};
+      final rootId = await _ensureDriveFolder(
+        rootFolderName,
+        null,
+        headers,
+        folderCache,
+      );
+      final remoteFiles = await _listRemoteTree(rootId, '', headers);
+      final sbn2Entries = remoteFiles.entries
+          .where((e) => e.key.endsWith(Editor.extension))
+          .toList();
+      final index = await _loadSyncIndex();
+
+      final total = sbn2Entries.length;
+      for (int i = 0; i < total; i++) {
+        final relPath = sbn2Entries[i].key;
+        final remote = sbn2Entries[i].value;
+        _setProgress(
+          total > 0 ? (i / total) : 1.0,
+          message: 'Restaurando ${i + 1}/$total...',
+        );
+        try {
+          final targetPath = '/$relPath';
+          final localFile = FileManager.getFile(targetPath);
+          if (localFile.existsSync() && remote.md5Checksum != null) {
+            final localBytes = await localFile.readAsBytes();
+            final localMd5 = md5.convert(localBytes).toString();
+            if (localMd5 == remote.md5Checksum) {
+              index[relPath] = {'fileId': remote.id, 'md5': localMd5};
+              skipped++;
+              continue;
+            }
+          }
+
+          final bytes = await _downloadFile(remote.id, headers);
+          if (bytes.isEmpty) {
+            failed++;
+            continue;
+          }
+          // Atomic write via FileManager (.tmp + flush + .bak + rename)
+          await FileManager.writeFile(
+            targetPath,
+            bytes,
+            awaitWrite: true,
+            alsoUpload: false,
+          );
+          final actualMd5 = md5.convert(bytes).toString();
+          index[relPath] = {'fileId': remote.id, 'md5': actualMd5};
+          downloaded++;
+        } on _UnauthorizedDriveException {
+          rethrow;
+        } catch (e) {
+          _log.warning('Failed to restore $relPath: $e');
+          failed++;
+        }
+      }
+
+      await _saveSyncIndex(index);
+      final msg = failed > 0
+          ? '$downloaded restaurados, $skipped ya al día ($failed con error)'
+          : '$downloaded restaurados, $skipped ya al día';
+      _setStatus(msg);
+      return DriveBackupSummary(
+        downloaded: downloaded,
+        skipped: skipped,
+        failed: failed,
+        message: msg,
+      );
+    } on _UnauthorizedDriveException {
+      _sessionExpired = true;
+      const msg = 'Sesión de Google expirada. Tocá "Iniciar sesión" de nuevo.';
+      _setStatus(msg);
+      return const DriveBackupSummary(message: msg);
+    } catch (e) {
+      _log.warning('Drive restore failed: $e');
+      const msg = 'Error de conexión al restaurar desde Drive.';
+      _setStatus(msg);
+      return const DriveBackupSummary(message: msg);
+    } finally {
+      _setBusy(false);
+    }
+  }
+
+  /// Runs at most once every 24 hours on app startup to upload any pending notes.
+  Future<void> runStartupCheckIfDue() async {
+    if (!isSupportedPlatform) return;
+    await stows.driveBackupUserEmail.waitUntilRead();
+    await stows.driveBackupWifiOnly.waitUntilRead();
+    await stows.driveBackupLastStartupCheckMs.waitUntilRead();
+
+    if (stows.driveBackupUserEmail.value.isEmpty) return;
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    const oneDayMs = 24 * 60 * 60 * 1000;
+    if (nowMs - stows.driveBackupLastStartupCheckMs.value < oneDayMs) return;
+
+    if (!await _canUseNetwork(checkWifiSetting: true)) return;
+    await backupAll(interactive: false);
+  }
+
+  void _setBusy(bool busy, {String? message, double? progress}) {
+    _isBusy = busy;
+    if (message != null) _statusMessage = message;
+    _progress = busy ? progress : null;
+    notifyListeners();
+  }
+
+  void _setProgress(double value, {String? message}) {
+    _progress = value.clamp(0.0, 1.0);
+    if (message != null) _statusMessage = message;
+    notifyListeners();
+  }
+
+  void _setStatus(String message) {
+    _statusMessage = message;
+    notifyListeners();
+  }
+}

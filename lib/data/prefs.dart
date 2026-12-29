@@ -253,6 +253,26 @@ class Stows {
     12.0,
     volatile: !_isOnMainIsolate,
   );
+  final driveBackupWifiOnly = PlainStow(
+    'driveBackupWifiOnly',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  final driveBackupLastSuccessIso = PlainStow(
+    'driveBackupLastSuccessIso',
+    '',
+    volatile: !_isOnMainIsolate,
+  );
+  final driveBackupLastStartupCheckMs = PlainStow(
+    'driveBackupLastStartupCheckMs',
+    0,
+    volatile: !_isOnMainIsolate,
+  );
+  final driveBackupUserEmail = PlainStow(
+    'driveBackupUserEmail',
+    '',
+    volatile: !_isOnMainIsolate,
+  );
   static StrokeOptions _strokeOptionsFromJson(Object json) {
     final opts = StrokeOptions.fromJson(json as Map<String, dynamic>);
     // Auto-upgrade legacy blurry defaults (streamline 0.5 / smoothing 0.0)

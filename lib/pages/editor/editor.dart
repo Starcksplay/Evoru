@@ -39,6 +39,7 @@ import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/components/toolbar/editor_bottom_sheet.dart';
 import 'package:saber/components/toolbar/editor_page_manager.dart';
 import 'package:saber/components/toolbar/toolbar.dart';
+import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/editor_exporter.dart';
 import 'package:saber/data/editor/editor_history.dart';
@@ -179,6 +180,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   ValueNotifier<SavingState> savingState = ValueNotifier(SavingState.saved);
   Timer? _delayedSaveTimer;
   Timer? _watchServerTimer;
+  Timer? _drivePeriodicBackupTimer;
+  DateTime _lastStylusActivityTime = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _hasUnsyncedDriveChanges = false;
 
   // used to prevent accidentally drawing when pinch zooming
   var lastSeenPointerCount = 0;
@@ -254,6 +258,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   Future<void> _handleAppPaused() async {
     if (!coreInfo.readOnly && savingState.value == SavingState.waitingToSave) {
       await saveToFile();
+    }
+    if (!coreInfo.readOnly && coreInfo.filePath.isNotEmpty) {
+      _hasUnsyncedDriveChanges = false;
+      unawaited(DriveBackupService.instance.backupSingleNote(coreInfo.filePath));
     }
     PaintingBinding.instance.imageCache.clear();
     if (mounted && coreInfo.pages.isNotEmpty) {
@@ -380,6 +388,26 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _transformationController.addListener(_onViewportTransformChanged);
     DynamicMaterialApp.addFullscreenListener(_setState);
+    _drivePeriodicBackupTimer = Timer.periodic(
+      const Duration(minutes: 15),
+      (_) {
+        if (!mounted ||
+            coreInfo.readOnly ||
+            coreInfo.filePath.isEmpty ||
+            !_hasUnsyncedDriveChanges) {
+          return;
+        }
+        final idleSec = DateTime.now()
+            .difference(_lastStylusActivityTime)
+            .inSeconds;
+        if (idleSec >= 10) {
+          _hasUnsyncedDriveChanges = false;
+          unawaited(
+            DriveBackupService.instance.backupSingleNote(coreInfo.filePath),
+          );
+        }
+      },
+    );
 
     _initAsync();
     _assignKeybindings();
@@ -952,6 +980,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   static const changePageThreshold = 50.0;
 
   void onDrawStart(ScaleStartDetails details) {
+    _lastStylusActivityTime = DateTime.now();
     final page = coreInfo.pages[dragPageIndex!];
     final position = page.renderBox!.globalToLocal(details.focalPoint);
     history.canRedo = false;
@@ -1525,6 +1554,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   void onDrawEnd(ScaleEndDetails details) {
+    _lastStylusActivityTime = DateTime.now();
     _cancelHoldToSnap();
     if (dragPageIndex == null) {
       return;
@@ -2039,6 +2069,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       ]);
       savingState.value = .saved;
       history.markLastChangeAsSaved();
+      _hasUnsyncedDriveChanges = true;
     } catch (e, st) {
       log.severe('Failed to save file: $e', e, st);
       savingState.value = .waitingToSave;
@@ -3372,6 +3403,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
     _delayedSaveTimer?.cancel();
     _watchServerTimer?.cancel();
+    _drivePeriodicBackupTimer?.cancel();
     _lastSeenPointerCountTimer?.cancel();
     _cancelHoldToSnap();
 
@@ -3395,6 +3427,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         filenameTextEditingController.dispose();
       }
       await saveToFile();
+      if (!coreInfo.readOnly && coreInfo.filePath.isNotEmpty) {
+        unawaited(
+          DriveBackupService.instance.backupSingleNote(coreInfo.filePath),
+        );
+      }
     } finally {
       coreInfo.dispose();
     }
