@@ -1001,6 +1001,9 @@ class _Translations$evoru$settings$fa extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'ادامه خودکار از جایی که متوقف شده بودید';
 	@override String get showTopSyncButtonTitle => 'دکمه همگام‌سازی بالا';
 	@override String get showTopSyncButtonSubtitle => 'نمایش دکمه همگام‌سازی سریع Google Drive در نوار بالا';
+	@override String get experimentalSection => 'آزمایشی';
+	@override String get experimentalPenTuningTitle => 'تنظیم خط (آزمایشی)';
+	@override String get experimentalPenTuningSubtitle => 'فعال کردن تثبیت تطبیقی، حساسیت به فشار و نوک باریک در منوی قلم';
 	@override String get defaultTemplateTitle => 'قالب پیش‌فرض';
 	@override String get defaultTemplateSubtitle => 'الگوی کاغذ خودکار برای دفترچه‌های جدید';
 	@override String get patternNone => 'خالی';

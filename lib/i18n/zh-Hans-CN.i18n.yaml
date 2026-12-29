@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: 自动从上次离开的位置继续
     showTopSyncButtonTitle: 顶部同步按钮
     showTopSyncButtonSubtitle: 在顶部栏显示 Google Drive 快速同步按钮
+    experimentalSection: "实验性功能"
+    experimentalPenTuningTitle: "笔迹微调（实验性）"
+    experimentalPenTuningSubtitle: "在画笔菜单中启用自适应防抖、压感灵敏度和笔锋收尖"
     defaultTemplateTitle: 默认模板
     defaultTemplateSubtitle: 新建笔记本的自动纸张底纹
     patternNone: 空白

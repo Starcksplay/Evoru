@@ -1002,6 +1002,9 @@ class _Translations$evoru$settings$eu extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Jarraitu automatikoki utzi zenuen tokitik';
 	@override String get showTopSyncButtonTitle => 'Goiko sinkronizazio-botoia';
 	@override String get showTopSyncButtonSubtitle => 'Erakutsi Google Drive sinkronizazio-botoi azkarra goiko barran';
+	@override String get experimentalSection => 'Esperimentala';
+	@override String get experimentalPenTuningTitle => 'Trazu-doikuntza (Esperimentala)';
+	@override String get experimentalPenTuningSubtitle => 'Gaitu egonkortze moldakorra, presio-sentikortasuna eta punta zorrotza boligrafoaren menuan';
 	@override String get defaultTemplateTitle => 'Txantiloi lehenetsia';
 	@override String get defaultTemplateSubtitle => 'Paper-eredu automatikoa koaderno berrietarako';
 	@override String get patternNone => 'Zuria';

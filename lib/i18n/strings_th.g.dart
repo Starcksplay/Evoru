@@ -1002,6 +1002,9 @@ class _Translations$evoru$settings$th extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'กลับมาทำต่อจากจุดเดิมโดยอัตโนมัติ';
 	@override String get showTopSyncButtonTitle => 'ปุ่มซิงค์ด้านบน';
 	@override String get showTopSyncButtonSubtitle => 'แสดงปุ่มซิงค์ด่วน Google Drive ที่แถบด้านบน';
+	@override String get experimentalSection => 'ทดลองใช้';
+	@override String get experimentalPenTuningTitle => 'ปรับแต่งเส้น (ทดลองใช้)';
+	@override String get experimentalPenTuningSubtitle => 'เปิดใช้การลดการสั่น ความไวแรงกด และปลายเรียวในเมนูปากกา';
 	@override String get defaultTemplateTitle => 'เทมเพลตเริ่มต้น';
 	@override String get defaultTemplateSubtitle => 'รูปแบบกระดาษอัตโนมัติสำหรับสมุดบันทึกใหม่';
 	@override String get patternNone => 'กระดาษเปล่า';

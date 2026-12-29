@@ -1003,6 +1003,9 @@ class _Translations$evoru$settings$cs extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Automaticky pokračovat tam, kde jste přestali';
 	@override String get showTopSyncButtonTitle => 'Horní tlačítko synchronizace';
 	@override String get showTopSyncButtonSubtitle => 'Zobrazit tlačítko synchronizace Google Drive v horní liště';
+	@override String get experimentalSection => 'Experimentální';
+	@override String get experimentalPenTuningTitle => 'Ladění tahu (Experimentální)';
+	@override String get experimentalPenTuningSubtitle => 'Povolit adaptivní stabilizaci, citlivost na přítlak a zúžené konce v nabídce pera';
 	@override String get defaultTemplateTitle => 'Výchozí šablona';
 	@override String get defaultTemplateSubtitle => 'Automatický vzor papíru pro nové sešity';
 	@override String get patternNone => 'Prázdný';

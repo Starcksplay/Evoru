@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Automatically resume where you left off
     showTopSyncButtonTitle: Top sync button
     showTopSyncButtonSubtitle: Show the Google Drive quick sync button in the top bar
+    experimentalSection: "Experimental"
+    experimentalPenTuningTitle: "Stroke tuning (Experimental)"
+    experimentalPenTuningSubtitle: "Enable adaptive stabilization, pressure sensitivity, and tapered tips in the pen menu"
     defaultTemplateTitle: Default template
     defaultTemplateSubtitle: Automatic paper pattern for new notebooks
     patternNone: Blank

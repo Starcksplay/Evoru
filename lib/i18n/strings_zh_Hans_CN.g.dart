@@ -1003,6 +1003,9 @@ class Translations$evoru$settings$zh_Hans_CN extends Translations$evoru$settings
 	@override String get openLastNoteSubtitle => '自动从上次离开的位置继续';
 	@override String get showTopSyncButtonTitle => '顶部同步按钮';
 	@override String get showTopSyncButtonSubtitle => '在顶部栏显示 Google Drive 快速同步按钮';
+	@override String get experimentalSection => '实验性功能';
+	@override String get experimentalPenTuningTitle => '笔迹微调（实验性）';
+	@override String get experimentalPenTuningSubtitle => '在画笔菜单中启用自适应防抖、压感灵敏度和笔锋收尖';
 	@override String get defaultTemplateTitle => '默认模板';
 	@override String get defaultTemplateSubtitle => '新建笔记本的自动纸张底纹';
 	@override String get patternNone => '空白';

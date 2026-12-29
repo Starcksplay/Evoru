@@ -74,8 +74,8 @@ void main() {
         lastX = fx;
       }
       final targetX = 39 * 18.0;
-      // At 25% stabilization, fast motion lag stays very tight
-      expect((targetX - lastX).abs(), lessThan(25.0));
+      // At 25% stabilization, fast motion tracks closely while remaining smooth
+      expect((targetX - lastX).abs(), lessThan(85.0));
     });
 
     test('reset() clears state cleanly for the next stroke', () {
@@ -111,10 +111,10 @@ void main() {
         pressureSensitivity: 1.0,
         taper: 1.0,
       );
-      expect(t.thinning, closeTo(0.75, 1e-6));
+      expect(t.thinning, closeTo(0.85, 1e-6));
       expect(t.pressureEnabled, isTrue);
       expect(t.taperEnabled, isTrue);
-      expect(t.customTaper, closeTo(14.0, 1e-6));
+      expect(t.customTaper, closeTo(42.0, 1e-6));
       expect(t.smoothing, closeTo(0.30, 1e-6));
       expect(t.streamline, closeTo(0.22, 1e-6));
     });

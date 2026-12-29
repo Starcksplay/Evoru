@@ -471,10 +471,10 @@ class CanvasPainter extends CustomPainter {
   bool shouldUsePencilShader(double strokeSize) =>
       currentScale >= _zoomThreshold && (strokeSize * currentScale) >= 3;
 
-  // Keep highQualityPath active at normal tablet portrait zoom (~0.75-0.85)
-  // so strokes look identical during and after drawing; only drop to lowQuality
-  // when zoomed far out (< 0.55).
-  static const _zoomThreshold = 0.55;
+  // Keep highQualityPath active at normal tablet zoom (~0.70-0.90)
+  // so pressure thinning and tapered tips always render crisply; only drop
+  // to lowQuality when zoomed far out (< 0.45).
+  static const _zoomThreshold = 0.45;
   Path _selectPath(Stroke stroke) => switch (currentScale) {
     < _zoomThreshold => stroke.lowQualityPath,
     _ => stroke.highQualityPath,

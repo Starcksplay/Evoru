@@ -1002,6 +1002,9 @@ class _Translations$evoru$settings$ko extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => '중단했던 위치에서 자동으로 이어서 보기';
 	@override String get showTopSyncButtonTitle => '상단 동기화 버튼';
 	@override String get showTopSyncButtonSubtitle => '상단 바에 Google Drive 빠른 동기화 버튼 표시';
+	@override String get experimentalSection => '실험실';
+	@override String get experimentalPenTuningTitle => '획 세부 조정 (실험실)';
+	@override String get experimentalPenTuningSubtitle => '펜 메뉴에서 적응형 손떨림 보정, 필압 감도, 끝 가늘어짐 활성화';
 	@override String get defaultTemplateTitle => '기본 템플릿';
 	@override String get defaultTemplateSubtitle => '새 노트북의 자동 용지 패턴';
 	@override String get patternNone => '빈 페이지';

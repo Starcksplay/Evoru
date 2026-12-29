@@ -1003,6 +1003,9 @@ class _Translations$evoru$settings$hu extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Folytatás automatikusan onnan, ahol abbahagyta';
 	@override String get showTopSyncButtonTitle => 'Felső szinkronizálás gomb';
 	@override String get showTopSyncButtonSubtitle => 'A Google Drive gyors szinkronizálás gombjának megjelenítése a felső sávban';
+	@override String get experimentalSection => 'Kísérleti';
+	@override String get experimentalPenTuningTitle => 'Vonásfinomítás (Kísérleti)';
+	@override String get experimentalPenTuningSubtitle => 'Adaptív stabilizálás, nyomásérzékenység és elvékonyodó végek engedélyezése a toll menüjében';
 	@override String get defaultTemplateTitle => 'Alapértelmezett sablon';
 	@override String get defaultTemplateSubtitle => 'Automatikus papírminta új jegyzetfüzetekhez';
 	@override String get patternNone => 'Üres';

@@ -1003,6 +1003,9 @@ class _Translations$evoru$settings$ja extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => '前回の続きから自動的に再開する';
 	@override String get showTopSyncButtonTitle => '上部同期ボタン';
 	@override String get showTopSyncButtonSubtitle => '上部バーにGoogle Driveクイック同期ボタンを表示する';
+	@override String get experimentalSection => '実験的機能';
+	@override String get experimentalPenTuningTitle => 'ストローク調整（実験的）';
+	@override String get experimentalPenTuningSubtitle => 'ペンメニューで適応手ぶれ補正・筆圧感度・入り抜きを有効にする';
 	@override String get defaultTemplateTitle => 'デフォルトのテンプレート';
 	@override String get defaultTemplateSubtitle => '新しいノート用の自動用紙パターン';
 	@override String get patternNone => '無地';

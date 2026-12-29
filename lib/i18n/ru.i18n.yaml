@@ -476,6 +476,9 @@ evoru:
     openLastNoteSubtitle: Автоматически продолжать с места остановки
     showTopSyncButtonTitle: Кнопка синхронизации вверху
     showTopSyncButtonSubtitle: Показывать кнопку быстрой синхронизации Google Drive в верхней панели
+    experimentalSection: "Экспериментально"
+    experimentalPenTuningTitle: "Настройка штриха (Экспериментально)"
+    experimentalPenTuningSubtitle: "Включить адаптивную стабилизацию, чувствительность к нажиму и заострённые концы в меню пера"
     defaultTemplateTitle: Шаблон по умолчанию
     defaultTemplateSubtitle: Автоматический фон бумаги для новых блокнотов
     patternNone: Чистый лист

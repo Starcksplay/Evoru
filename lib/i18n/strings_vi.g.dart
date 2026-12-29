@@ -1003,6 +1003,9 @@ class _Translations$evoru$settings$vi extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Tự động tiếp tục từ nơi bạn đã dừng lại';
 	@override String get showTopSyncButtonTitle => 'Nút đồng bộ trên cùng';
 	@override String get showTopSyncButtonSubtitle => 'Hiển thị nút đồng bộ nhanh Google Drive trên thanh trên cùng';
+	@override String get experimentalSection => 'Thử nghiệm';
+	@override String get experimentalPenTuningTitle => 'Tinh chỉnh nét vẽ (Thử nghiệm)';
+	@override String get experimentalPenTuningSubtitle => 'Bật ổn định nét thích ứng, độ nhạy lực nhấn và đầu nét vuốt nhọn trong menu bút';
 	@override String get defaultTemplateTitle => 'Mẫu mặc định';
 	@override String get defaultTemplateSubtitle => 'Kiểu giấy tự động cho sổ tay mới';
 	@override String get patternNone => 'Trắng trơn';

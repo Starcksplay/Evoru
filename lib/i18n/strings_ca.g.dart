@@ -966,6 +966,9 @@ class _Translations$evoru$settings$ca extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Reprèn automàticament on ho vas deixar';
 	@override String get showTopSyncButtonTitle => 'Botó de sincronització superior';
 	@override String get showTopSyncButtonSubtitle => 'Mostra el botó de sincronització de Google Drive a la barra superior';
+	@override String get experimentalSection => 'Experimental';
+	@override String get experimentalPenTuningTitle => 'Ajustos de traç (Experimental)';
+	@override String get experimentalPenTuningSubtitle => 'Habilita estabilització adaptativa, sensibilitat a la pressió i punta afilada al menú del llapis';
 	@override String get defaultTemplateTitle => 'Plantilla predeterminada';
 	@override String get defaultTemplateSubtitle => 'Patró de paper automàtic per als quaderns nous';
 	@override String get patternNone => 'En blanc';

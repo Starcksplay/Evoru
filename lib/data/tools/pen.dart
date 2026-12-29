@@ -158,6 +158,7 @@ class Pen extends Tool {
       ..thinning = tVal.thinning
       ..smoothing = tVal.smoothing
       ..streamline = tVal.streamline
+      ..simulatePressure = tVal.pressureEnabled
       ..start = StrokeEndOptions.start(
         taperEnabled: tVal.taperEnabled,
         customTaper: tVal.customTaper,
@@ -207,7 +208,7 @@ class Pen extends Tool {
   ) {
     _stabilizer.reset();
     _rawGesturePoints.clear();
-    if (supportsStrokeTuning) {
+    if (supportsStrokeTuning && stows.evoruExperimentalPenTuning.value) {
       applyTuningToOptions();
     }
     currentStroke = Stroke(
@@ -226,7 +227,7 @@ class Pen extends Tool {
   void onDragUpdate(Offset position, double? pressure) {
     _rawGesturePoints.add(position);
     Offset effectivePos = position;
-    if (supportsStrokeTuning) {
+    if (supportsStrokeTuning && stows.evoruExperimentalPenTuning.value) {
       final stab = currentTuning.stabilization;
       if (stab > 0.0) {
         final tsSec = DateTime.now().microsecondsSinceEpoch / 1e6;

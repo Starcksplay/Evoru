@@ -166,6 +166,12 @@ class Stows {
     true,
     volatile: !_isOnMainIsolate,
   );
+  /// Experimental pen tuning (One Euro stabilization, pressure sensitivity, tapered tips) - OFF by default.
+  final evoruExperimentalPenTuning = PlainStow(
+    'evoruExperimentalPenTuning',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
 
   // Per-pen stroke tuning (0.0 - 1.0) for Fountain, Ballpoint, and Pencil
   final fountainPenStabilization = PlainStow<double>(
@@ -180,7 +186,7 @@ class Stows {
   );
   final fountainPenTaper = PlainStow<double>(
     'evoruFountainTaper',
-    0.15,
+    0.25,
     volatile: !_isOnMainIsolate,
   );
   final ballpointPenStabilization = PlainStow<double>(
@@ -210,7 +216,7 @@ class Stows {
   );
   final pencilTaper = PlainStow<double>(
     'evoruPencilTaper',
-    0.10,
+    0.15,
     volatile: !_isOnMainIsolate,
   );
   final lastOpenedNotePath = PlainStow(

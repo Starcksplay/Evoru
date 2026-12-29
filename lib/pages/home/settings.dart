@@ -399,6 +399,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   pref: stows.showTopSyncButton,
                 ),
 
+                SettingsSubtitle(subtitle: t.evoru.settings.experimentalSection),
+                SettingsSwitch(
+                  title: t.evoru.settings.experimentalPenTuningTitle,
+                  subtitle: t.evoru.settings.experimentalPenTuningSubtitle,
+                  icon: Icons.science_outlined,
+                  pref: stows.evoruExperimentalPenTuning,
+                ),
+
                 SettingsSubtitle(subtitle: t.settings.prefCategories.writing),
                 SettingsSwitch(
                   title: t.settings.prefLabels.preferGreyscale,

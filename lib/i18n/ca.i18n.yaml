@@ -464,6 +464,9 @@ evoru:
     openLastNoteSubtitle: Reprèn automàticament on ho vas deixar
     showTopSyncButtonTitle: Botó de sincronització superior
     showTopSyncButtonSubtitle: Mostra el botó de sincronització de Google Drive a la barra superior
+    experimentalSection: "Experimental"
+    experimentalPenTuningTitle: "Ajustos de traç (Experimental)"
+    experimentalPenTuningSubtitle: "Habilita estabilització adaptativa, sensibilitat a la pressió i punta afilada al menú del llapis"
     defaultTemplateTitle: Plantilla predeterminada
     defaultTemplateSubtitle: Patró de paper automàtic per als quaderns nous
     patternNone: En blanc

@@ -1003,6 +1003,9 @@ class _Translations$evoru$settings$tr extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Kaldığınız yerden otomatik olarak devam edin';
 	@override String get showTopSyncButtonTitle => 'Üst senkronizasyon düğmesi';
 	@override String get showTopSyncButtonSubtitle => 'Üst çubukta hızlı Google Drive senkronizasyon düğmesini göster';
+	@override String get experimentalSection => 'Deneysel';
+	@override String get experimentalPenTuningTitle => 'Çizgi ayarı (Deneysel)';
+	@override String get experimentalPenTuningSubtitle => 'Kalem menüsünde uyarlanabilir sabitleme, basınç hassasiyeti ve incelen uçları etkinleştir';
 	@override String get defaultTemplateTitle => 'Varsayılan şablon';
 	@override String get defaultTemplateSubtitle => 'Yeni defterler için otomatik kağıt deseni';
 	@override String get patternNone => 'Boş';

@@ -1002,6 +1002,9 @@ class _Translations$evoru$settings$es extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Retoma automáticamente donde dejaste la vez pasada';
 	@override String get showTopSyncButtonTitle => 'Botón de sincronización superior';
 	@override String get showTopSyncButtonSubtitle => 'Mostrar el botón rápido de Google Drive en la barra superior';
+	@override String get experimentalSection => 'Experimental';
+	@override String get experimentalPenTuningTitle => 'Ajustes de trazo (Experimental)';
+	@override String get experimentalPenTuningSubtitle => 'Habilitar estabilización adaptativa, sensibilidad a la presión y punta afilada en el menú del lápiz';
 	@override String get defaultTemplateTitle => 'Plantilla por defecto';
 	@override String get defaultTemplateSubtitle => 'Patrón automático para cuadernos nuevos';
 	@override String get patternNone => 'Liso';

@@ -1003,6 +1003,9 @@ class _Translations$evoru$settings$ar extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'استئناف العمل تلقائيًا من حيث توقفت';
 	@override String get showTopSyncButtonTitle => 'زر المزامنة العلوي';
 	@override String get showTopSyncButtonSubtitle => 'إظهار زر مزامنة Google Drive السريع في الشريط العلوي';
+	@override String get experimentalSection => 'تجريبي';
+	@override String get experimentalPenTuningTitle => 'ضبط الخط (تجريبي)';
+	@override String get experimentalPenTuningSubtitle => 'تفعيل التثبيت التكيفي وحساسية الضغط والأطراف المدببة في قائمة القلم';
 	@override String get defaultTemplateTitle => 'القالب الافتراضي';
 	@override String get defaultTemplateSubtitle => 'نمط الورق التلقائي للدفاتر الجديدة';
 	@override String get patternNone => 'فارغ';

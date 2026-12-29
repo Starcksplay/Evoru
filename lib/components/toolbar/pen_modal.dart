@@ -86,10 +86,16 @@ class _PenModalState<T extends Pen> extends State<PenModal<T>> {
         ],
 
         if (pen.supportsStrokeTuning)
-          IconButton(
-            onPressed: () => _showPenTuningDialog(pen),
-            tooltip: t.evoru.penTuning.title,
-            icon: const Icon(Icons.tune_rounded, size: 22),
+          ValueListenableBuilder<bool>(
+            valueListenable: stows.evoruExperimentalPenTuning,
+            builder: (context, enabled, _) {
+              if (!enabled) return const SizedBox.shrink();
+              return IconButton(
+                onPressed: () => _showPenTuningDialog(pen),
+                tooltip: t.evoru.penTuning.title,
+                icon: const Icon(Icons.tune_rounded, size: 22),
+              );
+            },
           ),
       ],
     );

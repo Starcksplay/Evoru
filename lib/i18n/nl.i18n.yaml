@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Automatisch hervatten waar je gebleven was
     showTopSyncButtonTitle: Bovenste synchronisatieknop
     showTopSyncButtonSubtitle: Snelle synchronisatieknop voor Google Drive in de bovenste balk weergeven
+    experimentalSection: "Experimenteel"
+    experimentalPenTuningTitle: "Lijnafstelling (Experimenteel)"
+    experimentalPenTuningSubtitle: "Adaptieve stabilisatie, drukgevoeligheid en taps toelopende punten inschakelen in het penmenu"
     defaultTemplateTitle: Standaardsjabloon
     defaultTemplateSubtitle: Automatisch papierpatroon voor nieuwe notitieboeken
     patternNone: Blanco

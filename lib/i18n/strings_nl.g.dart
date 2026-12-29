@@ -1003,6 +1003,9 @@ class _Translations$evoru$settings$nl extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Automatisch hervatten waar je gebleven was';
 	@override String get showTopSyncButtonTitle => 'Bovenste synchronisatieknop';
 	@override String get showTopSyncButtonSubtitle => 'Snelle synchronisatieknop voor Google Drive in de bovenste balk weergeven';
+	@override String get experimentalSection => 'Experimenteel';
+	@override String get experimentalPenTuningTitle => 'Lijnafstelling (Experimenteel)';
+	@override String get experimentalPenTuningSubtitle => 'Adaptieve stabilisatie, drukgevoeligheid en taps toelopende punten inschakelen in het penmenu';
 	@override String get defaultTemplateTitle => 'Standaardsjabloon';
 	@override String get defaultTemplateSubtitle => 'Automatisch papierpatroon voor nieuwe notitieboeken';
 	@override String get patternNone => 'Blanco';

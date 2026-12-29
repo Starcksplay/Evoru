@@ -1003,6 +1003,9 @@ class _Translations$evoru$settings$uk extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Автоматично продовжувати з того місця, де ви зупинилися';
 	@override String get showTopSyncButtonTitle => 'Верхня кнопка синхронізації';
 	@override String get showTopSyncButtonSubtitle => 'Показувати кнопку швидкої синхронізації Google Drive на верхній панелі';
+	@override String get experimentalSection => 'Експериментально';
+	@override String get experimentalPenTuningTitle => 'Налаштування штриха (Експериментально)';
+	@override String get experimentalPenTuningSubtitle => 'Увімкнути адаптивну стабілізацію, чутливість до натиску та загострені кінці в меню пера';
 	@override String get defaultTemplateTitle => 'Шаблон за замовчуванням';
 	@override String get defaultTemplateSubtitle => 'Автоматична розмітка паперу для нових нотатників';
 	@override String get patternNone => 'Порожній';

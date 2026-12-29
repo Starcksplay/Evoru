@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Aŭtomate daŭrigi de kie vi ĉesis
     showTopSyncButtonTitle: Supra sinkroniga butono
     showTopSyncButtonSubtitle: Montri la rapidan sinkronigan butonon de Google Drive en la supra stango
+    experimentalSection: "Eksperimenta"
+    experimentalPenTuningTitle: "Agordado de streko (Eksperimenta)"
+    experimentalPenTuningSubtitle: "Ŝalti adaptan stabiligon, preman sentemon kaj pintajn finojn en la plumo-menuo"
     defaultTemplateTitle: Defaŭlta ŝablono
     defaultTemplateSubtitle: Aŭtomata papera padrono por novaj kajeroj
     patternNone: Malplena

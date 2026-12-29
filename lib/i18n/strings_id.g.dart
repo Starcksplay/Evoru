@@ -1003,6 +1003,9 @@ class _Translations$evoru$settings$id extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Lanjutkan otomatis dari tempat terakhir kali kamu tinggalkan';
 	@override String get showTopSyncButtonTitle => 'Tombol sinkronisasi atas';
 	@override String get showTopSyncButtonSubtitle => 'Tampilkan tombol sinkronisasi cepat Google Drive di bilah atas';
+	@override String get experimentalSection => 'Eksperimental';
+	@override String get experimentalPenTuningTitle => 'Penyesuaian goresan (Eksperimental)';
+	@override String get experimentalPenTuningSubtitle => 'Aktifkan stabilisasi adaptif, sensitivitas tekanan, dan ujung meruncing di menu pena';
 	@override String get defaultTemplateTitle => 'Templat bawaan';
 	@override String get defaultTemplateSubtitle => 'Pola kertas otomatis untuk buku catatan baru';
 	@override String get patternNone => 'Kosong';

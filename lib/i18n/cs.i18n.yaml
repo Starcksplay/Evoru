@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Automaticky pokračovat tam, kde jste přestali
     showTopSyncButtonTitle: Horní tlačítko synchronizace
     showTopSyncButtonSubtitle: Zobrazit tlačítko synchronizace Google Drive v horní liště
+    experimentalSection: "Experimentální"
+    experimentalPenTuningTitle: "Ladění tahu (Experimentální)"
+    experimentalPenTuningSubtitle: "Povolit adaptivní stabilizaci, citlivost na přítlak a zúžené konce v nabídce pera"
     defaultTemplateTitle: Výchozí šablona
     defaultTemplateSubtitle: Automatický vzor papíru pro nové sešity
     patternNone: Prázdný

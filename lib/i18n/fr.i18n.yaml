@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Reprendre automatiquement là où vous vous êtes arrêté
     showTopSyncButtonTitle: Bouton de synchronisation supérieur
     showTopSyncButtonSubtitle: Afficher le bouton de synchronisation rapide Google Drive dans la barre supérieure
+    experimentalSection: "Expérimental"
+    experimentalPenTuningTitle: "Réglages du trait (Expérimental)"
+    experimentalPenTuningSubtitle: "Activer la stabilisation adaptative, la sensibilité à la pression et les pointes effilées dans le menu du stylo"
     defaultTemplateTitle: Modèle par défaut
     defaultTemplateSubtitle: Motif de papier automatique pour les nouveaux cahiers
     patternNone: Vierge

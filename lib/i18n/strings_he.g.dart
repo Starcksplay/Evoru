@@ -1004,6 +1004,9 @@ class _Translations$evoru$settings$he extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'חזור אוטומטית למקום שבו הפסקת בפעם הקודמת';
 	@override String get showTopSyncButtonTitle => 'כפתור סנכרון עליון';
 	@override String get showTopSyncButtonSubtitle => 'הצג את כפתור הסנכרון המהיר של Google Drive בסרגל העליון';
+	@override String get experimentalSection => 'ניסיוני';
+	@override String get experimentalPenTuningTitle => 'כוונון קו (ניסיוני)';
+	@override String get experimentalPenTuningSubtitle => 'הפעל ייצוב אדפטיבי, רגישות ללחץ וקצוות מחודדים בתפריט העט';
 	@override String get defaultTemplateTitle => 'תבנית ברירת מחדל';
 	@override String get defaultTemplateSubtitle => 'תבנית דף אוטומטית למחברות חדשות';
 	@override String get patternNone => 'חלק';

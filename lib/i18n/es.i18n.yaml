@@ -475,6 +475,9 @@ evoru:
     openLastNoteSubtitle: Retoma automáticamente donde dejaste la vez pasada
     showTopSyncButtonTitle: Botón de sincronización superior
     showTopSyncButtonSubtitle: Mostrar el botón rápido de Google Drive en la barra superior
+    experimentalSection: "Experimental"
+    experimentalPenTuningTitle: "Ajustes de trazo (Experimental)"
+    experimentalPenTuningSubtitle: "Habilitar estabilización adaptativa, sensibilidad a la presión y punta afilada en el menú del lápiz"
     defaultTemplateTitle: Plantilla por defecto
     defaultTemplateSubtitle: Patrón automático para cuadernos nuevos
     patternNone: Liso

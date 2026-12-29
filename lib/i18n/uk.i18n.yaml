@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Автоматично продовжувати з того місця, де ви зупинилися
     showTopSyncButtonTitle: Верхня кнопка синхронізації
     showTopSyncButtonSubtitle: Показувати кнопку швидкої синхронізації Google Drive на верхній панелі
+    experimentalSection: "Експериментально"
+    experimentalPenTuningTitle: "Налаштування штриха (Експериментально)"
+    experimentalPenTuningSubtitle: "Увімкнути адаптивну стабілізацію, чутливість до натиску та загострені кінці в меню пера"
     defaultTemplateTitle: Шаблон за замовчуванням
     defaultTemplateSubtitle: Автоматична розмітка паперу для нових нотатників
     patternNone: Порожній

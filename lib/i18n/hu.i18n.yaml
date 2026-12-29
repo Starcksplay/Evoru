@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Folytatás automatikusan onnan, ahol abbahagyta
     showTopSyncButtonTitle: Felső szinkronizálás gomb
     showTopSyncButtonSubtitle: A Google Drive gyors szinkronizálás gombjának megjelenítése a felső sávban
+    experimentalSection: "Kísérleti"
+    experimentalPenTuningTitle: "Vonásfinomítás (Kísérleti)"
+    experimentalPenTuningSubtitle: "Adaptív stabilizálás, nyomásérzékenység és elvékonyodó végek engedélyezése a toll menüjében"
     defaultTemplateTitle: Alapértelmezett sablon
     defaultTemplateSubtitle: Automatikus papírminta új jegyzetfüzetekhez
     patternNone: Üres

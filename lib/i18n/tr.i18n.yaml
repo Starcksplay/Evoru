@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Kaldığınız yerden otomatik olarak devam edin
     showTopSyncButtonTitle: Üst senkronizasyon düğmesi
     showTopSyncButtonSubtitle: Üst çubukta hızlı Google Drive senkronizasyon düğmesini göster
+    experimentalSection: "Deneysel"
+    experimentalPenTuningTitle: "Çizgi ayarı (Deneysel)"
+    experimentalPenTuningSubtitle: "Kalem menüsünde uyarlanabilir sabitleme, basınç hassasiyeti ve incelen uçları etkinleştir"
     defaultTemplateTitle: Varsayılan şablon
     defaultTemplateSubtitle: Yeni defterler için otomatik kağıt deseni
     patternNone: Boş

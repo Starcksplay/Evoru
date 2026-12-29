@@ -468,6 +468,9 @@ evoru:
     openLastNoteSubtitle: 前回の続きから自動的に再開する
     showTopSyncButtonTitle: 上部同期ボタン
     showTopSyncButtonSubtitle: 上部バーにGoogle Driveクイック同期ボタンを表示する
+    experimentalSection: "実験的機能"
+    experimentalPenTuningTitle: "ストローク調整（実験的）"
+    experimentalPenTuningSubtitle: "ペンメニューで適応手ぶれ補正・筆圧感度・入り抜きを有効にする"
     defaultTemplateTitle: デフォルトのテンプレート
     defaultTemplateSubtitle: 新しいノート用の自動用紙パターン
     patternNone: 無地

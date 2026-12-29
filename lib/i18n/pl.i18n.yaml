@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Automatycznie wznów pracę w miejscu, w którym skończyłeś
     showTopSyncButtonTitle: Górny przycisk synchronizacji
     showTopSyncButtonSubtitle: Pokaż przycisk szybkiej synchronizacji Google Drive na górnym pasku
+    experimentalSection: "Eksperymentalne"
+    experimentalPenTuningTitle: "Dostrajanie kreski (Eksperymentalne)"
+    experimentalPenTuningSubtitle: "Włącz adaptacyjną stabilizację, czułość na nacisk i zwężane końce w menu pióra"
     defaultTemplateTitle: Domyślny szablon
     defaultTemplateSubtitle: Automatyczny wzór papieru dla nowych notatników
     patternNone: Puste

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 /// Lightweight, allocation-free 2D One Euro Filter for real-time stylus stabilization.
 ///
+/// Calibrated for Saber/Evoru page coordinates (~1000 px page width):
 /// - Cost: O(1) per pointer event, zero heap allocations.
 /// - Numerical safety: clamps `dt` to `[1/240s, 0.1s]` so duplicate timestamps or pauses
 ///   never produce `NaN`, `Infinity`, or jumps.
@@ -28,16 +29,17 @@ class OneEuroFilter2D {
     _prevDy = 0.0;
   }
 
-  /// Maps normalized `stabilization` in `[0.0, 1.0]` to `(minCutoff, beta)`.
-  ///
-  /// - `0.15 - 0.35`: removes digitizer jitter with imperceptible latency (paper feel).
-  /// - `0.60 - 1.00`: strong smoothing for clean curves and headings.
+  /// Maps normalized `stabilization` in `[0.0, 1.0]` to `(minCutoff, beta)`
+  /// tuned for ~1000px page coordinates:
+  /// - `0.30`: paper-like anti-jitter (`minCutoff ~ 1.6 Hz, beta ~ 0.0038`)
+  /// - `0.70`: strong silky smoothing (`minCutoff ~ 0.41 Hz, beta ~ 0.00060`)
+  /// - `1.00`: maximum short-rope curve stabilization (`minCutoff ~ 0.15 Hz, beta ~ 0.00015`)
   static ({double minCutoff, double beta}) paramsForStabilization(
     double stabilization,
   ) {
     final s = stabilization.clamp(0.0, 1.0);
-    final minCutoff = 6.0 * math.pow(0.06, s).toDouble();
-    final beta = 0.08 * math.pow(0.05, s).toDouble();
+    final minCutoff = 4.5 * math.pow(0.033, s).toDouble();
+    final beta = 0.015 * math.pow(0.01, s).toDouble();
     return (minCutoff: minCutoff, beta: beta);
   }
 
@@ -124,7 +126,7 @@ class PenStrokeTuning {
   static const fountainDefaults = PenStrokeTuning(
     stabilization: 0.25,
     pressureSensitivity: 0.60,
-    taper: 0.15,
+    taper: 0.25,
   );
 
   static const ballpointDefaults = PenStrokeTuning(
@@ -136,7 +138,7 @@ class PenStrokeTuning {
   static const pencilDefaults = PenStrokeTuning(
     stabilization: 0.15,
     pressureSensitivity: 0.45,
-    taper: 0.10,
+    taper: 0.15,
   );
 
   /// Low, bounded `streamline` (`0.04 - 0.22`) so real-time stabilization is
@@ -146,18 +148,19 @@ class PenStrokeTuning {
   /// Bounded `smoothing` (`0.05 - 0.30`) for crisp edges without distorting corners.
   double get smoothing => (0.05 + stabilization.clamp(0.0, 1.0) * 0.25);
 
-  /// `thinning` in `[0.0, 0.75]` so 0% is uniform ballpoint and 100% is expressive
-  /// without vanishing on light pressure.
-  double get thinning => (pressureSensitivity.clamp(0.0, 1.0) * 0.75);
+  /// `thinning` in `[0.0, 0.85]` so 0% is uniform ballpoint and 100% has clear,
+  /// expressive pressure variation.
+  double get thinning => (pressureSensitivity.clamp(0.0, 1.0) * 0.85);
 
-  /// Whether stylus pressure should affect stroke width.
+  /// Whether stylus/velocity pressure should affect stroke width.
   bool get pressureEnabled => pressureSensitivity.clamp(0.0, 1.0) > 0.01;
 
   /// Whether start/end tapering is enabled.
   bool get taperEnabled => taper.clamp(0.0, 1.0) > 0.01;
 
-  /// `customTaper` length in page units when [taperEnabled] is true.
-  /// Kept bounded (`1.0 - 14.0`) so short strokes/accents never vanish.
+  /// Desired `customTaper` length in page units (`4.0 - 42.0`).
+  /// Dynamically capped to `30%` of stroke length inside `Stroke.getPolygon`
+  /// so short accents/dots never vanish while longer strokes show crisp tapered tips.
   double? get customTaper =>
-      taperEnabled ? (1.0 + taper.clamp(0.0, 1.0) * 13.0) : null;
+      taperEnabled ? (4.0 + taper.clamp(0.0, 1.0) * 38.0) : null;
 }

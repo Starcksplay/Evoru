@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: חזור אוטומטית למקום שבו הפסקת בפעם הקודמת
     showTopSyncButtonTitle: כפתור סנכרון עליון
     showTopSyncButtonSubtitle: הצג את כפתור הסנכרון המהיר של Google Drive בסרגל העליון
+    experimentalSection: "ניסיוני"
+    experimentalPenTuningTitle: "כוונון קו (ניסיוני)"
+    experimentalPenTuningSubtitle: "הפעל ייצוב אדפטיבי, רגישות ללחץ וקצוות מחודדים בתפריט העט"
     defaultTemplateTitle: תבנית ברירת מחדל
     defaultTemplateSubtitle: תבנית דף אוטומטית למחברות חדשות
     patternNone: חלק

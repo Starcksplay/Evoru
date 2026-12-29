@@ -498,6 +498,9 @@ evoru:
     openLastNoteSubtitle: Jarraitu automatikoki utzi zenuen tokitik
     showTopSyncButtonTitle: Goiko sinkronizazio-botoia
     showTopSyncButtonSubtitle: Erakutsi Google Drive sinkronizazio-botoi azkarra goiko barran
+    experimentalSection: "Esperimentala"
+    experimentalPenTuningTitle: "Trazu-doikuntza (Esperimentala)"
+    experimentalPenTuningSubtitle: "Gaitu egonkortze moldakorra, presio-sentikortasuna eta punta zorrotza boligrafoaren menuan"
     defaultTemplateTitle: Txantiloi lehenetsia
     defaultTemplateSubtitle: Paper-eredu automatikoa koaderno berrietarako
     patternNone: Zuria

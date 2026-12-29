@@ -1003,6 +1003,9 @@ class _Translations$evoru$settings$ru extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Автоматически продолжать с места остановки';
 	@override String get showTopSyncButtonTitle => 'Кнопка синхронизации вверху';
 	@override String get showTopSyncButtonSubtitle => 'Показывать кнопку быстрой синхронизации Google Drive в верхней панели';
+	@override String get experimentalSection => 'Экспериментально';
+	@override String get experimentalPenTuningTitle => 'Настройка штриха (Экспериментально)';
+	@override String get experimentalPenTuningSubtitle => 'Включить адаптивную стабилизацию, чувствительность к нажиму и заострённые концы в меню пера';
 	@override String get defaultTemplateTitle => 'Шаблон по умолчанию';
 	@override String get defaultTemplateSubtitle => 'Автоматический фон бумаги для новых блокнотов';
 	@override String get patternNone => 'Чистый лист';

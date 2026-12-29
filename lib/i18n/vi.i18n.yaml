@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Tự động tiếp tục từ nơi bạn đã dừng lại
     showTopSyncButtonTitle: Nút đồng bộ trên cùng
     showTopSyncButtonSubtitle: Hiển thị nút đồng bộ nhanh Google Drive trên thanh trên cùng
+    experimentalSection: "Thử nghiệm"
+    experimentalPenTuningTitle: "Tinh chỉnh nét vẽ (Thử nghiệm)"
+    experimentalPenTuningSubtitle: "Bật ổn định nét thích ứng, độ nhạy lực nhấn và đầu nét vuốt nhọn trong menu bút"
     defaultTemplateTitle: Mẫu mặc định
     defaultTemplateSubtitle: Kiểu giấy tự động cho sổ tay mới
     patternNone: Trắng trơn

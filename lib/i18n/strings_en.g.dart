@@ -1740,6 +1740,15 @@ class Translations$evoru$settings$en {
 	/// en: 'Show the Google Drive quick sync button in the top bar'
 	String get showTopSyncButtonSubtitle => 'Show the Google Drive quick sync button in the top bar';
 
+	/// en: 'Experimental'
+	String get experimentalSection => 'Experimental';
+
+	/// en: 'Stroke tuning (Experimental)'
+	String get experimentalPenTuningTitle => 'Stroke tuning (Experimental)';
+
+	/// en: 'Enable adaptive stabilization, pressure sensitivity, and tapered tips in the pen menu'
+	String get experimentalPenTuningSubtitle => 'Enable adaptive stabilization, pressure sensitivity, and tapered tips in the pen menu';
+
 	/// en: 'Default template'
 	String get defaultTemplateTitle => 'Default template';
 

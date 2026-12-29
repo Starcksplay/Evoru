@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Samodejno nadaljuj, kjer si končal
     showTopSyncButtonTitle: Zgornji gumb za sinhronizacijo
     showTopSyncButtonSubtitle: Prikaži gumb za hitro sinhronizacijo Google Drive v zgornji vrstici
+    experimentalSection: "Eksperimentalno"
+    experimentalPenTuningTitle: "Prilagoditev poteze (Eksperimentalno)"
+    experimentalPenTuningSubtitle: "Omogoči prilagodljivo stabilizacijo, občutljivost na pritisk in zožene konce v meniju pisala"
     defaultTemplateTitle: Privzeta predloga
     defaultTemplateSubtitle: Samodejni vzorec papirja za nove beležnice
     patternNone: Prazno

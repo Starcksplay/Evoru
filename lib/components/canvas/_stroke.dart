@@ -119,8 +119,8 @@ class Stroke {
   Path get highQualityPath => _highQualityPath ??= getPath(highQualityPolygon);
 
   /// True for uniform-width ShapePen polylines (line, arrow, triangle, rhombus)
-  /// and straightened straight-line strokes (convertToLine / tables) so they
-  /// render directly as crisp stroked vector paths and NEVER vanish on zoom out.
+  /// and straightened uniform straight-line strokes (convertToLine / tables).
+  /// Never intercepts pressure-enabled or tapered handwriting strokes.
   bool get isVectorShapeStroke =>
       this is! CircleStroke &&
       this is! RectangleStroke &&
@@ -128,6 +128,9 @@ class Stroke {
       (toolId == .shapePen ||
           (toolId != .pencil &&
               toolId != .highlighter &&
+              !pressureEnabled &&
+              !options.start.taperEnabled &&
+              !options.end.taperEnabled &&
               !options.simulatePressure &&
               isStraightLineShape));
 
@@ -435,6 +438,63 @@ class Stroke {
     if (!pressureEnabled) {
       options.simulatePressure = false;
     }
+
+    // Check if hardware pressure actually varies; if the stylus/finger reports
+    // constant or narrow pressure (< 0.08 spread) while pressure thinning is enabled,
+    // fall back to velocity-based simulated pressure so the Pressure slider is visibly responsive.
+    var effectiveSimulatePressure = options.simulatePressure;
+    if (pressureEnabled && options.thinning > 0.01 && !effectiveSimulatePressure && points.length >= 4) {
+      double minP = double.infinity;
+      double maxP = double.negativeInfinity;
+      for (final p in points) {
+        final pv = p.pressure;
+        if (pv != null) {
+          if (pv < minP) minP = pv;
+          if (pv > maxP) maxP = pv;
+        }
+      }
+      if (!minP.isFinite || (maxP - minP) < 0.08) {
+        effectiveSimulatePressure = true;
+      }
+    }
+
+    // Dynamically cap customTaper to 30% of stroke arc length so short accents/dots
+    // never vanish even when Taper is set to 100% (42px).
+    StrokeOptions effectiveOptions = options;
+    final hasCustomTaper =
+        (options.start.taperEnabled && options.start.customTaper != null) ||
+        (options.end.taperEnabled && options.end.customTaper != null);
+    if (hasCustomTaper || effectiveSimulatePressure != options.simulatePressure) {
+      double? cappedStart = options.start.customTaper;
+      double? cappedEnd = options.end.customTaper;
+      if (hasCustomTaper && points.length >= 2) {
+        double strokeLen = 0.0;
+        for (int i = 1; i < points.length; i++) {
+          final dx = points[i].x - points[i - 1].x;
+          final dy = points[i].y - points[i - 1].y;
+          strokeLen += sqrt(dx * dx + dy * dy);
+        }
+        final maxTaper = max(1.0, strokeLen * 0.30);
+        if (cappedStart != null && cappedStart > maxTaper) cappedStart = maxTaper;
+        if (cappedEnd != null && cappedEnd > maxTaper) cappedEnd = maxTaper;
+      }
+      effectiveOptions = options.copyWith(
+        simulatePressure: effectiveSimulatePressure,
+        start: options.start.taperEnabled
+            ? StrokeEndOptions.start(
+                taperEnabled: true,
+                customTaper: cappedStart,
+              )
+            : options.start,
+        end: options.end.taperEnabled
+            ? StrokeEndOptions.end(
+                taperEnabled: true,
+                customTaper: cappedEnd,
+              )
+            : options.end,
+      );
+    }
+
     final rememberSimulatedPressure =
         !isActivelyDrawing &&
         quality == .high &&
@@ -444,12 +504,12 @@ class Stroke {
     final polygon = getStroke(
       skipPoints(points, quality.N),
       options: quality.isLowQuality
-          ? options.copyWith(
+          ? effectiveOptions.copyWith(
               simulatePressure: false,
               smoothing: 0,
               streamline: 0,
             )
-          : options,
+          : effectiveOptions,
       rememberSimulatedPressure: rememberSimulatedPressure,
     );
 

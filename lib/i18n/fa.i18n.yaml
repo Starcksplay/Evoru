@@ -471,6 +471,9 @@ evoru:
     openLastNoteSubtitle: ادامه خودکار از جایی که متوقف شده بودید
     showTopSyncButtonTitle: دکمه همگام‌سازی بالا
     showTopSyncButtonSubtitle: نمایش دکمه همگام‌سازی سریع Google Drive در نوار بالا
+    experimentalSection: "آزمایشی"
+    experimentalPenTuningTitle: "تنظیم خط (آزمایشی)"
+    experimentalPenTuningSubtitle: "فعال کردن تثبیت تطبیقی، حساسیت به فشار و نوک باریک در منوی قلم"
     defaultTemplateTitle: قالب پیش‌فرض
     defaultTemplateSubtitle: الگوی کاغذ خودکار برای دفترچه‌های جدید
     patternNone: خالی

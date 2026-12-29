@@ -477,6 +477,9 @@ evoru:
     openLastNoteSubtitle: Lanjutkan otomatis dari tempat terakhir kali kamu tinggalkan
     showTopSyncButtonTitle: Tombol sinkronisasi atas
     showTopSyncButtonSubtitle: Tampilkan tombol sinkronisasi cepat Google Drive di bilah atas
+    experimentalSection: "Eksperimental"
+    experimentalPenTuningTitle: "Penyesuaian goresan (Eksperimental)"
+    experimentalPenTuningSubtitle: "Aktifkan stabilisasi adaptif, sensitivitas tekanan, dan ujung meruncing di menu pena"
     defaultTemplateTitle: Templat bawaan
     defaultTemplateSubtitle: Pola kertas otomatis untuk buku catatan baru
     patternNone: Kosong

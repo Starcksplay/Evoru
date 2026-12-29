@@ -1003,6 +1003,9 @@ class _Translations$evoru$settings$sl extends Translations$evoru$settings$en {
 	@override String get openLastNoteSubtitle => 'Samodejno nadaljuj, kjer si končal';
 	@override String get showTopSyncButtonTitle => 'Zgornji gumb za sinhronizacijo';
 	@override String get showTopSyncButtonSubtitle => 'Prikaži gumb za hitro sinhronizacijo Google Drive v zgornji vrstici';
+	@override String get experimentalSection => 'Eksperimentalno';
+	@override String get experimentalPenTuningTitle => 'Prilagoditev poteze (Eksperimentalno)';
+	@override String get experimentalPenTuningSubtitle => 'Omogoči prilagodljivo stabilizacijo, občutljivost na pritisk in zožene konce v meniju pisala';
 	@override String get defaultTemplateTitle => 'Privzeta predloga';
 	@override String get defaultTemplateSubtitle => 'Samodejni vzorec papirja za nove beležnice';
 	@override String get patternNone => 'Prazno';
