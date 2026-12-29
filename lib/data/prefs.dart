@@ -8,9 +8,7 @@ import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/home/home_layout_button.dart';
 import 'package:saber/components/home/sort_button.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
-import 'package:saber/data/codecs/base64_codec.dart';
 import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/quota.dart';
 import 'package:saber/data/sentry/sentry_consent.dart';
 import 'package:saber/data/tools/eraser.dart';
 import 'package:saber/data/tools/highlighter.dart';
@@ -20,7 +18,6 @@ import 'package:sbn/tool_id.dart';
 import 'package:stow/stow.dart';
 import 'package:stow_codecs/stow_codecs.dart';
 import 'package:stow_plain/stow_plain.dart';
-import 'package:stow_secure/stow_secure.dart';
 
 /// If false, all stows are stuck at their default values.
 var _isOnMainIsolate = false;
@@ -49,46 +46,6 @@ class Stows {
   final customDataDir = PlainStow<String?>(
     'customDataDir',
     null,
-    volatile: !_isOnMainIsolate,
-  );
-
-  final allowInsecureConnections = SecureStow.bool(
-    'allowInsecureConnections',
-    false,
-    volatile: !_isOnMainIsolate,
-  );
-  final url = SecureStow('url', '', volatile: !_isOnMainIsolate);
-  final username = SecureStow('username', '', volatile: !_isOnMainIsolate);
-
-  /// the password used to login to Nextcloud
-  final ncPassword = SecureStow('ncPassword', '', volatile: !_isOnMainIsolate);
-
-  /// the password used to encrypt/decrypt notes
-  final encPassword = SecureStow(
-    'encPassword',
-    '',
-    volatile: !_isOnMainIsolate,
-  );
-
-  /// Whether the user is logged in and has provided both passwords.
-  /// Please ensure that the relevant Prefs are loaded before using this.
-  bool get loggedIn =>
-      username.value.isNotEmpty &&
-      ncPassword.value.isNotEmpty &&
-      encPassword.value.isNotEmpty;
-
-  final key = SecureStow('key', '', volatile: !_isOnMainIsolate);
-  final iv = SecureStow('iv', '', volatile: !_isOnMainIsolate);
-
-  final pfp = PlainStow<Uint8List?>(
-    'pfp',
-    null,
-    codec: const Base64StowCodec(),
-    volatile: !_isOnMainIsolate,
-  );
-  final syncInBackground = PlainStow(
-    'syncInBackground',
-    false,
     volatile: !_isOnMainIsolate,
   );
 
@@ -568,14 +525,6 @@ class Stows {
     'fileSyncResyncEverythingDate',
     DateTime.parse('2023-12-10T10:06:31.000Z'),
     codec: const DateTimeCodec(),
-    volatile: !_isOnMainIsolate,
-  );
-
-  /// The last storage quota that was fetched from Nextcloud
-  final lastStorageQuota = PlainStow<Quota?>(
-    'lastStorageQuota',
-    null,
-    codec: const QuotaCodec(),
     volatile: !_isOnMainIsolate,
   );
 

@@ -21,8 +21,6 @@ import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/note_position_service.dart';
 import 'package:saber/data/file_manager/trash_service.dart';
 import 'package:saber/data/flavor_config.dart';
-import 'package:saber/data/nextcloud/nc_http_overrides.dart';
-import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/data/sentry/sentry_init.dart';
@@ -31,10 +29,8 @@ import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:saber/pages/home/home.dart';
 import 'package:saber/pages/logs.dart';
-import 'package:saber/pages/user/login.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:worker_manager/worker_manager.dart';
-import 'package:workmanager/workmanager.dart';
 import 'package:yaru/yaru.dart';
 
 Future<void> main(List<String> args) async {
@@ -98,8 +94,6 @@ Future<void> appRunner(List<String> args) async {
     if (DynamicMaterialApp.useYaruTitlebar)
       YaruWindowTitleBar.ensureInitialized(),
     stows.locale.waitUntilRead(),
-    stows.url.waitUntilRead(),
-    stows.allowInsecureConnections.waitUntilRead(),
     PencilShader.init(),
     Printing.info().then((info) {
       Editor.canRasterPdf = info.canRaster;
@@ -124,34 +118,10 @@ Future<void> appRunner(List<String> args) async {
     }
   });
 
-  HttpOverrides.global = NcHttpOverrides();
   runApp(SentryWidget(child: TranslationProvider(child: const App())));
-  startSyncAfterLoaded();
-  setupBackgroundSync();
   unawaited(NotePositionService.instance.ensureLoaded());
   unawaited(TrashService.instance.initAndCleanup());
   unawaited(DriveBackupService.instance.runStartupCheckIfDue());
-}
-
-void startSyncAfterLoaded() async {
-  await stows.username.waitUntilRead();
-  await stows.encPassword.waitUntilRead();
-
-  stows.username.removeListener(startSyncAfterLoaded);
-  stows.encPassword.removeListener(startSyncAfterLoaded);
-  if (!stows.loggedIn) {
-    // try again when logged in
-    stows.username.addListener(startSyncAfterLoaded);
-    stows.encPassword.addListener(startSyncAfterLoaded);
-    return;
-  }
-
-  // wait for other prefs to load
-  await Future.delayed(const Duration(milliseconds: 100));
-
-  // start syncing
-  syncer.downloader.refresh();
-  syncer.uploader.refresh();
 }
 
 void setLocale() {
@@ -161,82 +131,6 @@ void setLocale() {
   } else {
     LocaleSettings.useDeviceLocale();
   }
-}
-
-void setupBackgroundSync() {
-  if (!Platform.isAndroid && !Platform.isIOS) return;
-  if (!stows.syncInBackground.loaded) {
-    return stows.syncInBackground.addListener(setupBackgroundSync);
-  } else {
-    stows.syncInBackground.removeListener(setupBackgroundSync);
-  }
-  if (!stows.syncInBackground.value) return;
-
-  Workmanager().initialize(doBackgroundSync);
-  const uniqueName = 'background-sync';
-  const initialDelay = Duration(hours: 12);
-  final constraints = Constraints(
-    networkType: NetworkType.unmetered,
-    requiresBatteryNotLow: true,
-    requiresCharging: false,
-    requiresDeviceIdle: true,
-    requiresStorageNotLow: true,
-  );
-
-  if (Platform.isAndroid)
-    Workmanager().registerPeriodicTask(
-      uniqueName,
-      uniqueName,
-      frequency: initialDelay,
-      initialDelay: initialDelay,
-      constraints: constraints,
-    );
-  else if (Platform.isIOS)
-    Workmanager().registerOneOffTask(
-      uniqueName,
-      uniqueName,
-      initialDelay: initialDelay,
-      constraints: constraints,
-    );
-}
-
-@pragma('vm:entry-point')
-void doBackgroundSync() {
-  Workmanager().executeTask((_, _) async {
-    FlavorConfig.setupFromEnvironment();
-    StrokeOptionsExtension.setDefaults();
-    Editor.canRasterPdf = false;
-
-    await Future.wait([
-      FileManager.init(),
-      workerManager.init(
-        // Fewer isolates in debug mode to avoid slowing down hot reload
-        isolatesCount: kDebugMode ? 1 : 2,
-      ),
-      stows.url.waitUntilRead(),
-      stows.allowInsecureConnections.waitUntilRead(),
-    ]);
-
-    /// Only sync a few files to avoid using too much data/battery
-    const maxFilesSynced = 10;
-    var filesSynced = 0;
-    final completer = Completer<bool>();
-    late final StreamSubscription<SaberSyncFile> transferSubscription;
-    void transferListener([_]) {
-      filesSynced++;
-      if (filesSynced >= maxFilesSynced ||
-          syncer.downloader.numPending <= 0 ||
-          completer.isCompleted) {
-        transferSubscription.cancel();
-        if (!completer.isCompleted) completer.complete(filesSynced > 0);
-      }
-    }
-
-    transferSubscription = syncer.downloader.transferStream.listen(
-      transferListener,
-    );
-    return completer.future;
-  });
 }
 
 class const App({super.key}) extends StatefulWidget {
@@ -264,11 +158,6 @@ class const App({super.key}) extends StatefulWidget {
           pdfPath: state.uri.queryParameters['pdfPath'],
         ),
       ),
-      GoRoute(
-        path: RoutePaths.login,
-        builder: (context, state) => const NcLoginPage(),
-      ),
-      GoRoute(path: '/profile', redirect: (context, state) => RoutePaths.login),
       GoRoute(
         path: RoutePaths.logs,
         builder: (context, state) => const LogsPage(),

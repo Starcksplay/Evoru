@@ -8,7 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/nextcloud/saber_syncer.dart';
+import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:sbn/font_fallbacks.dart';
@@ -146,8 +146,7 @@ class _DirectorySelectorState extends State<DirectorySelector> {
 
     final emptyError = widget.mustBeEmpty && !_isEmpty;
     final syncingError =
-        widget.mustBeDoneSyncing &&
-        (syncer.uploader.numPending > 0 || syncer.downloader.numPending > 0);
+        widget.mustBeDoneSyncing && DriveBackupService.instance.isBusy;
     final anyErrors = emptyError || syncingError;
 
     return AdaptiveAlertDialog(

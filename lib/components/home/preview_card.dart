@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
 import 'package:saber/components/canvas/invert_widget.dart';
-import 'package:saber/components/home/sync_indicator.dart';
 import 'package:saber/data/constants.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
@@ -471,7 +470,6 @@ class _PreviewCardState extends State<PreviewCard> {
                       ),
                     ),
                   ),
-                  SyncIndicator(filePath: widget.filePath),
                 ],
               ),
             ),

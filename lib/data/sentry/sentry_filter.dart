@@ -38,12 +38,8 @@ abstract class SentryFilter {
   /// This includes current user credentials and any other credentials we've
   /// seen since starting the app.
   @visibleForTesting
-  static Set<String> getSecrets() => _previousSecrets
-    ..add(stows.username.value)
-    ..add(stows.ncPassword.value)
-    ..add(stows.encPassword.value)
-    ..add(stows.key.value)
-    ..add(stows.iv.value);
+  static Set<String> getSecrets() =>
+      _previousSecrets..add(stows.driveBackupUserEmail.value);
 
   static final _previousSecrets = <String>{};
 
