@@ -6,7 +6,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   connectivity_plus
   dynamic_color
   file_selector_windows
-  flutter_secure_storage_windows
   permission_handler_windows
   printing
   screen_retriever_windows
@@ -14,7 +13,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   url_launcher_windows
   share_plus
   window_manager
-  window_to_front
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

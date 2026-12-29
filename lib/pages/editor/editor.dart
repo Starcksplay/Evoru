@@ -48,7 +48,6 @@ import 'package:saber/data/extensions/change_notifier_extensions.dart';
 import 'package:saber/data/extensions/matrix4_extensions.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/note_position_service.dart';
-import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/_tool.dart';
 import 'package:saber/data/tools/eraser.dart';
@@ -180,7 +179,6 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
   ValueNotifier<SavingState> savingState = ValueNotifier(SavingState.saved);
   Timer? _delayedSaveTimer;
-  Timer? _watchServerTimer;
   Timer? _drivePeriodicBackupTimer;
   DateTime _lastStylusActivityTime = DateTime.fromMillisecondsSinceEpoch(0);
   bool _hasUnsyncedDriveChanges = false;
@@ -2016,38 +2014,6 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     );
   }
 
-  void _refreshCurrentNote() async {
-    if (coreInfo.readOnlyReason != .watchingServer) return;
-    if (!stows.loggedIn) return;
-
-    final relativeFilePath = coreInfo.filePath;
-    assert(relativeFilePath.isNotEmpty, 'Cannot refresh unnamed file');
-    final syncFile = await SaberSyncFile.relative(
-      relativeFilePath + Editor.extension,
-    );
-
-    final bestFile = await SaberSyncInterface.getBestFile(
-      syncFile,
-      onLocalFileNotFound: .local,
-      onEqualFiles: .local,
-      preferCache: false,
-    );
-    if (bestFile != .remote) return;
-
-    late final StreamSubscription<SaberSyncFile> subscription;
-    void listener(SaberSyncFile transferred) {
-      if (transferred != syncFile) return;
-      subscription.cancel();
-      _loadCoreInfo(relativeFilePath)
-          .then((_) => coreInfo.readOnlyReason = .watchingServer);
-    }
-
-    subscription = syncer.downloader.transferStream.listen(listener);
-
-    await syncer.downloader.enqueue(syncFile: syncFile);
-    syncer.downloader.bringToFront(syncFile);
-  }
-
   void autosaveAfterDelay() {
     if (history.isCurrentStateSaved) return cancelAutosaveAndMarkSaved();
 
@@ -3228,27 +3194,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       pickPhotos: _pickPhotos,
       importPdf: importPdf,
       canRasterPdf: Editor.canRasterPdf,
-      getIsWatchingServer: () => _watchServerTimer?.isActive ?? false,
-      setIsWatchingServer: (bool watch) {
-        if (watch) {
-          _watchServerTimer ??= Timer.periodic(
-            const Duration(seconds: 5),
-            (_) => _refreshCurrentNote(),
-          );
-          if (coreInfo.readOnlyReason != .watchingServer) {
-            assert(coreInfo.readOnlyReason == null);
-            coreInfo.readOnlyReason = .watchingServer;
-            if (mounted) setState(() {});
-          }
-        } else {
-          _watchServerTimer?.cancel();
-          _watchServerTimer = null;
-          if (coreInfo.readOnlyReason == .watchingServer) {
-            coreInfo.readOnlyReason = null;
-            if (mounted) setState(() {});
-          }
-        }
-      },
+      getIsWatchingServer: () => false,
+      setIsWatchingServer: (_) {},
     );
   }
 
@@ -3476,7 +3423,6 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     DynamicMaterialApp.removeFullscreenListener(_setState);
 
     _delayedSaveTimer?.cancel();
-    _watchServerTimer?.cancel();
     _drivePeriodicBackupTimer?.cancel();
     _lastSeenPointerCountTimer?.cancel();
     _cancelHoldToSnap();

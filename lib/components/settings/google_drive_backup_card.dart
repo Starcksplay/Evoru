@@ -1,5 +1,7 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -33,11 +35,21 @@ class GoogleDriveBackupCard extends StatelessWidget {
     final service = DriveBackupService.instance;
     final colorScheme = ColorScheme.of(context);
     final textTheme = TextTheme.of(context);
+    final platform = Theme.of(context).platform;
+    final isCupertino = platform.isCupertino;
+    final isYaru = platform == TargetPlatform.linux;
+
+    final cardRadius = isCupertino ? 14.0 : (isYaru ? 10.0 : 20.0);
+    final innerRadius = isCupertino ? 10.0 : (isYaru ? 8.0 : 14.0);
+    final buttonRadius = isCupertino ? 10.0 : (isYaru ? 6.0 : 12.0);
+    final cardPadding = isYaru ? 14.0 : 18.0;
+    final borderWidth = isCupertino ? 0.6 : 1.0;
 
     return ListenableBuilder(
       listenable: Listenable.merge([
         service,
         stows.locale,
+        stows.platform,
         stows.driveBackupWifiOnly,
         stows.driveTrashOnLocalDelete,
         stows.driveBackupLastSuccessIso,
@@ -51,34 +63,74 @@ class GoogleDriveBackupCard extends StatelessWidget {
         final photoUrl = service.signedInPhotoUrl;
         final isSignedIn = email != null;
 
+        final primaryButtonStyle = FilledButton.styleFrom(
+          padding: EdgeInsetsDirectional.symmetric(
+            vertical: isYaru ? 10 : 12,
+            horizontal: 12,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(buttonRadius),
+          ),
+        );
+        final secondaryButtonStyle = OutlinedButton.styleFrom(
+          padding: EdgeInsetsDirectional.symmetric(
+            vertical: isYaru ? 10 : 12,
+            horizontal: 12,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(buttonRadius),
+          ),
+          side: BorderSide(
+            color: isCupertino
+                ? colorScheme.primary.withValues(alpha: 0.45)
+                : colorScheme.outline,
+            width: borderWidth,
+          ),
+        );
+
         return Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: 16,
-            vertical: 10,
+          padding: EdgeInsetsDirectional.symmetric(
+            horizontal: isCupertino ? 16 : (isYaru ? 14 : 16),
+            vertical: isYaru ? 8 : 10,
           ),
           child: Card(
             elevation: 0,
-            color: colorScheme.surfaceContainerLow,
+            color: isCupertino
+                ? colorScheme.surfaceContainerLowest
+                : (isYaru
+                      ? colorScheme.surfaceContainer
+                      : colorScheme.surfaceContainerLow),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: colorScheme.outlineVariant),
+              borderRadius: BorderRadius.circular(cardRadius),
+              side: BorderSide(
+                color: colorScheme.outlineVariant.withValues(
+                  alpha: isCupertino ? 0.55 : 1.0,
+                ),
+                width: borderWidth,
+              ),
             ),
             child: Padding(
-              padding: const EdgeInsetsDirectional.all(18),
+              padding: EdgeInsetsDirectional.all(cardPadding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsetsDirectional.all(8),
+                        padding: EdgeInsetsDirectional.all(isYaru ? 7 : 8),
                         decoration: BoxDecoration(
-                          color: colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(12),
+                          color: isCupertino
+                              ? colorScheme.primary.withValues(alpha: 0.14)
+                              : colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(innerRadius),
                         ),
                         child: Icon(
-                          Icons.cloud_done_rounded,
-                          color: colorScheme.onPrimaryContainer,
+                          isCupertino
+                              ? CupertinoIcons.cloud_upload_fill
+                              : Icons.cloud_done_rounded,
+                          color: isCupertino
+                              ? colorScheme.primary
+                              : colorScheme.onPrimaryContainer,
                           size: 20,
                         ),
                       ),
@@ -142,11 +194,12 @@ class GoogleDriveBackupCard extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: colorScheme.surface,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(innerRadius),
                         border: Border.all(
                           color: colorScheme.outlineVariant.withValues(
                             alpha: 0.6,
                           ),
+                          width: borderWidth,
                         ),
                       ),
                       child: Row(
@@ -231,7 +284,12 @@ class GoogleDriveBackupCard extends StatelessWidget {
                           IconButton(
                             tooltip: t.evoru.drive.signOutTooltip,
                             onPressed: service.isBusy ? null : service.signOut,
-                            icon: const Icon(Icons.logout_rounded, size: 20),
+                            icon: Icon(
+                              isCupertino
+                                  ? CupertinoIcons.square_arrow_right
+                                  : Icons.logout_rounded,
+                              size: 20,
+                            ),
                           ),
                         ],
                       ),
@@ -241,8 +299,13 @@ class GoogleDriveBackupCard extends StatelessWidget {
                       SizedBox(
                         width: double.infinity,
                         child: FilledButton.icon(
+                          style: primaryButtonStyle,
                           onPressed: service.isBusy ? null : service.signIn,
-                          icon: const Icon(Icons.refresh_rounded),
+                          icon: Icon(
+                            isCupertino
+                                ? CupertinoIcons.refresh
+                                : Icons.refresh_rounded,
+                          ),
                           label: Text(t.evoru.drive.reconnectButton),
                         ),
                       ),
@@ -252,6 +315,7 @@ class GoogleDriveBackupCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: FilledButton.icon(
+                            style: primaryButtonStyle,
                             onPressed: service.isBusy
                                 ? null
                                 : () async {
@@ -267,7 +331,12 @@ class GoogleDriveBackupCard extends StatelessWidget {
                                           );
                                     }
                                   },
-                            icon: const Icon(Icons.backup_rounded, size: 18),
+                            icon: Icon(
+                              isCupertino
+                                  ? CupertinoIcons.cloud_upload
+                                  : Icons.backup_rounded,
+                              size: 18,
+                            ),
                             label: Text(
                               t.evoru.drive.backupNowButton,
                               overflow: TextOverflow.ellipsis,
@@ -277,6 +346,7 @@ class GoogleDriveBackupCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: OutlinedButton.icon(
+                            style: secondaryButtonStyle,
                             onPressed: service.isBusy
                                 ? null
                                 : () async {
@@ -290,8 +360,10 @@ class GoogleDriveBackupCard extends StatelessWidget {
                                           );
                                     }
                                   },
-                            icon: const Icon(
-                              Icons.cloud_download_outlined,
+                            icon: Icon(
+                              isCupertino
+                                  ? CupertinoIcons.cloud_download
+                                  : Icons.cloud_download_outlined,
                               size: 18,
                             ),
                             label: Text(
@@ -313,16 +385,13 @@ class GoogleDriveBackupCard extends StatelessWidget {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
+                        style: primaryButtonStyle,
                         onPressed: service.isBusy ? null : service.signIn,
-                        icon: const Icon(Icons.login_rounded),
+                        icon: Icon(
+                          isCupertino
+                              ? CupertinoIcons.person_crop_circle_badge_plus
+                              : Icons.login_rounded,
+                        ),
                         label: Text(t.evoru.drive.signInButton),
                       ),
                     ),
@@ -367,7 +436,9 @@ class GoogleDriveBackupCard extends StatelessWidget {
                   Row(
                     children: [
                       Icon(
-                        Icons.schedule_rounded,
+                        isCupertino
+                            ? CupertinoIcons.clock
+                            : Icons.schedule_rounded,
                         size: 14,
                         color: colorScheme.onSurfaceVariant,
                       ),

@@ -3,10 +3,9 @@
 
     <uses-permission android:name="android.permission.INTERNET"/>
 
-    <!-- Needed for saving photos -->
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-    <!-- Needed for reading files opened with the app -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <!-- Scoped to legacy Android only; Android 10+ uses MediaStore and SAF/FileProvider -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
     <!-- Remove media permissions from open_filex package -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
@@ -102,18 +101,6 @@
                 <data android:pathPattern=".*\\.pdf"/>
 
                 <data android:mimeType="application/pdf" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
-            android:exported="true"
-            android:taskAffinity="">
-            <intent-filter android:label="flutter_web_auth_2">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="nc" />
             </intent-filter>
         </activity>
 

@@ -16,7 +16,6 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:saber/components/home/sort_button.dart';
 import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/file_manager/note_position_service.dart';
-import 'package:saber/data/nextcloud/saber_syncer.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
@@ -297,7 +296,6 @@ class FileManager {
 
     void afterWrite() {
       broadcastFileWrite(FileOperationType.write, filePath);
-      if (alsoUpload) syncer.uploader.enqueueRel(filePath);
       if (filePath.endsWith(Editor.extension)) {
         _removeReferences(
           '${filePath.substring(0, filePath.length - Editor.extension.length)}'
@@ -420,11 +418,11 @@ class FileManager {
     final sdkInt = await DeviceInfoPlugin().androidInfo.then(
       (info) => info.version.sdkInt,
     );
-    if (sdkInt > 33) {
-      return await Permission.photos.request().isGranted;
-    } else {
-      return await Permission.storage.request().isGranted;
+    // Android 10+ (API 29+) writes to MediaStore gallery without storage permissions
+    if (sdkInt >= 29) {
+      return true;
     }
+    return await Permission.storage.request().isGranted;
   }
 
   /// Moves a file from [fromPath] to [toPath], returning its final path.
@@ -467,9 +465,6 @@ class FileManager {
     } else {
       log.warning('Tried to move non-existent file from $fromPath to $toPath');
     }
-
-    syncer.uploader.enqueueRel(fromPath);
-    syncer.uploader.enqueueRel(toPath);
 
     _renameReferences(fromPath, toPath);
     broadcastFileWrite(FileOperationType.delete, fromPath);
@@ -548,8 +543,6 @@ class FileManager {
     final file = getFile(filePath);
     if (!file.existsSync()) return;
     await file.delete();
-
-    if (alsoUpload) syncer.uploader.enqueueRel(filePath);
 
     _removeReferences(filePath);
     broadcastFileWrite(FileOperationType.delete, filePath);

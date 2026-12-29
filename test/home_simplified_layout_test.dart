@@ -11,7 +11,6 @@ import 'package:saber/pages/home/home.dart';
 
 import 'screenshot_goldens_test.dart';
 import 'utils/test_mock_channel_handlers.dart';
-import 'utils/test_user.dart';
 
 void main() {
   group('simplifiedHomeLayout', () {
@@ -22,8 +21,6 @@ void main() {
     FlavorConfig.setup();
     SyncingButton.debugForceButtonActive = true;
 
-    stows.lastStorageQuota.value = TestUser.getQuota();
-    stows.username.value = 'myusername';
     stows.sentryConsent.value = .granted;
     stows.homeLayout.value = .simpleGrid;
 
