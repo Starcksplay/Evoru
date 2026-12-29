@@ -594,13 +594,65 @@ class Stroke {
     return recognizeUnistroke(points);
   }
 
-  /// Uses the one_dollar_unistroke_recognizer package
-  /// only to recognize straight lines.
-  ///
-  /// In addition, the line must be sufficiently long
-  /// relative to [options.size].
+  /// Minimum chord length in page units for automatic line straightening so
+  /// normal handwriting strokes (`l`, `1`, `t`, `I`, `/`, `-`, etc.) are never
+  /// straightened on pen-up even when `autoStraightenLines` is enabled.
+  static const double minAutoStraightenLength = 120.0;
+
+  /// Pure geometric straightness check shared by [isStraightLine] and unit tests.
+  /// Requires a genuinely long (`>= minLengthPx`), virtually straight stroke
+  /// with high chord-to-path ratio and tiny perpendicular deviation.
+  static bool isGeometricallyLongStraightLine(
+    List<Offset> pts, {
+    double minLengthPx = minAutoStraightenLength,
+    double minStraightnessRatio = 0.965,
+    double maxPerpFraction = 0.035,
+    double minPerpTolerance = 5.0,
+  }) {
+    if (pts.length < 3) return false;
+    final a = pts.first;
+    final b = pts.last;
+    final dx = b.dx - a.dx;
+    final dy = b.dy - a.dy;
+    final chord = sqrt(dx * dx + dy * dy);
+    if (chord < minLengthPx) return false;
+
+    double pathLen = 0.0;
+    for (int i = 1; i < pts.length; i++) {
+      final sdx = pts[i].dx - pts[i - 1].dx;
+      final sdy = pts[i].dy - pts[i - 1].dy;
+      pathLen += sqrt(sdx * sdx + sdy * sdy);
+    }
+    if (pathLen < minLengthPx || (chord / pathLen) < minStraightnessRatio) {
+      return false;
+    }
+
+    final lenSq = dx * dx + dy * dy;
+    final maxAllowedPerp = max(minPerpTolerance, chord * maxPerpFraction);
+    for (int i = 1; i < pts.length - 1; i++) {
+      final p = pts[i];
+      final t = (((p.dx - a.dx) * dx + (p.dy - a.dy) * dy) / lenSq)
+          .clamp(0.0, 1.0);
+      final px = a.dx + t * dx;
+      final py = a.dy + t * dy;
+      final perp = sqrt((p.dx - px) * (p.dx - px) + (p.dy - py) * (p.dy - py));
+      if (perp > maxAllowedPerp) return false;
+    }
+    return true;
+  }
+
+  /// Uses strict geometric validation plus the one_dollar_unistroke_recognizer
+  /// package to recognize ONLY genuinely long, intentional straight lines.
   bool isStraightLine([int minLength = 5]) {
     if (points.length < 3) return false;
+
+    final minLengthPx = max(minAutoStraightenLength, minLength * options.size);
+    if (!isGeometricallyLongStraightLine(
+      rawCenterPoints,
+      minLengthPx: minLengthPx,
+    )) {
+      return false;
+    }
 
     final recognized = recognizeUnistroke(
       points,
@@ -610,11 +662,7 @@ class Stroke {
     );
     if (recognized == null) return false;
     assert(recognized.name == DefaultUnistrokeNames.line);
-    if (recognized.score < 0.7) return false;
-
-    final sqrLength = points.first.distanceSquaredTo(points.last);
-    final sqrMinLength = minLength * minLength * options.size * options.size;
-    return sqrLength >= sqrMinLength;
+    return recognized.score >= 0.85;
   }
 
   /// Replaces the points in this stroke with a straight line.

@@ -29,15 +29,17 @@ class DetectedPolygon extends DetectedShape {
 class ShapeRecognizer {
   static double _hypot(double x, double y) => math.sqrt(x * x + y * y);
 
+  static const double minShapeSpanPx = 60.0;
+
   static DetectedShape? recognize(List<Offset> rawPoints) {
     if (rawPoints.length < 5) return null;
 
     final bounds = _computeBounds(rawPoints);
     final diag = _hypot(bounds.width, bounds.height);
-    if (diag < 18.0) return null;
+    if (diag < minShapeSpanPx) return null;
 
     final pathLen = _pathLength(rawPoints);
-    if (pathLen < 18.0) return null;
+    if (pathLen < minShapeSpanPx) return null;
 
     final start = rawPoints.first;
     final end = rawPoints.last;
@@ -46,6 +48,14 @@ class ShapeRecognizer {
     final pred = ShapeAI.predict(rawPoints, minConfidence: 0.68);
     switch (pred.kind) {
       case ShapeKind.line:
+        final chord = (end - start).distance;
+        if (chord < minShapeSpanPx || (chord / pathLen) < 0.92) return null;
+        final maxAllowedPerp = math.max(8.0, chord * 0.06);
+        for (int i = 1; i < rawPoints.length - 1; i++) {
+          if (distPointToSegment(rawPoints[i], start, end) > maxAllowedPerp) {
+            return null;
+          }
+        }
         return DetectedLine(start, snapAngle(start, end));
 
       case ShapeKind.arrow:

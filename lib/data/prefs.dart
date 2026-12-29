@@ -298,7 +298,7 @@ class Stows {
   );
   final autoStraightenLines = PlainStow(
     'autoStraightenLines',
-    true,
+    false,
     volatile: !_isOnMainIsolate,
   );
 

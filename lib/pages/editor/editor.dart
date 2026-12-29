@@ -216,13 +216,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   Rect? _resizeOrigBounds;
   List<Map<String, dynamic>> _resizeOrigShapeJsons = const [];
 
-  // Parametric editable shapes + Hold-to-Snap (450ms pause)
+  // Parametric editable shapes + Hold-to-Snap (deliberate 600ms still pause)
   bool _editingEditableShape = false;
   int? _editableShapePageIndex;
   Timer? _holdToSnapTimer;
   Offset? _holdAnchorPos;
-  static const _holdToSnapDuration = Duration(milliseconds: 450);
-  static const _holdMoveThreshold = 6.0;
+  static const _holdToSnapDuration = Duration(milliseconds: 600);
+  static const _holdMoveThreshold = 4.0;
   static int _nextEditableShapeId = 0;
   final List<EditableShape> _erasedEditableShapes = [];
   double _dynamicEraserRadius = 10.0;
@@ -1080,6 +1080,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         dragPageIndex!,
         currentPressure,
       );
+      _cancelHoldToSnap();
       _resetHoldToSnap(position, page);
     } else if (currentTool is Eraser) {
       _erasedEditableShapes.clear();
