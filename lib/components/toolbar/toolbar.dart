@@ -291,6 +291,80 @@ class _ToolbarState extends State<Toolbar> {
                 isResizeMode: widget.isResizeMode,
                 toggleResizeMode: widget.toggleResizeMode,
               ),
+              .eraser => ValueListenableBuilder<EraserMode>(
+                valueListenable: stows.eraserMode,
+                builder: (context, mode, _) {
+                  return ValueListenableBuilder<double>(
+                    valueListenable: stows.lastEraserSize,
+                    builder: (context, size, _) {
+                      return SingleChildScrollView(
+                        scrollDirection: isToolbarVertical
+                            ? Axis.vertical
+                            : Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        child: Flex(
+                          direction: isToolbarVertical
+                              ? Axis.vertical
+                              : Axis.horizontal,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SegmentedButton<EraserMode>(
+                              showSelectedIcon: false,
+                              style: ButtonStyle(
+                                visualDensity: VisualDensity.compact,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                padding: WidgetStateProperty.all(
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                                ),
+                              ),
+                              segments: const [
+                                ButtonSegment(
+                                  value: EraserMode.stroke,
+                                  label: Text('Trazo'),
+                                ),
+                                ButtonSegment(
+                                  value: EraserMode.precise,
+                                  label: Text('Preciso'),
+                                ),
+                              ],
+                              selected: {mode},
+                              onSelectionChanged: (selection) {
+                                final next = selection.first;
+                                stows.eraserMode.value = next;
+                                if (widget.currentTool is Eraser) {
+                                  (widget.currentTool as Eraser).mode = next;
+                                }
+                              },
+                            ),
+                            const SizedBox(width: 8, height: 8),
+                            SizedBox(
+                              width: 140,
+                              child: Slider(
+                                min: 6,
+                                max: 45,
+                                value: size.clamp(6.0, 45.0),
+                                onChanged: (v) {
+                                  stows.lastEraserSize.value = v;
+                                  if (widget.currentTool is Eraser) {
+                                    (widget.currentTool as Eraser).size = v;
+                                  }
+                                },
+                              ),
+                            ),
+                            Text(
+                              '${size.round()}',
+                              style: Theme.of(context).textTheme.labelMedium,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
             },
           );
         },
@@ -492,7 +566,16 @@ class _ToolbarState extends State<Toolbar> {
                 tooltip: t.editor.toolbar.toggleEraser,
                 selected: widget.currentTool is Eraser,
                 enabled: !widget.readOnly,
-                onPressed: toggleEraser,
+                onPressed: () {
+                  if (widget.currentTool is Eraser) {
+                    toolOptionsType.value = toolOptionsType.value == .eraser
+                        ? .hide
+                        : .eraser;
+                  } else {
+                    toolOptionsType.value = .eraser;
+                    widget.setTool(Eraser());
+                  }
+                },
                 padding: buttonPadding,
                 child: const FaIcon(FontAwesomeIcons.eraser, size: 16),
               ),
@@ -628,4 +711,4 @@ class _ToolbarState extends State<Toolbar> {
   }
 }
 
-enum ToolOptions { hide, pen, highlighter, pencil, shape, select }
+enum ToolOptions { hide, pen, highlighter, pencil, shape, select, eraser }

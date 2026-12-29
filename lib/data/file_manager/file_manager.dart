@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart' show DateFormat;
+import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -303,6 +304,20 @@ class FileManager {
     await dir.create(recursive: true);
   }
 
+  static const _nativeShareChannel = MethodChannel(
+    'com.shajar.saberm11/native_share',
+  );
+
+  static String _mimeTypeForFileName(String fileName) {
+    final lower = fileName.toLowerCase();
+    if (lower.endsWith('.pdf')) return 'application/pdf';
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (lower.endsWith('.sba')) return 'application/zip';
+    if (lower.endsWith('.sbn2')) return 'application/octet-stream';
+    return '*/*';
+  }
+
   static Future exportFile(
     String fileName,
     Uint8List bytes, {
@@ -310,10 +325,11 @@ class FileManager {
     required BuildContext context,
   }) async {
     File? tempFile;
+    bool keepTempFileForNativeShare = false;
     Future<File> getTempFile() async {
       final tempFolder = (await getTemporaryDirectory()).path;
       final file = File('$tempFolder/$fileName');
-      await file.writeAsBytes(bytes);
+      await file.writeAsBytes(bytes, flush: true);
       return file;
     }
 
@@ -333,7 +349,24 @@ class FileManager {
       } else {
         // share file
         tempFile = await getTempFile();
-        if (Platform.isIOS || Platform.isMacOS) {
+        if (Platform.isAndroid) {
+          bool sharedNatively = false;
+          try {
+            await _nativeShareChannel.invokeMethod<bool>('shareFile', {
+              'filePath': tempFile.path,
+              'mimeType': _mimeTypeForFileName(fileName),
+            });
+            sharedNatively = true;
+            keepTempFileForNativeShare = true;
+          } catch (e) {
+            log.warning('Native share failed, falling back to share_plus: $e');
+          }
+          if (!sharedNatively) {
+            await SharePlus.instance.share(
+              ShareParams(files: [XFile(tempFile.path)]),
+            );
+          }
+        } else if (Platform.isIOS || Platform.isMacOS) {
           if (!context.mounted) return;
           final box = context.findRenderObject() as RenderBox;
           await SharePlus.instance.share(
@@ -358,8 +391,10 @@ class FileManager {
       );
     }
 
-    // delete temp file if it isn't null
-    await tempFile?.delete();
+    // delete temp file if it isn't null and not needed by external Android share target
+    if (!keepTempFileForNativeShare) {
+      await tempFile?.delete();
+    }
   }
 
   static Future<bool> _requestPhotosPermission() async {

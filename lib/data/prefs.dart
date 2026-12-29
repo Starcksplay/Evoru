@@ -12,6 +12,7 @@ import 'package:saber/data/codecs/base64_codec.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/quota.dart';
 import 'package:saber/data/sentry/sentry_consent.dart';
+import 'package:saber/data/tools/eraser.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:sbn/canvas_background_pattern.dart';
@@ -239,6 +240,17 @@ class Stows {
     'lastTool',
     ToolId.fountainPen,
     codec: ToolId.codec,
+    volatile: !_isOnMainIsolate,
+  );
+  final eraserMode = PlainStow(
+    'eraserMode',
+    EraserMode.stroke,
+    codec: const EnumCodec(EraserMode.values),
+    volatile: !_isOnMainIsolate,
+  );
+  final lastEraserSize = PlainStow(
+    'lastEraserSize',
+    12.0,
     volatile: !_isOnMainIsolate,
   );
   static StrokeOptions _strokeOptionsFromJson(Object json) {

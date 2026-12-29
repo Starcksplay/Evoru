@@ -766,6 +766,26 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         final page = coreInfo.pages[historic.pageIndex];
         page.editableShapesController.replaceFromJson(historic.beforeJson);
         page.redrawStrokes();
+
+      case (final HistoricReplaceStrokes historic):
+        final affectedPages = <int>{};
+        for (final stroke in historic.added) {
+          if (stroke.pageIndex < coreInfo.pages.length) {
+            coreInfo.pages[stroke.pageIndex].strokes.remove(stroke);
+            affectedPages.add(stroke.pageIndex);
+          }
+        }
+        for (final stroke in historic.removed) {
+          createPage(stroke.pageIndex);
+          coreInfo.pages[stroke.pageIndex].insertStroke(stroke);
+          affectedPages.add(stroke.pageIndex);
+        }
+        for (final pIdx in affectedPages) {
+          if (pIdx < coreInfo.pages.length) {
+            coreInfo.pages[pIdx].redrawStrokes();
+          }
+        }
+        removeExcessPages();
     }
 
     if (historic is! HistoricMove) {
@@ -980,20 +1000,31 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       _dynamicEraserRadius = eraser.size;
       page.eraserCursorRadius = _dynamicEraserRadius;
       page.eraserCursorPos.value = position;
-      for (final stroke in eraser.checkForOverlappingStrokes(
-        position,
-        page.strokes,
-        radiusOverride: _dynamicEraserRadius,
-      )) {
-        page.strokes.remove(stroke);
-      }
-      final erasedShapes = page.editableShapesController.eraseAt(
-        position,
-        _dynamicEraserRadius,
-      );
-      if (erasedShapes.isNotEmpty) {
-        _erasedEditableShapes.addAll(erasedShapes.map((s) => s.clone()));
-        page.redrawStrokes();
+      if (stows.eraserMode.value == EraserMode.precise) {
+        if (eraser.checkAndSplitPrecise(
+          position,
+          position,
+          _dynamicEraserRadius,
+          page.strokes,
+        )) {
+          page.redrawStrokes();
+        }
+      } else {
+        for (final stroke in eraser.checkForOverlappingStrokes(
+          position,
+          page.strokes,
+          radiusOverride: _dynamicEraserRadius,
+        )) {
+          page.strokes.remove(stroke);
+        }
+        final erasedShapes = page.editableShapesController.eraseAt(
+          position,
+          _dynamicEraserRadius,
+        );
+        if (erasedShapes.isNotEmpty) {
+          _erasedEditableShapes.addAll(erasedShapes.map((s) => s.clone()));
+          page.redrawStrokes();
+        }
       }
       removeExcessPages();
     } else if (currentTool is Select) {
@@ -1143,28 +1174,42 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       }
     } else if (currentTool is Eraser) {
       final eraser = currentTool as Eraser;
-      final stepDist = (position - previousPosition).distance;
-      _dynamicEraserRadius = (_dynamicEraserRadius + stepDist * 0.08).clamp(
-        eraser.size,
-        eraser.size * 3.0,
-      );
-      page.eraserCursorRadius = _dynamicEraserRadius;
-      page.eraserCursorPos.value = position;
-      for (final stroke in eraser.checkForOverlappingStrokes(
-        position,
-        page.strokes,
-        radiusOverride: _dynamicEraserRadius,
-      )) {
-        page.strokes.remove(stroke);
+      if (stows.eraserMode.value == EraserMode.precise) {
+        _dynamicEraserRadius = eraser.size;
+        page.eraserCursorRadius = _dynamicEraserRadius;
+        page.eraserCursorPos.value = position;
+        if (eraser.checkAndSplitPrecise(
+          previousPosition,
+          position,
+          _dynamicEraserRadius,
+          page.strokes,
+        )) {
+          _schedulePageRedraw(page);
+        }
+      } else {
+        final stepDist = (position - previousPosition).distance;
+        _dynamicEraserRadius = (_dynamicEraserRadius + stepDist * 0.08).clamp(
+          eraser.size,
+          eraser.size * 3.0,
+        );
+        page.eraserCursorRadius = _dynamicEraserRadius;
+        page.eraserCursorPos.value = position;
+        for (final stroke in eraser.checkForOverlappingStrokes(
+          position,
+          page.strokes,
+          radiusOverride: _dynamicEraserRadius,
+        )) {
+          page.strokes.remove(stroke);
+        }
+        final erasedShapes = page.editableShapesController.eraseAt(
+          position,
+          _dynamicEraserRadius,
+        );
+        if (erasedShapes.isNotEmpty) {
+          _erasedEditableShapes.addAll(erasedShapes.map((s) => s.clone()));
+        }
+        _schedulePageRedraw(page);
       }
-      final erasedShapes = page.editableShapesController.eraseAt(
-        position,
-        _dynamicEraserRadius,
-      );
-      if (erasedShapes.isNotEmpty) {
-        _erasedEditableShapes.addAll(erasedShapes.map((s) => s.clone()));
-      }
-      page.redrawStrokes();
       removeExcessPages();
     } else if (currentTool is Select) {
       final select = currentTool as Select;
@@ -1613,18 +1658,31 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         page.redrawStrokes();
         history.recordChange(HistoricAdd(strokes: [newStroke], images: []));
       } else if (currentTool is Eraser) {
-        _dynamicEraserRadius = (currentTool as Eraser).size;
+        final eraser = currentTool as Eraser;
+        _dynamicEraserRadius = eraser.size;
         _clearEraserCursor();
-        final erased = (currentTool as Eraser).onDragEnd();
+        final erased = eraser.onDragEnd();
+        final (preciseRemoved, preciseAdded) = eraser.onPreciseDragEnd();
         final erasedShapes = List<EditableShape>.from(_erasedEditableShapes);
         _erasedEditableShapes.clear();
         if (stylusButtonWasPressed || stows.disableEraserAfterUse.value) {
           stylusButtonWasPressed = false;
           currentTool = _lastNonEraserTool;
         }
-        if (erased.isEmpty && erasedShapes.isEmpty) {
+        if (erased.isEmpty &&
+            erasedShapes.isEmpty &&
+            preciseRemoved.isEmpty) {
           shouldSave = false;
           return;
+        }
+        if (preciseRemoved.isNotEmpty) {
+          history.recordChange(
+            HistoricReplaceStrokes(
+              removed: preciseRemoved,
+              added: preciseAdded,
+            ),
+          );
+          page.redrawStrokes();
         }
         if (erased.isNotEmpty) {
           history.recordChange(HistoricDelete(strokes: erased, images: []));

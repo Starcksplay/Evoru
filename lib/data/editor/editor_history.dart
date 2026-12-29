@@ -364,6 +364,15 @@ class const HistoricShapeDelete({
   HistoricShapeAdd reverse() => .new(pageIndex: pageIndex, shapes: shapes);
 }
 
+/// One or more [removed] strokes were replaced by [added] fragments (precise eraser).
+class const HistoricReplaceStrokes({
+  required final List<Stroke> removed,
+  required final List<Stroke> added,
+}) extends Historic {
+  @override
+  HistoricReplaceStrokes reverse() => .new(removed: added, added: removed);
+}
+
 /// An [EditableShape] was moved or resized via handles.
 class const HistoricShapeEdit({
   required final int pageIndex,
