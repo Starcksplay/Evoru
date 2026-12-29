@@ -140,6 +140,12 @@ class Stows {
     true,
     volatile: !_isOnMainIsolate,
   );
+  /// 0 = Sensible (0.40), 1 = Normal (0.58), 2 = Estricto (0.78)
+  final evoruScribbleSensitivity = PlainStow(
+    'evoruScribbleSensitivity',
+    1,
+    volatile: !_isOnMainIsolate,
+  );
   final stylusOnlyOnOpen = PlainStow(
     'stylusOnlyOnOpen',
     true,

@@ -3,12 +3,11 @@
 Synthetic stroke dataset generator + pure-Python MLP trainer (16 -> 20 -> 12 -> 1)
 for SaberCustom's MicroGestureAI scratch-to-erase detector.
 
-No external dependencies required (uses Python 3 standard library only).
-Outputs Dart const arrays for lib/components/canvas/micro_gesture_ai.dart
-and verification test vectors for test/micro_gesture_ai_test.dart.
+v2: Tuned for real human stylus scribbles (rounded U-turns, flattened back-and-forth loops,
+short 3-pass scribbles, arbitrary diagonal angles 0..180 deg) using PCA-axis reversals,
+stride=3 turning angles, fp_weight=2.5, and L2 regularization to prevent overfitting.
 """
 
-import json
 import math
 import os
 import random
@@ -145,7 +144,8 @@ def extract_features(raw_pts):
     f1 = min(6.0, path_len / max(1e-6, perim))
 
     # 2 & 3. Sharp (>120 deg) and moderate (>90 deg) reversals + cross-product sign alternation
-    stride = 2
+    # stride=3 cleanly captures rounded human U-turns while smooth loops (o/g) turn <25 deg.
+    stride = 3
     angles = [0.0] * n
     signs = [0] * n
     for i in range(stride, n - stride):
@@ -214,15 +214,51 @@ def extract_features(raw_pts):
     f7 = min(12.0, abs_turn / two_pi)
     f8 = abs(net_turn) / max(1e-6, abs_turn)
 
-    # 5. Axis reversals in X and Y (max and min)
-    xs = [p[0] for p in pts]
-    ys = [p[1] for p in pts]
-    thresh_x = max(w * 0.18, diag * 0.05)
-    thresh_y = max(h * 0.18, diag * 0.05)
-    rev_x = _count_axis_reversals(xs, thresh_x) if w > diag * 0.06 else 0
-    rev_y = _count_axis_reversals(ys, thresh_y) if h > diag * 0.06 else 0
-    f9 = min(16.0, float(max(rev_x, rev_y)))
-    f10 = min(16.0, float(min(rev_x, rev_y)))
+    # 5 & 9. PCA covariance, principal-axis reversals (rotation-invariant!) & dispersion ratio
+    cxx = 0.0
+    cyy = 0.0
+    cxy = 0.0
+    for px, py in pts:
+        dx = px - mx
+        dy = py - my
+        cxx += dx * dx
+        cyy += dy * dy
+        cxy += dx * dy
+
+    theta = 0.5 * math.atan2(2.0 * cxy, cxx - cyy)
+    ux = math.cos(theta)
+    uy = math.sin(theta)
+
+    u_vals = []
+    v_vals = []
+    min_u = 1e30
+    max_u = -1e30
+    min_v = 1e30
+    max_v = -1e30
+    for px, py in pts:
+        dx = px - mx
+        dy = py - my
+        u = dx * ux + dy * uy
+        v = -dx * uy + dy * ux
+        u_vals.append(u)
+        v_vals.append(v)
+        if u < min_u:
+            min_u = u
+        if u > max_u:
+            max_u = u
+        if v < min_v:
+            min_v = v
+        if v > max_v:
+            max_v = v
+
+    span_u = max_u - min_u
+    span_v = max_v - min_v
+    thresh_u = max(span_u * 0.16, diag * 0.05)
+    thresh_v = max(span_v * 0.16, diag * 0.05)
+    rev_u = _count_axis_reversals(u_vals, thresh_u) if span_u > diag * 0.06 else 0
+    rev_v = _count_axis_reversals(v_vals, thresh_v) if span_v > diag * 0.06 else 0
+    f9 = min(16.0, float(max(rev_u, rev_v)))
+    f10 = min(16.0, float(min(rev_u, rev_v)))
 
     # 6. Normalized self-intersections
     self_cross = 0
@@ -242,42 +278,33 @@ def extract_features(raw_pts):
     direct = math.hypot(pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1])
     f12 = direct / path_len
 
-    # 8. Aspect ratio
-    f13 = min(w, h) / max(1e-6, max(w, h))
+    # 8. Aspect ratio (PCA-aligned span_v / span_u for rotation invariance)
+    f13 = min(span_u, span_v) / max(1e-6, max(span_u, span_v))
 
     # 9. PCA dispersion ratio sqrt(lambda2 / lambda1)
-    cxx = 0.0
-    cyy = 0.0
-    cxy = 0.0
-    for px, py in pts:
-        dx = px - mx
-        dy = py - my
-        cxx += dx * dx
-        cyy += dy * dy
-        cxy += dx * dy
     tr = cxx + cyy
     disc = math.sqrt(max(0.0, (cxx - cyy) * (cxx - cyy) + 4.0 * cxy * cxy))
     lam1 = 0.5 * (tr + disc)
     lam2 = max(0.0, 0.5 * (tr - disc))
     f14 = math.sqrt(lam2 / max(1e-9, lam1))
 
-    # 10. Repeated coverage on 5x5 grid
+    # 10. Repeated coverage on 5x5 PCA-aligned grid (rotation-invariant!)
     grid = [0] * 25
     prev_cell = -1
-    inv_w = 5.0 / max(1e-6, w)
-    inv_h = 5.0 / max(1e-6, h)
-    for px, py in pts:
-        gx = int((px - min_x) * inv_w)
-        gy = int((py - min_y) * inv_h)
-        if gx < 0:
-            gx = 0
-        elif gx > 4:
-            gx = 4
-        if gy < 0:
-            gy = 0
-        elif gy > 4:
-            gy = 4
-        cell = gy * 5 + gx
+    inv_u = 5.0 / max(1e-6, span_u)
+    inv_v = 5.0 / max(1e-6, span_v)
+    for i in range(n):
+        gu = int((u_vals[i] - min_u) * inv_u)
+        gv = int((v_vals[i] - min_v) * inv_v)
+        if gu < 0:
+            gu = 0
+        elif gu > 4:
+            gu = 4
+        if gv < 0:
+            gv = 0
+        elif gv > 4:
+            gv = 4
+        cell = gv * 5 + gu
         if cell != prev_cell:
             grid[cell] += 1
             prev_cell = cell
@@ -291,18 +318,17 @@ def extract_features(raw_pts):
 
 
 # =============================================================================
-# 2. SYNTHETIC STROKE GENERATORS (CLASS 0 HARD NEGATIVES + CLASS 1 SCRIBBLES)
+# 2. SYNTHETIC STROKE GENERATORS (CLASS 0 HARD NEGATIVES + CLASS 1 HUMAN SCRIBBLES)
 # =============================================================================
 
 def _apply_human_augmentation(pts, rng, allow_full_rot=False):
     if len(pts) < 2:
         return pts
 
-    # Aspect & slant/shear
     sx = rng.uniform(0.65, 1.45)
     sy = rng.uniform(0.65, 1.45)
-    shear = rng.uniform(-0.22, 0.22)
-    scale = rng.uniform(18.0, 260.0)
+    shear = rng.uniform(-0.24, 0.24)
+    scale = rng.uniform(16.0, 260.0)
     if allow_full_rot:
         rot = rng.uniform(0.0, 2.0 * math.pi)
     else:
@@ -310,12 +336,11 @@ def _apply_human_augmentation(pts, rng, allow_full_rot=False):
     cr = math.cos(rot)
     sr = math.sin(rot)
 
-    # Low-frequency hand wobble + high-frequency jitter
     wobble_ax = rng.uniform(0.0, 0.06)
     wobble_ay = rng.uniform(0.0, 0.06)
     wobble_f = rng.uniform(1.0, 3.0)
     wobble_ph = rng.uniform(0.0, 6.28)
-    jitter = rng.uniform(0.004, 0.028)
+    jitter = rng.uniform(0.004, 0.03)
 
     tx = rng.uniform(-500.0, 500.0)
     ty = rng.uniform(-500.0, 500.0)
@@ -332,7 +357,6 @@ def _apply_human_augmentation(pts, rng, allow_full_rot=False):
         ry = (x * sr + y * cr) * scale + ty
         out.append((rx, ry))
 
-    # Variable pen speed / sampling density
     if len(out) > 16 and rng.random() < 0.45:
         target_n = rng.randint(14, min(140, len(out) * 2))
         out = _variable_speed_resample(out, target_n, rng)
@@ -369,7 +393,6 @@ def _interp_polyline(ctrl, pts_per_seg=8):
 
 
 def _bezier_chain(ctrl, pts_per_seg=10):
-    # Catmull-Rom / quadratic-like smooth interpolation through control points
     out = []
     n = len(ctrl)
     if n < 2:
@@ -400,14 +423,12 @@ def _bezier_chain(ctrl, pts_per_seg=10):
     return out
 
 
-# --- Class 0 generators ---
+# --- Class 0 generators (Normal writing & hard negatives) ---
 
 def gen_letter_o(rng):
-    """o, O, 0 including double-pass loops and closing tails."""
     n = rng.randint(28, 60)
     start_ang = rng.uniform(0.0, 2.0 * math.pi)
     cw = 1.0 if rng.random() < 0.5 else -1.0
-    # Sometimes 0.85..1.35 turns, sometimes double pass up to 2.15 turns
     turns = rng.uniform(1.4, 2.15) if rng.random() < 0.25 else rng.uniform(0.85, 1.35)
     rx = rng.uniform(0.42, 0.65)
     ry = rng.uniform(0.55, 0.95)
@@ -417,7 +438,6 @@ def gen_letter_o(rng):
         a = start_ang + cw * turns * 2.0 * math.pi * t
         r_var = 1.0 + 0.08 * math.sin(a * 2.0) * t
         pts.append((rx * r_var * math.cos(a), ry * r_var * math.sin(a)))
-    # Optional cursive exit tail
     if rng.random() < 0.35:
         lx, ly = pts[-1]
         tail_dx = rng.uniform(0.25, 0.6)
@@ -429,7 +449,6 @@ def gen_letter_o(rng):
 
 
 def gen_letter_g_q_a_d_p(rng):
-    """g, q, a, d, p — closed bowl + stem + optional descender loop."""
     variant = rng.choice(["g_loop", "g_hook", "a", "q", "d", "p"])
     pts = []
     n_bowl = rng.randint(22, 36)
@@ -441,16 +460,9 @@ def gen_letter_g_q_a_d_p(rng):
         pts.append((0.45 * math.cos(a), -0.35 + 0.42 * math.sin(a)))
     lx, ly = pts[-1]
     if variant == "g_loop":
-        # Downward stem + bottom loop crossing back up
-        stem_x = 0.45
         ctrl = [
-            (lx, ly),
-            (stem_x, -0.1),
-            (stem_x, 0.75),
-            (0.15, 1.05),
-            (-0.25, 0.85),
-            (-0.15, 0.45),
-            (0.55, 0.15),
+            (lx, ly), (0.45, -0.1), (0.45, 0.75), (0.15, 1.05),
+            (-0.25, 0.85), (-0.15, 0.45), (0.55, 0.15),
         ]
         pts.extend(_bezier_chain(ctrl, 6)[1:])
     elif variant == "g_hook":
@@ -465,7 +477,7 @@ def gen_letter_g_q_a_d_p(rng):
     elif variant == "d":
         ctrl = [(lx, ly), (0.45, -1.25), (0.45, 0.1), (0.68, 0.12)]
         pts.extend(_bezier_chain(ctrl, 5)[1:])
-    else:  # p
+    else:
         ctrl = [(-0.45, 0.95), (-0.45, -0.75), (0.35, -0.65), (0.45, -0.2), (-0.4, 0.05)]
         pts = _bezier_chain(ctrl, 8)
     return _apply_human_augmentation(pts, rng)
@@ -485,7 +497,7 @@ def gen_letter_e_B_S(rng):
             (-0.25, -0.05), (0.48, 0.35), (0.35, 0.88), (-0.4, 0.9),
         ]
         pts = _bezier_chain(ctrl, 6)
-    else:  # S
+    else:
         ctrl = [
             (0.45, -0.75), (0.0, -0.95), (-0.45, -0.6), (-0.1, -0.1),
             (0.45, 0.35), (0.1, 0.92), (-0.48, 0.72),
@@ -495,35 +507,28 @@ def gen_letter_e_B_S(rng):
 
 
 def gen_letter_8(rng):
-    """Vertical figure-8 (and slightly tilted/double-closed 8)."""
     n = rng.randint(40, 68)
     phase = rng.uniform(0.0, 2.0 * math.pi)
     turns = rng.uniform(0.95, 1.25)
     pts = []
     for i in range(n):
         t = phase + turns * 2.0 * math.pi * (i / (n - 1))
-        x = 0.52 * math.sin(2.0 * t)
-        y = 0.95 * math.sin(t)
-        pts.append((x, y))
+        pts.append((0.52 * math.sin(2.0 * t), 0.95 * math.sin(t)))
     return _apply_human_augmentation(pts, rng)
 
 
 def gen_infinity(rng):
-    """Horizontal infinity symbol ∞ (lemniscate)."""
     n = rng.randint(40, 72)
     phase = rng.uniform(0.0, 2.0 * math.pi)
     turns = rng.uniform(0.92, 1.30)
     pts = []
     for i in range(n):
         t = phase + turns * 2.0 * math.pi * (i / (n - 1))
-        x = 1.0 * math.sin(t)
-        y = 0.48 * math.sin(2.0 * t)
-        pts.append((x, y))
+        pts.append((1.0 * math.sin(t), 0.48 * math.sin(2.0 * t)))
     return _apply_human_augmentation(pts, rng)
 
 
 def gen_letter_m_w_n_u_z(rng):
-    """m, w, M, W, n, u, z, Z, s."""
     variant = rng.choice(["m", "w", "M", "W", "n", "u", "z", "Z"])
     if variant == "m":
         ctrl = [
@@ -550,21 +555,16 @@ def gen_letter_m_w_n_u_z(rng):
     elif variant == "u":
         ctrl = [(-0.55, -0.45), (-0.45, 0.45), (0.1, 0.5), (0.5, -0.42), (0.55, 0.45)]
         pts = _bezier_chain(ctrl, 8)
-    else:  # z / Z
+    else:
         ctrl = [(-0.65, -0.6), (0.65, -0.6), (-0.65, 0.6), (0.65, 0.6)]
-        if variant == "z" and rng.random() < 0.4:
-            pts = _bezier_chain(ctrl, 12)
-        else:
-            pts = _interp_polyline(ctrl, 14)
+        pts = _bezier_chain(ctrl, 12) if (variant == "z" and rng.random() < 0.4) else _interp_polyline(ctrl, 14)
     return _apply_human_augmentation(pts, rng)
 
 
 def gen_cursive_linked(rng):
-    """Linked cursives: oo, gg, ele, mmm, www, short cursive word."""
     variant = rng.choice(["oo", "gg", "ele", "mmm", "www", "word"])
     pts = []
     if variant == "oo":
-        # Two linked 'o's
         for k in range(2):
             cx = -0.65 + k * 1.25
             for i in range(24):
@@ -582,7 +582,6 @@ def gen_cursive_linked(rng):
             ]
             pts.extend(_bezier_chain(ctrl, 5)[1:])
     elif variant == "ele":
-        # e - l - e cursive loops moving left to right
         x = -1.2
         for h_loop in [0.5, 1.15, 0.5]:
             ctrl = [
@@ -592,7 +591,6 @@ def gen_cursive_linked(rng):
             pts.extend(_bezier_chain(ctrl, 5))
             x += 0.75
     elif variant == "mmm":
-        # 5-7 connected humps moving monotonically left-to-right
         n_humps = rng.randint(4, 6)
         ctrl = []
         for k in range(n_humps):
@@ -606,7 +604,7 @@ def gen_cursive_linked(rng):
             x0 = -1.4 + k * 0.55
             ctrl.extend([(x0, -0.38), (x0 + 0.22, 0.38), (x0 + 0.45, 0.32), (x0 + 0.55, -0.35)])
         pts = _bezier_chain(ctrl, 4)
-    else:  # cursive word moving left-to-right with mixed loops & waves
+    else:
         n_pts = rng.randint(48, 84)
         freq = rng.uniform(3.0, 6.0)
         for i in range(n_pts):
@@ -618,9 +616,8 @@ def gen_cursive_linked(rng):
 
 
 def gen_hebrew_letters(rng, force_letter=None):
-    """Conflicting Hebrew letters: ס, ם, ט, ש, ע, פ, צ."""
     letter = force_letter or rng.choice(["ס", "ם", "ט", "ש", "ע", "פ", "צ"])
-    if letter == "ס":  # Samekh: round/teardrop closed loop
+    if letter == "ס":
         n = rng.randint(28, 52)
         cw = 1.0 if rng.random() < 0.5 else -1.0
         turns = rng.uniform(0.92, 1.35)
@@ -628,45 +625,33 @@ def gen_hebrew_letters(rng, force_letter=None):
         for i in range(n):
             t = i / (n - 1)
             a = -0.5 * math.pi + cw * turns * 2.0 * math.pi * t
-            # Slightly flatter top like Hebrew Samekh
-            rx = 0.58
             ry = 0.55 if math.sin(a) < 0 else 0.72
-            pts.append((rx * math.cos(a), ry * math.sin(a)))
-    elif letter == "ם":  # Mem sofit: closed square/rounded-rect loop
-        ctrl = [
-            (-0.55, -0.6), (0.55, -0.6), (0.55, 0.6), (-0.55, 0.6), (-0.55, -0.58),
-        ]
-        if rng.random() < 0.5:
-            pts = _bezier_chain(ctrl, 9)
-        else:
-            pts = _interp_polyline(ctrl, 10)
-    elif letter == "ט":  # Tet: open-top curled loop
+            pts.append((0.58 * math.cos(a), ry * math.sin(a)))
+    elif letter == "ם":
+        ctrl = [(-0.55, -0.6), (0.55, -0.6), (0.55, 0.6), (-0.55, 0.6), (-0.55, -0.58)]
+        pts = _bezier_chain(ctrl, 9) if rng.random() < 0.5 else _interp_polyline(ctrl, 10)
+    elif letter == "ט":
         ctrl = [
             (-0.45, -0.65), (-0.55, 0.45), (0.0, 0.72), (0.58, 0.38),
             (0.55, -0.45), (0.15, -0.62), (0.05, -0.15),
         ]
         pts = _bezier_chain(ctrl, 7)
-    elif letter == "ש":  # Shin: 3-prong W/cursive shin
+    elif letter == "ש":
         if rng.random() < 0.5:
-            # Cursive shin (like rounded E/3-lobe)
             ctrl = [
                 (-0.65, -0.55), (-0.55, 0.6), (0.1, 0.65), (0.6, 0.35),
                 (0.55, -0.55), (0.05, -0.2), (0.0, 0.45),
             ]
-            pts = _bezier_chain(ctrl, 7)
         else:
-            # Print-like single-stroke shin
             ctrl = [
                 (-0.7, -0.6), (-0.55, 0.65), (0.65, 0.65), (0.7, -0.6),
                 (0.05, 0.45), (0.0, -0.55),
             ]
-            pts = _bezier_chain(ctrl, 7)
-    elif letter == "ע":  # Ayin
-        ctrl = [
-            (-0.55, -0.6), (-0.35, 0.25), (0.45, -0.55), (0.35, 0.55), (-0.45, 0.75),
-        ]
+        pts = _bezier_chain(ctrl, 7)
+    elif letter == "ע":
+        ctrl = [(-0.55, -0.6), (-0.35, 0.25), (0.45, -0.55), (0.35, 0.55), (-0.45, 0.75)]
         pts = _bezier_chain(ctrl, 8)
-    elif letter == "פ":  # Pe: inward spiral/curl
+    elif letter == "פ":
         n = rng.randint(32, 54)
         pts = []
         for i in range(n):
@@ -674,16 +659,13 @@ def gen_hebrew_letters(rng, force_letter=None):
             a = -0.7 * math.pi + 1.55 * 2.0 * math.pi * t
             r = 0.75 * (1.0 - 0.52 * t)
             pts.append((r * math.cos(a), r * math.sin(a)))
-    else:  # צ Tsadi
-        ctrl = [
-            (-0.55, -0.6), (0.25, 0.4), (0.65, -0.55), (0.25, 0.55), (-0.6, 0.65),
-        ]
+    else:
+        ctrl = [(-0.55, -0.6), (0.25, 0.4), (0.65, -0.55), (0.25, 0.55), (-0.6, 0.65)]
         pts = _bezier_chain(ctrl, 8)
     return _apply_human_augmentation(pts, rng)
 
 
 def gen_math_and_shapes(rng):
-    """α, β, θ, ∫, ∑, √, { }, sine waves, springs/spirals, circles, ovals, polygons."""
     kind = rng.choice([
         "alpha", "beta", "theta", "integral", "sigma", "sqrt",
         "brace", "sine", "spring", "spiral", "polygon", "arc",
@@ -701,10 +683,7 @@ def gen_math_and_shapes(rng):
         ]
         pts = _bezier_chain(ctrl, 7)
     elif kind == "theta":
-        pts = []
-        for i in range(28):
-            a = 2.0 * math.pi * (i / 27.0)
-            pts.append((0.45 * math.cos(a), 0.78 * math.sin(a)))
+        pts = [(0.45 * math.cos(2.0 * math.pi * i / 27.0), 0.78 * math.sin(2.0 * math.pi * i / 27.0)) for i in range(28)]
         pts.extend(_interp_polyline([(0.45, 0.0), (-0.45, 0.0)], 8)[1:])
     elif kind == "integral":
         ctrl = [(0.38, -0.95), (0.05, -0.85), (-0.05, 0.0), (-0.15, 0.85), (-0.45, 0.95)]
@@ -723,27 +702,21 @@ def gen_math_and_shapes(rng):
         ]
         pts = _bezier_chain(ctrl, 7)
     elif kind == "sine":
-        # Monotonic wave advancing in X (1.5 to 4 cycles)
         cycles = rng.uniform(1.5, 4.0)
         n = rng.randint(44, 72)
         amp = rng.uniform(0.25, 0.75)
-        pts = []
-        for i in range(n):
-            t = i / (n - 1)
-            pts.append((-1.4 + 2.8 * t, amp * math.sin(cycles * 2.0 * math.pi * t)))
+        pts = [(-1.4 + 2.8 * i / (n - 1), amp * math.sin(cycles * 2.0 * math.pi * i / (n - 1))) for i in range(n)]
     elif kind == "spring":
-        # Coiled spring advancing monotonically in X (3-6 coils, same winding direction)
         coils = rng.uniform(2.5, 5.5)
         n = rng.randint(52, 88)
         r = rng.uniform(0.25, 0.45)
         cw = 1.0 if rng.random() < 0.5 else -1.0
-        pts = []
-        for i in range(n):
-            t = i / (n - 1)
-            a = cw * coils * 2.0 * math.pi * t
-            pts.append((-1.4 + 2.8 * t + r * math.cos(a), r * math.sin(a)))
+        pts = [
+            (-1.4 + 2.8 * i / (n - 1) + r * math.cos(cw * coils * 2.0 * math.pi * i / (n - 1)),
+             r * math.sin(cw * coils * 2.0 * math.pi * i / (n - 1)))
+            for i in range(n)
+        ]
     elif kind == "spiral":
-        # Archimedean spiral (2 to 4 turns, constant winding sign!)
         turns = rng.uniform(1.6, 3.8)
         n = rng.randint(48, 80)
         cw = 1.0 if rng.random() < 0.5 else -1.0
@@ -755,111 +728,118 @@ def gen_math_and_shapes(rng):
             pts.append((r * math.cos(a), r * math.sin(a)))
     elif kind == "polygon":
         sides = rng.choice([3, 4, 5, 6])
-        ctrl = []
-        for k in range(sides + 1):
-            a = 2.0 * math.pi * k / sides
-            ctrl.append((0.7 * math.cos(a), 0.7 * math.sin(a)))
+        ctrl = [(0.7 * math.cos(2.0 * math.pi * k / sides), 0.7 * math.sin(2.0 * math.pi * k / sides)) for k in range(sides + 1)]
         pts = _interp_polyline(ctrl, 10)
-    else:  # arc / single curve
+    else:
         n = rng.randint(20, 44)
         span = rng.uniform(0.4, 1.5) * math.pi
         pts = [(0.7 * math.cos(span * i / (n - 1)), 0.7 * math.sin(span * i / (n - 1))) for i in range(n)]
     return _apply_human_augmentation(pts, rng)
 
 
-# --- Class 1 generators (Real scratch-out scribbles) ---
+# --- Class 1 generators (Realistic human stylus scratch-out scribbles) ---
 
-def gen_scribble_zigzag(rng):
-    """Sharp or slightly rounded zig-zag scratch-out: 4 to 12 passes (horizontal/diagonal/vertical)."""
-    passes = rng.randint(4, 12)
-    orientation = rng.choice(["horiz", "diag", "vert"])
-    # Back-and-forth along primary axis (say X), slight drift along secondary axis (Y)
-    drift_total = rng.uniform(-0.45, 0.45)
-    amp_x = rng.uniform(0.75, 1.25)
-    pts = []
-    # Build vertices of zig-zag
+def gen_scribble_zigzag(rng, min_passes=3, max_passes=10):
+    """Sharp or semi-rounded zig-zag scratch-out at ANY angle (0..180 deg)."""
+    passes = rng.randint(min_passes, max_passes)
+    drift_total = rng.uniform(-0.55, 0.55)
+    amp_x = rng.uniform(0.75, 1.35)
     verts = []
     y_cur = -drift_total * 0.5
-    dy_step = drift_total / passes if abs(drift_total) > 0.05 else rng.uniform(-0.04, 0.04)
+    dy_step = drift_total / passes if abs(drift_total) > 0.04 else rng.uniform(-0.05, 0.05)
     for p in range(passes + 1):
         side = 1.0 if (p % 2 == 0) else -1.0
-        x = side * amp_x * rng.uniform(0.72, 1.18)
-        y = y_cur + rng.uniform(-0.18, 0.18)
+        x = side * amp_x * rng.uniform(0.68, 1.22)
+        y = y_cur + rng.uniform(-0.20, 0.20)
         verts.append((x, y))
         y_cur += dy_step
 
-    if rng.random() < 0.55:
+    if rng.random() < 0.45:
         pts = _interp_polyline(verts, rng.randint(5, 9))
     else:
         pts = _bezier_chain(verts, rng.randint(5, 9))
-
-    # Apply orientation
-    if orientation == "horiz":
-        rot = math.radians(rng.uniform(-22.0, 22.0))
-    elif orientation == "vert":
-        rot = math.radians(rng.uniform(68.0, 112.0))
-    else:
-        rot = math.radians(rng.choice([45.0, -45.0]) + rng.uniform(-20.0, 20.0))
-    cr, sr = math.cos(rot), math.sin(rot)
-    pts = [(x * cr - y * sr, x * sr + y * cr) for x, y in pts]
-    return _apply_human_augmentation(pts, rng, allow_full_rot=False)
-
-
-def gen_scribble_tight_wave(rng):
-    """Aggressive back-and-forth zig-zag across a word (small drift along word, rapid oscillation)."""
-    passes = rng.randint(5, 12)
-    # Rapid vertical/slanted strokes moving across a word (tight aspect ratio, sharp reversals)
-    n_per_pass = rng.randint(6, 10)
-    pts = []
-    word_len = rng.uniform(0.8, 2.0)
-    amp_y = rng.uniform(0.35, 0.85)
-    # Occasionally retrace back over the word (double pass!)
-    retrace = rng.random() < 0.45
-    total_passes = passes
-    verts = []
-    for p in range(total_passes + 1):
-        u = p / total_passes
-        if retrace:
-            # go right then back left
-            x = (-0.5 + 2.0 * u) * word_len if u <= 0.5 else (0.5 - 2.0 * (u - 0.5)) * word_len
-        else:
-            x = (-0.5 + u) * word_len
-        x += rng.uniform(-0.08, 0.08)
-        y = (amp_y if p % 2 == 0 else -amp_y) * rng.uniform(0.7, 1.2)
-        verts.append((x, y))
-
-    if rng.random() < 0.65:
-        pts = _interp_polyline(verts, n_per_pass)
-    else:
-        pts = _bezier_chain(verts, n_per_pass)
     return _apply_human_augmentation(pts, rng, allow_full_rot=True)
 
 
-def gen_scribble_messy_loops(rng):
-    """Aggressive back-and-forth irregular loops / figure-8 scribbling over the same zone."""
-    passes = rng.randint(4, 10)
-    n = passes * rng.randint(8, 12)
+def gen_scribble_rounded_u(rng, min_passes=3, max_passes=10):
+    """Fast human scribble with smooth rounded U-turns (cosine back-and-forth with drift)."""
+    passes = rng.randint(min_passes, max_passes)
+    n = passes * rng.randint(9, 14)
+    amp_x = rng.uniform(0.8, 1.4)
+    drift_y = rng.uniform(-0.55, 0.55)
+    # Small perpendicular U-turn roundness so turns are curved, not pointy
+    u_round = rng.uniform(0.06, 0.24)
+    phase_shift = rng.uniform(-0.25, 0.25)
     pts = []
-    drift_x = rng.uniform(-0.35, 0.35)
-    drift_y = rng.uniform(-0.35, 0.35)
-    freq_y = rng.uniform(1.6, 2.4)  # creates alternating figure-8 / crossing loops
-    phase_y = rng.uniform(0.0, 3.14)
     for i in range(n):
         t = i / (n - 1)
         ang = passes * math.pi * t
-        ax = 1.0 + 0.25 * math.sin(3.7 * t)
-        ay = 0.42 + 0.18 * math.cos(2.9 * t)
+        env = 1.0 + 0.22 * math.sin(2.7 * t + phase_shift)
+        x = amp_x * env * math.cos(ang)
+        # Smooth drift + slight sinusoidal U-turn bowing
+        y = drift_y * (t - 0.5) + u_round * math.sin(ang) + 0.08 * math.sin(3.3 * t)
+        pts.append((x, y))
+    return _apply_human_augmentation(pts, rng, allow_full_rot=True)
+
+
+def gen_scribble_flat_loops(rng, min_passes=3, max_passes=9):
+    """Flattened back-and-forth loops / fast oval-ish scribble over a word."""
+    passes = rng.randint(min_passes, max_passes)
+    n = passes * rng.randint(9, 13)
+    drift_x = rng.uniform(-0.5, 0.5)
+    drift_y = rng.uniform(-0.4, 0.4)
+    # Mix of figure-8 alternating loops and flat overlapping back-and-forth loops
+    freq_y = rng.choice([rng.uniform(1.6, 2.3), rng.uniform(0.85, 1.25)])
+    phase_y = rng.uniform(0.0, 3.14)
+    flatness = rng.uniform(0.18, 0.48)
+    pts = []
+    for i in range(n):
+        t = i / (n - 1)
+        ang = passes * math.pi * t
+        ax = 1.0 + 0.28 * math.sin(3.1 * t)
+        ay = flatness * (1.0 + 0.25 * math.cos(2.3 * t))
         x = ax * math.cos(ang) + drift_x * (t - 0.5)
         y = ay * math.sin(freq_y * ang + phase_y) + drift_y * (t - 0.5)
         pts.append((x, y))
     return _apply_human_augmentation(pts, rng, allow_full_rot=True)
 
 
+def gen_scribble_short_3pass(rng):
+    """Dedicated realistic short 3-pass or 4-pass human scratch-out (sharp or rounded)."""
+    if rng.random() < 0.55:
+        return gen_scribble_rounded_u(rng, min_passes=3, max_passes=4)
+    return gen_scribble_zigzag(rng, min_passes=3, max_passes=4)
+
+
+def gen_scribble_tight_wave(rng):
+    """Rapid oscillation across a word (retracing or tight advancing)."""
+    passes = rng.randint(4, 10)
+    n_per_pass = rng.randint(6, 10)
+    word_len = rng.uniform(0.75, 1.8)
+    amp_y = rng.uniform(0.32, 0.85)
+    retrace = rng.random() < 0.55
+    verts = []
+    for p in range(passes + 1):
+        u = p / passes
+        if retrace:
+            x = (-0.5 + 2.0 * u) * word_len if u <= 0.5 else (0.5 - 2.0 * (u - 0.5)) * word_len
+        else:
+            x = (-0.5 + u) * word_len
+        x += rng.uniform(-0.08, 0.08)
+        y = (amp_y if p % 2 == 0 else -amp_y) * rng.uniform(0.72, 1.2)
+        verts.append((x, y))
+    if rng.random() < 0.5:
+        pts = _interp_polyline(verts, n_per_pass)
+    else:
+        pts = _bezier_chain(verts, n_per_pass)
+    return _apply_human_augmentation(pts, rng, allow_full_rot=True)
+
+
 def build_dataset(seed=42):
     rng = random.Random(seed)
-    samples = []  # list of (features, label, tag)
+    samples = []
 
-    # Class 0 (~14,400 samples, heavy on hard negatives)
+    # Class 0 (~14,500 samples, heavy on hard negatives)
     neg_plan = [
         ("o", 2200, lambda: gen_letter_o(rng)),
         ("g_q_a_d_p", 2200, lambda: gen_letter_g_q_a_d_p(rng)),
@@ -867,42 +847,41 @@ def build_dataset(seed=42):
         ("8", 1100, lambda: gen_letter_8(rng)),
         ("inf", 1000, lambda: gen_infinity(rng)),
         ("m_w", 1800, lambda: gen_letter_m_w_n_u_z(rng)),
-        ("cursive", 1500, lambda: gen_cursive_linked(rng)),
+        ("cursive", 1400, lambda: gen_cursive_linked(rng)),
         ("hebrew_samekh", 700, lambda: gen_hebrew_letters(rng, "ס")),
         ("hebrew_mem", 600, lambda: gen_hebrew_letters(rng, "ם")),
         ("hebrew_shin", 500, lambda: gen_hebrew_letters(rng, "ש")),
-        ("hebrew_other", 700, lambda: gen_hebrew_letters(rng, rng.choice(["ט", "ע", "פ", "צ"]))),
-        ("math_shapes", 1500, lambda: gen_math_and_shapes(rng)),
+        ("hebrew_other", 600, lambda: gen_hebrew_letters(rng, rng.choice(["ט", "ע", "פ", "צ"]))),
+        ("math_shapes", 1400, lambda: gen_math_and_shapes(rng)),
     ]
 
     for tag, count, fn in neg_plan:
         for _ in range(count):
-            pts = fn()
-            samples.append((extract_features(pts), 0, tag))
+            samples.append((extract_features(fn()), 0, tag))
 
-    # Class 1 (~6,600 samples)
+    # Class 1 (~9,000 samples, rich human stylus scribbles)
     pos_plan = [
-        ("zigzag", 2800, lambda: gen_scribble_zigzag(rng)),
-        ("tight_wave", 2200, lambda: gen_scribble_tight_wave(rng)),
-        ("messy_loops", 1600, lambda: gen_scribble_messy_loops(rng)),
+        ("zigzag", 2200, lambda: gen_scribble_zigzag(rng)),
+        ("rounded_u", 2400, lambda: gen_scribble_rounded_u(rng)),
+        ("flat_loops", 1800, lambda: gen_scribble_flat_loops(rng)),
+        ("short_3pass", 1400, lambda: gen_scribble_short_3pass(rng)),
+        ("tight_wave", 1200, lambda: gen_scribble_tight_wave(rng)),
     ]
     for tag, count, fn in pos_plan:
         for _ in range(count):
-            pts = fn()
-            samples.append((extract_features(pts), 1, tag))
+            samples.append((extract_features(fn()), 1, tag))
 
     rng.shuffle(samples)
     return samples
 
 
 # =============================================================================
-# 3. PURE-PYTHON MLP (16 -> 20 ReLU -> 12 ReLU -> 1 Sigmoid) WITH ADAM
+# 3. PURE-PYTHON MLP (16 -> 20 ReLU -> 12 ReLU -> 1 Sigmoid) WITH ADAM + L2
 # =============================================================================
 
 class PurePythonMLP:
     def __init__(self, seed=1337):
         rng = random.Random(seed)
-        # He initialization for ReLU layers, Xavier for output
         s1 = math.sqrt(2.0 / N_FEATURES)
         s2 = math.sqrt(2.0 / H1)
         s3 = math.sqrt(1.0 / H2)
@@ -932,12 +911,11 @@ class PurePythonMLP:
             out = -20.0
         return 1.0 / (1.0 + math.exp(-out))
 
-    def train(self, x_train, y_train, epochs=45, batch_size=64, lr=0.004, fp_weight=5.0, l2=1e-4, seed=7):
+    def train(self, x_train, y_train, epochs=38, batch_size=64, lr=0.0045, fp_weight=2.5, l2=6e-4, seed=7):
         rng = random.Random(seed)
         n = len(x_train)
         indices = list(range(n))
 
-        # Adam state
         mw1 = [[0.0] * N_FEATURES for _ in range(H1)]
         vw1 = [[0.0] * N_FEATURES for _ in range(H1)]
         mb1 = [0.0] * H1
@@ -985,7 +963,6 @@ class PurePythonMLP:
                     x = x_train[idx]
                     y = y_train[idx]
 
-                    # Forward
                     h1 = [0.0] * H1
                     for j in range(H1):
                         s = b1[j] + sum(map(mul, w1[j], x))
@@ -1005,7 +982,6 @@ class PurePythonMLP:
                         z = -20.0
                     p = 1.0 / (1.0 + math.exp(-z))
 
-                    # Weighted BCE: penalize FP (y==0) 5x more than FN (y==1)
                     wt = fp_weight if y == 0 else 1.0
                     if y == 1:
                         total_loss -= wt * math.log(max(1e-12, p))
@@ -1015,7 +991,6 @@ class PurePythonMLP:
                     dz = wt * (p - y)
                     gb3 += dz
 
-                    # Backprop layer 3 -> 2
                     dh1 = [0.0] * H1
                     for k in range(H2):
                         hk = h2[k]
@@ -1030,7 +1005,6 @@ class PurePythonMLP:
                                     gw2k[j] += dh2k * h1[j]
                                     dh1[j] += dh2k * w2k[j]
 
-                    # Backprop layer 2 -> 1
                     for j in range(H1):
                         if h1[j] > 0.0:
                             dj = dh1[j]
@@ -1039,7 +1013,6 @@ class PurePythonMLP:
                             for i in range(N_FEATURES):
                                 gw1j[i] += dj * x[i]
 
-                # Adam update
                 step += 1
                 bc1 = 1.0 - beta1 ** step
                 bc2 = 1.0 - beta2 ** step
@@ -1088,7 +1061,7 @@ class PurePythonMLP:
                     vw3[k] = beta2 * vw3[k] + (1.0 - beta2) * g * g
                     w3[k] -= lr_t * mw3[k] / (math.sqrt(vw3[k]) + eps)
 
-            if epoch in (1, 10, 20, 30, 40, epochs):
+            if epoch in (1, 10, 20, 30, epochs):
                 print(f"  Epoch {epoch:2d}/{epochs} | weighted_loss={total_loss / n:.4f}")
 
 
@@ -1103,19 +1076,17 @@ def format_dart_list(name, values, per_line=8):
 
 def main():
     t0 = time.time()
-    print("[1/4] Generating synthetic dataset (21,000 strokes)...")
+    print("[1/4] Generating realistic human scribble dataset (~23,700 strokes)...")
     samples = build_dataset(seed=42)
     n_total = len(samples)
     n_neg = sum(1 for _, y, _ in samples if y == 0)
     n_pos = n_total - n_neg
     print(f"      Total={n_total} (Class 0={n_neg}, Class 1={n_pos}) in {time.time() - t0:.1f}s")
 
-    # Train/Val split (80/20)
     split = int(n_total * 0.8)
     train_s = samples[:split]
     val_s = samples[split:]
 
-    # Compute mean & std on training set
     mean = [0.0] * N_FEATURES
     for f, _, _ in train_s:
         for i in range(N_FEATURES):
@@ -1138,52 +1109,23 @@ def main():
     y_val = [y for _, y, _ in val_s]
     tags_val = [tag for _, _, tag in val_s]
 
-    print("[2/4] Training MLP (16 -> 20 ReLU -> 12 ReLU -> 1 Sigmoid, FP weight=5.0)...")
+    print("[2/4] Training MLP (16 -> 20 ReLU -> 12 ReLU -> 1 Sigmoid, fp_weight=2.5, l2=6e-4)...")
     t1 = time.time()
     mlp = PurePythonMLP(seed=1337)
-    mlp.train(x_train, y_train, epochs=40, batch_size=64, lr=0.005, fp_weight=5.0, l2=1e-4)
+    mlp.train(x_train, y_train, epochs=38, batch_size=64, lr=0.0045, fp_weight=2.5, l2=6e-4)
     print(f"      Training finished in {time.time() - t1:.1f}s")
 
-    print("[3/4] Searching strict threshold on validation set...")
+    print("[3/4] Evaluating sensitivity thresholds (0.40 / 0.58 / 0.78) on validation set...")
     val_probs = [mlp.predict_one(x) for x in x_val]
-    best_th = 0.85
-    best_rec = -1.0
-    for th_i in range(50, 99):
-        th = th_i / 100.0
+    for label, th in [("Sensible (0)", 0.40), ("Normal   (1)", 0.58), ("Estricto (2)", 0.78)]:
         fp = sum(1 for p, y in zip(val_probs, y_val) if y == 0 and p >= th)
         tn = sum(1 for p, y in zip(val_probs, y_val) if y == 0 and p < th)
         tp = sum(1 for p, y in zip(val_probs, y_val) if y == 1 and p >= th)
         fn = sum(1 for p, y in zip(val_probs, y_val) if y == 1 and p < th)
-        fpr = fp / max(1, fp + tn)
-        rec = tp / max(1, tp + fn)
-        if fpr < 0.003 and th >= 0.85 and rec > best_rec:
-            best_rec = rec
-            best_th = th
-    # Fallback if 0.85 didn't satisfy <0.003
-    if best_rec < 0:
-        for th_i in range(85, 99):
-            th = th_i / 100.0
-            fp = sum(1 for p, y in zip(val_probs, y_val) if y == 0 and p >= th)
-            tn = sum(1 for p, y in zip(val_probs, y_val) if y == 0 and p < th)
-            tp = sum(1 for p, y in zip(val_probs, y_val) if y == 1 and p >= th)
-            fn = sum(1 for p, y in zip(val_probs, y_val) if y == 1 and p < th)
-            fpr = fp / max(1, fp + tn)
-            rec = tp / max(1, tp + fn)
-            if fpr < 0.003:
-                best_th = th
-                best_rec = rec
-                break
+        print(f"      {label} th={th:.2f} | FPR={fp:2d}/{fp+tn} ({100.0*fp/(fp+tn):.3f}%) | Recall={tp}/{tp+fn} ({100.0*tp/(tp+fn):.2f}%)")
 
-    fp = sum(1 for p, y in zip(val_probs, y_val) if y == 0 and p >= best_th)
-    tn = sum(1 for p, y in zip(val_probs, y_val) if y == 0 and p < best_th)
-    tp = sum(1 for p, y in zip(val_probs, y_val) if y == 1 and p >= best_th)
-    fn = sum(1 for p, y in zip(val_probs, y_val) if y == 1 and p < best_th)
-    print(f"      Chosen threshold = {best_th:.2f}")
-    print(f"      Validation FPR   = {fp}/{fp+tn} ({100.0*fp/(fp+tn):.3f}%)")
-    print(f"      Validation Recall= {tp}/{tp+fn} ({100.0*tp/(tp+fn):.2f}%)")
-
-    # Per-category validation breakdown
-    print("\n      Validation breakdown by category:")
+    best_th = 0.58
+    print(f"\n      Validation breakdown at Normal threshold = {best_th:.2f}:")
     by_tag = {}
     for p, y, tag in zip(val_probs, y_val, tags_val):
         by_tag.setdefault(tag, []).append((p, y))
@@ -1197,10 +1139,9 @@ def main():
             good = sum(1 for p, _ in items if p >= best_th)
             print(f"        [POS] {tag:14s}: TP = {good:3d}/{len(items):4d} ({100.0*good/len(items):.2f}%)")
 
-    # [4/4] Explicit stress-test battery on fresh unseen strokes
-    print("\n[4/4] Explicit stress-test battery (unseen seed=9999, 500 per category):")
+    print("\n[4/4] Explicit stress-test battery (unseen seed=9999, 500 per category, th=0.58):")
     rng_t = random.Random(9999)
-    battery = [
+    neg_battery = [
         ("o / O / 0", lambda: gen_letter_o(rng_t)),
         ("g / q / a / d / p", lambda: gen_letter_g_q_a_d_p(rng_t)),
         ("8", lambda: gen_letter_8(rng_t)),
@@ -1210,19 +1151,20 @@ def main():
         ("ש (shin)", lambda: gen_hebrew_letters(rng_t, "ש")),
         ("∞ (infinity)", lambda: gen_infinity(rng_t)),
     ]
-    round_fp = 0
-    for name, fn in battery:
-        n_test = 500
-        bad = 0
-        for _ in range(n_test):
-            p = mlp.predict_one(norm(extract_features(fn())))
-            if p >= best_th:
-                bad += 1
-        print(f"      {name:18s}: FP = {bad:2d}/{n_test} ({100.0*bad/n_test:.2f}%)")
-        if name in ("o / O / 0", "g / q / a / d / p", "ס (samekh)", "ם (mem sofit)"):
-            round_fp += bad
+    for name, fn in neg_battery:
+        bad = sum(1 for _ in range(500) if mlp.predict_one(norm(extract_features(fn()))) >= best_th)
+        print(f"      [NEG] {name:18s}: FP = {bad:2d}/500 ({100.0*bad/500:.2f}%)")
 
-    # Export model JSON + Dart weights snippet
+    pos_battery = [
+        ("rounded_u (human)", lambda: gen_scribble_rounded_u(rng_t)),
+        ("flat_loops", lambda: gen_scribble_flat_loops(rng_t)),
+        ("short_3pass", lambda: gen_scribble_short_3pass(rng_t)),
+        ("zigzag (any angle)", lambda: gen_scribble_zigzag(rng_t)),
+    ]
+    for name, fn in pos_battery:
+        good = sum(1 for _ in range(500) if mlp.predict_one(norm(extract_features(fn()))) >= best_th)
+        print(f"      [POS] {name:18s}: TP = {good:3d}/500 ({100.0*good/500:.2f}%)")
+
     w1_flat = [v for row in mlp.w1 for v in row]
     w2_flat = [v for row in mlp.w2 for v in row]
     out_dir = os.path.dirname(os.path.abspath(__file__))
@@ -1240,29 +1182,7 @@ def main():
     ])
     with open(export_path, "w", encoding="utf-8") as fh:
         fh.write(dart_snippet + "\n")
-
-    # Save 3 deterministic parity check vectors (o, g, zigzag) for Dart unit test
-    rng_v = random.Random(2026)
-    parity = {}
-    for label_name, pts in [
-        ("o", gen_letter_o(rng_v)),
-        ("g", gen_letter_g_q_a_d_p(rng_v)),
-        ("zigzag", gen_scribble_zigzag(rng_v)),
-    ]:
-        feats = extract_features(pts)
-        prob = mlp.predict_one(norm(feats))
-        parity[label_name] = {
-            "points": [[round(x, 3), round(y, 3)] for x, y in pts],
-            "features": [round(v, 6) for v in feats],
-            "prob": round(prob, 6),
-        }
-    parity_path = os.path.join(out_dir, "scribble_ai_parity.json")
-    with open(parity_path, "w", encoding="utf-8") as fh:
-        json.dump(parity, fh, indent=2)
-
     print(f"\nExported Dart weights to: {export_path}")
-    print(f"Exported parity vectors to: {parity_path}")
-    print(f"Total round-letter FPs (o, g, ס, ם across 2000 tests): {round_fp}/2000 ({100.0*round_fp/2000:.3f}%)")
 
 
 if __name__ == "__main__":

@@ -349,6 +349,26 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.gesture_rounded,
                   pref: stows.evoruMicroGesturesEnabled,
                 ),
+                SettingsSelection(
+                  title: t.evoru.settings.scribbleSensitivityTitle,
+                  icon: Icons.tune_rounded,
+                  pref: stows.evoruScribbleSensitivity,
+                  optionsWidth: 76,
+                  options: [
+                    ToggleButtonsOption(
+                      0,
+                      Text(t.evoru.settings.scribbleSensitivitySensitive),
+                    ),
+                    ToggleButtonsOption(
+                      1,
+                      Text(t.evoru.settings.scribbleSensitivityNormal),
+                    ),
+                    ToggleButtonsOption(
+                      2,
+                      Text(t.evoru.settings.scribbleSensitivityStrict),
+                    ),
+                  ],
+                ),
                 SettingsSwitch(
                   title: t.evoru.settings.stylusOnlyTitle,
                   subtitle: t.evoru.settings.stylusOnlySubtitle,

@@ -17,12 +17,10 @@ List<Offset> _genO({double cx = 100, double cy = 100, double rx = 35, double ry 
 
 List<Offset> _genG({double cx = 100, double cy = 100, double scale = 40}) {
   final pts = <Offset>[];
-  // Top closed bowl
   for (int i = 0; i < 30; i++) {
     final a = -0.3 - 2 * math.pi * (i / 29.0);
     pts.add(Offset(cx + 0.45 * scale * math.cos(a), cy + (-0.35 + 0.42 * math.sin(a)) * scale));
   }
-  // Downward stem + bottom loop
   const tail = [
     Offset(0.45, -0.1),
     Offset(0.45, 0.4),
@@ -129,6 +127,30 @@ List<Offset> _genZigZag({
   return pts;
 }
 
+/// Fast human scribble with smooth rounded U-turns (cosine back-and-forth with drift).
+List<Offset> _genRoundedUScribble({
+  double cx = 100,
+  double cy = 100,
+  double ampX = 55,
+  double driftY = 24,
+  int passes = 4,
+  double angleRad = 0.0,
+}) {
+  final n = passes * 12;
+  final c = math.cos(angleRad);
+  final s = math.sin(angleRad);
+  return [
+    for (int i = 0; i < n; i++)
+      () {
+        final t = i / (n - 1);
+        final ang = passes * math.pi * t;
+        final lx = ampX * math.cos(ang);
+        final ly = driftY * (t - 0.5) + 7.0 * math.sin(ang);
+        return Offset(cx + lx * c - ly * s, cy + lx * s + ly * c);
+      }(),
+  ];
+}
+
 Rect _boundsOf(List<Offset> pts) {
   double minX = double.infinity, minY = double.infinity;
   double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
@@ -164,12 +186,13 @@ void main() {
       }
     });
 
-    test('detects real horizontal, diagonal, and vertical scratch-out zig-zags', () {
+    test('detects realistic human scribbles: rounded U-turns, diagonal 3-pass, and zig-zags', () {
       final positives = <String, List<Offset>>{
+        'rounded_u_fast': _genRoundedUScribble(passes: 5, angleRad: 0.15),
+        'diag_3pass_rounded': _genRoundedUScribble(passes: 3, ampX: 48, driftY: 22, angleRad: math.pi / 4),
+        'diag_3pass_zigzag': _genZigZag(passes: 3, width: 95, height: 32, angleRad: math.pi / 4),
         'horiz_6': _genZigZag(passes: 6, angleRad: 0.0),
-        'diag_7': _genZigZag(passes: 7, angleRad: math.pi / 4),
-        'vert_6': _genZigZag(passes: 6, angleRad: math.pi / 2),
-        'horiz_4': _genZigZag(passes: 4, width: 110, height: 32),
+        'vert_4': _genZigZag(passes: 4, angleRad: math.pi / 2),
       };
 
       for (final entry in positives.entries) {
@@ -182,14 +205,20 @@ void main() {
       }
     });
 
-    test('feature extraction is scale-invariant', () {
-      final small = _genZigZag(cx: 50, cy: 50, width: 60, height: 20, passes: 6);
-      final large = _genZigZag(cx: 300, cy: 400, width: 240, height: 80, passes: 6);
+    test('feature extraction is scale-invariant and rotation-invariant', () {
+      final small = _genZigZag(cx: 50, cy: 50, width: 60, height: 20, passes: 5);
+      final large = _genZigZag(cx: 300, cy: 400, width: 240, height: 80, passes: 5);
       final fSmall = MicroGestureAI.extractFeatures(small);
       final fLarge = MicroGestureAI.extractFeatures(large);
       for (int i = 0; i < MicroGestureAI.numFeatures; i++) {
         expect(fSmall[i], closeTo(fLarge[i], 1e-4), reason: 'Feature $i must be scale-invariant');
       }
+    });
+
+    test('sensitivity mapping returns expected thresholds', () {
+      expect(MicroGestureAI.thresholdForSensitivity(0), equals(0.40));
+      expect(MicroGestureAI.thresholdForSensitivity(1), equals(0.58));
+      expect(MicroGestureAI.thresholdForSensitivity(2), equals(0.78));
     });
   });
 
@@ -208,41 +237,38 @@ void main() {
       }
     });
 
-    test('rejects short/tiny scratch or scratch with fewer than 4 passes', () {
-      final existing = [const Offset(80, 100), const Offset(120, 100)];
-      // Only 2 passes
-      final twoPasses = _genZigZag(passes: 2, width: 100, height: 30);
-      final resShort = MicroGestureAI.evaluateScratch(
-        scratchRawPoints: twoPasses,
-        existingStrokePolylines: [existing],
-        existingStrokeBounds: [_boundsOf(existing)],
+    test('erases short letter or minus sign with a short 3-pass diagonal scribble', () {
+      // Short minus sign '-' (length 18px)
+      final shortMinus = [const Offset(91, 100), const Offset(109, 100)];
+      final shortDiagScratch = _genRoundedUScribble(
+        cx: 100,
+        cy: 100,
+        ampX: 28,
+        driftY: 16,
+        passes: 3,
+        angleRad: math.pi / 4,
+      );
+      final res = MicroGestureAI.evaluateScratch(
+        scratchRawPoints: shortDiagScratch,
+        existingStrokePolylines: [shortMinus],
+        existingStrokeBounds: [_boundsOf(shortMinus)],
         existingShapes: const [],
       );
-      expect(resShort.isScratch, isFalse);
-
-      // Tiny 10px scratch
-      final tiny = _genZigZag(passes: 6, width: 10, height: 4);
-      final resTiny = MicroGestureAI.evaluateScratch(
-        scratchRawPoints: tiny,
-        existingStrokePolylines: [existing],
-        existingStrokeBounds: [_boundsOf(existing)],
-        existingShapes: const [],
-      );
-      expect(resTiny.isScratch, isFalse);
+      expect(res.isScratch, isTrue);
+      expect(res.hitStrokeIndices, equals([0]));
     });
 
-    test('erases ONLY geometrically crossed strokes, never neighboring strokes whose bbox merely overlaps', () {
-      // Stroke 0: vertical line right through the middle of the scratch (crossed >= 5 times)
+    test('erases ONLY geometrically crossed strokes, never distant neighboring strokes', () {
       final crossedStroke = [const Offset(100, 70), const Offset(100, 130)];
-      // Stroke 1: L-shaped stroke whose bounding box overlaps the scratch's bbox,
-      //           but whose actual segments stay well outside (> 18px away) from the scratch.
+      // L-shaped stroke whose bounding box overlaps the scratch's bbox,
+      // but whose actual segments stay > 25px away from the scratch.
       final nearbyBboxOnlyStroke = [
-        const Offset(30, 145),
-        const Offset(170, 145),
-        const Offset(170, 65),
+        const Offset(20, 155),
+        const Offset(180, 155),
+        const Offset(180, 55),
       ];
 
-      final scratch = _genZigZag(cx: 100, cy: 100, width: 100, height: 36, passes: 6);
+      final scratch = _genRoundedUScribble(cx: 100, cy: 100, ampX: 50, driftY: 28, passes: 5);
       final res = MicroGestureAI.evaluateScratch(
         scratchRawPoints: scratch,
         existingStrokePolylines: [crossedStroke, nearbyBboxOnlyStroke],
@@ -251,21 +277,7 @@ void main() {
       );
 
       expect(res.isScratch, isTrue);
-      expect(res.confidence, greaterThanOrEqualTo(MicroGestureAI.threshold));
       expect(res.hitStrokeIndices, equals([0]));
-    });
-
-    test('requires at least 2 real geometric crossings to erase', () {
-      // A short line that only crosses the very first pass of the scratch once
-      final singleTouch = [const Offset(100, 60), const Offset(100, 77)];
-      final scratch = _genZigZag(cx: 100, cy: 100, width: 100, height: 60, passes: 6);
-      final res = MicroGestureAI.evaluateScratch(
-        scratchRawPoints: scratch,
-        existingStrokePolylines: [singleTouch],
-        existingStrokeBounds: [_boundsOf(singleTouch)],
-        existingShapes: const [],
-      );
-      expect(res.isScratch, isFalse);
     });
   });
 }

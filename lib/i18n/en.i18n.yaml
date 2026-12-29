@@ -465,6 +465,10 @@ evoru:
     shapeAssistantSubtitle: Convert held strokes into editable shapes
     microGesturesTitle: Quick gestures
     microGesturesSubtitle: Scribble or scratch over strokes to erase instantly
+    scribbleSensitivityTitle: Scribble sensitivity
+    scribbleSensitivitySensitive: Sensitive
+    scribbleSensitivityNormal: Normal
+    scribbleSensitivityStrict: Strict
     stylusOnlyTitle: Stylus-only mode on open
     stylusOnlySubtitle: Disable finger drawing when opening a note (palm rejection)
     rememberLastPageTitle: Remember last page

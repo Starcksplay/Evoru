@@ -1666,6 +1666,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               for (final s in page.strokes) s.highQualityPath.getBounds(),
             ],
             existingShapes: page.editableShapesController.shapes,
+            confidenceThreshold: MicroGestureAI.thresholdForSensitivity(
+              stows.evoruScribbleSensitivity.value,
+            ),
           );
           if (res.isScratch) {
             final scratchErased = <Stroke>[

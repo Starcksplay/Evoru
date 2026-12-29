@@ -985,6 +985,10 @@ class _Translations$evoru$settings$es extends Translations$evoru$settings$en {
 	@override String get shapeAssistantSubtitle => 'Convierte trazos mantenidos en formas editables';
 	@override String get microGesturesTitle => 'Gestos rápidos';
 	@override String get microGesturesSubtitle => 'Garabatear o tachar para borrar trazos al instante';
+	@override String get scribbleSensitivityTitle => 'Sensibilidad del tachón';
+	@override String get scribbleSensitivitySensitive => 'Sensible';
+	@override String get scribbleSensitivityNormal => 'Normal';
+	@override String get scribbleSensitivityStrict => 'Estricto';
 	@override String get stylusOnlyTitle => 'Modo solo lápiz al abrir';
 	@override String get stylusOnlySubtitle => 'Desactiva el dibujo con dedo al abrir una nota (rechazo de palma)';
 	@override String get rememberLastPageTitle => 'Recordar última página';

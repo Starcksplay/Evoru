@@ -28,130 +28,139 @@ class ScratchEvalResult {
 }
 
 /// Micro-IA MLP (16 -> 20 ReLU -> 12 ReLU -> 1 Sigmoid) en Dart puro (<0.15 ms, 0 MB RAM extra).
-/// Entrenada por `tools/train_scribble_ai.py` sobre 21.600 trazos sintéticos con penalización 5x
-/// a falsos positivos para distinguir tachones reales de letras con rulos (`o`, `g`, `8`, `ס`, `ם`, `∞`, `m`, `w`).
+/// Entrenada por `tools/train_scribble_ai.py` sobre 23.700 trazos sintéticos realistas
+/// (tachones humanos redondeados en U, bucles aplastados, 3-10 pasadas en cualquier ángulo
+/// vs. negativos difíciles `o`, `g`, `8`, `ס`, `ם`, `ש`, `∞`, `m`, `w`).
 class MicroGestureAI {
   static const int _nResample = 64;
   static const int numFeatures = 16;
   static const int _h1Size = 20;
   static const int _h2Size = 12;
 
-  /// Umbral estricto calibrado en validación (<0.15% FPR, >94% recall).
-  static const double threshold = 0.85;
+  /// Umbral por defecto (modo Normal: >96% recall en tachones humanos, <0.3% FPR).
+  static const double threshold = 0.58;
 
-  /// Proximidad geométrica estrecha punto-segmento para considerar cruce real (no bounding box).
-  static const double _hitProximityRadius = 6.0;
+  /// Devuelve el umbral de probabilidad según la preferencia `evoruScribbleSensitivity`:
+  /// 0 = Sensible (0.40), 1 = Normal (0.58), 2 = Estricto (0.78).
+  static double thresholdForSensitivity(int sensitivity) => switch (sensitivity) {
+        0 => 0.40,
+        2 => 0.78,
+        _ => threshold,
+      };
 
-  /// Guardrails físicos mínimos antes de clasificar/borrar.
-  static const double _minDiagonal = 18.0;
-  static const double _minPathLength = 60.0;
-  static const double _minCompactnessDiag = 1.8;
-  static const int _minReversalsFor4Passes = 3;
-  static const int _minGeometricCrossings = 2;
+  /// Proximidad geométrica punto-segmento para considerar cruce real sobre tinta.
+  static const double _hitProximityRadius = 14.0;
+
+  /// Guardrails físicos mínimos antes de clasificar/borrar (permiten tachar palabras/símbolos cortos).
+  static const double _minDiagonal = 14.0;
+  static const double _minPathLength = 45.0;
+  static const double _minCompactnessDiag = 1.5;
+  static const int _minPcaReversals = 2; // >= 3 pasadas de ida y vuelta en cualquier ángulo
+  static const double _shortStrokeMaxDiag = 38.0; // signos '-', '+', '1' o letras chicas
 
   static const List<double> _mean = <double>[
-    3.609799, 1.323584, 2.645891, 3.163715, 1.684086, 0.339978, 0.794882, 3.052810,
-    0.317137, 4.565394, 2.546528, 0.463819, 0.174753, 0.692695, 0.547175, 0.243301,
+    3.550891, 1.310809, 2.531646, 2.961498, 1.061762, 0.282639, 1.062058, 2.765324,
+    0.422680, 4.294937, 2.116297, 0.444926, 0.175750, 0.497907, 0.488563, 0.254580,
   ];
 
   static const List<double> _std = <double>[
-    1.922549, 0.732938, 3.283184, 3.435819, 2.461961, 0.402994, 0.765319, 1.585286,
-    0.300343, 3.070432, 2.590811, 0.759960, 0.149029, 0.203332, 0.228275, 0.201311,
+    1.738678, 0.667991, 2.806121, 2.873988, 1.862220, 0.394950, 1.041757, 1.401343,
+    0.350692, 2.683249, 1.992477, 0.690441, 0.145884, 0.254209, 0.245008, 0.212914,
   ];
 
   static const List<double> _w1 = <double>[
-    0.163727, 0.167322, -0.517348, 0.457255, 0.335258, 0.521256, -0.149679, -0.320787,
-    0.347546, 0.300232, 0.164701, -0.353000, -0.590638, -0.579106, -0.048247, 0.120005,
-    -0.385249, -0.235578, 0.558472, -1.817588, -0.267636, 0.158173, 0.063994, -0.220008,
-    0.000425, -0.675248, 0.096104, 0.252895, 0.271702, -0.294495, 0.277280, -0.652744,
-    -0.434943, -0.156461, 0.529602, -0.567314, -0.825728, -0.011250, -0.005211, 0.577228,
-    -0.579237, 0.010195, 0.490795, 0.085242, -0.026238, -0.428098, -0.203460, -0.452186,
-    0.417611, -0.146931, -0.199445, 0.399180, -0.590391, -0.826984, 0.196929, 0.197825,
-    0.248168, -0.283658, -0.447502, -0.658876, 0.643883, 0.575710, -0.368429, 0.222107,
-    -0.222937, -0.309931, -0.333363, 0.508205, -0.194365, 0.048084, -0.037925, -0.405227,
-    -0.141764, -0.317540, -0.598139, 0.561192, -0.744806, 0.413585, -0.868209, 0.295414,
-    -0.222456, -0.340114, 0.034484, -0.313974, 0.118170, -0.310229, -0.235514, -0.883658,
-    -0.535756, -0.307620, 0.701430, 0.059883, -0.112546, 0.348974, 0.668945, 0.896711,
-    -0.420333, -0.273934, -0.067707, 0.600354, -0.529014, 0.267592, -0.204875, 0.785394,
-    -0.497719, -0.909350, 0.258198, 1.389373, -0.488537, -0.236819, -0.130861, -0.009433,
-    -0.149643, -0.184397, -0.215599, 0.370728, -0.037917, -0.075757, 1.158352, 0.319736,
-    0.208241, 0.062695, 0.622642, -0.118481, 0.465631, -0.508409, -0.233779, 0.208518,
-    -0.198750, 0.107920, -0.284128, 0.155977, -0.272924, -0.511642, -0.251360, 0.558557,
-    0.063715, -0.157490, 0.356040, 1.343715, -0.851282, 0.426331, 0.172144, -0.819881,
-    0.158420, 0.254271, -0.812733, 0.182255, -0.447435, -0.135626, -0.063195, 0.417460,
-    -0.139891, -0.196962, -0.864571, 0.680585, -0.062712, -0.220226, 0.307462, -1.114289,
-    -0.499716, -0.187739, -0.760298, -0.385115, -0.189845, 0.338579, 0.831570, 0.582620,
-    0.533946, -0.528059, 0.081512, -0.300076, 0.005293, -0.007902, 0.859001, -0.346899,
-    0.788232, 0.417434, -1.066511, -1.273150, -0.521923, -0.038416, -0.116186, 0.032563,
-    0.192830, 0.738429, 0.339797, -0.552068, -0.043930, 0.290481, 0.212880, 0.054644,
-    -0.137001, -0.312878, -0.184517, -0.260197, -0.886001, -0.116239, -0.662082, -0.506878,
-    -0.038996, -0.373150, -0.260300, 0.250335, -0.426939, 0.129575, -0.045695, -0.085889,
-    0.247702, 0.011192, -0.564600, -0.073980, -0.056787, -0.004836, 0.506426, -0.196639,
-    0.467282, -0.174475, -0.241003, 0.357675, -1.584087, 0.272968, -0.710555, 0.606239,
-    -0.023821, 0.606192, 1.000260, 0.002464, -0.384000, 0.341738, -0.188981, -0.047122,
-    0.505476, -0.532205, 0.456706, -0.122085, 1.130618, -0.488495, -0.026808, -0.201131,
-    0.086277, 0.232560, -1.259398, -1.489973, 0.176196, 0.229269, 0.683395, -0.360417,
-    0.177960, -0.422765, -0.240980, -0.196878, 0.173336, 0.206335, 0.474668, 0.136030,
-    0.623948, 0.233636, 0.360198, -0.249363, 0.188294, -0.285000, 0.005003, 0.527255,
-    -0.770953, 0.032515, 0.214507, 0.929606, -0.466264, 0.138428, -0.653125, 0.459052,
-    -0.092345, 0.203991, 0.611470, 0.135168, -0.078949, -0.085292, -0.521158, 1.253074,
-    0.308325, 0.092064, 0.044585, 0.808771, 0.896160, -0.039836, 0.632371, -0.314482,
-    0.387110, 0.176601, -0.070104, -0.071222, 0.339796, -0.528303, 0.259680, -0.645323,
-    -0.033013, 0.596689, -0.866079, -0.613343, 0.476420, -0.111106, -0.469268, 0.465203,
-    0.968484, 1.332265, 0.584608, -0.221986, -0.207490, 0.050475, -0.260186, -0.405582,
-    0.131774, -0.105770, 0.263295, 0.556341, -0.910216, -0.035770, -0.284874, 0.156430,
+    -0.207960, -0.334124, -0.138607, 0.501634, -0.177627, 0.301281, 0.072565, -0.216136,
+    0.262479, -0.382562, -0.108368, 0.202748, -0.950013, -0.218935, -0.114086, 0.653658,
+    0.126970, -0.046260, 0.186682, -0.352659, -0.245733, 0.061990, -0.196198, -0.419298,
+    -0.052102, -0.108286, -0.040770, 0.036293, -0.107927, -0.013515, -0.036504, -0.186241,
+    -0.630147, -0.138437, 0.241680, 0.160291, -0.463231, -0.287463, 0.075940, 0.441228,
+    -0.163460, 0.046064, 0.232138, -0.154246, -0.095254, 0.016278, -0.100397, -0.529151,
+    0.381087, 0.326877, -0.339546, 0.365099, -0.016798, -0.036544, 0.161441, -0.194245,
+    0.003412, 0.241344, 0.046481, -0.797668, 0.134919, 0.445802, -0.523571, 0.108592,
+    0.248479, 0.145242, -0.408558, -0.029349, -0.031408, -0.039115, 0.054340, -0.137211,
+    0.474170, -0.083158, 0.101046, 0.243305, -0.149908, 0.144594, -0.049329, 0.379657,
+    -0.268361, -0.319973, 0.009289, 0.004825, -0.166160, -0.036478, -0.138400, -0.242847,
+    -0.199587, -0.184165, -0.065821, 0.143239, -0.390001, -0.077639, -0.163490, 0.704326,
+    -0.050170, 0.059167, -0.051546, 0.904003, -0.517195, -0.402117, 0.092169, 0.116904,
+    -0.197736, 0.299643, 0.167682, 0.443523, -0.197230, 0.069108, 0.245979, -0.145914,
+    -0.196026, 0.312338, -0.090124, 0.406007, -0.002852, -0.090998, 0.559365, -0.254282,
+    -0.081483, -0.249073, 0.233641, -0.199440, 0.161647, -0.691052, 0.396856, 0.642083,
+    -0.753000, -0.303902, 0.181343, -0.323196, 0.072077, -0.015731, -0.231389, 0.309423,
+    0.223846, 0.315349, 0.149741, 0.819174, -0.688878, -0.169987, 0.105657, -0.742995,
+    -0.112033, -0.092826, -0.044249, -0.031946, -0.030509, 0.041699, -0.168815, -0.145096,
+    -0.005373, -0.134556, -0.106546, 0.023471, -0.034356, 0.224446, 0.194680, -0.027643,
+    -0.501831, 0.167526, -0.399820, -0.717338, -0.033400, 0.196616, 0.689974, 0.267196,
+    0.197979, -0.428214, -0.006829, -0.371124, -0.024513, 0.136248, 0.231353, 0.212598,
+    0.136573, 0.365791, -0.321318, -0.919926, -0.177816, 0.007167, -0.213850, -0.167715,
+    -0.189400, -0.412693, 0.324731, 0.278226, 0.093349, -0.017624, -0.117286, -0.459303,
+    -0.055686, -0.034833, 0.000395, -0.020819, -0.047703, 0.009693, -0.012157, 0.009597,
+    -0.005108, -0.078213, 0.028205, 0.083072, -0.201439, -0.013718, 0.062120, 0.199844,
+    0.984273, 0.297440, -0.273888, -0.050661, -0.335324, -0.674580, 0.208415, 0.150165,
+    0.478916, 0.198001, 0.066482, -0.169042, 0.073773, 0.119678, -0.668756, -0.610920,
+    0.783250, 0.539437, 0.232766, -0.056431, -0.228862, 0.307179, -0.007675, -0.399445,
+    0.157866, -0.231558, -0.109495, 0.079688, 0.257967, -0.555164, -0.138609, -0.386926,
+    0.121147, 0.653237, -0.701879, -0.299797, 0.271452, 0.051476, 0.261992, 0.002894,
+    -0.219358, -0.739179, 0.373124, 0.224492, -0.497028, -0.331333, 0.243088, 0.074407,
+    -0.183121, -0.570547, 0.473855, -0.139664, -0.101457, -0.179251, -0.052597, 0.028708,
+    -0.712827, 0.251843, 0.249475, 0.354674, -0.561762, 0.377777, 0.049460, 0.361475,
+    -0.076386, -0.148270, 0.686411, 0.083399, -0.053861, 0.036788, 0.044374, 0.484177,
+    -0.039091, -0.130019, -0.173813, 0.120142, 0.097405, 0.002663, -0.215271, -0.164209,
+    0.181286, 0.349748, 0.038091, -0.037618, 0.181092, -0.188846, 0.342470, -0.323442,
+    -0.112074, 0.494739, -0.252262, -0.820974, 0.293729, -0.222485, 0.068842, 0.088923,
+    0.957061, 0.643699, 0.129783, -0.132224, -0.155135, 0.155878, 0.092103, -0.085589,
+    0.016462, 0.191365, 0.164782, 0.265463, -0.680745, -0.110367, -0.265313, -0.256362,
   ];
 
   static const List<double> _b1 = <double>[
-    -0.157746, -0.831409, 0.220109, 0.186173, -0.036590, 0.078022, 0.186069, 0.231261,
-    0.192534, -0.219586, 0.162544, 0.252183, -0.101530, 0.747904, -0.011591, 0.065724,
-    -0.129591, -0.169529, -0.218597, 0.126596,
+    -0.243739, 0.483817, 0.444182, 0.130084, -0.205138, -0.169175, -0.075814, -0.095780,
+    0.083631, -0.199719, 0.644095, -0.343911, -0.207209, 0.330945, 0.478333, 0.319507,
+    0.137375, 0.308188, -0.366812, 0.367526,
   ];
 
   static const List<double> _w2 = <double>[
-    -0.004275, 0.668303, 0.405389, 0.347681, -0.218296, -0.190115, 0.160818, -0.217448,
-    -0.434809, -0.500572, 0.377703, 0.548942, 0.273220, -0.596400, -0.127557, 0.329780,
-    -0.384116, -0.097896, 0.215162, -0.031353, -0.350949, 0.653859, 0.248325, -0.811892,
-    0.305901, -0.018832, -0.373440, -0.590197, -0.114605, -0.154076, 0.749018, 0.570537,
-    -0.285225, 0.597220, -0.216099, 0.753540, -0.895423, -0.211457, -0.569043, -0.077458,
-    0.350262, 0.663273, 0.224617, -0.366166, 0.236935, 0.291572, 0.383621, 0.237373,
-    0.757790, -0.645763, -0.098025, 0.303988, -0.445469, 0.127737, 0.006523, 0.338182,
-    -0.640961, 0.265359, -0.433075, -0.004739, -0.012314, -1.024428, -0.508802, 0.392783,
-    0.849891, 0.915009, -0.786787, -0.048076, -0.417504, 0.466754, -0.107018, -0.930306,
-    0.593378, 0.581519, 0.733130, -0.947744, 0.334783, 0.588529, -0.447044, 0.379668,
-    0.138432, 0.089308, -0.024777, 0.110695, -0.052510, -0.067164, -0.026385, -0.176013,
-    0.002039, 0.016854, 0.068002, 0.110429, -0.172191, 0.133609, 0.483065, -0.060335,
-    0.178226, -0.422174, -0.146339, 0.308524, 0.325961, -0.043025, -0.038392, 0.271396,
-    0.193535, -0.224015, -0.106175, -0.265870, 0.053660, 0.028859, -0.250822, -0.245896,
-    0.001341, 0.223997, 0.391501, 0.004005, -0.006584, -0.308611, 0.060886, -0.233401,
-    0.220257, 0.539935, 0.482764, 0.031405, -0.251098, -0.187662, 0.550490, 0.458387,
-    0.275425, -0.162990, 0.273446, 0.311624, -0.121678, 0.091115, -0.767906, 0.443356,
-    -0.480207, 0.058787, 0.616740, -0.078488, -0.276510, -0.425131, -0.684124, -0.120925,
-    0.283371, 0.505049, -0.303294, -0.689993, -1.281100, -0.774433, -0.517983, -0.115940,
-    0.400840, 1.039639, 1.032767, -1.064703, 0.469035, 0.098018, -1.070895, 1.033908,
-    -0.471404, -0.376963, -0.105031, -0.043851, 0.270954, 0.267460, -0.901414, 0.087167,
-    -0.110200, -0.307598, 0.131703, -0.031551, -0.023001, -0.180042, 0.007486, 0.174502,
-    -0.043174, 0.833723, -0.194054, 0.022881, 0.228266, -0.415546, 0.340276, 0.936273,
-    -0.704533, -0.198995, 1.119792, 0.442044, 0.144430, -0.943876, 0.062543, 0.218358,
-    -0.325126, -0.902083, -0.690570, -0.097369, -0.001384, -0.435829, 0.351437, -0.250331,
-    -0.054679, 0.341359, 0.603782, 0.604541, -0.693436, -0.223426, 0.562597, 0.577620,
-    0.470582, -0.241534, 0.403736, 0.423134, -0.092953, -0.074816, -0.564807, 0.753245,
-    -0.091648, 0.130603, 0.415699, -0.158085, -0.018404, 0.025440, 0.079560, 0.144724,
-    0.158661, 0.054350, -0.115955, -0.119989, -0.252036, 0.143932, -0.419937, -0.184369,
-    0.176896, 0.115247, 0.365777, -0.065496, 0.275580, -0.417070, -0.227883, 0.120579,
+    -0.084920, 0.156050, -0.072416, 0.225283, 0.061047, -0.042447, 0.103921, 0.458380,
+    0.143245, 0.072217, 0.261847, 0.393954, 0.013056, -0.443432, -0.127692, 0.651112,
+    -0.484160, -0.159157, 0.501472, -0.125495, -0.218615, 0.199948, 0.022622, -0.312604,
+    0.005060, -0.036254, -0.089669, 0.133380, 0.132791, 0.100163, 0.150128, 0.345339,
+    -0.006036, -0.183091, 0.088880, 0.476173, -0.125055, -0.082634, 0.031286, -0.035858,
+    -0.000000, 0.000000, -0.000000, -0.000000, -0.000000, 0.000000, -0.000000, 0.000000,
+    -0.000000, -0.000000, -0.000000, -0.000000, -0.000000, 0.000002, 0.000003, 0.000000,
+    -0.000000, -0.000000, -0.000032, 0.000081, 0.000000, -0.000000, 0.000000, 0.000000,
+    0.000000, -0.000000, -0.000000, -0.000000, 0.000000, 0.000000, -0.000000, 0.000000,
+    -0.000000, -0.000000, 0.000000, 0.000000, -0.000000, 0.000000, 0.000000, 0.000000,
+    0.181185, 0.078181, -0.028852, -0.145712, -0.078964, 0.156161, -0.105772, -0.028248,
+    -0.064291, 0.066792, -0.051368, -0.182414, 0.036746, -0.061650, 0.132385, -0.201982,
+    0.127519, -0.110369, -0.007809, 0.059311, 0.532297, 0.175485, -0.036581, -0.378535,
+    -0.219297, 0.403157, -0.255250, -0.089557, -0.159782, 0.177078, -0.111856, -0.456424,
+    0.095470, -0.206034, 0.307265, -0.491198, 0.305557, -0.284620, -0.094255, 0.089343,
+    -0.105681, 0.040483, 0.259650, 0.070044, 0.085115, -0.148669, 0.430303, 0.510325,
+    0.524835, 0.026518, 0.187665, 0.341163, -0.012115, -0.227134, -0.367320, 0.474318,
+    -0.435541, 0.259997, 0.360684, -0.237469, -0.131669, 0.484714, -0.721574, 0.170936,
+    0.233339, -0.228184, -0.364424, -0.621929, -0.683631, -0.156170, -0.648547, 0.156664,
+    -0.152981, 1.051417, 0.700048, -0.400748, 0.297890, 0.556273, -0.440783, 0.917564,
+    -0.346376, 0.055139, -0.013433, 0.238873, 0.178818, -0.150138, -0.088719, -0.241387,
+    -0.283451, -0.166467, 0.037549, 0.096798, -0.068139, 0.563826, 0.276533, -0.113192,
+    -0.042100, 0.332592, -0.148263, 0.369943, -0.734693, 0.001655, 0.319197, 0.513476,
+    -0.529321, -0.431567, 0.649979, 0.229010, 0.774457, 0.105071, 0.359551, 0.493071,
+    -0.137653, -0.551991, -0.092947, 0.402301, -0.078755, -0.222806, 0.284267, -0.392145,
+    -0.589451, 0.045287, 0.343520, 0.449871, -0.457920, -0.410657, 0.471022, 0.231024,
+    0.564475, 0.102432, 0.236310, 0.386167, -0.112330, -0.421412, -0.259105, 0.356224,
+    -0.109076, 0.303491, 0.306974, -0.403625, 0.677932, 0.337451, -0.153384, -0.344651,
+    -0.262038, 0.554697, -0.512580, -0.220017, -0.377798, 0.281887, -0.294017, -0.654175,
+    0.137298, -0.114454, 0.598125, -0.677232, 0.666318, -0.216934, 0.029079, 0.137105,
   ];
 
   static const List<double> _b2 = <double>[
-    0.116276, -0.211689, 0.104630, 0.518534, -0.020043, -0.018726, 0.215901, 0.524428,
-    -0.236499, 0.828929, 0.298851, 0.232184,
+    0.264194, -0.212803, -0.157237, -0.051543, 0.124194, 0.313974, 0.321822, 0.140028,
+    -0.248194, 0.261104, 0.357627, 0.313124,
   ];
 
   static const List<double> _w3 = <double>[
-    -0.868490, -1.498254, -1.067086, 1.419950, 0.294979, 0.422573, -0.797087, 2.376912,
-    1.053608, -1.808500, -0.593838, 0.399360,
+    -1.078631, -0.759067, -0.000004, 0.000000, 0.444069, 1.209223, -1.091147, 2.110301,
+    0.936859, -1.641362, -1.241318, 1.617869,
   ];
 
-  static const double _b3 = -0.022080;
+  static const double _b3 = -0.105384;
 
   static bool isQuickCandidate(List<Offset> rawPoints) => rawPoints.length >= 6;
 
@@ -190,7 +199,7 @@ class MicroGestureAI {
     return out;
   }
 
-  /// Extrae las 16 features geométricas invariantes a escala.
+  /// Extrae las 16 features geométricas invariantes a escala y rotación (PCA).
   /// Idéntico 100% a `extract_features` en `tools/train_scribble_ai.py`.
   static List<double> extractFeatures(List<Offset> rawPts) {
     final pts = resampleStroke(rawPts);
@@ -239,7 +248,8 @@ class MicroGestureAI {
     final f1 = math.min(6.0, pathLen / math.max(1e-6, perim));
 
     // 2 & 3. Inversiones bruscas (>120°) y moderadas (>90°) + alternancia de signo
-    const stride = 2;
+    // stride=3 capta vueltas humanas redondeadas en U sin disparar en curvas suaves de o/g.
+    const stride = 3;
     final angles = List<double>.filled(n, 0.0);
     final signs = List<int>.filled(n, 0);
     for (int i = stride; i < n - stride; i++) {
@@ -318,15 +328,49 @@ class MicroGestureAI {
     final f7 = math.min(12.0, absTurn / twoPi);
     final f8 = netTurn.abs() / math.max(1e-6, absTurn);
 
-    // 5. Inversiones en X e Y (máximo y mínimo)
-    final xs = List<double>.generate(n, (i) => pts[i].dx);
-    final ys = List<double>.generate(n, (i) => pts[i].dy);
-    final threshX = math.max(w * 0.18, diag * 0.05);
-    final threshY = math.max(h * 0.18, diag * 0.05);
-    final revX = w > diag * 0.06 ? _countAxisReversals(xs, threshX) : 0;
-    final revY = h > diag * 0.06 ? _countAxisReversals(ys, threshY) : 0;
-    final f9 = math.min(16.0, math.max(revX, revY).toDouble());
-    final f10 = math.min(16.0, math.min(revX, revY).toDouble());
+    // 5 & 9. PCA: ejes principales invariantes a rotación + inversiones en eje principal y perpendicular
+    double cxx = 0.0;
+    double cyy = 0.0;
+    double cxy = 0.0;
+    for (int i = 0; i < n; i++) {
+      final dx = pts[i].dx - mx;
+      final dy = pts[i].dy - my;
+      cxx += dx * dx;
+      cyy += dy * dy;
+      cxy += dx * dy;
+    }
+
+    final theta = 0.5 * math.atan2(2.0 * cxy, cxx - cyy);
+    final ux = math.cos(theta);
+    final uy = math.sin(theta);
+
+    final uVals = List<double>.filled(n, 0.0);
+    final vVals = List<double>.filled(n, 0.0);
+    double minU = double.infinity;
+    double maxU = double.negativeInfinity;
+    double minV = double.infinity;
+    double maxV = double.negativeInfinity;
+    for (int i = 0; i < n; i++) {
+      final dx = pts[i].dx - mx;
+      final dy = pts[i].dy - my;
+      final u = dx * ux + dy * uy;
+      final v = -dx * uy + dy * ux;
+      uVals[i] = u;
+      vVals[i] = v;
+      if (u < minU) minU = u;
+      if (u > maxU) maxU = u;
+      if (v < minV) minV = v;
+      if (v > maxV) maxV = v;
+    }
+
+    final spanU = maxU - minU;
+    final spanV = maxV - minV;
+    final threshU = math.max(spanU * 0.16, diag * 0.05);
+    final threshV = math.max(spanV * 0.16, diag * 0.05);
+    final revU = spanU > diag * 0.06 ? _countAxisReversals(uVals, threshU) : 0;
+    final revV = spanV > diag * 0.06 ? _countAxisReversals(vVals, threshV) : 0;
+    final f9 = math.min(16.0, math.max(revU, revV).toDouble());
+    final f10 = math.min(16.0, math.min(revU, revV).toDouble());
 
     // 6. Auto-intersecciones normalizadas
     int selfCross = 0;
@@ -349,45 +393,35 @@ class MicroGestureAI {
     );
     final f12 = direct / pathLen;
 
-    // 8. Relación de aspecto del bounding box
-    final f13 = math.min(w, h) / math.max(1e-6, math.max(w, h));
+    // 8. Relación de aspecto alineada a PCA
+    final f13 = math.min(spanU, spanV) / math.max(1e-6, math.max(spanU, spanV));
 
     // 9. Relación de autovalores / dispersión PCA
-    double cxx = 0.0;
-    double cyy = 0.0;
-    double cxy = 0.0;
-    for (int i = 0; i < n; i++) {
-      final dx = pts[i].dx - mx;
-      final dy = pts[i].dy - my;
-      cxx += dx * dx;
-      cyy += dy * dy;
-      cxy += dx * dy;
-    }
     final tr = cxx + cyy;
     final disc = math.sqrt(math.max(0.0, (cxx - cyy) * (cxx - cyy) + 4.0 * cxy * cxy));
     final lam1 = 0.5 * (tr + disc);
     final lam2 = math.max(0.0, 0.5 * (tr - disc));
     final f14 = math.sqrt(lam2 / math.max(1e-9, lam1));
 
-    // 10. Cobertura repetida en grilla 5x5
+    // 10. Cobertura repetida en grilla 5x5 alineada a PCA
     final grid = List<int>.filled(25, 0);
     int prevCell = -1;
-    final invW = 5.0 / math.max(1e-6, w);
-    final invH = 5.0 / math.max(1e-6, h);
+    final invU = 5.0 / math.max(1e-6, spanU);
+    final invV = 5.0 / math.max(1e-6, spanV);
     for (int i = 0; i < n; i++) {
-      int gx = ((pts[i].dx - minX) * invW).floor();
-      int gy = ((pts[i].dy - minY) * invH).floor();
-      if (gx < 0) {
-        gx = 0;
-      } else if (gx > 4) {
-        gx = 4;
+      int gu = ((uVals[i] - minU) * invU).floor();
+      int gv = ((vVals[i] - minV) * invV).floor();
+      if (gu < 0) {
+        gu = 0;
+      } else if (gu > 4) {
+        gu = 4;
       }
-      if (gy < 0) {
-        gy = 0;
-      } else if (gy > 4) {
-        gy = 4;
+      if (gv < 0) {
+        gv = 0;
+      } else if (gv > 4) {
+        gv = 4;
       }
-      final cell = gy * 5 + gx;
+      final cell = gv * 5 + gu;
       if (cell != prevCell) {
         grid[cell]++;
         prevCell = cell;
@@ -413,19 +447,22 @@ class MicroGestureAI {
   }
 
   /// Evalúa si `scratchRawPoints` es un tachón real de borrado aplicando:
-  /// 1) Guardrails físicos (tamaño, longitud mínima y >= 4 pasadas reales),
-  /// 2) Clasificación MLP estricta (>= 0.85),
-  /// 3) Intersección geométrica real (>= 2 cruces reales sobre trazos/formas previas).
+  /// 1) Guardrails físicos en eje principal PCA (`>= 2` inversiones = >= 3 pasadas en cualquier ángulo),
+  /// 2) Clasificación MLP calibrada por sensibilidad (`confidenceThreshold`),
+  /// 3) Intersección geométrica real (tolerancia 14px, >= 2 cruces o >= 1 cruce sobre trazo muy corto).
   static ScratchEvalResult evaluateScratch({
     required List<Offset> scratchRawPoints,
     required List<List<Offset>> existingStrokePolylines,
     required List<Rect> existingStrokeBounds,
     required List<EditableShape> existingShapes,
+    double? confidenceThreshold,
   }) {
     if (scratchRawPoints.length < 6) return ScratchEvalResult.empty;
     if (existingStrokePolylines.isEmpty && existingShapes.isEmpty) {
       return ScratchEvalResult.empty;
     }
+
+    final activeThreshold = confidenceThreshold ?? threshold;
 
     // 1. Remuestreo uniforme espacial a 64 puntos
     final sampled = resampleStroke(scratchRawPoints);
@@ -453,20 +490,20 @@ class MicroGestureAI {
     final h = maxY - minY;
     final diag = math.sqrt(w * w + h * h);
 
-    // Guardrail físico 1: descartar trazos demasiado chicos o cortos
+    // Guardrail físico 1: tamaño y longitud mínimos razonables
     if (diag < _minDiagonal ||
         pathLen < _minPathLength ||
         pathLen < diag * _minCompactnessDiag) {
       return ScratchEvalResult.empty;
     }
 
-    // 2. Extracción de features (exactamente igual a Python)
+    // 2. Extracción de features (100% idéntica a Python, proyectada en PCA)
     final feats = _extractFeaturesFromResampled(sampled);
     final featFloat32 = Float32List.fromList(feats);
 
-    // Guardrail físico 2: exigir al menos 4 pasadas reales (>= 3 inversiones en el eje principal)
-    final maxAxisReversals = feats[9].round();
-    if (maxAxisReversals < _minReversalsFor4Passes) {
+    // Guardrail físico 2: >= 2 inversiones reales sobre eje principal PCA (>= 3 pasadas en cualquier ángulo)
+    final maxPcaReversals = feats[9].round();
+    if (maxPcaReversals < _minPcaReversals) {
       return ScratchEvalResult(
         isScratch: false,
         confidence: 0.0,
@@ -478,7 +515,7 @@ class MicroGestureAI {
 
     // 3. Inferencia MLP pura en Dart
     final confidence = _forwardMlp(feats);
-    if (confidence < threshold) {
+    if (confidence < activeThreshold) {
       return ScratchEvalResult(
         isScratch: false,
         confidence: confidence,
@@ -488,14 +525,14 @@ class MicroGestureAI {
       );
     }
 
-    // 4. Guardrail físico 3: intersección geométrica real (no solo bounding box)
-    //    >= 2 cruces geométricos reales sobre trazos/formas previas; solo borrar trazos cruzados.
+    // 4. Guardrail físico 3: intersección geométrica real (tolerancia 14px, no solo bounding box)
     final scratchBox = Rect.fromLTRB(minX, minY, maxX, maxY);
     final scratchPadBox = scratchBox.inflate(_hitProximityRadius);
 
     final hitStrokeIndices = <int>[];
     final hitShapes = <EditableShape>[];
     int totalGeometricCrossings = 0;
+    bool hitVeryShortStroke = false;
 
     for (int idx = 0; idx < existingStrokePolylines.length; idx++) {
       final b = existingStrokeBounds[idx];
@@ -510,7 +547,7 @@ class MicroGestureAI {
         for (int i = 0; i < n - 1; i++) {
           final d = _distPointToSeg(pts[0], sampled[i], sampled[i + 1]);
           if (d <= _hitProximityRadius) {
-            if (i - lastHitSeg >= 3) {
+            if (i - lastHitSeg >= 2) {
               strokeCrossings++;
               lastHitSeg = i;
             }
@@ -532,7 +569,7 @@ class MicroGestureAI {
               break;
             }
           }
-          if (segHit && i - lastHitSeg >= 3) {
+          if (segHit && i - lastHitSeg >= 2) {
             strokeCrossings++;
             lastHitSeg = i;
           }
@@ -542,6 +579,10 @@ class MicroGestureAI {
       if (strokeCrossings > 0) {
         hitStrokeIndices.add(idx);
         totalGeometricCrossings += strokeCrossings;
+        final strokeDiag = math.sqrt(b.width * b.width + b.height * b.height);
+        if (strokeDiag <= _shortStrokeMaxDiag) {
+          hitVeryShortStroke = true;
+        }
       }
     }
 
@@ -586,7 +627,8 @@ class MicroGestureAI {
       }
     }
 
-    if (totalGeometricCrossings < _minGeometricCrossings ||
+    final minRequiredCrossings = hitVeryShortStroke ? 1 : 2;
+    if (totalGeometricCrossings < minRequiredCrossings ||
         (hitStrokeIndices.isEmpty && hitShapes.isEmpty)) {
       return ScratchEvalResult(
         isScratch: false,

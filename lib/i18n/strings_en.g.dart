@@ -1699,6 +1699,18 @@ class Translations$evoru$settings$en {
 	/// en: 'Scribble or scratch over strokes to erase instantly'
 	String get microGesturesSubtitle => 'Scribble or scratch over strokes to erase instantly';
 
+	/// en: 'Scribble sensitivity'
+	String get scribbleSensitivityTitle => 'Scribble sensitivity';
+
+	/// en: 'Sensitive'
+	String get scribbleSensitivitySensitive => 'Sensitive';
+
+	/// en: 'Normal'
+	String get scribbleSensitivityNormal => 'Normal';
+
+	/// en: 'Strict'
+	String get scribbleSensitivityStrict => 'Strict';
+
 	/// en: 'Stylus-only mode on open'
 	String get stylusOnlyTitle => 'Stylus-only mode on open';
 

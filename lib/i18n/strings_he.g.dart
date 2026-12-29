@@ -987,6 +987,10 @@ class _Translations$evoru$settings$he extends Translations$evoru$settings$en {
 	@override String get shapeAssistantSubtitle => 'הפוך קווים מוחזקים לצורות הניתנות לעריכה';
 	@override String get microGesturesTitle => 'מחוות מהירות';
 	@override String get microGesturesSubtitle => 'קשקוש מעל קווים למחיקה מיידית';
+	@override String get scribbleSensitivityTitle => 'רגישות מחיקה בקשקוש';
+	@override String get scribbleSensitivitySensitive => 'רגיש';
+	@override String get scribbleSensitivityNormal => 'רגיל';
+	@override String get scribbleSensitivityStrict => 'קפדני';
 	@override String get stylusOnlyTitle => 'מצב עט בלבד בפתיחה';
 	@override String get stylusOnlySubtitle => 'השבת ציור באצבע בעת פתיחת פתק (דחיית כף יד)';
 	@override String get rememberLastPageTitle => 'זכור עמוד אחרון';

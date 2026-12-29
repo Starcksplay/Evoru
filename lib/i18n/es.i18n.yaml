@@ -463,6 +463,10 @@ evoru:
     shapeAssistantSubtitle: Convierte trazos mantenidos en formas editables
     microGesturesTitle: Gestos rápidos
     microGesturesSubtitle: Garabatear o tachar para borrar trazos al instante
+    scribbleSensitivityTitle: Sensibilidad del tachón
+    scribbleSensitivitySensitive: Sensible
+    scribbleSensitivityNormal: Normal
+    scribbleSensitivityStrict: Estricto
     stylusOnlyTitle: Modo solo lápiz al abrir
     stylusOnlySubtitle: Desactiva el dibujo con dedo al abrir una nota (rechazo de palma)
     rememberLastPageTitle: Recordar última página

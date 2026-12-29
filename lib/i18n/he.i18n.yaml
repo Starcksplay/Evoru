@@ -465,6 +465,10 @@ evoru:
     shapeAssistantSubtitle: הפוך קווים מוחזקים לצורות הניתנות לעריכה
     microGesturesTitle: מחוות מהירות
     microGesturesSubtitle: קשקוש מעל קווים למחיקה מיידית
+    scribbleSensitivityTitle: רגישות מחיקה בקשקוש
+    scribbleSensitivitySensitive: רגיש
+    scribbleSensitivityNormal: רגיל
+    scribbleSensitivityStrict: קפדני
     stylusOnlyTitle: מצב עט בלבד בפתיחה
     stylusOnlySubtitle: השבת ציור באצבע בעת פתיחת פתק (דחיית כף יד)
     rememberLastPageTitle: זכור עמוד אחרון
