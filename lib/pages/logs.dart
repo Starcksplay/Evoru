@@ -31,6 +31,9 @@ class _LogsHistory extends ChangeNotifier {
 
   void add(LogRecord record) {
     _history.add(record);
+    if (_history.length > 500) {
+      _history.removeRange(0, _history.length - 500);
+    }
     notifyListeners();
   }
 
