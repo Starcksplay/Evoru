@@ -120,6 +120,10 @@ class CircleStroke extends Stroke {
   }
 
   @override
+  Rect get fastBounds =>
+      Rect.fromCircle(center: center, radius: radius).inflate(options.size * 0.5);
+
+  @override
   void shift(Offset offset) {
     center += offset;
     super.shift(offset);

@@ -129,14 +129,7 @@ class Select extends Tool {
     if (strokes.isEmpty) return Rect.zero;
     Rect? acc;
     for (final s in strokes) {
-      final Rect b;
-      if (s is CircleStroke) {
-        b = Rect.fromCircle(center: s.center, radius: s.radius);
-      } else if (s is RectangleStroke) {
-        b = s.rect;
-      } else {
-        b = s.highQualityPath.getBounds();
-      }
+      final Rect b = s.fastBounds;
       acc = acc == null ? b : acc.expandToInclude(b);
     }
     return acc ?? Rect.zero;

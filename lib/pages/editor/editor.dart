@@ -1663,7 +1663,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                     : s.rawCenterPoints,
             ],
             existingStrokeBounds: [
-              for (final s in page.strokes) s.highQualityPath.getBounds(),
+              for (final s in page.strokes) s.fastBounds,
             ],
             existingShapes: page.editableShapesController.shapes,
             scratchStrokeWidth: newStroke.options.size,

@@ -130,7 +130,7 @@ class ShapePen extends Pen {
     _page = null;
     if (stroke == null || stroke.isEmpty) return null;
     if (start != null) {
-      final bounds = stroke.highQualityPath.getBounds();
+      final bounds = stroke.fastBounds;
       if (bounds.width < 5 && bounds.height < 5) return null;
     }
     return stroke

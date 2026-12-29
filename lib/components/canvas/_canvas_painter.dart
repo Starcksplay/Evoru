@@ -119,7 +119,11 @@ class CanvasPainter extends CustomPainter {
   }
 
   void _drawNonHighlighterStrokes(Canvas canvas) {
-    late final paint = Paint();
+    final paint = Paint();
+    final shapePaint = Paint()
+      ..style = .stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
     for (final stroke in strokes) {
       if (stroke.toolId == .highlighter) continue;
@@ -147,19 +151,25 @@ class CanvasPainter extends CustomPainter {
         }
       }
 
-      late final shapePaint = Paint()
-        ..color = paint.color
-        ..style = .stroke
-        ..strokeWidth = stroke.options.size;
-
       if (stroke is CircleStroke) {
+        shapePaint
+          ..color = paint.color
+          ..strokeWidth = stroke.options.size;
         canvas.drawCircle(stroke.center, stroke.radius, shapePaint);
       } else if (stroke is RectangleStroke) {
         final strokeSize = stroke.options.size;
+        shapePaint
+          ..color = paint.color
+          ..strokeWidth = strokeSize;
         canvas.drawRRect(
           RRect.fromRectAndRadius(stroke.rect, Radius.circular(strokeSize / 4)),
           shapePaint,
         );
+      } else if (stroke.isVectorShapeStroke) {
+        shapePaint
+          ..color = paint.color
+          ..strokeWidth = stroke.options.size;
+        canvas.drawPath(stroke.vectorPolylinePath, shapePaint);
       } else if (_isDotStroke(stroke)) {
         final first = stroke.points.first;
         final radius = max(stroke.options.size * 0.5, 2.0);
@@ -204,6 +214,15 @@ class CanvasPainter extends CustomPainter {
         ),
         shapePaint,
       );
+      return;
+    } else if (currentStroke!.isVectorShapeStroke) {
+      final shapePaint = Paint()
+        ..color = color
+        ..style = .stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = currentStroke!.options.size;
+      canvas.drawPath(currentStroke!.vectorPolylinePath, shapePaint);
       return;
     }
 

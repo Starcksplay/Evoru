@@ -403,6 +403,7 @@ class EditableOval extends EditableShape {
 
 class EditablePolygon extends EditableShape {
   final List<Offset> vertices;
+  Path? _cachedPath;
 
   EditablePolygon({
     required super.id,
@@ -410,6 +411,10 @@ class EditablePolygon extends EditableShape {
     required super.color,
     required super.strokeWidth,
   });
+
+  void clearCachedPath() {
+    _cachedPath = null;
+  }
 
   @override
   List<Offset> get handles => vertices;
@@ -427,6 +432,7 @@ class EditablePolygon extends EditableShape {
   void moveHandle(int handleIndex, Offset newPos) {
     if (handleIndex >= 0 && handleIndex < vertices.length) {
       vertices[handleIndex] = newPos;
+      _cachedPath = null;
     }
   }
 
@@ -435,6 +441,7 @@ class EditablePolygon extends EditableShape {
     for (int i = 0; i < vertices.length; i++) {
       vertices[i] += delta;
     }
+    _cachedPath = _cachedPath?.shift(delta);
   }
 
   @override
@@ -460,6 +467,7 @@ class EditablePolygon extends EditableShape {
     for (int i = 0; i < vertices.length; i++) {
       vertices[i] = EditableShape.scalePoint(vertices[i], pivot, sx, sy);
     }
+    _cachedPath = null;
   }
 
   @override
@@ -478,11 +486,15 @@ class EditablePolygon extends EditableShape {
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round;
-    final path = Path()..moveTo(vertices[0].dx, vertices[0].dy);
-    for (int i = 1; i < vertices.length; i++) {
-      path.lineTo(vertices[i].dx, vertices[i].dy);
+    var path = _cachedPath;
+    if (path == null) {
+      path = Path()..moveTo(vertices[0].dx, vertices[0].dy);
+      for (int i = 1; i < vertices.length; i++) {
+        path.lineTo(vertices[i].dx, vertices[i].dy);
+      }
+      path.close();
+      _cachedPath = path;
     }
-    path.close();
     canvas.drawPath(path, paint);
   }
 
@@ -804,7 +816,16 @@ class EditableShapesController {
     return Offset(a.dx + t * dx, a.dy + t * dy);
   }
 
+  void releaseDerivedCaches() {
+    for (final s in shapes) {
+      if (s is EditablePolygon) {
+        s.clearCachedPath();
+      }
+    }
+  }
+
   void paintOverlay(Canvas canvas, double zoom) {
+    if (shapes.isEmpty && selectedShape == null && lastSnap == null) return;
     final paint = Paint()..isAntiAlias = true;
     for (final s in shapes) {
       s.paint(canvas, paint);

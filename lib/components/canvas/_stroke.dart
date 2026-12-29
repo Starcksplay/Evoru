@@ -43,15 +43,16 @@ class Stroke {
     return true;
   }
 
-  /// Densely samples points along straight segments so lowQualityPath NEVER vanishes on zoom out!
-  static List<Offset> samplePolyline(List<Offset> vertices, {double step = 8.0}) {
+  /// Samples points along straight segments (compact for fast BSON load & low RAM;
+  /// ShapePen renders via [vectorPolylinePath] so it never vanishes on zoom out).
+  static List<Offset> samplePolyline(List<Offset> vertices, {double step = 28.0}) {
     if (vertices.length < 2) return vertices;
     final out = <Offset>[];
     for (int i = 0; i < vertices.length - 1; i++) {
       final a = vertices[i];
       final b = vertices[i + 1];
       final dist = (b - a).distance;
-      final steps = (dist / step).ceil().clamp(6, 200);
+      final steps = (dist / step).ceil().clamp(2, 24);
       for (int s = 0; s < steps; s++) {
         final t = s / steps;
         out.add(Offset(a.dx + (b.dx - a.dx) * t, a.dy + (b.dy - a.dy) * t));
@@ -105,10 +106,94 @@ class Stroke {
   List<Offset> get highQualityPolygon =>
       _highQualityPolygon ??= getPolygon(quality: .high);
 
-  Path? _lowQualityPath, _highQualityPath, _livePreviewPath;
+  Path? _lowQualityPath, _highQualityPath, _livePreviewPath, _vectorPolylinePath;
+  Rect? _fastBounds;
+
   Path get lowQualityPath =>
       _lowQualityPath ??= getPath(lowQualityPolygon, smooth: false);
   Path get highQualityPath => _highQualityPath ??= getPath(highQualityPolygon);
+
+  /// True for uniform-width ShapePen polylines (line, arrow, triangle, rhombus)
+  /// that can be rendered directly as crisp stroked vector paths without running
+  /// `perfect_freehand.getStroke()` on hundreds of collinear points.
+  bool get isVectorShapeStroke =>
+      toolId == .shapePen &&
+      this is! CircleStroke &&
+      this is! RectangleStroke &&
+      points.length >= 2;
+
+  /// Cached simplified centerline [Path] for [ShapePen] polylines.
+  /// Built lazily on first paint; reduces 100-600 collinear points to 2-5 vertices.
+  Path get vectorPolylinePath =>
+      _vectorPolylinePath ??= _buildVectorPolylinePath();
+
+  Path _buildVectorPolylinePath() {
+    final path = Path();
+    if (points.isEmpty) return path;
+    final simplified = simplifyCollinearPoints(points, tolerance: 0.6);
+    path.moveTo(simplified.first.x, simplified.first.y);
+    for (int i = 1; i < simplified.length; i++) {
+      path.lineTo(simplified[i].x, simplified[i].y);
+    }
+    return path;
+  }
+
+  /// Fast collinear point reduction (in memory only; never mutates saved [points]).
+  static List<PointVector> simplifyCollinearPoints(
+    List<PointVector> pts, {
+    double tolerance = 0.6,
+  }) {
+    if (pts.length <= 2) return pts;
+    final out = <PointVector>[pts.first];
+    int anchor = 0;
+    final tolSq = tolerance * tolerance;
+    for (int i = 2; i < pts.length; i++) {
+      final a = pts[anchor];
+      final b = pts[i];
+      final mid = pts[i - 1];
+      final dx = b.x - a.x;
+      final dy = b.y - a.y;
+      final lenSq = dx * dx + dy * dy;
+      final double distSq;
+      if (lenSq < 1e-6) {
+        final mx = mid.x - a.x;
+        final my = mid.y - a.y;
+        distSq = mx * mx + my * my;
+      } else {
+        final t = (((mid.x - a.x) * dx + (mid.y - a.y) * dy) / lenSq)
+            .clamp(0.0, 1.0);
+        final px = a.x + t * dx;
+        final py = a.y + t * dy;
+        final mx = mid.x - px;
+        final my = mid.y - py;
+        distSq = mx * mx + my * my;
+      }
+      if (distSq > tolSq) {
+        out.add(mid);
+        anchor = i - 1;
+      }
+    }
+    out.add(pts.last);
+    return out;
+  }
+
+  /// Fast cached bounding box computed directly from [points] without building
+  /// `perfect_freehand` polygons or `highQualityPath`.
+  Rect get fastBounds => _fastBounds ??= _computeFastBounds();
+
+  Rect _computeFastBounds() {
+    if (points.isEmpty) return Rect.zero;
+    double minX = double.infinity, minY = double.infinity;
+    double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
+    for (final p in points) {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+    }
+    final pad = options.size * 0.5;
+    return Rect.fromLTRB(minX - pad, minY - pad, maxX + pad, maxY + pad);
+  }
 
   /// Lightweight centerline path for 90Hz live drawing (avoids running
   /// perfect_freehand on every stylus event; definitive highQualityPath is
@@ -146,6 +231,8 @@ class Stroke {
     _lowQualityPath = _lowQualityPath?.shift(offset);
     _highQualityPath = _highQualityPath?.shift(offset);
     _livePreviewPath = _livePreviewPath?.shift(offset);
+    _vectorPolylinePath = _vectorPolylinePath?.shift(offset);
+    _fastBounds = _fastBounds?.shift(offset);
   }
 
   void markPolygonNeedsUpdating() {
@@ -154,6 +241,8 @@ class Stroke {
     _lowQualityPath = null;
     _highQualityPath = null;
     _livePreviewPath = null;
+    _vectorPolylinePath = null;
+    _fastBounds = null;
   }
 
   /// Releases rebuildable polygon/Path caches while keeping raw [points] intact.

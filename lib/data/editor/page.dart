@@ -299,6 +299,7 @@ class EditorPage extends ChangeNotifier implements HasSize {
     for (final stroke in strokes) {
       stroke.clearDerivedCaches();
     }
+    editableShapesController.releaseDerivedCaches();
   }
 
   /// Updates the `pageIndex` fields of this page's strokes/images.

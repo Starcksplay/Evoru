@@ -135,6 +135,9 @@ class RectangleStroke extends Stroke {
   }
 
   @override
+  Rect get fastBounds => rect.inflate(options.size * 0.5);
+
+  @override
   void shift(Offset offset) {
     rect = rect.shift(offset);
     super.shift(offset);
