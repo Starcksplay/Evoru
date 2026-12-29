@@ -269,6 +269,52 @@ List<Offset> _genTightSpiral({
   ];
 }
 
+List<Offset> _genLetterS({double cx = 100, double cy = 100, double scale = 18}) {
+  // Realistic handwritten 's' (top curve right->left, diagonal down-right, bottom curve right->left)
+  const ctrl = [
+    Offset(0.45, -0.55),
+    Offset(0.10, -0.75),
+    Offset(-0.35, -0.55),
+    Offset(-0.30, -0.15),
+    Offset(0.25, 0.10),
+    Offset(0.42, 0.45),
+    Offset(0.05, 0.72),
+    Offset(-0.45, 0.55),
+  ];
+  final pts = <Offset>[];
+  for (int i = 0; i < ctrl.length - 1; i++) {
+    for (int s = 0; s < 5; s++) {
+      final t = s / 5.0;
+      pts.add(Offset(
+        cx + (ctrl[i].dx + t * (ctrl[i + 1].dx - ctrl[i].dx)) * scale,
+        cy + (ctrl[i].dy + t * (ctrl[i + 1].dy - ctrl[i].dy)) * scale,
+      ));
+    }
+  }
+  pts.add(Offset(cx + ctrl.last.dx * scale, cy + ctrl.last.dy * scale));
+  return pts;
+}
+
+/// Fast wide low-amplitude 4-reversal scribble across a word (matches M11 logcat:
+/// len ~108, diag ~76, ratio ~1.43, rev = 4).
+List<Offset> _genWideFastM11Scribble({
+  double cx = 100,
+  double cy = 100,
+  double width = 76,
+  double ampY = 9.5,
+}) {
+  const n = 60;
+  return [
+    for (int i = 0; i < n; i++)
+      () {
+        final t = i / (n - 1);
+        final x = cx - 0.5 * width + width * t;
+        final y = cy + ampY * math.sin(2.5 * 2 * math.pi * t);
+        return Offset(x, y);
+      }(),
+  ];
+}
+
 Rect _boundsOf(List<Offset> pts) {
   double minX = double.infinity, minY = double.infinity;
   double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
@@ -302,7 +348,7 @@ void main() {
         'zigzag_horizontal': _genZigZag(passes: 5, width: 120, height: 34, angleRad: 0.0),
         'zigzag_diagonal': _genZigZag(passes: 4, width: 110, height: 34, angleRad: math.pi / 4),
         'rounded_u_fast': _genRoundedUScribble(passes: 4, ampX: 52, driftY: 24, angleRad: 0.12),
-        'wwww_over_word': _genWWWWScribble(width: 130, ampY: 22, humps: 4),
+        'wwww_over_word': _genWWWWScribble(width: 130, ampY: 16, humps: 4),
         'tight_3turn_spiral': _genTightSpiral(turns: 3.0),
       };
 
@@ -321,6 +367,46 @@ void main() {
         );
         expect(res.hitStrokeIndices, isNotEmpty);
       }
+    });
+
+    test('matches real M11 logcat scribbles in Normal mode (wide low-ratio rev=4 & medium rev=4)', () {
+      final wordStrokes = <List<Offset>>[
+        [const Offset(72, 86), const Offset(72, 114)],
+        [const Offset(92, 86), const Offset(92, 114)],
+        [const Offset(112, 86), const Offset(112, 114)],
+        [const Offset(130, 86), const Offset(130, 114)],
+      ];
+      final wordBounds = [for (final s in wordStrokes) _boundsOf(s)];
+
+      final wideFast = _genWideFastM11Scribble(cx: 100, cy: 100, width: 76, ampY: 9.5);
+      final resWide = GestureEraser.evaluate(
+        scratchRawPoints: wideFast,
+        existingStrokePolylines: wordStrokes,
+        existingStrokeBounds: wordBounds,
+        existingShapes: const [],
+        sensitivity: 1,
+        enableLog: false,
+      );
+      expect(
+        resWide.isScratch,
+        isTrue,
+        reason: 'M11 wide fast scribble should pass in Normal (reason=${resWide.reason}, ratio=${resWide.pathRatio}, rev=${resWide.maxReversals}, hits=${resWide.crossEvents})',
+      );
+
+      final medZig = _genZigZag(cx: 100, cy: 100, width: 50, height: 22, passes: 5);
+      final resMed = GestureEraser.evaluate(
+        scratchRawPoints: medZig,
+        existingStrokePolylines: wordStrokes,
+        existingStrokeBounds: wordBounds,
+        existingShapes: const [],
+        sensitivity: 1,
+        enableLog: false,
+      );
+      expect(
+        resMed.isScratch,
+        isTrue,
+        reason: 'M11 medium scribble should pass in Normal (reason=${resMed.reason})',
+      );
     });
 
     test('erases a short minus sign with a short scribble', () {
@@ -417,6 +503,33 @@ void main() {
       }
     });
 
+    test('writing "o" followed by "s" very close NEVER erases in Sensible, Normal, or Strict', () {
+      final letterO = _genO(cx: 100, cy: 100, rx: 9, ry: 12, turns: 1.15);
+      final oBounds = _boundsOf(letterO);
+
+      // Test both 's' right beside 'o' (2px gap) and barely touching 'o' on its right edge
+      final tightS1 = _genLetterS(cx: oBounds.right + 10.0, cy: 100, scale: 14);
+      final tightS2 = _genLetterS(cx: oBounds.right + 6.0, cy: 100, scale: 14);
+
+      for (final sens in [0, 1, 2]) {
+        for (final sStroke in [tightS1, tightS2]) {
+          final res = GestureEraser.evaluate(
+            scratchRawPoints: sStroke,
+            existingStrokePolylines: [letterO],
+            existingStrokeBounds: [oBounds],
+            existingShapes: const [],
+            sensitivity: sens,
+            enableLog: false,
+          );
+          expect(
+            res.isScratch,
+            isFalse,
+            reason: '"os" must NEVER erase at sens=$sens (reason=${res.reason}, rev=${res.maxReversals}, hits=${res.crossEvents})',
+          );
+        }
+      }
+    });
+
     test('simple straight strikethrough line never erases (NO strikethrough)', () {
       final wordStrokes = <List<Offset>>[
         [const Offset(70, 80), const Offset(70, 120)],
@@ -464,28 +577,33 @@ void main() {
       expect(res.hitStrokeIndices, equals([0]));
     });
 
-    test('sensitivity controls reversal strictness (3-pass works in Sensible, rejected in Strict)', () {
-      final wordStroke = [const Offset(100, 75), const Offset(100, 125)];
+    test('sensitivity controls reversal strictness (3-pass over ink works in Sensible, rejected in Strict)', () {
+      final wordStrokes = <List<Offset>>[
+        [const Offset(80, 75), const Offset(80, 125)],
+        [const Offset(100, 75), const Offset(100, 125)],
+        [const Offset(120, 75), const Offset(120, 125)],
+      ];
+      final wordBounds = [for (final s in wordStrokes) _boundsOf(s)];
       final threePass = _genZigZag(passes: 3, width: 90, height: 28);
 
       final sensible = GestureEraser.evaluate(
         scratchRawPoints: threePass,
-        existingStrokePolylines: [wordStroke],
-        existingStrokeBounds: [_boundsOf(wordStroke)],
+        existingStrokePolylines: wordStrokes,
+        existingStrokeBounds: wordBounds,
         existingShapes: const [],
         sensitivity: 0,
         enableLog: false,
       );
       final strict = GestureEraser.evaluate(
         scratchRawPoints: threePass,
-        existingStrokePolylines: [wordStroke],
-        existingStrokeBounds: [_boundsOf(wordStroke)],
+        existingStrokePolylines: wordStrokes,
+        existingStrokeBounds: wordBounds,
         existingShapes: const [],
         sensitivity: 2,
         enableLog: false,
       );
 
-      expect(sensible.isScratch, isTrue);
+      expect(sensible.isScratch, isTrue, reason: 'reason=${sensible.reason}');
       expect(strict.isScratch, isFalse);
     });
   });

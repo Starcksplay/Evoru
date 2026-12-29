@@ -4,8 +4,8 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:saber/components/canvas/editable_shapes.dart';
 
-/// Activa un log compacto por trazo (`EVORU_SCRIBBLE ...`) para calibración opcional por ADB.
-const bool kDebugLogScribble = true;
+/// Log compacto por trazo (`EVORU_SCRIBBLE ...`) para calibración opcional por ADB.
+const bool kDebugLogScribble = false;
 
 class GestureEraseResult {
   final bool isScratch;
@@ -221,7 +221,7 @@ class GestureEraser {
     }
 
     // 4. Proyección en 6 ángulos (0°, 30°, 60°, 90°, 120°, 150°) con histéresis
-    final minHyst = math.max(5.0, scratchStrokeWidth * 1.25);
+    final minHyst = math.max(4.0, scratchStrokeWidth * 1.1);
     int maxReversals = 0;
     List<int> bestTurnIndices = const [];
     for (final angle in _projectionAnglesRad) {
@@ -236,7 +236,7 @@ class GestureEraser {
         if (p > maxP) maxP = p;
       }
       final span = maxP - minP;
-      final hyst = math.max(minHyst, 0.22 * span);
+      final hyst = math.max(minHyst, 0.18 * span);
       final turns = _findReversalIndices(proj, hyst);
       if (turns.length > maxReversals) {
         maxReversals = turns.length;
@@ -244,13 +244,17 @@ class GestureEraser {
       }
     }
 
-    // Umbrales geométricos según sensibilidad
-    final minReversals = sens == 0 ? 2 : (sens == 2 ? 4 : 3);
-    final minPathRatio = sens == 0 ? 1.50 : (sens == 2 ? 2.00 : 1.70);
-    final minCrossEvents = sens == 2 ? 3 : 2;
-
-    final isBackAndForth = maxReversals >= minReversals && pathRatio >= minPathRatio;
-    final isTightSpiral = netWinding.abs() >= 5.0 * math.pi && pathRatio >= 5.0;
+    // Umbrales geométricos calibrados con trazos reales de M11:
+    // - Sensible (0): rev >= 3 y ratio >= 1.25 (o tachón corto rev == 2 solo con >= 3 cruces
+    //   reales segmento-a-segmento y superposición espacial alta, jamás "os").
+    // - Normal (1): rev >= 3 y ratio >= 1.32 (cubre tachones rápidos horizontales de ratio ~1.43).
+    // - Estricto (2): rev >= 4 y ratio >= 1.55.
+    final isShortSensible = sens == 0 && maxReversals == 2 && pathRatio >= 1.30;
+    final isBackAndForth = (sens == 0 && maxReversals >= 3 && pathRatio >= 1.25) ||
+        (sens == 1 && maxReversals >= 3 && pathRatio >= 1.32) ||
+        (sens == 2 && maxReversals >= 4 && pathRatio >= 1.55) ||
+        isShortSensible;
+    final isTightSpiral = netWinding.abs() >= 5.0 * math.pi && pathRatio >= 4.5;
 
     if (!isBackAndForth && !isTightSpiral) {
       return finish(GestureEraseResult(
@@ -267,140 +271,121 @@ class GestureEraser {
       ));
     }
 
-    // 5. Tolerancia adaptable al contenido debajo (coordenadas de página, sin píxeles fijos)
+    // 5. Contacto físico real (margen mínimo del grosor del trazo, sin halo ancho)
+    // Esto impide que una `s` escrita al costado de una `o` cuente cruces falsos por proximidad.
     final scratchBox = Rect.fromLTRB(minX, minY, maxX, maxY);
-    final preFilterBox = scratchBox.inflate(math.max(24.0, scratchStrokeWidth * 3.0));
-
-    double sumLocalScale = 0.0;
-    double sumLocalWidth = 0.0;
-    int localCount = 0;
-
-    for (int idx = 0; idx < existingStrokeBounds.length; idx++) {
-      final b = existingStrokeBounds[idx];
-      if (!preFilterBox.overlaps(b)) continue;
-      final d = math.sqrt(b.width * b.width + b.height * b.height);
-      sumLocalScale += d;
-      sumLocalWidth += (existingStrokeWidths != null && idx < existingStrokeWidths.length)
-          ? existingStrokeWidths[idx]
-          : 4.0;
-      localCount++;
-    }
-    for (final shape in existingShapes) {
-      final sb = shape.bounds;
-      if (!preFilterBox.overlaps(sb)) continue;
-      sumLocalScale += math.sqrt(sb.width * sb.width + sb.height * sb.height);
-      sumLocalWidth += 4.0;
-      localCount++;
-    }
-
-    if (localCount == 0) {
-      return finish(GestureEraseResult(
-        isScratch: false,
-        reason: 'no_nearby_ink',
-        hitStrokeIndices: const [],
-        hitShapes: const [],
-        pathLength: pathLen,
-        diagonal: diag,
-        pathRatio: pathRatio,
-        maxReversals: maxReversals,
-        netWinding: netWinding,
-        purity: purity,
-      ));
-    }
-
-    final avgLocalScale = sumLocalScale / localCount;
-    final avgLocalWidth = sumLocalWidth / localCount;
-    final baseTolerance = (0.5 * (scratchStrokeWidth + avgLocalWidth) + 0.14 * avgLocalScale)
-        .clamp(6.0, 22.0);
-
-    // 6. Candado obligatorio de cruces REALES sobre trazos/formas preexistentes
     final hitStrokeIndices = <int>[];
     final hitShapes = <EditableShape>[];
-    final inContact = List<bool>.filled(n - 1, false);
+    final inPhysicalContact = List<bool>.filled(n - 1, false);
     final exactCrossSeg = List<bool>.filled(n - 1, false);
+    double sumInterArea = 0.0;
 
     for (int idx = 0; idx < existingStrokePolylines.length; idx++) {
       final sWidth = (existingStrokeWidths != null && idx < existingStrokeWidths.length)
           ? existingStrokeWidths[idx]
-          : avgLocalWidth;
-      final strokeTol = (0.5 * (scratchStrokeWidth + sWidth) + 0.12 * avgLocalScale)
-          .clamp(6.0, 22.0);
+          : 4.0;
+      // Margen mínimo de contacto físico real (~mitad de ambos grosores + 1.5 unidades)
+      final contactTol = (0.5 * (scratchStrokeWidth + sWidth) + 1.5).clamp(2.5, 7.0);
 
       final b = existingStrokeBounds[idx];
-      if (!scratchBox.inflate(strokeTol).overlaps(b)) continue;
+      if (!scratchBox.inflate(contactTol).overlaps(b)) continue;
       final pts = existingStrokePolylines[idx];
       if (pts.isEmpty) continue;
 
-      bool strokeHit = false;
+      int strokeExactHits = 0;
+      int strokeTouchHits = 0;
+      int lastStrokeExactIdx = -10;
+
       if (pts.length == 1) {
         for (int i = 0; i < n - 1; i++) {
           final d = _distPointToSeg(pts[0], sampled[i], sampled[i + 1]);
-          if (d <= strokeTol) {
-            strokeHit = true;
-            inContact[i] = true;
-            exactCrossSeg[i] = true;
+          if (d <= contactTol) {
+            strokeTouchHits++;
+            inPhysicalContact[i] = true;
+            if (i - lastStrokeExactIdx >= 2) {
+              strokeExactHits++;
+              exactCrossSeg[i] = true;
+              lastStrokeExactIdx = i;
+            }
           }
         }
       } else {
         final step = pts.length > 60 ? (pts.length ~/ 40) : 1;
         for (int i = 0; i < n - 1; i++) {
           final a = sampled[i], bPt = sampled[i + 1];
+          bool crossedThisSeg = false;
+          bool touchedThisSeg = false;
           for (int j = 0; j < pts.length - 1; j += step) {
             final nj = math.min(j + step, pts.length - 1);
             final c = pts[j], dPt = pts[nj];
             if (_segsIntersect(a, bPt, c, dPt)) {
-              strokeHit = true;
-              inContact[i] = true;
-              exactCrossSeg[i] = true;
+              crossedThisSeg = true;
+              touchedThisSeg = true;
               break;
             }
-            if (_distSegToSeg(a, bPt, c, dPt) <= strokeTol) {
-              strokeHit = true;
-              inContact[i] = true;
+            if (_distSegToSeg(a, bPt, c, dPt) <= contactTol) {
+              touchedThisSeg = true;
+            }
+          }
+          if (touchedThisSeg) {
+            strokeTouchHits++;
+            inPhysicalContact[i] = true;
+          }
+          if (crossedThisSeg) {
+            exactCrossSeg[i] = true;
+            if (i - lastStrokeExactIdx >= 2) {
+              strokeExactHits++;
+              lastStrokeExactIdx = i;
             }
           }
         }
       }
 
-      if (strokeHit) {
+      if (strokeExactHits >= 1 || strokeTouchHits >= 2) {
         hitStrokeIndices.add(idx);
+        sumInterArea += _interArea(scratchBox, b.inflate(contactTol));
       }
     }
 
+    final shapeTol = (scratchStrokeWidth + 2.0).clamp(3.5, 8.0);
     for (final shape in existingShapes) {
       final sb = shape.bounds;
-      if (!scratchBox.inflate(baseTolerance).overlaps(sb)) continue;
+      if (!scratchBox.inflate(shapeTol).overlaps(sb)) continue;
       final segs = shape.snapSegments;
-      bool shapeHit = false;
+      int shapeExactHits = 0;
+      int shapeTouchHits = 0;
 
       if (segs.isNotEmpty) {
         for (int i = 0; i < n - 1; i++) {
           final a = sampled[i], bPt = sampled[i + 1];
           for (final (c, dPt) in segs) {
             if (_segsIntersect(a, bPt, c, dPt)) {
-              shapeHit = true;
-              inContact[i] = true;
+              shapeExactHits++;
+              shapeTouchHits++;
+              inPhysicalContact[i] = true;
               exactCrossSeg[i] = true;
               break;
             }
-            if (_distSegToSeg(a, bPt, c, dPt) <= baseTolerance) {
-              shapeHit = true;
-              inContact[i] = true;
+            if (_distSegToSeg(a, bPt, c, dPt) <= shapeTol) {
+              shapeTouchHits++;
+              inPhysicalContact[i] = true;
             }
           }
         }
       } else {
         for (int i = 0; i < n - 1; i++) {
-          if (shape.hitTestBody(sampled[i], baseTolerance)) {
-            shapeHit = true;
-            inContact[i] = true;
+          if (shape.hitTestBody(sampled[i], shapeTol)) {
+            shapeExactHits++;
+            shapeTouchHits++;
+            inPhysicalContact[i] = true;
             exactCrossSeg[i] = true;
           }
         }
       }
 
-      if (shapeHit) {
+      if (shapeExactHits >= 1 || shapeTouchHits >= 2) {
         hitShapes.add(shape);
+        sumInterArea += _interArea(scratchBox, sb.inflate(shapeTol));
       }
     }
 
@@ -419,61 +404,78 @@ class GestureEraser {
       ));
     }
 
-    // Contar eventos de cruce separados a lo largo del garabato:
-    // - Intersecciones reales separadas por >= 3 muestras (~5% del recorrido)
-    // - En caso de tachón colineal que permanece dentro de la tolerancia sobre un trazo fino,
-    //   cada inversión real de barrido sobre la tinta también cuenta como un evento si hitCov >= 0.45.
+    // 6. Conteo de intersecciones reales separadas a lo largo del recorrido
     int exactEvents = 0;
     int lastExactIdx = -10;
     int contactSamples = 0;
-    for (int i = 0; i < inContact.length; i++) {
-      if (inContact[i]) contactSamples++;
-      if (exactCrossSeg[i] && i - lastExactIdx >= 3) {
+    for (int i = 0; i < inPhysicalContact.length; i++) {
+      if (inPhysicalContact[i]) contactSamples++;
+      if (exactCrossSeg[i] && i - lastExactIdx >= 2) {
         exactEvents++;
         lastExactIdx = i;
       }
     }
 
-    final hitCov = contactSamples / math.max(1, inContact.length);
-    final turnSet = bestTurnIndices.toSet();
-    int contactEvents = 0;
-    if (exactEvents > 0 || hitCov >= 0.45) {
-      bool prevC = false;
-      int lastContactIdx = -10;
-      for (int i = 0; i < inContact.length; i++) {
-        final c = inContact[i];
-        if (c && !prevC && i - lastContactIdx >= 3) {
-          contactEvents++;
-          lastContactIdx = i;
-        } else if (c && turnSet.contains(i) && i - lastContactIdx >= 3) {
-          contactEvents++;
-          lastContactIdx = i;
+    // En caso de tachón colineal encima de una línea fina (0 intersecciones exactas pero
+    // >55% del trazo físicamente sobre la tinta), contar inversiones sobre la tinta.
+    final hitCov = contactSamples / math.max(1, inPhysicalContact.length);
+    int collinearEvents = 0;
+    if (exactEvents < 2 && hitCov >= 0.55) {
+      final turnSet = bestTurnIndices.toSet();
+      int lastColIdx = -10;
+      for (int i = 0; i < inPhysicalContact.length; i++) {
+        if (inPhysicalContact[i] && (i == 0 || !inPhysicalContact[i - 1] || turnSet.contains(i))) {
+          if (i - lastColIdx >= 3) {
+            collinearEvents++;
+            lastColIdx = i;
+          }
         }
-        prevC = c;
       }
     }
 
-    final crossEvents = math.max(exactEvents, contactEvents);
+    final crossEvents = math.max(exactEvents, collinearEvents);
+    final scratchArea = math.max(10.0, w) * math.max(10.0, h);
+    final overlapRatio = math.min(1.0, sumInterArea / scratchArea);
 
-    // Verificar candado de cruces según modo (vaivén vs espiral)
-    final requiredCrossings = isTightSpiral && !isBackAndForth
-        ? math.max(3, minCrossEvents)
-        : minCrossEvents;
-
-    if (crossEvents < requiredCrossings) {
-      return finish(GestureEraseResult(
-        isScratch: false,
-        reason: 'too_few_crosses',
-        hitStrokeIndices: const [],
-        hitShapes: const [],
-        pathLength: pathLen,
-        diagonal: diag,
-        pathRatio: pathRatio,
-        maxReversals: maxReversals,
-        netWinding: netWinding,
-        purity: purity,
-        crossEvents: crossEvents,
-      ));
+    // Exigir cruces reales según modo y sensibilidad:
+    // - Short sensible (rev == 2): exige >= 3 intersecciones exactas reales Y superposición >= 0.35
+    // - Spiral: exige >= 3 cruces reales
+    // - Estricto: exige >= 3 cruces reales
+    // - Normal / Sensible (rev >= 3): exige >= 2 cruces reales
+    if (isShortSensible) {
+      if (exactEvents < 3 || overlapRatio < 0.35) {
+        return finish(GestureEraseResult(
+          isScratch: false,
+          reason: 'short_needs_3_exact_crosses',
+          hitStrokeIndices: const [],
+          hitShapes: const [],
+          pathLength: pathLen,
+          diagonal: diag,
+          pathRatio: pathRatio,
+          maxReversals: maxReversals,
+          netWinding: netWinding,
+          purity: purity,
+          crossEvents: crossEvents,
+        ));
+      }
+    } else {
+      final requiredCrossings =
+          (isTightSpiral && !isBackAndForth) || sens == 2 ? 3 : 2;
+      if (crossEvents < requiredCrossings) {
+        return finish(GestureEraseResult(
+          isScratch: false,
+          reason: 'too_few_crosses',
+          hitStrokeIndices: const [],
+          hitShapes: const [],
+          pathLength: pathLen,
+          diagonal: diag,
+          pathRatio: pathRatio,
+          maxReversals: maxReversals,
+          netWinding: netWinding,
+          purity: purity,
+          crossEvents: crossEvents,
+        ));
+      }
     }
 
     final reason = isBackAndForth ? 'scratch_zigzag' : 'scratch_spiral';
@@ -490,6 +492,12 @@ class GestureEraser {
       purity: purity,
       crossEvents: crossEvents,
     ));
+  }
+
+  static double _interArea(Rect a, Rect b) {
+    final iw = math.max(0.0, math.min(a.right, b.right) - math.max(a.left, b.left));
+    final ih = math.max(0.0, math.min(a.bottom, b.bottom) - math.max(a.top, b.top));
+    return iw * ih;
   }
 
   static List<Offset> _resampleByArcLength(List<Offset> pts, int count) {
