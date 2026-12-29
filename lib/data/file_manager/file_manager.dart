@@ -418,11 +418,11 @@ class FileManager {
     final sdkInt = await DeviceInfoPlugin().androidInfo.then(
       (info) => info.version.sdkInt,
     );
-    if (sdkInt > 33) {
-      return await Permission.photos.request().isGranted;
-    } else {
-      return await Permission.storage.request().isGranted;
+    // Android 10+ (API 29+) writes to MediaStore gallery without storage permissions
+    if (sdkInt >= 29) {
+      return true;
     }
+    return await Permission.storage.request().isGranted;
   }
 
   /// Moves a file from [fromPath] to [toPath], returning its final path.
