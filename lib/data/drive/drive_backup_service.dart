@@ -68,23 +68,21 @@ class DriveBackupService extends ChangeNotifier {
   static const _driveFilesUrl = 'https://www.googleapis.com/drive/v3/files';
   static const _driveUploadUrl =
       'https://www.googleapis.com/upload/drive/v3/files';
+  static const _driveAboutUrl = 'https://www.googleapis.com/drive/v3/about';
 
   bool _initialized = false;
-  GoogleSignInAccount? _account;
   bool _isBusy = false;
   bool _sessionExpired = false;
   String? _statusMessage;
   double? _progress;
   Map<String, Map<String, String>>? _syncIndexCache;
 
-  GoogleSignInAccount? get account => _account;
   bool get isBusy => _isBusy;
   bool get sessionExpired => _sessionExpired;
   String? get statusMessage => _statusMessage;
   double? get progress => _progress;
 
   String? get signedInEmail {
-    if (_account != null) return _account!.email;
     final saved = stows.driveBackupUserEmail.value;
     return saved.isNotEmpty ? saved : null;
   }
@@ -98,20 +96,27 @@ class DriveBackupService extends ChangeNotifier {
     _initialized = true;
     try {
       await GoogleSignIn.instance.initialize();
-      final silentFuture = GoogleSignIn.instance
-          .attemptLightweightAuthentication();
-      if (silentFuture != null) {
-        final restored = await silentFuture;
-        if (restored != null) {
-          _account = restored;
-          stows.driveBackupUserEmail.value = restored.email;
-          _sessionExpired = false;
-          notifyListeners();
-        }
-      }
     } catch (e) {
       _log.warning('GoogleSignIn init failed: $e');
     }
+  }
+
+  Future<String?> _fetchConnectedEmail(Map<String, String> headers) async {
+    try {
+      final resp = await http.get(
+        Uri.parse('$_driveAboutUrl?fields=user(emailAddress,displayName)'),
+        headers: headers,
+      );
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(resp.body) as Map<String, dynamic>;
+        final user = data['user'] as Map<String, dynamic>?;
+        final email = user?['emailAddress'] as String?;
+        if (email != null && email.isNotEmpty) return email;
+      }
+    } catch (e) {
+      _log.warning('Failed to fetch Drive user email: $e');
+    }
+    return null;
   }
 
   Future<bool> signIn() async {
@@ -123,26 +128,22 @@ class DriveBackupService extends ChangeNotifier {
     _setBusy(true, message: 'Iniciando sesión con Google...');
     try {
       await ensureInitialized();
-      final user = await GoogleSignIn.instance.authenticate(
-        scopeHint: const [driveScope],
-      );
-      final headers = await user.authorizationClient.authorizationHeaders(
-        const [driveScope],
-        promptIfNecessary: true,
-      );
-      if (headers == null) {
-        _sessionExpired = true;
-        _setStatus('No se otorgó permiso de Google Drive.');
-        return false;
-      }
-      _account = user;
-      stows.driveBackupUserEmail.value = user.email;
+      // Use AuthorizationClient directly: works on Android with ONLY packageName + SHA-1
+      // (no Web serverClientId / google-services.json required).
+      final authz = await GoogleSignIn.instance.authorizationClient
+          .authorizeScopes(const [driveScope]);
+      final headers = <String, String>{
+        'Authorization': 'Bearer ${authz.accessToken}',
+        'X-Goog-AuthUser': '0',
+      };
+      final email = await _fetchConnectedEmail(headers) ?? 'Google Drive conectado';
+      stows.driveBackupUserEmail.value = email;
       _sessionExpired = false;
-      _setStatus('Conectado como ${user.email}');
+      _setStatus('Conectado como $email');
       return true;
     } catch (e) {
       _log.warning('Google sign-in error: $e');
-      _setStatus('Error al iniciar sesión con Google.');
+      _setStatus('Error al iniciar sesión: $e');
       return false;
     } finally {
       _setBusy(false);
@@ -154,11 +155,17 @@ class DriveBackupService extends ChangeNotifier {
     _setBusy(true, message: 'Cerrando sesión...');
     try {
       await ensureInitialized();
+      final authz = await GoogleSignIn.instance.authorizationClient
+          .authorizationForScopes(const [driveScope]);
+      if (authz != null) {
+        await GoogleSignIn.instance.authorizationClient.clearAuthorizationToken(
+          accessToken: authz.accessToken,
+        );
+      }
       await GoogleSignIn.instance.signOut();
     } catch (e) {
       _log.warning('Google sign-out error: $e');
     } finally {
-      _account = null;
       _sessionExpired = false;
       stows.driveBackupUserEmail.value = '';
       _setStatus('Sesión cerrada');
@@ -172,50 +179,27 @@ class DriveBackupService extends ChangeNotifier {
     if (!isSupportedPlatform) return null;
     await ensureInitialized();
 
-    if (_account == null) {
-      try {
-        final silentFuture = GoogleSignIn.instance
-            .attemptLightweightAuthentication();
-        if (silentFuture != null) {
-          _account = await silentFuture;
-        }
-      } catch (e) {
-        _log.warning('Silent auth failed: $e');
-      }
-    }
-
-    if (_account == null) {
-      if (interactive) {
-        try {
-          _account = await GoogleSignIn.instance.authenticate(
-            scopeHint: const [driveScope],
-          );
-          stows.driveBackupUserEmail.value = _account!.email;
-        } catch (e) {
-          _log.warning('Interactive auth failed: $e');
-          return null;
-        }
-      } else {
+    try {
+      final authz =
+          await GoogleSignIn.instance.authorizationClient
+              .authorizationForScopes(const [driveScope]) ??
+          (interactive
+              ? await GoogleSignIn.instance.authorizationClient.authorizeScopes(
+                  const [driveScope],
+                )
+              : null);
+      if (authz == null) {
         if (stows.driveBackupUserEmail.value.isNotEmpty) {
           _sessionExpired = true;
           notifyListeners();
         }
         return null;
       }
-    }
-
-    try {
-      final headers = await _account!.authorizationClient.authorizationHeaders(
-        const [driveScope],
-        promptIfNecessary: interactive,
-      );
-      if (headers == null) {
-        _sessionExpired = true;
-        notifyListeners();
-        return null;
-      }
       _sessionExpired = false;
-      return headers;
+      return <String, String>{
+        'Authorization': 'Bearer ${authz.accessToken}',
+        'X-Goog-AuthUser': '0',
+      };
     } catch (e) {
       _log.warning('Auth headers failed: $e');
       _sessionExpired = true;
