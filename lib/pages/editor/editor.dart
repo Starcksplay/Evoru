@@ -216,12 +216,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   Rect? _resizeOrigBounds;
   List<Map<String, dynamic>> _resizeOrigShapeJsons = const [];
 
-  // Parametric editable shapes + Hold-to-Snap (deliberate 600ms still pause)
+  // Parametric editable shapes + Hold-to-Snap (deliberate 700ms still pause)
   bool _editingEditableShape = false;
   int? _editableShapePageIndex;
   Timer? _holdToSnapTimer;
   Offset? _holdAnchorPos;
-  static const _holdToSnapDuration = Duration(milliseconds: 600);
+  static const _holdToSnapDuration = Duration(milliseconds: 700);
   static const _holdMoveThreshold = 4.0;
   static int _nextEditableShapeId = 0;
   final List<EditableShape> _erasedEditableShapes = [];
@@ -1741,12 +1741,6 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             }
             newStroke.markPolygonNeedsUpdating();
           }
-        }
-
-        if (stows.autoStraightenLines.value &&
-            currentTool is! ShapePen &&
-            newStroke.isStraightLine()) {
-          newStroke.convertToLine();
         }
 
         createPage(newStroke.pageIndex);

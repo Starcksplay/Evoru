@@ -641,12 +641,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     ToggleButtonsOption(-1, Text(t.settings.autosaveDisabled)),
                   ],
                 ),
-                SettingsSwitch(
-                  title: t.settings.prefLabels.autoStraightenLines,
-                  subtitle: t.settings.prefDescriptions.autoStraightenLines,
-                  icon: Icons.straighten,
-                  pref: stows.autoStraightenLines,
-                ),
                 SettingsSubtitle(subtitle: t.settings.prefCategories.advanced),
                 if (Platform.isAndroid)
                   SettingsDirectorySelector(

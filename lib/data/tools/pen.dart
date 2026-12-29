@@ -350,16 +350,16 @@ class Pen extends Tool {
   static final defaultOptions = StrokeOptions(
     size: 4.5,
     thinning: 0.45,
-    smoothing: 0.15,
-    streamline: 0.18,
+    smoothing: 0.10,
+    streamline: 0.05,
   );
 
   static StrokeOptions get fountainPenOptions => defaultOptions.copyWith();
   static StrokeOptions get ballpointPenOptions => defaultOptions.copyWith(
     size: 4.0,
     thinning: 0.0,
-    smoothing: 0.15,
-    streamline: 0.15,
+    smoothing: 0.10,
+    streamline: 0.05,
   );
   static StrokeOptions get shapePenOptions =>
       defaultOptions.copyWith(smoothing: 0, streamline: 0);
@@ -372,8 +372,8 @@ class Pen extends Tool {
   static StrokeOptions get pencilOptions => defaultOptions.copyWith(
     size: 4.5,
     thinning: 0.35,
-    smoothing: 0.10,
-    streamline: 0.10,
+    smoothing: 0.08,
+    streamline: 0.05,
     start: StrokeEndOptions.start(taperEnabled: true, customTaper: 1),
     end: StrokeEndOptions.end(taperEnabled: true, customTaper: 1),
   );

@@ -118,21 +118,14 @@ class Stroke {
       _lowQualityPath ??= getPath(lowQualityPolygon, smooth: false);
   Path get highQualityPath => _highQualityPath ??= getPath(highQualityPolygon);
 
-  /// True for uniform-width ShapePen polylines (line, arrow, triangle, rhombus)
-  /// and straightened uniform straight-line strokes (convertToLine / tables).
-  /// Never intercepts pressure-enabled or tapered handwriting strokes.
+  /// True ONLY for ShapePen polylines (line, arrow, triangle, rhombus).
+  /// Never intercepts normal handwriting strokes (fountain, ballpoint, pencil)
+  /// so freehand ink always renders faithfully without polyline simplification.
   bool get isVectorShapeStroke =>
       this is! CircleStroke &&
       this is! RectangleStroke &&
       points.length >= 2 &&
-      (toolId == .shapePen ||
-          (toolId != .pencil &&
-              toolId != .highlighter &&
-              !pressureEnabled &&
-              !options.start.taperEnabled &&
-              !options.end.taperEnabled &&
-              !options.simulatePressure &&
-              isStraightLineShape));
+      toolId == .shapePen;
 
   /// Cached simplified centerline [Path] for [ShapePen] polylines.
   /// Built lazily on first paint; reduces 100-600 collinear points to 2-5 vertices.

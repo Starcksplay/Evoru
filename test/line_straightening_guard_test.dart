@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/shape_recognizer.dart';
+import 'package:saber/data/tools/one_euro_filter.dart';
 
 List<Offset> _linePts(Offset a, Offset b, int steps) => [
   for (int i = 0; i <= steps; i++)
@@ -70,6 +71,15 @@ void main() {
           ),
       ];
       expect(ShapeRecognizer.recognize(smallO), isNull);
+    });
+
+    test('native pen defaults have zero stabilization and minimal streamline for hand fidelity', () {
+      for (final kind in TunablePenKind.values) {
+        final native = PenStrokeTuning.nativeDefaultsFor(kind);
+        expect(native.stabilization, equals(0.0));
+        expect(native.streamline, lessThanOrEqualTo(0.05));
+        expect(native.smoothing, lessThanOrEqualTo(0.10));
+      }
     });
   });
 }
