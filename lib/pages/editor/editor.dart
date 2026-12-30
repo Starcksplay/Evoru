@@ -348,8 +348,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   int? _editableShapePageIndex;
   Timer? _holdToSnapTimer;
   Offset? _holdAnchorPos;
-  static const _holdToSnapDuration = Duration(milliseconds: 700);
-  static const _holdMoveThreshold = 4.0;
+  static const _holdToSnapDuration = Duration(milliseconds: 550);
+  static const _holdMoveThresholdPx = 16.0; // screen px; 4 world units reset on hand tremor, timer never fired
   static int _nextEditableShapeId = 0;
   final List<EditableShape> _erasedEditableShapes = [];
   double _dynamicEraserRadius = 10.0;
@@ -459,8 +459,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       _cancelHoldToSnap();
       return;
     }
+    final scale = _transformationController.value.approxScale;
     if (_holdAnchorPos == null ||
-        (pos - _holdAnchorPos!).distance >= _holdMoveThreshold) {
+        (pos - _holdAnchorPos!).distance >= _holdMoveThresholdPx / scale) {
       _holdAnchorPos = pos;
       _holdToSnapTimer?.cancel();
       _holdToSnapTimer = Timer(
@@ -1973,6 +1974,106 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         if (stows.evoruAutoShapeOnLift.value &&
             currentTool is! Highlighter &&
             currentTool is! ShapePen) {
+          // Shaft/V may already have auto-snapped to EditableLine /
+          // EditableChevron: combine those too, otherwise palo+V in a
+          // notebook almost never assembled (each part snapped alone).
+          {
+            final ctrl = page.editableShapesController;
+            final candShapes = ctrl.shapes
+                .where((s) =>
+                    (s is EditableLine && !s.isArrow) || s is EditableChevron)
+                .toList();
+            final recentShapes = candShapes.length <= 2
+                ? candShapes
+                : candShapes.sublist(candShapes.length - 2);
+            List<Offset> polyOf(EditableShape s) => s is EditableChevron
+                ? [s.arm1, s.tip, s.arm2]
+                : [(s as EditableLine).start, s.end];
+            final shapeMatch = recentShapes.isEmpty
+                ? null
+                : ShapeRecognizer.tryRecognizeMultiStrokeArrow(
+                    [...recentShapes.map(polyOf), newStroke.rawCenterPoints],
+                    scale: _transformationController.value.approxScale,
+                  );
+            if (shapeMatch != null) {
+              final consume = shapeMatch.consumedStrokeCount - 1;
+              final removedShapes =
+                  recentShapes.sublist(recentShapes.length - consume);
+              for (final s in removedShapes) {
+                ctrl.removeById(s.id);
+              }
+              final arrowShape = EditableArrow(
+                id: 'shape_${++_nextEditableShapeId}',
+                tail: shapeMatch.tail,
+                tip: shapeMatch.tip,
+                color: newStroke.color,
+                strokeWidth: newStroke.options.size,
+                squareCaps: stows.evoruSquareLineCaps.value,
+              );
+              createPage(newStroke.pageIndex);
+              ctrl.addShape(arrowShape);
+              ctrl.selectedShape = arrowShape;
+              page.redrawStrokes();
+              history.recordChange(
+                HistoricAdd(
+                  strokes: [],
+                  images: [],
+                  shapes: [arrowShape.clone()],
+                  shapesPageIndex: dragPageIndex,
+                ),
+              );
+              HapticFeedback.selectionClick();
+              return;
+            }
+          }
+          // Multi-stroke arrow (shaft + wing(s)): previously only the
+          // whiteboard assembled these, so the natural way to draw an
+          // arrow in a notebook never snapped.
+          if (page.strokes.isNotEmpty) {
+            final recentCount = page.strokes.length < 2 ? 1 : 2;
+            final recent = page.strokes.sublist(
+              page.strokes.length - recentCount,
+            );
+            final match = ShapeRecognizer.tryRecognizeMultiStrokeArrow(
+              [
+                for (final st in recent) st.rawCenterPoints,
+                newStroke.rawCenterPoints,
+              ],
+              scale: _transformationController.value.approxScale,
+            );
+            if (match != null) {
+              final consumePrev = match.consumedStrokeCount - 1;
+              final removed = recent.sublist(recent.length - consumePrev);
+              for (final st in removed) {
+                page.strokes.remove(st);
+              }
+              final arrowShape = EditableArrow(
+                id: 'shape_${++_nextEditableShapeId}',
+                tail: match.tail,
+                tip: match.tip,
+                color: newStroke.color,
+                strokeWidth: newStroke.options.size,
+                squareCaps: stows.evoruSquareLineCaps.value,
+              );
+              createPage(newStroke.pageIndex);
+              page.editableShapesController.addShape(arrowShape);
+              page.editableShapesController.selectedShape = arrowShape;
+              page.redrawStrokes();
+              history.recordChange(
+                HistoricDelete(strokes: removed, images: []),
+              );
+              history.recordChange(
+                HistoricAdd(
+                  strokes: [],
+                  images: [],
+                  shapes: [arrowShape.clone()],
+                  shapesPageIndex: dragPageIndex,
+                ),
+              );
+              HapticFeedback.selectionClick();
+              return;
+            }
+          }
           DetectedShape? detected;
           try {
             detected = ShapeRecognizer.recognizeOnLift(
@@ -1988,6 +2089,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             createPage(newStroke.pageIndex);
             page.editableShapesController.snapNewShapeToNeighbors(shape);
             page.editableShapesController.addShape(shape);
+            page.editableShapesController.selectedShape = shape;
             page.redrawStrokes();
             history.recordChange(HistoricAdd(strokes: [newStroke], images: []));
             history.recordChange(

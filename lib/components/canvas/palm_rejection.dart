@@ -42,20 +42,20 @@ class PalmRejection {
   PalmRejection();
 
   /// All touches ignored this long after the last stylus activity.
-  static const int hardCooldownMs = 300;
+  static const int hardCooldownMs = 0;
 
   /// Palm-like touches ignored this long after the last stylus activity.
-  static const int softCooldownMs = 3000;
+  static const int softCooldownMs = 0;
 
   /// A touch that landed this long before the stylus is treated as the
   /// palm arriving first and is demoted / rolled back.
   static const int palmFirstWindowMs = 900;
 
   /// Hover counts as "stylus present" for this long after the last hover.
-  static const int hoverStaleMs = 250;
+  static const int hoverStaleMs = 0;
 
   /// Safety expiry if a stylus pointer-up/cancel is ever dropped on Android.
-  static const int staleStylusDownMs = 15000;
+  static const int staleStylusDownMs = 3000;
 
   /// Minimum separation for two contacts to count as an intentional pinch.
   static const double minPinchSpanPx = 56;
@@ -75,8 +75,12 @@ class PalmRejection {
         nowMs - _lastStylusActivityMs > staleStylusDownMs) {
       _stylusDownCount = 0;
     }
-    return _stylusDownCount > 0 ||
-        (_hovering && nowMs - _lastHoverMs <= hoverStaleMs);
+    // Hover NEVER blocks touch. Other note apps (Samsung Notes S Pen-only,
+    // Notability/GoodNotes with Pencil, Saber finger-drawing off) reject
+    // touch while the pen is actually down; the moment it lifts, fingers
+    // pan/pinch again. Blocking on hover trapped the hand for as long as
+    // the pen stayed near the screen (minutes).
+    return _stylusDownCount > 0;
   }
 
   void stylusDownAt(int nowMs) {
@@ -91,10 +95,7 @@ class PalmRejection {
 
   void stylusHoverAt(bool hovering, int nowMs) {
     _hovering = hovering;
-    if (hovering) {
-      _lastHoverMs = nowMs;
-      _lastStylusActivityMs = nowMs;
-    }
+    if (hovering) _lastHoverMs = nowMs;
   }
 
   void stylusMovedAt(int nowMs) => _lastStylusActivityMs = nowMs;
@@ -148,7 +149,14 @@ class PalmRejection {
   }
 
   static bool isLikelyPalm(PointerEvent event, {Size? viewportSize}) =>
-      palmScore(event, viewportSize: viewportSize) >= 2;
+      isHugePalm(event);
+
+  /// Unambiguous palm: contact far larger than any fingertip.
+  static bool isHugePalm(PointerEvent event) {
+    if (event.kind != PointerDeviceKind.touch) return false;
+    return (event.radiusMajor.isFinite && event.radiusMajor >= 55) ||
+        (event.size.isFinite && event.size >= 0.5);
+  }
 
   static bool isEdgeContact(Offset pos, Size viewport) =>
       pos.dx <= edgeBandPx ||
@@ -173,23 +181,14 @@ class PalmRejection {
     if (stylusStrokeActive || stylusPresent(nowMs)) return true;
     if (acceptedTouches.length >= 2) return true;
 
-    final sinceStylus = nowMs - _lastStylusActivityMs;
-    if (sinceStylus < hardCooldownMs) return true;
-
-    final score = palmScore(event, viewportSize: viewportSize);
-    if (score >= 2) return true;
-    if (sinceStylus < softCooldownMs && score >= 1) return true;
+    // No cooldowns: fingers work immediately after pen-up.
+    // Only a truly huge contact is rejected on geometry alone; a normal
+    // fingertip near an edge must never be classified as palm forever.
+    if (isHugePalm(event)) return true;
 
     if (acceptedTouches.length == 1) {
-      // Would become a pinch: require two small, separated fingertips.
-      // Compare in local coordinates consistently across editor & whiteboard.
       final span = (event.localPosition - acceptedTouches.first).distance;
       if (span < minPinchSpanPx) return true;
-      if (sinceStylus < softCooldownMs &&
-          viewportSize != null &&
-          isEdgeContact(event.localPosition, viewportSize)) {
-        return true;
-      }
     }
     return false;
   }
@@ -208,7 +207,7 @@ class PalmRejection {
     required int palmScoreOfTouch,
     required int acceptedTouchCount,
   }) {
-    if (palmScoreOfTouch >= 2) return true;
+    if (palmScoreOfTouch >= 4) return true;
     if (nowMs - touchDownMs <= palmFirstWindowMs) return true;
     if (acceptedTouchCount >= 2 && movedPx < 48) return true;
     return movedPx < 20;

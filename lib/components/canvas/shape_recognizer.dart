@@ -68,7 +68,7 @@ class ShapeRecognizer {
   static const double holdToSnapMinLineLenPx = 18.0;
   static const double liftMinTapIgnorePx = 18.0;
   static const double liftMinLineLenPx = 22.0;
-  static const double liftMinArrowShaftLenPx = 55.0;
+  static const double liftMinArrowShaftLenPx = 36.0;
   static const double strictLiftMinSpanPx = 95.0;
   static const double strictLiftMinClosedDimPx = 60.0;
 
@@ -94,6 +94,14 @@ class ShapeRecognizer {
     final start = rawPoints.first;
     final end = rawPoints.last;
     final chord = (end - start).distance;
+
+    // Arrow BEFORE line: a shaft+head can pass the line straightness test
+    // on its chord and get flattened into a plain line.
+    final arrowFirst = _tryFitSingleStrokeArrow(
+      rawPoints,
+      minShaftLen: liftMinArrowShaftLenPx / safeScale,
+    );
+    if (arrowFirst != null) return arrowFirst;
 
     // 1. Open straight line check (>= 22 screen px with strict straightness to avoid
     //    flattening small curved strokes like 'c', 'o', or cursive loops)
@@ -127,7 +135,7 @@ class ShapeRecognizer {
     // All size gates are in screen px (divided by scale): at 259% zoom a
     // 180px-on-screen parabola is only ~70 world units wide.
     final isClosed = chord <= diag * 0.22;
-    if (!isClosed && diag >= 70.0 / safeScale && pathLen >= 70.0 / safeScale) {
+    if (!isClosed && diag >= 40.0 / safeScale && pathLen >= 40.0 / safeScale) {
       final sine =
           tryFitSineWave(rawPoints, scale: safeScale, strictAuto: true);
       if (sine != null) return sine;
@@ -213,9 +221,9 @@ class ShapeRecognizer {
     final tip = rawPoints[tipIdx];
     final shaftPts = rawPoints.sublist(0, tipIdx + 1);
     final shaftPathLen = _pathLength(shaftPts);
-    if (shaftPathLen <= 0.0 || (shaftLen / shaftPathLen) < 0.90) return null;
+    if (shaftPathLen <= 0.0 || (shaftLen / shaftPathLen) < 0.80) return null;
 
-    final maxShaftDev = math.max(7.0, shaftLen * 0.08);
+    final maxShaftDev = math.max(10.0, shaftLen * 0.15);
     for (int i = 1; i < tipIdx; i++) {
       if (distPointToSegment(rawPoints[i], start, tip) > maxShaftDev) {
         return null;
@@ -225,11 +233,11 @@ class ShapeRecognizer {
     // Analyze arrowhead segment after tip
     final headPts = rawPoints.sublist(tipIdx);
     final headPathLen = _pathLength(headPts);
-    if (headPathLen < math.max(12.0, shaftLen * 0.10)) return null;
-    if (headPathLen > shaftLen * 0.95) return null;
+    if (headPathLen < math.max(8.0, shaftLen * 0.07)) return null;
+    if (headPathLen > shaftLen * 1.25) return null;
 
     final dir = _normalize(tip - start);
-    final maxHeadRadius = math.max(42.0, shaftLen * 0.48);
+    final maxHeadRadius = math.max(64.0, shaftLen * 0.70);
     double maxLateral = 0.0;
     double minBackProj = 0.0;
 
@@ -243,8 +251,8 @@ class ShapeRecognizer {
     }
 
     // Arrowhead must fold backward from tip and flare laterally off the shaft
-    if (minBackProj > -math.max(6.0, shaftLen * 0.06)) return null;
-    if (maxLateral < math.max(5.0, shaftLen * 0.05)) return null;
+    if (minBackProj > -math.max(4.0, shaftLen * 0.04)) return null;
+    if (maxLateral < math.max(4.0, shaftLen * 0.04)) return null;
 
     return DetectedArrow(start, snapAngle(start, tip));
   }
@@ -258,8 +266,8 @@ class ShapeRecognizer {
   }) {
     if (recentStrokes.length < 2) return null;
     final safeScale = scale.clamp(0.10, 10.0);
-    final minShaftLen = 36.0 / safeScale;
-    final minWingLen = 8.0 / safeScale;
+    final minShaftLen = 28.0 / safeScale;
+    final minWingLen = 6.0 / safeScale;
 
     // 1. Check 3-stroke arrow: [shaft, wing1, wing2]
     if (recentStrokes.length >= 3) {
@@ -274,8 +282,8 @@ class ShapeRecognizer {
         final shaftLen = (pB - pA).distance;
         final w1Len = (w1.$2 - w1.$1).distance;
         final w2Len = (w2.$2 - w2.$1).distance;
-        if (w1Len <= shaftLen * 0.65 && w2Len <= shaftLen * 0.65) {
-          final tipTol = math.max(28.0 / safeScale, shaftLen * 0.28);
+        if (w1Len <= shaftLen * 0.95 && w2Len <= shaftLen * 0.95) {
+          final tipTol = math.max(44.0 / safeScale, shaftLen * 0.42);
           for (final (tail, tip) in [(pA, pB), (pB, pA)]) {
             final u = _normalize(tip - tail);
             final back = Offset(-u.dx, -u.dy);
@@ -292,7 +300,7 @@ class ShapeRecognizer {
             if (near1Dist <= tipTol && near2Dist <= tipTol) {
               final minW = math.min(w1Len, w2Len);
               final maxW = math.max(w1Len, w2Len);
-              if (minW / maxW < 0.35) continue;
+              if (minW / maxW < 0.22) continue;
               final v1 = far1 - tip;
               final v2 = far2 - tip;
               final dot1 = v1.dx * back.dx + v1.dy * back.dy;
@@ -302,9 +310,9 @@ class ShapeRecognizer {
               final wingCos =
                   (v1.dx * v2.dx + v1.dy * v2.dy) / (w1Len * w2Len);
               // Reject T-bars / collinear wings (wingCos <= -0.82) and L/K/7 shapes
-              if (dot1 > w1Len * 0.30 &&
-                  dot2 > w2Len * 0.30 &&
-                  wingCos > -0.82 &&
+              if (dot1 > w1Len * 0.12 &&
+                  dot2 > w2Len * 0.12 &&
+                  wingCos > -0.93 &&
                   cross1 * cross2 < 0) {
                 return MultiStrokeArrowMatch(
                   tail: tail,
@@ -344,9 +352,9 @@ class ShapeRecognizer {
     final (arm1, vertex, arm2) = head;
     final arm1Len = (arm1 - vertex).distance;
     final arm2Len = (arm2 - vertex).distance;
-    if (arm1Len > shaftLen * 0.75 || arm2Len > shaftLen * 0.75) return null;
+    if (arm1Len > shaftLen * 0.95 || arm2Len > shaftLen * 0.95) return null;
 
-    final tipTol = math.max(28.0 / safeScale, shaftLen * 0.28);
+    final tipTol = math.max(44.0 / safeScale, shaftLen * 0.42);
     final dA = (vertex - pA).distance;
     final dB = (vertex - pB).distance;
     final Offset tail;
@@ -367,16 +375,16 @@ class ShapeRecognizer {
     final v2 = arm2 - vertex;
     final minArm = math.min(arm1Len, arm2Len);
     final maxArm = math.max(arm1Len, arm2Len);
-    if (minArm / maxArm < 0.35) return null;
+    if (minArm / maxArm < 0.22) return null;
     final dot1 = v1.dx * back.dx + v1.dy * back.dy;
     final dot2 = v2.dx * back.dx + v2.dy * back.dy;
     final cross1 = u.dx * v1.dy - u.dy * v1.dx;
     final cross2 = u.dx * v2.dy - u.dy * v2.dx;
     final wingCos = (v1.dx * v2.dx + v1.dy * v2.dy) / (arm1Len * arm2Len);
     // Reject T-bars (nearly collinear wings), L/7 corners, and K stems
-    if (dot1 > arm1Len * 0.30 &&
-        dot2 > arm2Len * 0.30 &&
-        wingCos > -0.82 &&
+    if (dot1 > arm1Len * 0.12 &&
+        dot2 > arm2Len * 0.12 &&
+        wingCos > -0.93 &&
         cross1 * cross2 < 0) {
       return MultiStrokeArrowMatch(
         tail: tail,
@@ -397,8 +405,8 @@ class ShapeRecognizer {
     final chord = (b - a).distance;
     if (chord < minLen) return null;
     final pathLen = _pathLength(pts);
-    if (pathLen <= 1e-6 || (chord / pathLen) < 0.85) return null;
-    final maxPerp = math.max(6.0, chord * 0.12);
+    if (pathLen <= 1e-6 || (chord / pathLen) < 0.74) return null;
+    final maxPerp = math.max(9.0, chord * 0.20);
     for (int i = 1; i < pts.length - 1; i++) {
       if (distPointToSegment(pts[i], a, b) > maxPerp) return null;
     }
@@ -431,7 +439,7 @@ class ShapeRecognizer {
     final arm1Path = _pathLength(pts.sublist(0, tipIdx + 1));
     final arm2Path = _pathLength(pts.sublist(tipIdx));
     if (arm1Path <= 1e-6 || arm2Path <= 1e-6) return null;
-    if (arm1Len / arm1Path < 0.82 || arm2Len / arm2Path < 0.82) return null;
+    if (arm1Len / arm1Path < 0.70 || arm2Len / arm2Path < 0.70) return null;
     return (start, tip, end);
   }
 
@@ -469,7 +477,7 @@ class ShapeRecognizer {
     // Arms should be reasonably balanced (prevents long shafts with tiny hooks)
     final minArm = math.min(arm1Len, arm2Len);
     final maxArm = math.max(arm1Len, arm2Len);
-    if (minArm / maxArm < 0.38) return null;
+    if (minArm / maxArm < 0.26) return null;
 
     // Corner angle between ~25° and ~130°
     final u1 = _normalize(start - tip);
@@ -483,7 +491,7 @@ class ShapeRecognizer {
     final arm1Path = _pathLength(arm1Pts);
     final arm2Path = _pathLength(arm2Pts);
     if (arm1Path <= 0.0 || arm2Path <= 0.0) return null;
-    if (arm1Len / arm1Path < 0.90 || arm2Len / arm2Path < 0.90) return null;
+    if (arm1Len / arm1Path < 0.78 || arm2Len / arm2Path < 0.78) return null;
 
     final maxDev1 = math.max(6.0, arm1Len * 0.12);
     for (int i = 1; i < tipIdx; i++) {
@@ -624,8 +632,8 @@ class ShapeRecognizer {
 
     // 1. Closed shapes first (circle/oval, rect, triangle)
     if (bounds != null &&
-        diag >= minShapeSpanPx &&
-        pathLen >= minShapeSpanPx &&
+        diag >= minShapeSpanPx / safeScale &&
+        pathLen >= minShapeSpanPx / safeScale &&
         chord <= diag * 0.25) {
       final pred = ShapeAI.predict(rawPoints, minConfidence: 0.68);
       switch (pred.kind) {
@@ -675,6 +683,10 @@ class ShapeRecognizer {
       }
     }
 
+    // Arrow BEFORE line (see recognizeOnLift).
+    final arrowFirst = _tryFitSingleStrokeArrow(rawPoints, minShaftLen: 32.0 / safeScale);
+    if (arrowFirst != null) return arrowFirst;
+
     // 2. Straight line (>= 18 px, discarding < 18 px taps)
     if (chord >= holdToSnapMinLineLenPx &&
         pathLen >= holdToSnapMinLineLenPx &&
@@ -705,9 +717,9 @@ class ShapeRecognizer {
     // parabola must not be stolen as a V. Size gates in screen px.
     // Hold-to-Snap is explicit intention, so curves may be smaller here
     // (48 screen px) than in auto-on-lift (70 + strict anti-letter gates).
-    if (diag >= 48.0 / safeScale &&
-        pathLen >= 48.0 / safeScale &&
-        chord > diag * 0.25) {
+    if (diag >= 36.0 / safeScale &&
+        pathLen >= 36.0 / safeScale &&
+        chord > diag * 0.16) {
       final sine = tryFitSineWave(rawPoints, scale: safeScale);
       if (sine != null) return sine;
       final parabola = tryFitParabola(rawPoints, scale: safeScale);
@@ -845,7 +857,7 @@ class ShapeRecognizer {
       {double scale = 1.0, bool strictAuto = false}) {
     final safeScale = scale.clamp(0.10, 10.0);
     try {
-      if (rawPoints.length < 10) return null;
+      if (rawPoints.length < 6) return null;
       final pts = _downsamplePoints(rawPoints, maxPoints: 160);
       for (final p in pts) {
         if (!p.dx.isFinite || !p.dy.isFinite) return null;
@@ -855,7 +867,7 @@ class ShapeRecognizer {
       final w = bounds.width;
       final h = bounds.height;
       final diag = _hypot(w, h);
-      if (!diag.isFinite || diag < 36.0 / safeScale) return null;
+      if (!diag.isFinite || diag < 28.0 / safeScale) return null;
 
       final start = pts.first;
       final end = pts.last;
@@ -883,15 +895,17 @@ class ShapeRecognizer {
         if (v > vMax) vMax = v;
       }
       final vSpan = vMax - vMin;
-      if (axisLen < 28.0 / safeScale || vSpan < 18.0 / safeScale) return null;
+      if (axisLen < 20.0 / safeScale || vSpan < 12.0 / safeScale) return null;
       if (strictAuto) {
         // Auto-on-lift must never eat handwriting: a letter 'u' is narrow
         // and deep (axis/depth ~0.8, vertical stems), an intentional
         // parabola is wide and shallow. Require >=80 screen px of axis
         // and axis >= 1.5x depth. Hold-to-Snap skips this: holding is
         // explicit intention, so a small/deep parabola still snaps.
-        if (axisLen * safeScale < 80.0) return null;
-        if (axisLen < vSpan * 1.5) return null;
+        // Deep parabolas are intentional too: only reject letter-like
+        // narrow+deep strokes (axis < 0.85x depth) or tiny writing.
+        if (axisLen * safeScale < 48.0) return null;
+        if (axisLen < vSpan * 0.85) return null;
       }
 
       // Soft monotonicity along u (allows minor inward hooks at tips while
@@ -905,7 +919,7 @@ class ShapeRecognizer {
         totalSteps++;
         if (ds >= -backTol) monoSteps++;
       }
-      if (totalSteps < 5 || (monoSteps / totalSteps) < 0.78) return null;
+      if (totalSteps < 4 || (monoSteps / totalSteps) < 0.62) return null;
 
       // Normalize s to [-1, 1] for numerical stability
       final sMid = axisLen * 0.5;
@@ -942,9 +956,9 @@ class ShapeRecognizer {
       final c = quadCoeffs[2];
 
       if (!a.isFinite || !b.isFinite || !c.isFinite) return null;
-      if (a.abs() < vSpan * 0.18) return null;
+      if (a.abs() < vSpan * 0.10) return null;
       final vxNorm = -b / (2.0 * a);
-      if (!vxNorm.isFinite || vxNorm < -0.95 || vxNorm > 0.95) return null;
+      if (!vxNorm.isFinite || vxNorm < -1.20 || vxNorm > 1.20) return null;
 
       // Linear baseline RMSE
       final denomLin = s0 * s2 - s1 * s1;
@@ -967,8 +981,8 @@ class ShapeRecognizer {
       final linRmse = math.sqrt(linSq / n);
 
       if (!quadRmse.isFinite || !linRmse.isFinite || linRmse < 1e-4) return null;
-      if (quadRmse >= 0.55 * linRmse) return null;
-      if (quadRmse / diag >= 0.09) return null;
+      if (quadRmse >= 0.78 * linRmse) return null;
+      if (quadRmse / diag >= 0.15) return null;
 
       // Reject sharp 'V' corners: compare against piecewise-linear V anchored at extreme v
       int vIdx = 0;
@@ -990,7 +1004,7 @@ class ShapeRecognizer {
         vSq += d * d;
       }
       final vRmse = math.sqrt(vSq / n);
-      if (vRmse < quadRmse * 0.90) return null;
+      if (vRmse < quadRmse * 0.62) return null;
 
       // Also check fit residual specifically near the vertex
       double nearVertSq = 0.0;
@@ -1006,7 +1020,7 @@ class ShapeRecognizer {
       }
       if (nearCount >= 2) {
         final nearRmse = math.sqrt(nearVertSq / nearCount);
-        if (!nearRmse.isFinite || nearRmse > diag * 0.072) return null;
+        if (!nearRmse.isFinite || nearRmse > diag * 0.11) return null;
       }
 
       // Resample 56 smooth points along the fitted parabola back into world space

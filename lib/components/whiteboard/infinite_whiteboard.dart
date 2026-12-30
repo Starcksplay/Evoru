@@ -500,7 +500,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       return;
     }
     if (_holdAnchorWorld == null ||
-        (worldPos - _holdAnchorWorld!).distance >= 9.0 / _camera.scale) {
+        (worldPos - _holdAnchorWorld!).distance >= 16.0 / _camera.scale) {
       _holdAnchorWorld = worldPos;
       _holdToSnapTimer?.cancel();
       _holdToSnapTimer = Timer(
@@ -1503,6 +1503,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
             final shape = _buildEditableShapeFromDetected(detected, finished);
             _shapesController.snapNewShapeToNeighbors(shape);
             _shapesController.addShape(shape);
+            _shapesController.selectedShape = shape;
             _history.record(AddShapeOp(shape));
             _dirty = true;
             _repaintDry();
@@ -1597,10 +1598,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       final recentCount = math.min(2, shapes.length);
       final recentShapes = shapes.sublist(shapes.length - recentCount);
       final linePolylines = <List<Offset>>[];
-      final lineRefs = <EditableLine>[];
+      final lineRefs = <EditableShape>[];
       for (final sh in recentShapes) {
         if (sh is EditableLine && !sh.isArrow) {
           linePolylines.add([sh.start, sh.end]);
+          lineRefs.add(sh);
+        } else if (sh is EditableChevron) {
+          linePolylines.add([sh.arm1, sh.tip, sh.arm2]);
           lineRefs.add(sh);
         }
       }

@@ -27,29 +27,29 @@ void main() {
       expect(PalmRejection.palmScore(touch(center), viewportSize: viewport), 0);
       expect(
         PalmRejection.isLikelyPalm(
-          touch(center, radiusMajor: 48),
+          touch(center, radiusMajor: 60),
           viewportSize: viewport,
         ),
         isTrue,
       );
       expect(
         PalmRejection.isLikelyPalm(
-          touch(center, size: 0.42),
+          touch(center, size: 0.55),
           viewportSize: viewport,
         ),
         isTrue,
       );
     });
 
-    test('medium elongated edge contact is palm-like (M11 resting hand)', () {
-      // Below the old radiusMajor >= 40 / size >= 0.35 thresholds.
+    test('medium edge contact is NOT blocked on geometry alone', () {
+      // Regression: classifying this as palm forever trapped the hand.
       final palm = touch(
         const Offset(760, 560),
         radiusMajor: 30,
         radiusMinor: 12,
         size: 0.18,
       );
-      expect(PalmRejection.isLikelyPalm(palm, viewportSize: viewport), isTrue);
+      expect(PalmRejection.isLikelyPalm(palm, viewportSize: viewport), isFalse);
     });
 
     test('small edge fingertip is not palm-like by itself', () {
@@ -78,18 +78,18 @@ void main() {
       );
     });
 
-    test('touch in hard cooldown after stylus up is ignored', () {
+    test('finger works immediately after stylus up (no cooldown)', () {
       final palm = PalmRejection()
         ..stylusDownAt(1000)
         ..stylusUpAt(2000);
       expect(
         palm.shouldIgnoreTouch(
           touch(center),
-          nowMs: 2300,
+          nowMs: 2001,
           acceptedTouches: const [],
           viewportSize: viewport,
         ),
-        isTrue,
+        isFalse,
       );
     });
 
@@ -108,7 +108,7 @@ void main() {
       );
     });
 
-    test('palm-like contact still ignored in soft cooldown', () {
+    test('edge contact works after stylus up (no soft cooldown)', () {
       final palm = PalmRejection()
         ..stylusDownAt(1000)
         ..stylusUpAt(2000);
@@ -119,7 +119,7 @@ void main() {
           acceptedTouches: const [],
           viewportSize: viewport,
         ),
-        isTrue,
+        isFalse,
       );
     });
 
@@ -162,7 +162,7 @@ void main() {
       );
     });
 
-    test('hovering stylus blocks touches', () {
+    test('hovering stylus does NOT block touches (regression: minutes-long trap)', () {
       final palm = PalmRejection()..stylusHoverAt(true, 1000);
       expect(
         palm.shouldIgnoreTouch(
@@ -171,7 +171,7 @@ void main() {
           acceptedTouches: const [],
           viewportSize: viewport,
         ),
-        isTrue,
+        isFalse,
       );
     });
   });

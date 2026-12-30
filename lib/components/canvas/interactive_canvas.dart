@@ -1182,8 +1182,7 @@ class StylusPalmGuard {
         now - _lastActivityMs > PalmRejection.staleStylusDownMs) {
       _activeStylusPointers.clear();
     }
-    return _engine.stylusPresent(now) ||
-        now - _lastActivityMs < cooldownMs;
+    return _engine.stylusPresent(now);
   }
 
   /// Full shared decision for a new touch contact.
@@ -1250,10 +1249,7 @@ class StylusPalmGuard {
   static void stylusHover(bool hovering) {
     final now = _now;
     _engine.stylusHoverAt(hovering, now);
-    if (hovering) {
-      _lastActivityMs = now;
-      if (!_wasHovering) _arrived();
-    }
+    if (hovering && !_wasHovering) _arrived();
     _wasHovering = hovering;
   }
 }

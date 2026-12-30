@@ -108,6 +108,8 @@ abstract class EditableShape {
     Offset start,
     Offset end, {
     double strokeWidth = 4.0,
+    double? headLenOverride,
+    double? wingAngleRad,
   }) {
     final dx = end.dx - start.dx;
     final dy = end.dy - start.dy;
@@ -116,15 +118,16 @@ abstract class EditableShape {
     final safeStroke = math.max(0.5, strokeWidth);
     final maxWing = len * 0.42;
     final minWing = math.min(safeStroke * 3.5, maxWing);
-    final headLen = (len * 0.22).clamp(minWing, maxWing);
+    final headLen = headLenOverride ?? (len * 0.22).clamp(minWing, maxWing);
+    final wingAngle = wingAngleRad ?? arrowWingAngleRad;
     final ang = math.atan2(dy, dx);
     final wing1 = Offset(
-      end.dx - headLen * math.cos(ang - arrowWingAngleRad),
-      end.dy - headLen * math.sin(ang - arrowWingAngleRad),
+      end.dx - headLen * math.cos(ang - wingAngle),
+      end.dy - headLen * math.sin(ang - wingAngle),
     );
     final wing2 = Offset(
-      end.dx - headLen * math.cos(ang + arrowWingAngleRad),
-      end.dy - headLen * math.sin(ang + arrowWingAngleRad),
+      end.dx - headLen * math.cos(ang + wingAngle),
+      end.dy - headLen * math.sin(ang + wingAngle),
     );
     return (wing1, wing2);
   }
@@ -220,6 +223,10 @@ abstract class EditableShape {
           color: color,
           strokeWidth: strokeWidth,
           squareCaps: squareCaps,
+          headLen: json['headLen'] is num ? _parseDouble(json['headLen']) : null,
+          wingAngleRad: json['wingAngle'] is num
+              ? _parseDouble(json['wingAngle'])
+              : null,
         );
       case 'parabola':
       case 'sine':
@@ -298,13 +305,15 @@ class ArrowGeometry {
       this.wing1, this.wing2, this.join, this.strokeWidth);
 
   factory ArrowGeometry.from(Offset tail, Offset tip,
-      {required double strokeWidth}) {
+      {required double strokeWidth, double? headLen, double? wingAngleRad}) {
     final delta = tip - tail;
     final len = delta.distance;
     final unit = len <= 1e-6 ? const Offset(1, 0) : delta / len;
     final perp = Offset(-unit.dy, unit.dx);
     final (w1, w2) = EditableShape.computeSymmetricArrowWings(tail, tip,
-        strokeWidth: strokeWidth);
+        strokeWidth: strokeWidth,
+        headLenOverride: headLen,
+        wingAngleRad: wingAngleRad);
     // Taper starts just behind the tip so the shaft stays full-width in open
     // air and welds cleanly into the V-head with no pinch or side ears.
     final taperLen = math.min(strokeWidth * 1.0, len * 0.45);
@@ -464,7 +473,11 @@ class EditableLine extends EditableShape {
 
   /// Unified geometry when this line is an arrow (null otherwise).
   ArrowGeometry? get arrowGeometry => isArrow
-      ? ArrowGeometry.from(start, end, strokeWidth: strokeWidth)
+      ? ArrowGeometry.from(start, end,
+          strokeWidth: strokeWidth,
+          headLen: this is EditableArrow ? (this as EditableArrow).headLen : null,
+          wingAngleRad:
+              this is EditableArrow ? (this as EditableArrow).wingAngleRad : null)
       : null;
 
   @override
@@ -922,6 +935,12 @@ class EditableChevron extends EditableShape {
 /// symmetric at ±32° with equal length, so stretching/rotating via
 /// the two handles (or selection scale) can never deform the head.
 class EditableArrow extends EditableLine {
+  /// Custom head size/angle set by dragging a wing-tip handle of the
+  /// '<'. Null = canonical (22% of shaft, ±32°). Dragging one wing tip
+  /// mirrors the other, so the head always stays symmetric.
+  double? headLen;
+  double? wingAngleRad;
+
   EditableArrow({
     required super.id,
     required Offset tail,
@@ -929,6 +948,8 @@ class EditableArrow extends EditableLine {
     required super.color,
     required super.strokeWidth,
     super.squareCaps,
+    this.headLen,
+    this.wingAngleRad,
   }) : super(start: tail, end: tip, isArrow: true);
 
   Offset get tail => start;
@@ -937,7 +958,57 @@ class EditableArrow extends EditableLine {
   set tip(Offset v) => end = v;
 
   /// Wing endpoints, regenerated from tail->tip on every read.
-  (Offset, Offset) get wings => computeArrowWings();
+  (Offset, Offset) get wings => EditableShape.computeSymmetricArrowWings(
+        start,
+        end,
+        strokeWidth: strokeWidth,
+        headLenOverride: headLen,
+        wingAngleRad: wingAngleRad,
+      );
+
+  /// Handles: tail, tip, and BOTH wing tips of the '<' so the head can
+  /// be stretched sideways. Dragging a wing tip sets head length and
+  /// angle from the tip; the other wing mirrors it automatically.
+  @override
+  List<Offset> get handles {
+    final (w1, w2) = wings;
+    return [start, end, w1, w2];
+  }
+
+  @override
+  void moveHandle(int handleIndex, Offset newPos) {
+    if (handleIndex == 0) {
+      start = newPos;
+      return;
+    }
+    if (handleIndex == 1) {
+      end = newPos;
+      return;
+    }
+    if (handleIndex == 2 || handleIndex == 3) {
+      final shaftLen = (end - start).distance;
+      if (shaftLen <= 1e-6) return;
+      final rel = newPos - end;
+      headLen = rel.distance.clamp(6.0, shaftLen * 0.85);
+      final u = (end - start) / shaftLen;
+      final back = Offset(-u.dx, -u.dy);
+      final cosA = ((rel.dx * back.dx + rel.dy * back.dy) /
+              math.max(1e-6, rel.distance))
+          .clamp(-1.0, 1.0);
+      wingAngleRad = math.acos(cosA).clamp(
+        12.0 * math.pi / 180.0,
+        65.0 * math.pi / 180.0,
+      );
+    }
+  }
+
+  @override
+  void scaleAround(Offset pivot, double sx, double sy) {
+    super.scaleAround(pivot, sx, sy);
+    if (headLen != null) {
+      headLen = headLen! * (sx.abs() + sy.abs()) / 2;
+    }
+  }
 
   @override
   Rect get bounds {
@@ -968,6 +1039,8 @@ class EditableArrow extends EditableLine {
         'y1': start.dy,
         'x2': end.dx,
         'y2': end.dy,
+        if (headLen != null) 'headLen': headLen,
+        if (wingAngleRad != null) 'wingAngle': wingAngleRad,
       };
 }
 
@@ -1472,16 +1545,40 @@ class EditableShapesController {
   }
 
   bool onPointerDown(Offset worldPos, double zoom, PointerDeviceKind kind) {
-    if (kind == PointerDeviceKind.stylus || kind == PointerDeviceKind.invertedStylus) {
+    final isStylus = kind == PointerDeviceKind.stylus ||
+        kind == PointerDeviceKind.invertedStylus;
+    // Generous handle grab radius (screen px) for finger AND stylus:
+    // previously the stylus cleared the selection and could never grab
+    // a handle, so side/wing handles felt like they did not exist.
+    final handleTol = 34.0 / zoom;
+    final bodyTol = 24.0 / zoom;
+    if (isStylus) {
+      // Stylus grabs handles only (drawing over a shape body still
+      // writes). Check selected shape first, then any shape's handles.
+      final ordered = <EditableShape>[
+        if (selectedShape != null) selectedShape!,
+        ...shapes.reversed.where((s) => s != selectedShape),
+      ];
+      for (final s in ordered) {
+        final hs = s.handles;
+        for (int i = 0; i < hs.length; i++) {
+          if ((worldPos - hs[i]).distance <= handleTol) {
+            selectedShape = s;
+            activeHandleIndex = i;
+            isDraggingBody = false;
+            lastSnap = null;
+            _beforeEditJson = s.toJson();
+            _didModifyInDrag = false;
+            return true;
+          }
+        }
+      }
       selectedShape = null;
       activeHandleIndex = null;
       isDraggingBody = false;
       lastSnap = null;
       return false;
     }
-
-    final handleTol = 26.0 / zoom;
-    final bodyTol = 20.0 / zoom;
     lastSnap = null;
     _beforeEditJson = null;
     _didModifyInDrag = false;
@@ -1672,7 +1769,7 @@ class EditableShapesController {
 
     final sel = selectedShape;
     if (sel != null) {
-      final r = 8.0 / zoom;
+      final r = 11.0 / zoom;
       final fill = Paint()..color = const Color(0xFFFFFFFF);
       final ring = Paint()
         ..color = const Color(0xFF2563EB)

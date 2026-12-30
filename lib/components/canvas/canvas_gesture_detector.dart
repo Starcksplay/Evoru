@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/finger_tap_drag_lasso.dart';
 import 'package:saber/components/canvas/hud/canvas_hud.dart';
 import 'package:saber/components/canvas/interactive_canvas.dart';
+import 'package:saber/components/canvas/palm_rejection.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/change_notifier_extensions.dart';
 import 'package:saber/data/extensions/matrix4_extensions.dart';
@@ -532,7 +533,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
         _rollbackPalmPan();
       } else if (event.kind == PointerDeviceKind.touch) {
         if (StylusPalmGuard.stylusBusy ||
-            StylusPalmGuard.palmScoreOf(event) >= 2) {
+            PalmRejection.isHugePalm(event)) {
           _ignoredTouchPointers.add(event.pointer);
         } else if (_palmSnapshotPointer == null && _touchCount == 0) {
           _palmSnapshotPointer = event.pointer;
