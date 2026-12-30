@@ -320,4 +320,126 @@ void main() {
       expect(result.latestRelease?.apkAsset.isBetaApk, isTrue);
     });
   });
+
+  group('Silent startup check & dismissed tag', () {
+    test('shouldRunSilentCheck enforces 6-hour interval', () {
+      final now = DateTime.utc(2026, 12, 30, 12, 0);
+      expect(EvoruUpdater.shouldRunSilentCheck(lastCheckMs: 0, now: now), isTrue);
+
+      final fiveHoursAgo = now.subtract(const Duration(hours: 5)).millisecondsSinceEpoch;
+      expect(
+        EvoruUpdater.shouldRunSilentCheck(lastCheckMs: fiveHoursAgo, now: now),
+        isFalse,
+      );
+
+      final sixHoursAgo = now.subtract(const Duration(hours: 6)).millisecondsSinceEpoch;
+      expect(
+        EvoruUpdater.shouldRunSilentCheck(lastCheckMs: sixHoursAgo, now: now),
+        isTrue,
+      );
+    });
+
+    test('shouldShowAutoPopup suppresses dismissed tag but shows newer tag', () {
+      final release110 = EvoruReleaseInfo(
+        tagName: 'v1.1.0',
+        version: EvoruSemVer.tryParse('1.1.0')!,
+        name: 'v1.1.0',
+        body: 'Notes',
+        htmlUrl: 'https://github.com/Starcksplay/Evoru/releases/tag/v1.1.0',
+        prerelease: false,
+        draft: false,
+        apkAsset: const EvoruReleaseAsset(
+          name: 'Evoru-1.1.0-arm64-release.apk',
+          downloadUrl: 'https://example.com/110.apk',
+          size: 61000000,
+        ),
+      );
+      final result = EvoruUpdateCheckResult(
+        installedVersion: '1.0.2',
+        latestRelease: release110,
+        updateAvailable: true,
+        includeBeta: false,
+      );
+
+      expect(
+        EvoruUpdater.shouldShowAutoPopup(result: result, dismissedTag: ''),
+        isTrue,
+      );
+      expect(
+        EvoruUpdater.shouldShowAutoPopup(result: result, dismissedTag: 'v1.1.0'),
+        isFalse,
+      );
+      expect(
+        EvoruUpdater.shouldShowAutoPopup(result: result, dismissedTag: 'v1.0.3'),
+        isTrue,
+      );
+    });
+
+    test('checkForUpdateSilently respects 6h throttle, swallows errors, and updates pendingUpdate', () async {
+      EvoruUpdater.pendingUpdate.value = null;
+      final now = DateTime.utc(2026, 12, 30, 12, 0);
+      var networkCalls = 0;
+
+      final client = MockClient((request) async {
+        networkCalls++;
+        return http.Response(
+          jsonEncode({
+            'tag_name': 'v1.1.0',
+            'name': 'Evoru v1.1.0',
+            'draft': false,
+            'prerelease': false,
+            'body': 'Update notes',
+            'html_url': 'https://github.com/Starcksplay/Evoru/releases/tag/v1.1.0',
+            'assets': [
+              {
+                'name': 'Evoru-1.1.0-arm64-release.apk',
+                'browser_download_url': 'https://example.com/110.apk',
+                'size': 61000000,
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      // Within 6 hours -> skipped without hitting network
+      final skipped = await EvoruUpdater.checkForUpdateSilently(
+        includeBeta: false,
+        isBetaBuild: false,
+        lastCheckMs: now.subtract(const Duration(hours: 2)).millisecondsSinceEpoch,
+        now: now,
+        currentVersion: '1.0.2',
+        client: client,
+      );
+      expect(skipped, isNull);
+      expect(networkCalls, 0);
+
+      // After 6 hours -> runs and sets pendingUpdate
+      final res = await EvoruUpdater.checkForUpdateSilently(
+        includeBeta: false,
+        isBetaBuild: false,
+        lastCheckMs: now.subtract(const Duration(hours: 7)).millisecondsSinceEpoch,
+        now: now,
+        currentVersion: '1.0.2',
+        client: client,
+      );
+      expect(res, isNotNull);
+      expect(res!.updateAvailable, isTrue);
+      expect(networkCalls, 1);
+      expect(EvoruUpdater.pendingUpdate.value?.tagName, 'v1.1.0');
+
+      // Network failure -> returns null without throwing
+      final failingClient = MockClient((_) async => http.Response('error', 500));
+      final failed = await EvoruUpdater.checkForUpdateSilently(
+        includeBeta: false,
+        isBetaBuild: false,
+        lastCheckMs: 0,
+        now: now,
+        currentVersion: '1.0.2',
+        client: failingClient,
+      );
+      expect(failed, isNull);
+      EvoruUpdater.pendingUpdate.value = null;
+    });
+  });
 }

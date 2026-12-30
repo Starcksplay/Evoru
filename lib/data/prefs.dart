@@ -137,6 +137,24 @@ class Stows {
     kEvoruBetaBuild,
     volatile: !_isOnMainIsolate,
   );
+  /// Enables periodic background notifications and silent startup popup for updates.
+  final evoruAutoUpdateNotifications = PlainStow(
+    'evoruAutoUpdateNotifications',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  /// Epoch ms of the last successful silent update check (6-hour throttle).
+  final evoruLastUpdateCheckMs = PlainStow(
+    'evoruLastUpdateCheckMs',
+    0,
+    volatile: !_isOnMainIsolate,
+  );
+  /// Release tag dismissed via "Later" on startup so it doesn't nag every launch.
+  final evoruLastDismissedUpdateTag = PlainStow(
+    'evoruLastDismissedUpdateTag',
+    '',
+    volatile: !_isOnMainIsolate,
+  );
 
   // Per-pen stroke tuning (0.0 - 1.0) for Fountain, Ballpoint, and Pencil
   final fountainPenStabilization = PlainStow<double>(

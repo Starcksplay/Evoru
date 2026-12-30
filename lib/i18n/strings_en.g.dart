@@ -1812,6 +1812,15 @@ class Translations$evoru$settings$en {
 	/// en: 'Close'
 	String get updateClose => 'Close';
 
+	/// en: 'Later'
+	String get updateLater => 'Later';
+
+	/// en: 'Notify about new updates'
+	String get notifyUpdatesTitle => 'Notify about new updates';
+
+	/// en: 'Check periodically in the background and alert when a new version is available'
+	String get notifyUpdatesSubtitle => 'Check periodically in the background and alert when a new version is available';
+
 	/// en: 'Warning: this release does not include a Beta APK. Installing the Stable build will remove the Experimental section until you install a Beta build again.'
 	String get updateMissingBetaApkWarning => 'Warning: this release does not include a Beta APK. Installing the Stable build will remove the Experimental section until you install a Beta build again.';
 

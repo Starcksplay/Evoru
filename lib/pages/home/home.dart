@@ -2,7 +2,10 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
+import 'package:saber/components/settings/evoru_update_tile.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
+import 'package:saber/data/evoru_build_config.dart';
+import 'package:saber/data/evoru_updater.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/trash_service.dart';
 import 'package:saber/data/prefs.dart';
@@ -40,6 +43,8 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   static bool _hasCheckedAutoOpen = false;
+  static bool _hasCheckedAutoUpdate = false;
+  static bool _updateDialogOpen = false;
 
   @override
   void initState() {
@@ -47,6 +52,102 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _showDialogs();
     _maybeOpenLastNoteOnStartup();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initAutoUpdateCheck();
+    });
+  }
+
+  Future<void> _initAutoUpdateCheck() async {
+    EvoruUpdater.setNotificationTapHandler(_handleOpenFromUpdateNotification);
+
+    if (_hasCheckedAutoUpdate) return;
+    _hasCheckedAutoUpdate = true;
+
+    await Future.wait([
+      stows.evoruReceiveBetaUpdates.waitUntilRead(),
+      stows.evoruAutoUpdateNotifications.waitUntilRead(),
+      stows.evoruLastUpdateCheckMs.waitUntilRead(),
+      stows.evoruLastDismissedUpdateTag.waitUntilRead(),
+    ]);
+
+    final includeBeta =
+        kEvoruBetaBuild && stows.evoruReceiveBetaUpdates.value;
+    final notificationsEnabled = stows.evoruAutoUpdateNotifications.value;
+
+    // Configure native Android WorkManager background notifier (non-blocking)
+    await EvoruUpdater.configureUpdateNotifier(
+      isBetaBuild: kEvoruBetaBuild,
+      receiveBetaUpdates: stows.evoruReceiveBetaUpdates.value,
+      enabled: notificationsEnabled,
+    );
+
+    final openedFromNotification = await EvoruUpdater.getPendingUpdateAction();
+    if (openedFromNotification) {
+      await _openUpdateFromNotification(includeBeta: includeBeta);
+      return;
+    }
+
+    if (!notificationsEnabled) return;
+
+    final result = await EvoruUpdater.checkForUpdateSilently(
+      includeBeta: includeBeta,
+      lastCheckMs: stows.evoruLastUpdateCheckMs.value,
+    );
+    if (result == null) return;
+
+    stows.evoruLastUpdateCheckMs.value = DateTime.now().millisecondsSinceEpoch;
+    if (!mounted || _updateDialogOpen) return;
+
+    if (EvoruUpdater.shouldShowAutoPopup(
+      result: result,
+      dismissedTag: stows.evoruLastDismissedUpdateTag.value,
+    )) {
+      _updateDialogOpen = true;
+      try {
+        await showEvoruUpdateDialog(
+          context,
+          release: result.latestRelease!,
+          expectedBetaApk: result.includeBeta,
+          allowLaterDismiss: true,
+        );
+      } finally {
+        _updateDialogOpen = false;
+      }
+    }
+  }
+
+  void _handleOpenFromUpdateNotification() {
+    final includeBeta =
+        kEvoruBetaBuild && stows.evoruReceiveBetaUpdates.value;
+    _openUpdateFromNotification(includeBeta: includeBeta);
+  }
+
+  Future<void> _openUpdateFromNotification({required bool includeBeta}) async {
+    if (_updateDialogOpen || !mounted) return;
+    final result = await EvoruUpdater.checkForUpdateSilently(
+      includeBeta: includeBeta,
+      lastCheckMs: 0,
+      force: true,
+    );
+    if (result == null ||
+        !result.updateAvailable ||
+        result.latestRelease == null ||
+        !mounted ||
+        _updateDialogOpen) {
+      return;
+    }
+    stows.evoruLastUpdateCheckMs.value = DateTime.now().millisecondsSinceEpoch;
+    _updateDialogOpen = true;
+    try {
+      await showEvoruUpdateDialog(
+        context,
+        release: result.latestRelease!,
+        expectedBetaApk: result.includeBeta,
+        allowLaterDismiss: true,
+      );
+    } finally {
+      _updateDialogOpen = false;
+    }
   }
 
   void _showDialogs() async {

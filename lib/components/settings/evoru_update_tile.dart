@@ -8,6 +8,23 @@ import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+Future<void> showEvoruUpdateDialog(
+  BuildContext context, {
+  required EvoruReleaseInfo release,
+  required bool expectedBetaApk,
+  bool allowLaterDismiss = false,
+}) {
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (context) => _EvoruUpdateDialog(
+      release: release,
+      expectedBetaApk: expectedBetaApk,
+      allowLaterDismiss: allowLaterDismiss,
+    ),
+  );
+}
+
 class EvoruCheckUpdatesTile extends StatefulWidget {
   const EvoruCheckUpdatesTile({super.key});
 
@@ -26,15 +43,15 @@ class _EvoruCheckUpdatesTileState extends State<EvoruCheckUpdatesTile> {
       final result = await EvoruUpdater.checkForUpdate(
         includeBeta: kEvoruBetaBuild && stows.evoruReceiveBetaUpdates.value,
       );
+      EvoruUpdater.pendingUpdate.value =
+          result.updateAvailable ? result.latestRelease : null;
       if (!mounted) return;
       if (result.updateAvailable && result.latestRelease != null) {
-        await showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => _EvoruUpdateDialog(
-            release: result.latestRelease!,
-            expectedBetaApk: result.includeBeta,
-          ),
+        await showEvoruUpdateDialog(
+          context,
+          release: result.latestRelease!,
+          expectedBetaApk: result.includeBeta,
+          allowLaterDismiss: false,
         );
       } else {
         messenger.showSnackBar(
@@ -91,10 +108,12 @@ class _EvoruUpdateDialog extends StatefulWidget {
   const _EvoruUpdateDialog({
     required this.release,
     required this.expectedBetaApk,
+    required this.allowLaterDismiss,
   });
 
   final EvoruReleaseInfo release;
   final bool expectedBetaApk;
+  final bool allowLaterDismiss;
 
   @override
   State<_EvoruUpdateDialog> createState() => _EvoruUpdateDialogState();
@@ -195,6 +214,9 @@ class _EvoruUpdateDialogState extends State<_EvoruUpdateDialog> {
     if (_downloading) {
       _cancelToken?.cancel();
     } else {
+      if (widget.allowLaterDismiss) {
+        stows.evoruLastDismissedUpdateTag.value = widget.release.tagName;
+      }
       Navigator.of(context).pop();
     }
   }
@@ -335,7 +357,9 @@ class _EvoruUpdateDialogState extends State<_EvoruUpdateDialog> {
           child: Text(
             _downloading
                 ? t.evoru.settings.updateCancel
-                : t.evoru.settings.updateClose,
+                : (widget.allowLaterDismiss
+                    ? t.evoru.settings.updateLater
+                    : t.evoru.settings.updateClose),
           ),
         ),
         if (_needsPermission && _downloadedFile != null)

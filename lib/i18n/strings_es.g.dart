@@ -1026,6 +1026,9 @@ class _Translations$evoru$settings$es extends Translations$evoru$settings$en {
 	@override String get updateInstallNow => 'Instalar';
 	@override String get updateCancel => 'Cancelar';
 	@override String get updateClose => 'Cerrar';
+	@override String get updateLater => 'Más tarde';
+	@override String get notifyUpdatesTitle => 'Notificar nuevas actualizaciones';
+	@override String get notifyUpdatesSubtitle => 'Comprueba periódicamente en segundo plano y avisa cuando haya una versión nueva';
 	@override String get updateMissingBetaApkWarning => 'Aviso: esta versión no incluye un APK Beta. Si instalás la build Estable, vas a perder la sección Experimental hasta volver a instalar una build Beta.';
 	@override String get defaultTemplateTitle => 'Plantilla por defecto';
 	@override String get defaultTemplateSubtitle => 'Patrón automático para cuadernos nuevos';

@@ -499,6 +499,9 @@ evoru:
     updateInstallNow: "Instalar"
     updateCancel: "Cancelar"
     updateClose: "Cerrar"
+    updateLater: "Más tarde"
+    notifyUpdatesTitle: "Notificar nuevas actualizaciones"
+    notifyUpdatesSubtitle: "Comprueba periódicamente en segundo plano y avisa cuando haya una versión nueva"
     updateMissingBetaApkWarning: "Aviso: esta versión no incluye un APK Beta. Si instalás la build Estable, vas a perder la sección Experimental hasta volver a instalar una build Beta."
     defaultTemplateTitle: Plantilla por defecto
     defaultTemplateSubtitle: Patrón automático para cuadernos nuevos

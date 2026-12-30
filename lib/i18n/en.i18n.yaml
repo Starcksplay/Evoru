@@ -501,6 +501,9 @@ evoru:
     updateInstallNow: "Install"
     updateCancel: "Cancel"
     updateClose: "Close"
+    updateLater: "Later"
+    notifyUpdatesTitle: "Notify about new updates"
+    notifyUpdatesSubtitle: "Check periodically in the background and alert when a new version is available"
     updateMissingBetaApkWarning: "Warning: this release does not include a Beta APK. Installing the Stable build will remove the Experimental section until you install a Beta build again."
     defaultTemplateTitle: Default template
     defaultTemplateSubtitle: Automatic paper pattern for new notebooks

@@ -1,12 +1,17 @@
 package com.adilhanney.saber
 
+import android.Manifest
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
@@ -18,7 +23,12 @@ class MainActivity: FlutterActivity() {
     companion object {
         private const val NATIVE_SHARE_CHANNEL = "com.starcksplay.evoru/native_share"
         private const val UPDATER_CHANNEL = "com.starcksplay.evoru/updater"
+        private const val REQ_POST_NOTIFICATIONS = 41003
     }
+
+    @Volatile
+    private var pendingOpenUpdateDialog: Boolean = false
+    private var updaterMethodChannel: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -63,67 +73,137 @@ class MainActivity: FlutterActivity() {
             }
         }
 
-        MethodChannel(
+        updaterMethodChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             UPDATER_CHANNEL
-        ).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "canRequestPackageInstalls" -> {
-                    val canInstall = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        packageManager.canRequestPackageInstalls()
-                    } else {
-                        true
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "canRequestPackageInstalls" -> {
+                        val canInstall = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            packageManager.canRequestPackageInstalls()
+                        } else {
+                            true
+                        }
+                        result.success(canInstall)
                     }
-                    result.success(canInstall)
-                }
-                "openInstallPermissionSettings" -> {
-                    try {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            val intent = Intent(
-                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:$packageName")
-                            ).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    "openInstallPermissionSettings" -> {
+                        try {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                val intent = Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:$packageName")
+                                ).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                startActivity(intent)
                             }
-                            startActivity(intent)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("OPEN_SETTINGS_FAILED", e.message, null)
                         }
-                        result.success(true)
-                    } catch (e: Exception) {
-                        result.error("OPEN_SETTINGS_FAILED", e.message, null)
                     }
-                }
-                "installApk" -> {
-                    val filePath = call.argument<String>("filePath")
-                    if (filePath.isNullOrEmpty()) {
-                        result.error("INVALID_ARGS", "filePath is required", null)
-                        return@setMethodCallHandler
-                    }
-                    try {
-                        val file = File(filePath)
-                        val uri = FileProvider.getUriForFile(
-                            this,
-                            "${applicationContext.packageName}.evoru.updater.fileprovider",
-                            file
-                        )
-                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(uri, "application/vnd.android.package-archive")
-                            addFlags(
-                                Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                    Intent.FLAG_ACTIVITY_NEW_TASK
+                    "installApk" -> {
+                        val filePath = call.argument<String>("filePath")
+                        if (filePath.isNullOrEmpty()) {
+                            result.error("INVALID_ARGS", "filePath is required", null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            val file = File(filePath)
+                            val uri = FileProvider.getUriForFile(
+                                this,
+                                "${applicationContext.packageName}.evoru.updater.fileprovider",
+                                file
                             )
+                            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(uri, "application/vnd.android.package-archive")
+                                addFlags(
+                                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                        Intent.FLAG_ACTIVITY_NEW_TASK
+                                )
+                            }
+                            startActivity(installIntent)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("INSTALL_FAILED", e.message, null)
                         }
-                        startActivity(installIntent)
-                        result.success(true)
-                    } catch (e: Exception) {
-                        result.error("INSTALL_FAILED", e.message, null)
                     }
+                    "configureUpdateNotifier" -> {
+                        try {
+                            val isBetaBuild = call.argument<Boolean>("isBetaBuild") ?: false
+                            val receiveBetaUpdates = call.argument<Boolean>("receiveBetaUpdates") ?: false
+                            val enabled = call.argument<Boolean>("enabled") ?: true
+
+                            val prefs = applicationContext.getSharedPreferences(
+                                EvoruUpdateWorker.PREFS_NAME,
+                                Context.MODE_PRIVATE
+                            )
+                            prefs.edit()
+                                .putBoolean(EvoruUpdateWorker.KEY_IS_BETA_BUILD, isBetaBuild)
+                                .putBoolean(EvoruUpdateWorker.KEY_RECEIVE_BETA_UPDATES, receiveBetaUpdates)
+                                .putBoolean(EvoruUpdateWorker.KEY_NOTIFICATIONS_ENABLED, enabled)
+                                .apply()
+
+                            EvoruUpdateWorker.ensureChannel(applicationContext)
+
+                            if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                val alreadyGranted = ContextCompat.checkSelfPermission(
+                                    this,
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                ) == PackageManager.PERMISSION_GRANTED
+                                val alreadyAsked = prefs.getBoolean(
+                                    EvoruUpdateWorker.KEY_ASKED_NOTIF_PERMISSION,
+                                    false
+                                )
+                                if (!alreadyGranted && !alreadyAsked) {
+                                    prefs.edit()
+                                        .putBoolean(EvoruUpdateWorker.KEY_ASKED_NOTIF_PERMISSION, true)
+                                        .apply()
+                                    ActivityCompat.requestPermissions(
+                                        this,
+                                        arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                                        REQ_POST_NOTIFICATIONS
+                                    )
+                                }
+                            }
+
+                            EvoruUpdateWorker.scheduleOrCancel(applicationContext, enabled)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("CONFIGURE_NOTIFIER_FAILED", e.message, null)
+                        }
+                    }
+                    "getPendingUpdateAction" -> {
+                        val pending = pendingOpenUpdateDialog
+                        pendingOpenUpdateDialog = false
+                        result.success(pending)
+                    }
+                    else -> result.notImplemented()
                 }
-                else -> result.notImplemented()
             }
         }
     }
 
+    private fun captureUpdateNotificationIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EvoruUpdateWorker.EXTRA_OPEN_UPDATE_DIALOG, false) == true) {
+            pendingOpenUpdateDialog = true
+            intent.removeExtra(EvoruUpdateWorker.EXTRA_OPEN_UPDATE_DIALOG)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureUpdateNotificationIntent(intent)
+        if (pendingOpenUpdateDialog) {
+            pendingOpenUpdateDialog = false
+            updaterMethodChannel?.invokeMethod("onOpenUpdateFromNotification", null)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        captureUpdateNotificationIntent(intent)
         if (intent.getIntExtra("org.chromium.chrome.extra.TASK_ID", -1) == this.taskId) {
             this.finish()
             intent.addFlags(FLAG_ACTIVITY_NEW_TASK)

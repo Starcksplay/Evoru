@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
@@ -296,10 +297,69 @@ class EvoruUpdater {
 
   static const _channel = MethodChannel('com.starcksplay.evoru/updater');
 
+  static const Duration silentCheckInterval = Duration(hours: 6);
+
+  /// Holds the latest available update detected silently or manually so the
+  /// Settings tab can display a subtle badge without blocking startup.
+  static final ValueNotifier<EvoruReleaseInfo?> pendingUpdate =
+      ValueNotifier<EvoruReleaseInfo?>(null);
+
   static String get installedVersionName => app_version.buildName;
 
   static String get installedVersionDisplay =>
       kEvoruBetaBuild ? '$installedVersionName BETA' : installedVersionName;
+
+  static bool shouldRunSilentCheck({
+    required int lastCheckMs,
+    DateTime? now,
+    Duration interval = silentCheckInterval,
+  }) {
+    if (lastCheckMs <= 0) return true;
+    final currentMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    return (currentMs - lastCheckMs) >= interval.inMilliseconds;
+  }
+
+  static bool shouldShowAutoPopup({
+    required EvoruUpdateCheckResult result,
+    required String dismissedTag,
+  }) {
+    final release = result.latestRelease;
+    if (!result.updateAvailable || release == null) return false;
+    if (dismissedTag.trim().isNotEmpty &&
+        release.tagName.trim() == dismissedTag.trim()) {
+      return false;
+    }
+    return true;
+  }
+
+  /// Runs a non-throwing update check throttled to [silentCheckInterval]
+  /// unless [force] is true. Updates [pendingUpdate] on success.
+  static Future<EvoruUpdateCheckResult?> checkForUpdateSilently({
+    required bool includeBeta,
+    required int lastCheckMs,
+    DateTime? now,
+    bool force = false,
+    bool isBetaBuild = kEvoruBetaBuild,
+    String? currentVersion,
+    http.Client? client,
+  }) async {
+    if (!force && !shouldRunSilentCheck(lastCheckMs: lastCheckMs, now: now)) {
+      return null;
+    }
+    try {
+      final result = await checkForUpdate(
+        includeBeta: includeBeta,
+        isBetaBuild: isBetaBuild,
+        currentVersion: currentVersion,
+        client: client,
+      );
+      pendingUpdate.value = result.updateAvailable ? result.latestRelease : null;
+      return result;
+    } catch (e) {
+      log.fine('Silent update check failed (ignored): $e');
+      return null;
+    }
+  }
 
   static Future<EvoruUpdateCheckResult> checkForUpdate({
     required bool includeBeta,
@@ -486,5 +546,45 @@ class EvoruUpdater {
   static Future<void> installApk(String filePath) async {
     if (!Platform.isAndroid) return;
     await _channel.invokeMethod<void>('installApk', {'filePath': filePath});
+  }
+
+  static Future<void> configureUpdateNotifier({
+    required bool isBetaBuild,
+    required bool receiveBetaUpdates,
+    required bool enabled,
+  }) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod<void>('configureUpdateNotifier', {
+        'isBetaBuild': isBetaBuild,
+        'receiveBetaUpdates': receiveBetaUpdates,
+        'enabled': enabled,
+      });
+    } catch (e) {
+      log.fine('configureUpdateNotifier failed: $e');
+    }
+  }
+
+  static Future<bool> getPendingUpdateAction() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      final res = await _channel.invokeMethod<bool>('getPendingUpdateAction');
+      return res ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static void setNotificationTapHandler(VoidCallback? onTap) {
+    if (!Platform.isAndroid) return;
+    if (onTap == null) {
+      _channel.setMethodCallHandler(null);
+      return;
+    }
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'onOpenUpdateFromNotification') {
+        onTap();
+      }
+    });
   }
 }

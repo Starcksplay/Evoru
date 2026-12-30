@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_to_regexp/path_to_regexp.dart';
 import 'package:saber/components/theming/adaptive_icon.dart';
+import 'package:saber/data/evoru_updater.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/home/home.dart';
 
@@ -81,9 +82,16 @@ abstract class HomeRoutes {
       _homeFunction({'subpage': HomePage.settingsSubpage}),
       destination: NavigationDestination(
         label: t.home.tabs.settings,
-        icon: const AdaptiveIcon(
-          icon: Icons.settings,
-          cupertinoIcon: CupertinoIcons.settings_solid,
+        icon: ValueListenableBuilder<EvoruReleaseInfo?>(
+          valueListenable: EvoruUpdater.pendingUpdate,
+          builder: (_, pending, child) => Badge(
+            isLabelVisible: pending != null,
+            child: child!,
+          ),
+          child: const AdaptiveIcon(
+            icon: Icons.settings,
+            cupertinoIcon: CupertinoIcons.settings_solid,
+          ),
         ),
       ),
     ),
