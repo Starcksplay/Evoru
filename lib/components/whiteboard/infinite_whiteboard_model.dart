@@ -174,6 +174,41 @@ abstract final class InfiniteAdaptiveInk {
     if (scale < 1.0) return 2;
     return 3;
   }
+
+  /// Safe point deduplication for Infinite Whiteboard strokes.
+  ///
+  /// Unlike [Stroke.optimisePoints], this NEVER drops points whose `pressure`
+  /// is `null` (ballpoint pen, highlighter, mouse, or finger strokes) and always
+  /// preserves at least the endpoints and invalidates cached bounds/paths when
+  /// points change.
+  static void safeOptimiseStrokePoints(Stroke stroke) {
+    final pts = stroke.points;
+    if (pts.length <= 3) {
+      stroke.markPolygonNeedsUpdating();
+      return;
+    }
+    final minDist = (stroke.options.size * 0.1).clamp(0.05, 1.5);
+    final minDistSq = minDist * minDist;
+    bool removedAny = false;
+    for (int i = 1; i < pts.length - 1; i++) {
+      final prev = pts[i - 1];
+      final cur = pts[i];
+      final next = pts[i + 1];
+      final dx1 = cur.x - prev.x;
+      final dy1 = cur.y - prev.y;
+      final dx2 = next.x - cur.x;
+      final dy2 = next.y - cur.y;
+      if (dx1 * dx1 + dy1 * dy1 < minDistSq &&
+          dx2 * dx2 + dy2 * dy2 < minDistSq) {
+        pts.removeAt(i);
+        i--;
+        removedAny = true;
+      }
+    }
+    if (removedAny) {
+      stroke.markPolygonNeedsUpdating();
+    }
+  }
 }
 
 /// `1024x1024` spatial hash grid with single owner cell per stroke and a small

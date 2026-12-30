@@ -121,17 +121,24 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
   Timer? _autosaveTimer;
   bool _dirty = false;
   bool _isLoaded = false;
+  bool _saveInFlight = false;
+  bool _saveRequestedWhileInFlight = false;
+  bool _toolbarCollapsed = false;
 
   @visibleForTesting
   bool get isLoaded => _isLoaded;
   @visibleForTesting
   bool get isDirty => _dirty;
   @visibleForTesting
+  bool get isToolbarCollapsed => _toolbarCollapsed;
+  @visibleForTesting
   InfiniteCamera get camera => _camera;
   @visibleForTesting
   List<Stroke> get strokes => _strokes;
   @visibleForTesting
   InfiniteSpatialGrid get spatialGrid => _spatialGrid;
+  @visibleForTesting
+  InfiniteCellPictureCache get pictureCache => _pictureCache;
   @visibleForTesting
   WhiteboardHistory get history => _history;
   @visibleForTesting
@@ -243,19 +250,25 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
   Future<void> flushSave() async {
     _autosaveTimer?.cancel();
     if (!_isLoaded || !_dirty) return;
+    if (_saveInFlight) {
+      _saveRequestedWhileInFlight = true;
+      return;
+    }
+    _saveInFlight = true;
     _dirty = false;
     try {
-      final file = await _getStorageFile();
+      // Snapshot plain Dart JSON synchronously before any await
       final worldCenter = _lastViewportSize.isEmpty
           ? (_pendingWorldCenter ?? Offset.zero)
           : _camera.visibleWorldCenter(_lastViewportSize);
       final doc = InfiniteWhiteboardDocument(
-        strokes: _strokes,
-        shapes: _shapesController.shapes,
+        strokes: List<Stroke>.from(_strokes),
+        shapes: List<EditableShape>.from(_shapesController.shapes),
         camera: _camera,
         cameraWorldCenter: worldCenter,
       );
       final plainJson = doc.toJson();
+      final file = await _getStorageFile();
       final encoded = await InfiniteWhiteboardDocument.encodeInIsolate(
         plainJson,
       );
@@ -265,6 +278,14 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
     } catch (e, st) {
       _dirty = true;
       _log.warning('Failed to save infinite whiteboard: $e', e, st);
+    } finally {
+      _saveInFlight = false;
+      if (_saveRequestedWhileInFlight) {
+        _saveRequestedWhileInFlight = false;
+        if (_dirty && _isLoaded) {
+          unawaited(flushSave());
+        }
+      }
     }
   }
 
@@ -886,9 +907,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
     if (_currentTool is Pen) {
       final pen = _currentTool as Pen;
       final finished = pen.onDragEnd();
-      _currentStroke = null;
       if (finished != null && !finished.isEmpty) {
-        finished.optimisePoints();
+        InfiniteAdaptiveInk.safeOptimiseStrokePoints(finished);
+        finished.markPolygonNeedsUpdating();
 
         // Auto-shapes on lift
         if (stows.evoruAutoShapeOnLift.value &&
@@ -903,24 +924,33 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
             _shapesController.snapNewShapeToNeighbors(shape);
             _shapesController.addShape(shape);
             _history.record(AddShapeOp(shape));
+            _dirty = true;
+            _repaintDry();
+            _currentStroke = null;
+            _repaintLive();
             HapticFeedback.selectionClick();
-            _repaintAll();
             setState(() {});
             _scheduleAutosave();
             return;
           }
         }
 
+        // Live -> Dry handoff: commit to model + spatial grid + invalidate dirty cell
+        // + trigger dry RepaintBoundary BEFORE clearing live stroke
         _strokes.add(finished);
         final dirtyCell = _spatialGrid.add(finished);
         if (dirtyCell != null) {
           _pictureCache.invalidateCell(dirtyCell);
         }
         _history.record(AddStrokesOp([finished]));
-        _repaintAll();
+        _dirty = true;
+        _repaintDry();
+        _currentStroke = null;
+        _repaintLive();
         setState(() {});
         _scheduleAutosave();
       } else {
+        _currentStroke = null;
         _repaintLive();
       }
     }
@@ -1211,7 +1241,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
 
     final toolbar = Collapsible(
       axis: .vertical,
-      collapsed: isFullscreen && !stows.editorToolbarShowInFullscreen.value,
+      collapsed:
+          _toolbarCollapsed ||
+          (isFullscreen && !stows.editorToolbarShowInFullscreen.value),
       maintainState: true,
       child: SafeArea(
         top: isFullscreen && toolbarOnTop,
@@ -1267,6 +1299,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
         exportAsPdf: null,
         exportAsPng: null,
         showExport: false,
+        onToggleCollapse: () => setState(() => _toolbarCollapsed = true),
       ),
       ),
     );
@@ -1377,12 +1410,53 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
                       ),
                     ),
                   ),
+                  if (_toolbarCollapsed)
+                    Positioned(
+                      top: (isFullscreen ? MediaQuery.paddingOf(context).top : 0) + 8,
+                      right: 12,
+                      child: Material(
+                        color: theme.colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.92),
+                        elevation: 3,
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () =>
+                              setState(() => _toolbarCollapsed = false),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.keyboard_arrow_down,
+                                  size: 20,
+                                  color: theme.colorScheme.onSurface,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Herramientas',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   if (isFullscreen &&
-                      (!stows.editorToolbarShowInFullscreen.value ||
+                      (_toolbarCollapsed ||
+                          !stows.editorToolbarShowInFullscreen.value ||
                           !stows.toolbarShowFullscreen.value))
                     Positioned(
                       top: MediaQuery.paddingOf(context).top + 8,
-                      right: 12,
+                      left: 12,
                       child: Material(
                         color: theme.colorScheme.surfaceContainerHighest
                             .withValues(alpha: 0.92),

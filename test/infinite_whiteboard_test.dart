@@ -13,6 +13,7 @@ import 'package:saber/components/navbar/responsive_navbar.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/components/whiteboard/infinite_whiteboard.dart';
 import 'package:saber/components/whiteboard/infinite_whiteboard_model.dart';
+import 'package:saber/components/whiteboard/infinite_whiteboard_painter.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
@@ -634,6 +635,203 @@ void main() {
         expect(find.byType(AppBar), findsOneWidget);
         expect(tester.takeException(), isNull);
 
+        await tester.binding.setSurfaceSize(null);
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+
+    testWidgets(
+      'Small "a" stroke (ballpoint null pressure & fountain) at zoom 0.25/1.0/4.0 and negative coords stays in model + grid + ui.Picture and survives Isolate.run save/reload',
+      (tester) async {
+        final f = await storageFile();
+        if (f.existsSync()) f.deleteSync();
+
+        // Test safeOptimiseStrokePoints preserves null-pressure points (ballpoint/mouse/finger)
+        final ballpointStroke = Stroke(
+          color: Colors.black,
+          pressureEnabled: false,
+          options: StrokeOptions(size: 4.0, isComplete: true),
+          pageIndex: 0,
+          page: InfiniteWhiteboardDocument.virtualPage,
+          toolId: ToolId.ballpointPen,
+        );
+        // Letter "a" loop in negative world coords
+        for (final pt in const [
+          Offset(-320, -180),
+          Offset(-328, -188),
+          Offset(-334, -180),
+          Offset(-330, -170),
+          Offset(-320, -172),
+          Offset(-318, -182),
+          Offset(-316, -168),
+        ]) {
+          ballpointStroke.addPoint(pt, null);
+        }
+        InfiniteAdaptiveInk.safeOptimiseStrokePoints(ballpointStroke);
+        expect(ballpointStroke.points.length, greaterThanOrEqualTo(4));
+
+        // Verify non-empty ui.Picture recorded at zooms 0.25, 1.0, 4.0
+        for (final zoom in [0.25, 1.0, 4.0]) {
+          final grid = InfiniteSpatialGrid();
+          final cache = InfiniteCellPictureCache();
+          final s = _makeStroke(
+            const [
+              Offset(-320, -180),
+              Offset(-328, -188),
+              Offset(-334, -180),
+              Offset(-330, -170),
+              Offset(-320, -172),
+              Offset(-316, -168),
+            ],
+            size: InfiniteAdaptiveInk.resolveWorldStrokeSize(
+              chosenSize: 4.0,
+              zoom: zoom,
+              screenConstantInk: true,
+            ),
+          );
+          final cell = grid.add(s);
+          expect(cell, (-1, -1));
+          final pic = cache.getOrRecordCell(
+            key: cell!,
+            strokes: grid.cells[cell]!,
+            currentScale: zoom,
+            isDark: false,
+          );
+          expect(pic, isNotNull);
+          expect(cache.pictureForCell(cell), isNotNull);
+          cache.dispose();
+        }
+
+        // End-to-end widget down->move->up with ballpointPen (null pressure) + Isolate save/reload
+        final prevPen = Pen.currentPen;
+        Pen.currentPen = Pen.ballpointPen();
+        addTearDown(() => Pen.currentPen = prevPen);
+
+        final key = GlobalKey<InfiniteWhiteboardState>();
+        final zoomNotifier = ValueNotifier<double>(1.0);
+        addTearDown(zoomNotifier.dispose);
+
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: 800,
+                  height: 600,
+                  child: InfiniteWhiteboard(
+                    key: key,
+                    zoomNotifier: zoomNotifier,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final origin = tester.getCenter(find.byType(InfiniteWhiteboard)) -
+            const Offset(120, 80); // negative world coords
+        final gesture = await tester.startGesture(
+          origin,
+          kind: PointerDeviceKind.stylus,
+        );
+        for (final delta in const [
+          Offset(-8, -8),
+          Offset(-14, 0),
+          Offset(-10, 10),
+          Offset(0, 8),
+          Offset(2, -2),
+          Offset(4, 12),
+        ]) {
+          await gesture.moveTo(origin + delta);
+        }
+        await gesture.up();
+        await tester.pump();
+
+        expect(key.currentState!.strokes, hasLength(1));
+        expect(key.currentState!.strokes.first.points.length, greaterThan(2));
+        final ownerCell = key.currentState!.spatialGrid.cellOf(
+          key.currentState!.strokes.first,
+        );
+        expect(ownerCell, (-1, -1));
+        expect(
+          key.currentState!.pictureCache.pictureForCell(ownerCell!),
+          isNotNull,
+        );
+
+        // Save via Isolate.run and reload in a fresh InfiniteWhiteboard
+        await tester.runAsync(() => key.currentState!.flushSave());
+        expect(f.existsSync(), isTrue);
+
+        final key2 = GlobalKey<InfiniteWhiteboardState>();
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: 800,
+                  height: 600,
+                  child: InfiniteWhiteboard(
+                    key: key2,
+                    zoomNotifier: zoomNotifier,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(key2.currentState!.strokes, hasLength(1));
+        expect(key2.currentState!.strokes.first.points.length, greaterThan(2));
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+
+    testWidgets(
+      'Hide/Show toolbar collapses bar, shows restore trigger, and restores without losing state or overflowing',
+      (tester) async {
+        for (final size in [const Size(400, 800), const Size(960, 600)]) {
+          await tester.binding.setSurfaceSize(size);
+          final key = GlobalKey<InfiniteWhiteboardState>();
+          final zoomNotifier = ValueNotifier<double>(1.0);
+          addTearDown(zoomNotifier.dispose);
+
+          await tester.pumpWidget(
+            TranslationProvider(
+              child: MaterialApp(
+                home: Scaffold(
+                  body: InfiniteWhiteboard(
+                    key: key,
+                    zoomNotifier: zoomNotifier,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Hide toolbar via ^ button
+          final hideBtn = find.byTooltip(t.evoru.editor.hideToolbarTooltip);
+          expect(hideBtn, findsOneWidget);
+          await tester.tap(hideBtn);
+          await tester.pumpAndSettle();
+
+          expect(key.currentState!.isToolbarCollapsed, isTrue);
+          expect(find.text('Herramientas'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          // Restore toolbar via floating pill
+          await tester.tap(find.text('Herramientas'));
+          await tester.pumpAndSettle();
+
+          expect(key.currentState!.isToolbarCollapsed, isFalse);
+          expect(find.text('Herramientas'), findsNothing);
+          expect(tester.takeException(), isNull);
+        }
         await tester.binding.setSurfaceSize(null);
         await tester.pump(const Duration(seconds: 3));
       },

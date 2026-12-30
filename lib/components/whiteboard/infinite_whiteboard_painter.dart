@@ -24,6 +24,8 @@ class InfiniteCellPictureCache {
 
   int get cachedCount => _pictures.length;
   int get lodTier => _lodTier;
+  @visibleForTesting
+  ui.Picture? pictureForCell((int, int) key) => _pictures[key];
 
   void invalidateCell((int, int) key) {
     _pictures.remove(key)?.dispose();
@@ -68,7 +70,9 @@ class InfiniteCellPictureCache {
     final existing = _pictures[key];
     if (existing != null) return existing;
 
-    final scaleForRecord = _recordScale > 0 ? _recordScale : currentScale;
+    final scaleForRecord = currentScale > 0
+        ? currentScale
+        : (_recordScale > 0 ? _recordScale : 1.0);
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
 
@@ -254,6 +258,19 @@ void _drawDryOpaqueStroke(
   final fillPaint = Paint()
     ..color = color
     ..style = PaintingStyle.fill;
+  final polygon = scale >= 0.45
+      ? stroke.highQualityPolygon
+      : stroke.lowQualityPolygon;
+  if (polygon.length < 3) {
+    final fallbackPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = math.max(rawSize, minVisibleWidth);
+    canvas.drawPath(stroke.livePreviewPath, fallbackPaint);
+    return;
+  }
   final path = scale >= 0.45 ? stroke.highQualityPath : stroke.lowQualityPath;
   canvas.drawPath(path, fillPaint);
 }
