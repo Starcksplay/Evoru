@@ -1324,6 +1324,306 @@ void main() {
         await tester.pump(const Duration(seconds: 3));
       },
     );
+
+    testWidgets(
+      'Repeated pinch/scribble/finger gestures and canceled pointers never lock gesture state without tool switching',
+      (tester) async {
+        final f = await storageFile();
+        if (f.existsSync()) f.deleteSync();
+        stows.editorFingerDrawing.value = false;
+        stows.evoruFingerTapDragLassoEnabled.value = true;
+        stows.evoruMicroGesturesEnabled.value = true;
+        stows.evoruAutoShapeOnLift.value = false;
+        Select.currentSelect.unselect();
+
+        final key = GlobalKey<InfiniteWhiteboardState>();
+        final zoomNotifier = ValueNotifier<double>(1.0);
+        addTearDown(zoomNotifier.dispose);
+
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: 800,
+                  height: 600,
+                  child: InfiniteWhiteboard(
+                    key: key,
+                    zoomNotifier: zoomNotifier,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final state = key.currentState!;
+        const center = Offset(400, 300);
+
+        // 1) Repeated 2-finger pinch gestures + canceled pointer mid-pinch
+        for (int round = 0; round < 3; round++) {
+          final p1 = await tester.startGesture(
+            center - const Offset(60, 0),
+            kind: PointerDeviceKind.touch,
+          );
+          final p2 = await tester.startGesture(
+            center + const Offset(60, 0),
+            kind: PointerDeviceKind.touch,
+          );
+          await p1.moveBy(const Offset(-20, 0));
+          await p2.moveBy(const Offset(20, 0));
+          if (round == 1) {
+            await p1.cancel();
+            await p2.cancel();
+          } else {
+            await p1.up();
+            await p2.up();
+          }
+          await tester.pump();
+        }
+
+        // 2) Canceled stylus stroke mid-draw must NOT leave stylus lock or stroke stuck
+        final canceledStylus = await tester.startGesture(
+          center,
+          kind: PointerDeviceKind.stylus,
+        );
+        await canceledStylus.moveBy(const Offset(50, 0));
+        await canceledStylus.cancel();
+        await tester.pump();
+        expect(state.strokes, isEmpty);
+
+        // 3) Draw a stroke and scribble-erase it (no tool switch!)
+        final s1 = await tester.startGesture(
+          center - const Offset(40, 0),
+          kind: PointerDeviceKind.stylus,
+        );
+        for (int i = 1; i <= 8; i++) {
+          await s1.moveTo(
+            Offset.lerp(
+              center - const Offset(40, 0),
+              center + const Offset(40, 0),
+              i / 8.0,
+            )!,
+          );
+        }
+        await s1.up();
+        await tester.pump();
+        expect(state.strokes, hasLength(1));
+
+        final zig = await tester.startGesture(
+          center + const Offset(-55, -20),
+          kind: PointerDeviceKind.stylus,
+        );
+        Offset prev = center + const Offset(-55, -20);
+        for (final wp in [
+          center + const Offset(55, -12),
+          center + const Offset(-55, -4),
+          center + const Offset(55, 4),
+          center + const Offset(-55, 12),
+          center + const Offset(55, 20),
+        ]) {
+          for (int step = 1; step <= 5; step++) {
+            await zig.moveTo(Offset.lerp(prev, wp, step / 5.0)!);
+          }
+          prev = wp;
+        }
+        await zig.up();
+        await tester.pump();
+        expect(state.strokes, isEmpty);
+
+        // 4) Draw another stroke, wait past stylus cooldown, then 1-finger tap+drag lasso MUST STILL WORK without ever switching to Lasso tool!
+        final s2 = await tester.startGesture(
+          center - const Offset(30, 0),
+          kind: PointerDeviceKind.stylus,
+        );
+        await s2.moveTo(center + const Offset(30, 0));
+        await s2.up();
+        await tester.pump();
+        expect(state.strokes, hasLength(1));
+
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 450)),
+        );
+
+        final lassoOrigin = center + const Offset(-55, -40);
+        final tap1 = await tester.startGesture(
+          lassoOrigin,
+          kind: PointerDeviceKind.touch,
+        );
+        await tap1.up();
+        await tester.pump();
+
+        final tap2 = await tester.startGesture(
+          lassoOrigin + const Offset(3, 3),
+          kind: PointerDeviceKind.touch,
+        );
+        for (final pt in [
+          center + const Offset(55, -40),
+          center + const Offset(55, 40),
+          center + const Offset(-55, 40),
+          lassoOrigin,
+        ]) {
+          await tap2.moveTo(pt);
+        }
+        await tap2.up();
+        await tester.pump();
+
+        expect(
+          Select.currentSelect.doneSelecting,
+          isTrue,
+          reason: 'Finger tap+drag lasso must still work after pinches, cancels, and scribble-erase without tool switching',
+        );
+        expect(Select.currentSelect.selectResult.strokes, hasLength(1));
+
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+
+    testWidgets(
+      'Lasso at 0.10, 1.0, 2.59, and 10.0 zoom selects strokes inside loop in world space and clears cleanly when empty',
+      (tester) async {
+        final f = await storageFile();
+        if (f.existsSync()) f.deleteSync();
+        stows.editorFingerDrawing.value = false;
+        stows.evoruMicroGesturesEnabled.value = false;
+        stows.evoruAutoShapeOnLift.value = false;
+        addTearDown(() {
+          stows.evoruMicroGesturesEnabled.value = true;
+          Select.currentSelect.unselect();
+        });
+
+        for (final zoom in [0.10, 1.0, 2.59, 10.0]) {
+          Select.currentSelect.unselect();
+          final key = GlobalKey<InfiniteWhiteboardState>();
+          final zoomNotifier = ValueNotifier<double>(1.0);
+          addTearDown(zoomNotifier.dispose);
+
+          await tester.pumpWidget(
+            TranslationProvider(
+              child: MaterialApp(
+                home: Scaffold(
+                  body: SizedBox(
+                    width: 800,
+                    height: 600,
+                    child: InfiniteWhiteboard(
+                      key: key,
+                      zoomNotifier: zoomNotifier,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final state = key.currentState!;
+          const center = Offset(400, 300);
+
+          // Set exact zoom via two-finger pinch centered at screen center
+          if (zoom != 1.0) {
+            final baseHalf = zoom >= 4.0 ? 25.0 : 50.0;
+            final p1 = await tester.startGesture(
+              center - Offset(baseHalf, 0),
+              kind: PointerDeviceKind.touch,
+            );
+            final p2 = await tester.startGesture(
+              center + Offset(baseHalf, 0),
+              kind: PointerDeviceKind.touch,
+            );
+            final targetHalf = baseHalf * zoom;
+            await p1.moveTo(center - Offset(targetHalf, 0));
+            await p2.moveTo(center + Offset(targetHalf, 0));
+            await p1.up();
+            await p2.up();
+            await tester.pump();
+          }
+          expect(state.camera.scale, closeTo(zoom, 1e-2));
+
+          // Draw one stroke centered on screen
+          final draw = await tester.startGesture(
+            center - const Offset(30, 0),
+            kind: PointerDeviceKind.stylus,
+          );
+          await draw.moveTo(center + const Offset(30, 0));
+          await draw.up();
+          await tester.pump();
+          expect(state.strokes, hasLength(1));
+
+          // Switch to Lasso tool
+          await tester.tap(find.byTooltip(t.editor.toolbar.select));
+          await tester.pump();
+          expect(state.currentTool, isA<Select>());
+          final select = state.currentTool as Select;
+
+          // 1) Draw lasso around the stroke -> MUST select it in world space
+          final lasso = await tester.startGesture(
+            center + const Offset(-55, -40),
+            kind: PointerDeviceKind.touch,
+          );
+          for (final pt in [
+            center + const Offset(55, -40),
+            center + const Offset(55, 40),
+            center + const Offset(-55, 40),
+            center + const Offset(-55, -40),
+          ]) {
+            await lasso.moveTo(pt);
+          }
+          await lasso.up();
+          await tester.pump();
+
+          expect(
+            select.doneSelecting,
+            isTrue,
+            reason: 'Lasso failed to select at zoom=$zoom',
+          );
+          expect(
+            select.selectResult.strokes,
+            hasLength(1),
+            reason: 'Expected 1 stroke selected at zoom=$zoom',
+          );
+
+          // 2) Draw lasso over empty space (far from stroke) -> MUST clear completely (never stuck holding nothing)
+          const emptyCenter = Offset(160, 140);
+          final emptyLasso = await tester.startGesture(
+            emptyCenter + const Offset(-30, -25),
+            kind: PointerDeviceKind.touch,
+          );
+          for (final pt in [
+            emptyCenter + const Offset(30, -25),
+            emptyCenter + const Offset(30, 25),
+            emptyCenter + const Offset(-30, 25),
+            emptyCenter + const Offset(-30, -25),
+          ]) {
+            await emptyLasso.moveTo(pt);
+          }
+          await emptyLasso.up();
+          await tester.pump();
+
+          expect(
+            select.doneSelecting,
+            isFalse,
+            reason: 'Empty lasso stayed stuck at zoom=$zoom',
+          );
+          expect(
+            select.selectResult.strokes,
+            isEmpty,
+            reason: 'Empty lasso falsely grabbed stroke at zoom=$zoom',
+          );
+          expect(
+            select.selectResult.pageIndex,
+            -1,
+            reason: 'Empty lasso pageIndex not reset at zoom=$zoom',
+          );
+          expect(
+            select.selectResult.path.getBounds(),
+            Rect.zero,
+            reason: 'Empty lasso path not cleared at zoom=$zoom',
+          );
+
+          await tester.runAsync(() => state.clearBoard());
+          await tester.pump(const Duration(seconds: 3));
+        }
+      },
+    );
   });
 
   group('A4 Save-as-note sanitization & collision resolution', () {

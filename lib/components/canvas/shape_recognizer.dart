@@ -39,6 +39,18 @@ class DetectedPolygon extends DetectedShape {
   DetectedPolygon(this.vertices);
 }
 
+class MultiStrokeArrowMatch {
+  final Offset tail;
+  final Offset tip;
+  final int consumedStrokeCount;
+
+  const MultiStrokeArrowMatch({
+    required this.tail,
+    required this.tip,
+    required this.consumedStrokeCount,
+  });
+}
+
 class ShapeRecognizer {
   static double _hypot(double x, double y) => math.sqrt(x * x + y * y);
 
@@ -59,22 +71,24 @@ class ShapeRecognizer {
   static DetectedShape? recognizeOnLift(
     List<Offset> rawPoints, {
     required bool enabled,
+    double scale = 1.0,
   }) {
     if (!enabled) return null;
     if (rawPoints.length < 2) return null;
 
+    final safeScale = scale.clamp(0.10, 10.0);
     final pathLen = _pathLength(rawPoints);
-    // Ignore tiny taps / dots (< 18 px)
-    if (pathLen < liftMinTapIgnorePx) return null;
+    // Ignore tiny taps / dots (< 18 screen px)
+    if (pathLen < liftMinTapIgnorePx / safeScale) return null;
 
     final start = rawPoints.first;
     final end = rawPoints.last;
     final chord = (end - start).distance;
 
-    // 1. Open straight line check (>= 22 px with strict straightness to avoid
+    // 1. Open straight line check (>= 22 screen px with strict straightness to avoid
     //    flattening small curved strokes like 'c', 'o', or cursive loops)
-    if (chord >= liftMinLineLenPx && (pathLen / chord) <= 1.12) {
-      final maxAllowedPerp = math.max(2.8, chord * 0.08);
+    if (chord >= liftMinLineLenPx / safeScale && (pathLen / chord) <= 1.12) {
+      final maxAllowedPerp = math.max(2.8 / safeScale, chord * 0.08);
       bool allClose = true;
       for (int i = 1; i < rawPoints.length - 1; i++) {
         if (distPointToSegment(rawPoints[i], start, end) > maxAllowedPerp) {
@@ -90,12 +104,12 @@ class ShapeRecognizer {
     // 2. Single-stroke arrow check (open shape: straight shaft + barbed head at end)
     final arrow = _tryFitSingleStrokeArrow(
       rawPoints,
-      minShaftLen: liftMinArrowShaftLenPx,
+      minShaftLen: liftMinArrowShaftLenPx / safeScale,
     );
     if (arrow != null) return arrow;
 
     // 2b. Chevron / arrowhead (<, >, ^, v) check
-    final chevron = _tryFitChevron(rawPoints, minArmLen: 22.0);
+    final chevron = _tryFitChevron(rawPoints, minArmLen: 22.0 / safeScale);
     if (chevron != null) return chevron;
 
     if (rawPoints.length < 6) return null;
@@ -208,6 +222,177 @@ class ShapeRecognizer {
     if (maxLateral < math.max(5.0, shaftLen * 0.05)) return null;
 
     return DetectedArrow(start, snapAngle(start, tip));
+  }
+
+  /// Recognizes 2-stroke (shaft + V-head in either order) or 3-stroke
+  /// (shaft + wing1 + wing2) hand-drawn arrows and returns canonical shaft
+  /// endpoints `tail -> tip` (discarding crooked hand-drawn wing angles/lengths).
+  static MultiStrokeArrowMatch? tryRecognizeMultiStrokeArrow(
+    List<List<Offset>> recentStrokes, {
+    double scale = 1.0,
+  }) {
+    if (recentStrokes.length < 2) return null;
+    final safeScale = scale.clamp(0.10, 10.0);
+    final minShaftLen = 36.0 / safeScale;
+    final minWingLen = 8.0 / safeScale;
+
+    // 1. Check 3-stroke arrow: [shaft, wing1, wing2]
+    if (recentStrokes.length >= 3) {
+      final s0 = recentStrokes[recentStrokes.length - 3];
+      final s1 = recentStrokes[recentStrokes.length - 2];
+      final s2 = recentStrokes[recentStrokes.length - 1];
+      final shaft = _tryFitStraightSegment(s0, minLen: minShaftLen);
+      final w1 = _tryFitStraightSegment(s1, minLen: minWingLen);
+      final w2 = _tryFitStraightSegment(s2, minLen: minWingLen);
+      if (shaft != null && w1 != null && w2 != null) {
+        final (pA, pB) = shaft;
+        final shaftLen = (pB - pA).distance;
+        final w1Len = (w1.$2 - w1.$1).distance;
+        final w2Len = (w2.$2 - w2.$1).distance;
+        if (w1Len <= shaftLen * 0.65 && w2Len <= shaftLen * 0.65) {
+          final tipTol = math.max(28.0 / safeScale, shaftLen * 0.28);
+          for (final (tail, tip) in [(pA, pB), (pB, pA)]) {
+            final u = _normalize(tip - tail);
+            final back = Offset(-u.dx, -u.dy);
+            final d1a = (w1.$1 - tip).distance;
+            final d1b = (w1.$2 - tip).distance;
+            final near1Dist = math.min(d1a, d1b);
+            final far1 = d1a <= d1b ? w1.$2 : w1.$1;
+
+            final d2a = (w2.$1 - tip).distance;
+            final d2b = (w2.$2 - tip).distance;
+            final near2Dist = math.min(d2a, d2b);
+            final far2 = d2a <= d2b ? w2.$2 : w2.$1;
+
+            if (near1Dist <= tipTol && near2Dist <= tipTol) {
+              final v1 = far1 - tip;
+              final v2 = far2 - tip;
+              final dot1 = v1.dx * back.dx + v1.dy * back.dy;
+              final dot2 = v2.dx * back.dx + v2.dy * back.dy;
+              final cross1 = u.dx * v1.dy - u.dy * v1.dx;
+              final cross2 = u.dx * v2.dy - u.dy * v2.dx;
+              if (dot1 > w1Len * 0.12 &&
+                  dot2 > w2Len * 0.12 &&
+                  cross1 * cross2 < 0) {
+                return MultiStrokeArrowMatch(
+                  tail: tail,
+                  tip: snapAngle(tail, tip),
+                  consumedStrokeCount: 3,
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Check 2-stroke arrow: [shaft, V-head] or [V-head, shaft]
+    final prev = recentStrokes[recentStrokes.length - 2];
+    final curr = recentStrokes[recentStrokes.length - 1];
+    final match =
+        _matchShaftAndVHead(prev, curr, safeScale: safeScale, minShaftLen: minShaftLen, minArmLen: minWingLen) ??
+        _matchShaftAndVHead(curr, prev, safeScale: safeScale, minShaftLen: minShaftLen, minArmLen: minWingLen);
+    return match;
+  }
+
+  static MultiStrokeArrowMatch? _matchShaftAndVHead(
+    List<Offset> shaftPts,
+    List<Offset> headPts, {
+    required double safeScale,
+    required double minShaftLen,
+    required double minArmLen,
+  }) {
+    final shaft = _tryFitStraightSegment(shaftPts, minLen: minShaftLen);
+    if (shaft == null) return null;
+    final head = _tryExtractVHeadArms(headPts, minArmLen: minArmLen);
+    if (head == null) return null;
+
+    final (pA, pB) = shaft;
+    final shaftLen = (pB - pA).distance;
+    final (arm1, vertex, arm2) = head;
+    final arm1Len = (arm1 - vertex).distance;
+    final arm2Len = (arm2 - vertex).distance;
+    if (arm1Len > shaftLen * 0.75 || arm2Len > shaftLen * 0.75) return null;
+
+    final tipTol = math.max(28.0 / safeScale, shaftLen * 0.28);
+    final dA = (vertex - pA).distance;
+    final dB = (vertex - pB).distance;
+    final Offset tail;
+    final Offset tip;
+    if (dB <= dA && dB <= tipTol) {
+      tail = pA;
+      tip = pB;
+    } else if (dA <= tipTol) {
+      tail = pB;
+      tip = pA;
+    } else {
+      return null;
+    }
+
+    final u = _normalize(tip - tail);
+    final back = Offset(-u.dx, -u.dy);
+    final v1 = arm1 - vertex;
+    final v2 = arm2 - vertex;
+    final dot1 = v1.dx * back.dx + v1.dy * back.dy;
+    final dot2 = v2.dx * back.dx + v2.dy * back.dy;
+    final cross1 = u.dx * v1.dy - u.dy * v1.dx;
+    final cross2 = u.dx * v2.dy - u.dy * v2.dx;
+    if (dot1 > arm1Len * 0.10 && dot2 > arm2Len * 0.10 && cross1 * cross2 < 0) {
+      return MultiStrokeArrowMatch(
+        tail: tail,
+        tip: snapAngle(tail, tip),
+        consumedStrokeCount: 2,
+      );
+    }
+    return null;
+  }
+
+  static (Offset, Offset)? _tryFitStraightSegment(
+    List<Offset> pts, {
+    required double minLen,
+  }) {
+    if (pts.length < 2) return null;
+    final a = pts.first;
+    final b = pts.last;
+    final chord = (b - a).distance;
+    if (chord < minLen) return null;
+    final pathLen = _pathLength(pts);
+    if (pathLen <= 1e-6 || (chord / pathLen) < 0.85) return null;
+    final maxPerp = math.max(6.0, chord * 0.12);
+    for (int i = 1; i < pts.length - 1; i++) {
+      if (distPointToSegment(pts[i], a, b) > maxPerp) return null;
+    }
+    return (a, b);
+  }
+
+  static (Offset, Offset, Offset)? _tryExtractVHeadArms(
+    List<Offset> pts, {
+    required double minArmLen,
+  }) {
+    if (pts.length < 3) return null;
+    final start = pts.first;
+    final end = pts.last;
+    if ((end - start).distance < minArmLen * 0.35) return null;
+    int tipIdx = -1;
+    double maxPerp = 0.0;
+    for (int i = 1; i < pts.length - 1; i++) {
+      final d = distPointToSegment(pts[i], start, end);
+      if (d > maxPerp) {
+        maxPerp = d;
+        tipIdx = i;
+      }
+    }
+    if (tipIdx <= 0 || tipIdx >= pts.length - 1) return null;
+    final tip = pts[tipIdx];
+    final arm1Len = (tip - start).distance;
+    final arm2Len = (end - tip).distance;
+    if (arm1Len < minArmLen || arm2Len < minArmLen) return null;
+
+    final arm1Path = _pathLength(pts.sublist(0, tipIdx + 1));
+    final arm2Path = _pathLength(pts.sublist(tipIdx));
+    if (arm1Path <= 1e-6 || arm2Path <= 1e-6) return null;
+    if (arm1Len / arm1Path < 0.82 || arm2Len / arm2Path < 0.82) return null;
+    return (start, tip, end);
   }
 
   /// Detects an open chevron / arrowhead (`<`, `>`, `^`, `v`, or rotated)

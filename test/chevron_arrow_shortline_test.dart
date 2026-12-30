@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/editable_shapes.dart';
 import 'package:saber/components/canvas/shape_recognizer.dart';
 import 'package:saber/data/editor/page.dart';
@@ -170,6 +171,137 @@ void main() {
         isNull,
         reason: 'Curved 30 px "c" arc must NEVER be flattened into a line',
       );
+    });
+  });
+
+  group('Canonical symmetric default arrow (1-stroke, 2-stroke, 3-stroke)', () {
+    void verifyCanonicalArrow(
+      Offset tail,
+      Offset tip, {
+      required bool squareCaps,
+    }) {
+      final stroke = Stroke.createCanonicalArrow(
+        tail: tail,
+        tip: tip,
+        color: const Color(0xFF000000),
+        strokeWidth: 6.0,
+        squareCaps: squareCaps,
+        page: EditorPage(),
+      );
+      final geom = stroke.vectorArrowGeometry;
+      expect(geom, isNotNull);
+      expect((geom!.start - tail).distance, lessThan(0.5));
+      expect((geom.tip - tip).distance, lessThan(0.5));
+
+      final w1 = geom.wing1 - geom.tip;
+      final w2 = geom.wing2 - geom.tip;
+      final l1 = w1.distance;
+      final l2 = w2.distance;
+      expect(l1, greaterThan(10.0));
+      expect(l1, closeTo(l2, 1e-4));
+
+      final shaft = geom.tip - geom.start;
+      final u = shaft / shaft.distance;
+      final back = Offset(-u.dx, -u.dy);
+      final ang1 =
+          math.acos(((w1.dx * back.dx + w1.dy * back.dy) / l1).clamp(-1.0, 1.0)) *
+          180.0 /
+          math.pi;
+      final ang2 =
+          math.acos(((w2.dx * back.dx + w2.dy * back.dy) / l2).clamp(-1.0, 1.0)) *
+          180.0 /
+          math.pi;
+      expect(ang1, closeTo(32.0, 0.05));
+      expect(ang2, closeTo(32.0, 0.05));
+
+      // Wings sit symmetrically on opposite sides of shaft axis
+      final cross1 = u.dx * w1.dy - u.dy * w1.dx;
+      final cross2 = u.dx * w2.dy - u.dy * w2.dx;
+      expect(cross1 * cross2, lessThan(0));
+
+      // Shaft retracted slightly behind tip along -u
+      final retractProj =
+          (geom.tip.dx - geom.retractedShaftEnd.dx) * u.dx +
+          (geom.tip.dy - geom.retractedShaftEnd.dy) * u.dy;
+      expect(retractProj, greaterThan(0.0));
+      if (squareCaps) {
+        expect(retractProj, greaterThan(stroke.options.size * 0.5));
+        expect(stroke.vectorPolylineJoin, StrokeJoin.miter);
+      } else {
+        expect(stroke.vectorPolylineJoin, StrokeJoin.round);
+      }
+
+      // Single joined V-head path + separate retracted shaft subpath
+      expect(stroke.vectorPolylinePath.computeMetrics().length, 2);
+
+      // .sbn2 JSON roundtrip preserves canonical arrow geometry
+      final restored = Stroke.fromJson(
+        stroke.toJson(),
+        fileVersion: 17,
+        pageIndex: 0,
+        page: EditorPage(),
+      );
+      expect(restored.vectorArrowGeometry, isNotNull);
+    }
+
+    test('1-stroke crooked arrow snaps to canonical symmetric default arrow', () {
+      // Hand-drawn 1-stroke arrow with crooked unequal barb
+      final pts = <Offset>[
+        ..._sampleSegment(const Offset(50, 100), const Offset(210, 100), steps: 12),
+        ..._sampleSegment(const Offset(210, 100), const Offset(175, 72), steps: 6).skip(1),
+        ..._sampleSegment(const Offset(175, 72), const Offset(210, 100), steps: 4).skip(1),
+        ..._sampleSegment(const Offset(210, 100), const Offset(192, 118), steps: 4).skip(1),
+      ];
+      final detected = ShapeRecognizer.recognizeOnLift(pts, enabled: true);
+      expect(detected, isA<DetectedArrow>());
+      final arrow = detected as DetectedArrow;
+      verifyCanonicalArrow(arrow.start, arrow.end, squareCaps: true);
+      verifyCanonicalArrow(arrow.start, arrow.end, squareCaps: false);
+    });
+
+    test('2-stroke crooked shaft + V-head snaps to canonical symmetric default arrow', () {
+      final shaft = _sampleSegment(
+        const Offset(40, 200),
+        const Offset(220, 200),
+        steps: 10,
+      );
+      // Crooked, asymmetric, slightly offset V-head near (220, 200)
+      final crookedV = <Offset>[
+        ..._sampleSegment(const Offset(175, 165), const Offset(224, 198), steps: 6),
+        ..._sampleSegment(const Offset(224, 198), const Offset(202, 222), steps: 6).skip(1),
+      ];
+      final match = ShapeRecognizer.tryRecognizeMultiStrokeArrow([shaft, crookedV]);
+      expect(match, isNotNull);
+      expect(match!.consumedStrokeCount, 2);
+      verifyCanonicalArrow(match.tail, match.tip, squareCaps: true);
+      verifyCanonicalArrow(match.tail, match.tip, squareCaps: false);
+    });
+
+    test('3-stroke crooked shaft + wing1 + wing2 snaps to canonical symmetric default arrow', () {
+      final shaft = _sampleSegment(
+        const Offset(60, 320),
+        const Offset(240, 320),
+        steps: 10,
+      );
+      final wing1 = _sampleSegment(
+        const Offset(242, 318),
+        const Offset(200, 285),
+        steps: 6,
+      );
+      final wing2 = _sampleSegment(
+        const Offset(236, 324),
+        const Offset(222, 345),
+        steps: 6,
+      );
+      final match = ShapeRecognizer.tryRecognizeMultiStrokeArrow([
+        shaft,
+        wing1,
+        wing2,
+      ]);
+      expect(match, isNotNull);
+      expect(match!.consumedStrokeCount, 3);
+      verifyCanonicalArrow(match.tail, match.tip, squareCaps: true);
+      verifyCanonicalArrow(match.tail, match.tip, squareCaps: false);
     });
   });
 }

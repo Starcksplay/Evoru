@@ -130,6 +130,7 @@ class FingerTapDragLassoDetector {
       _trackedPointerId = null;
       _firstTapUpMs = null;
       _firstTapUpPos = null;
+      _activeTouchPointers.clear();
       return wasActive ? FingerLassoAction.cancel : FingerLassoAction.none;
     }
 

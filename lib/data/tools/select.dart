@@ -36,7 +36,15 @@ class Select extends Tool {
   void unselect() {
     doneSelecting = false;
     isResizeMode = false;
-    selectResult.pageIndex = -1;
+    _dragPoints.clear();
+    selectResult = SelectResult(
+      pageIndex: -1,
+      strokes: const [],
+      images: const [],
+      shapes: const [],
+      path: Path(),
+      pageIndexStart: null,
+    );
   }
 
   Color? getDominantStrokeColor() {
@@ -78,8 +86,9 @@ class Select extends Tool {
     onDragUpdate(position);
   }
 
-  void onDragUpdate(Offset position) {
-    if (_dragPoints.isEmpty || (_dragPoints.last - position).distance >= 2.0) {
+  void onDragUpdate(Offset position, {double minPointDistance = 2.0}) {
+    if (_dragPoints.isEmpty ||
+        (_dragPoints.last - position).distance >= minPointDistance) {
       _dragPoints.add(position);
     }
     selectResult.path.lineTo(position.dx, position.dy);
@@ -127,11 +136,22 @@ class Select extends Tool {
     return best;
   }
 
+  static Rect _strokeBounds(Stroke s) {
+    if (s is CircleStroke) {
+      final pad = s.options.size * 0.5 + 2.0;
+      return Rect.fromCircle(center: s.center, radius: s.radius + pad);
+    }
+    if (s is RectangleStroke) {
+      return s.rect.inflate(s.options.size * 0.5 + 2.0);
+    }
+    return s.fastBounds;
+  }
+
   static Rect computeStrokesBounds(List<Stroke> strokes) {
     if (strokes.isEmpty) return Rect.zero;
     Rect? acc;
     for (final s in strokes) {
-      final Rect b = s.fastBounds;
+      final Rect b = _strokeBounds(s);
       acc = acc == null ? b : acc.expandToInclude(b);
     }
     return acc ?? Rect.zero;
@@ -222,7 +242,9 @@ class Select extends Tool {
     List<Stroke> strokes,
     List<EditorImage> images, [
     EditableShapesController? shapesController,
+    double scale = 1.0,
   ]) {
+    final safeScale = scale.clamp(0.10, 10.0);
     selectResult.path.close();
     doneSelecting = true;
     isResizeMode = false;
@@ -233,7 +255,7 @@ class Select extends Tool {
     // Precompute fast bounds once per stroke for O(1) pre-filtering.
     final strokeBounds = List<Rect>.generate(
       strokes.length,
-      (i) => strokes[i].fastBounds,
+      (i) => _strokeBounds(strokes[i]),
       growable: false,
     );
     final selectedIndices = <int>{};
@@ -267,6 +289,7 @@ class Select extends Tool {
       final matchedShapes = shapesController.findShapesInLasso(
         selectResult.path,
         lassoPolygon: lassoPolygon,
+        hitTolerance: 6.0 / safeScale,
       );
       selectResult.shapes.addAll(matchedShapes);
     }
@@ -276,7 +299,7 @@ class Select extends Tool {
         selectResult.images.isEmpty &&
         selectResult.shapes.isEmpty) {
       int? bestHitIdx;
-      double bestDist = 26.0;
+      double bestDist = 26.0 / safeScale;
       final probePts = _dragPoints.isNotEmpty
           ? _dragPoints
           : [lassoBounds.center];
@@ -299,8 +322,9 @@ class Select extends Tool {
       if (bestHitIdx != null) {
         selectedIndices.add(bestHitIdx);
       } else if (shapesController != null) {
+        final shapeTol = 26.0 / safeScale;
         for (final shape in shapesController.shapes.reversed) {
-          if (probePts.any((pt) => shape.hitTestBody(pt, 26.0))) {
+          if (probePts.any((pt) => shape.hitTestBody(pt, shapeTol))) {
             selectResult.shapes.add(shape);
             break;
           }
@@ -329,7 +353,8 @@ class Select extends Tool {
           for (final seedIdx in frontier) {
             final seed = strokes[seedIdx];
             final threshold =
-                math.max(seed.options.size, candidate.options.size) * 0.9 + 4.0;
+                math.max(seed.options.size, candidate.options.size) * 0.9 +
+                (4.0 / safeScale);
             if (!boundsTouchOrOverlap(
               strokeBounds[seedIdx].inflate(threshold),
               candBounds,
@@ -371,7 +396,7 @@ class Select extends Tool {
             candIdx,
             strokes,
             strokeBounds,
-            _fractionNeighborTolerance,
+            _fractionNeighborTolerance / safeScale,
           )) {
             continue;
           }
@@ -398,9 +423,14 @@ class Select extends Tool {
       }
     }
 
+    if (selectResult.isEmpty) {
+      unselect();
+      return;
+    }
+
     if ((selectResult.strokes.isNotEmpty || selectResult.shapes.isNotEmpty) &&
         selectResult.images.isEmpty) {
-      final box = computeSelectionBounds(selectResult).inflate(24);
+      final box = computeSelectionBounds(selectResult).inflate(24.0 / safeScale);
       selectResult.path = Path()..addRect(box);
     }
   }
@@ -768,7 +798,7 @@ class Select extends Tool {
     List<Offset> lassoPolygon,
     Rect lassoBounds,
   ) {
-    if (!boundsTouchOrOverlap(stroke.fastBounds, lassoBounds)) return false;
+    if (!boundsTouchOrOverlap(_strokeBounds(stroke), lassoBounds)) return false;
 
     if (stroke is CircleStroke || stroke is RectangleStroke) {
       return polylineIntersectsLasso(

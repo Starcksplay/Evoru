@@ -902,11 +902,12 @@ class EditableShapesController {
   List<EditableShape> findShapesInLasso(
     Path lassoPath, {
     List<Offset> lassoPolygon = const [],
+    double hitTolerance = 6.0,
   }) {
     final lassoBounds = lassoPath.getBounds();
     final matched = <EditableShape>[];
     for (final s in shapes) {
-      if (!lassoBounds.overlaps(s.bounds.inflate(4))) continue;
+      if (!lassoBounds.overlaps(s.bounds.inflate(hitTolerance))) continue;
       final pts = s.samplePerimeterPoints();
       bool hit = false;
       for (final p in pts) {
@@ -917,7 +918,7 @@ class EditableShapesController {
       }
       if (!hit && lassoPolygon.length >= 2) {
         for (final p in lassoPolygon) {
-          if (s.hitTestBody(p, 6.0)) {
+          if (s.hitTestBody(p, hitTolerance)) {
             hit = true;
             break;
           }

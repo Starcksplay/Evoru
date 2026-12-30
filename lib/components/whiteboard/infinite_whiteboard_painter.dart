@@ -236,7 +236,7 @@ void _drawDryOpaqueStroke(
       ..strokeMiterLimit = 4.0
       ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
       ..strokeJoin = stroke.vectorPolylineJoin
-      ..strokeWidth = math.max(math.max(rawSize, 1.5), minVisibleWidth);
+      ..strokeWidth = math.max(rawSize, minVisibleWidth);
     canvas.drawPath(stroke.vectorPolylinePath, paint);
     return;
   }
@@ -480,8 +480,11 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
     final eraserCursor = getEraserCursorWorld();
     final hasSelectedShape = editableShapesController.selectedShape != null;
 
+    final activeSelection =
+        (selection != null && selection.pageIndex != -1) ? selection : null;
+
     if (currentStroke == null &&
-        selection == null &&
+        activeSelection == null &&
         eraserCursor == null &&
         !hasSelectedShape) {
       return;
@@ -497,17 +500,17 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
     }
 
     // 2. Selection lasso + selected bounds
-    if (selection != null) {
+    if (activeSelection != null) {
       final selPaint = Paint()
         ..color = primaryColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0 / camera.scale;
-      canvas.drawPath(selection.path, selPaint);
+      canvas.drawPath(activeSelection.path, selPaint);
 
       final fillPaint = Paint()
         ..color = primaryColor.withValues(alpha: 0.08)
         ..style = PaintingStyle.fill;
-      canvas.drawPath(selection.path, fillPaint);
+      canvas.drawPath(activeSelection.path, fillPaint);
     }
 
     // 3. Active editable shape handles overlay

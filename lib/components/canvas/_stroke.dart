@@ -164,6 +164,102 @@ class Stroke {
       points.length >= 2 &&
       toolId == .shapePen;
 
+  /// Canonical symmetric arrowhead wing half-angle (`32°` from `-u`).
+  static const double canonicalArrowWingAngleRad = 32.0 * pi / 180.0;
+
+  /// Computes ONE canonical symmetric default arrowhead from shaft endpoints
+  /// [tail] -> [tip] (`u = normalize(tip - tail)`): equal wing lengths `L`
+  /// (proportional to shaft length, reasonably clamped) at exact `±32°` from `-u`,
+  /// anchored strictly to the exact shared center [tip] vertex.
+  static ({Offset wing1, Offset wing2, double wingLength})
+  computeCanonicalArrowWings(
+    Offset tail,
+    Offset tip, {
+    double strokeWidth = 4.0,
+  }) {
+    final delta = tip - tail;
+    final shaftLen = delta.distance;
+    if (shaftLen <= 1e-6) {
+      return (wing1: tip, wing2: tip, wingLength: 0.0);
+    }
+    final ux = delta.dx / shaftLen;
+    final uy = delta.dy / shaftLen;
+    final bx = -ux;
+    final by = -uy;
+
+    final safeStroke = max(0.5, strokeWidth);
+    final minWing = max(safeStroke * 2.2, 4.0);
+    final maxWing = min(shaftLen * 0.40, max(32.0, safeStroke * 7.0));
+    final wingLen = maxWing <= minWing
+        ? shaftLen * 0.25
+        : (shaftLen * 0.22).clamp(minWing, maxWing);
+
+    final cosT = cos(canonicalArrowWingAngleRad);
+    final sinT = sin(canonicalArrowWingAngleRad);
+    final wing1 = Offset(
+      tip.dx + (bx * cosT - by * sinT) * wingLen,
+      tip.dy + (bx * sinT + by * cosT) * wingLen,
+    );
+    final wing2 = Offset(
+      tip.dx + (bx * cosT + by * sinT) * wingLen,
+      tip.dy + (-bx * sinT + by * cosT) * wingLen,
+    );
+    return (wing1: wing1, wing2: wing2, wingLength: wingLen);
+  }
+
+  /// Returns the canonical 5-vertex arrow polyline `[tail, tip, wing1, tip, wing2]`.
+  static List<Offset> canonicalArrowVertices(
+    Offset tail,
+    Offset tip, {
+    double strokeWidth = 4.0,
+  }) {
+    final head = computeCanonicalArrowWings(
+      tail,
+      tip,
+      strokeWidth: strokeWidth,
+    );
+    return [tail, tip, head.wing1, tip, head.wing2];
+  }
+
+  /// Builds a regular `.sbn2`-compatible canonical symmetric arrow [Stroke]
+  /// (`toolId: ToolId.shapePen`) from [tail] to [tip].
+  static Stroke createCanonicalArrow({
+    required Offset tail,
+    required Offset tip,
+    required Color color,
+    required double strokeWidth,
+    required bool squareCaps,
+    required HasSize page,
+    int pageIndex = 0,
+  }) {
+    final opts = StrokeOptions(
+      size: strokeWidth,
+      thinning: 0,
+      smoothing: 0,
+      streamline: 0,
+      isComplete: true,
+      simulatePressure: false,
+      start: StrokeEndOptions.start(cap: !squareCaps, taperEnabled: false),
+      end: StrokeEndOptions.end(cap: !squareCaps, taperEnabled: false),
+    );
+    final stroke = Stroke(
+      color: color,
+      pressureEnabled: false,
+      options: opts,
+      pageIndex: pageIndex,
+      page: page,
+      toolId: .shapePen,
+    );
+    final sampled = samplePolyline(
+      canonicalArrowVertices(tail, tip, strokeWidth: strokeWidth),
+    );
+    stroke.points.addAll([
+      for (final p in sampled) PointVector(p.dx, p.dy, 0.5),
+    ]);
+    stroke.markPolygonNeedsUpdating();
+    return stroke;
+  }
+
   /// Detects the 5-vertex ShapePen arrow pattern `[start, tip, wing1, tip, wing2]`
   /// and returns its separated shaft and symmetric V-head geometry.
   ({Offset start, Offset tip, Offset wing1, Offset wing2, Offset retractedShaftEnd})?
@@ -176,10 +272,10 @@ class Stroke {
     final wing1 = Offset(simplified[2].x, simplified[2].y);
     final tipB = Offset(simplified[3].x, simplified[3].y);
     final wing2 = Offset(simplified[4].x, simplified[4].y);
-    if ((tipA - tipB).distance > 1.5) return null;
+    if ((tipA - tipB).distance > max(1.5, options.size * 0.25)) return null;
     final delta = tipA - start;
     final len = delta.distance;
-    final retractFactor = hasSquareCaps ? 0.55 : 0.25;
+    final retractFactor = hasSquareCaps ? 0.55 : 0.35;
     final retract = len > 1e-6 ? min(options.size * retractFactor, len * 0.45) : 0.0;
     final retractedShaftEnd = len > 1e-6
         ? Offset(
