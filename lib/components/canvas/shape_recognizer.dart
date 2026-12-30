@@ -10,6 +10,12 @@ class DetectedLine extends DetectedShape {
   DetectedLine(this.start, this.end);
 }
 
+class DetectedArrow extends DetectedShape {
+  final Offset start;
+  final Offset end;
+  DetectedArrow(this.start, this.end);
+}
+
 /// Sirve tanto para círculos perfectos (width == height) como para óvalos estirados.
 class DetectedOval extends DetectedShape {
   final Rect rect;
@@ -30,6 +36,8 @@ class ShapeRecognizer {
   static double _hypot(double x, double y) => math.sqrt(x * x + y * y);
 
   static const double minShapeSpanPx = 60.0;
+  static const double holdToSnapMinLineLenPx = 18.0;
+  static const double liftMinLineLenPx = 60.0;
   static const double strictLiftMinSpanPx = 95.0;
   static const double strictLiftMinClosedDimPx = 60.0;
 
@@ -44,22 +52,18 @@ class ShapeRecognizer {
     required bool enabled,
   }) {
     if (!enabled) return null;
-    if (rawPoints.length < 6) return null;
-
-    final bounds = _computeBounds(rawPoints);
-    final diag = _hypot(bounds.width, bounds.height);
-    if (diag < strictLiftMinSpanPx) return null;
+    if (rawPoints.length < 4) return null;
 
     final pathLen = _pathLength(rawPoints);
-    if (pathLen < strictLiftMinSpanPx) return null;
+    if (pathLen < liftMinLineLenPx) return null;
 
     final start = rawPoints.first;
     final end = rawPoints.last;
     final chord = (end - start).distance;
 
-    // 1. Strict geometric straight line check (long, very low deviation)
-    if (chord >= 100.0 && (chord / pathLen) >= 0.96) {
-      final maxAllowedPerp = math.max(5.5, chord * 0.035);
+    // 1. Open straight line check (>= 60 px so short letters like 'l', '1', '-' are untouched)
+    if (chord >= liftMinLineLenPx && (chord / pathLen) >= 0.94) {
+      final maxAllowedPerp = math.max(5.5, chord * 0.04);
       bool allClose = true;
       for (int i = 1; i < rawPoints.length - 1; i++) {
         if (distPointToSegment(rawPoints[i], start, end) > maxAllowedPerp) {
@@ -72,6 +76,20 @@ class ShapeRecognizer {
       }
     }
 
+    // 2. Single-stroke arrow check (open shape: straight shaft + barbed head at end)
+    final arrow = _tryFitSingleStrokeArrow(
+      rawPoints,
+      minShaftLen: liftMinLineLenPx,
+    );
+    if (arrow != null) return arrow;
+
+    if (rawPoints.length < 6) return null;
+    final bounds = _computeBounds(rawPoints);
+    final diag = _hypot(bounds.width, bounds.height);
+    if (diag < strictLiftMinSpanPx || pathLen < strictLiftMinSpanPx) {
+      return null;
+    }
+
     // Closed shapes only from here on (prevents open letters like C, U, S, 2, 3, 5)
     final isClosed = chord <= diag * 0.22;
     if (!isClosed) return null;
@@ -80,7 +98,7 @@ class ShapeRecognizer {
       return null;
     }
 
-    // 2. Micro-AI classification with strict confidence
+    // 3. Micro-AI classification with strict confidence
     final pred = ShapeAI.predict(rawPoints, minConfidence: 0.78);
     switch (pred.kind) {
       case ShapeKind.oval:
@@ -113,6 +131,68 @@ class ShapeRecognizer {
         if (tri != null) return tri;
         return _tryFitOvalOrCircle(rawPoints, bounds);
     }
+  }
+
+  /// Detects a single-stroke arrow: a straight shaft from [start] to the
+  /// farthest point [tip], followed by a barbed arrowhead folding back from [tip].
+  static DetectedArrow? _tryFitSingleStrokeArrow(
+    List<Offset> rawPoints, {
+    required double minShaftLen,
+  }) {
+    if (rawPoints.length < 6) return null;
+
+    final start = rawPoints.first;
+    int tipIdx = 0;
+    double shaftLen = 0.0;
+    for (int i = 1; i < rawPoints.length; i++) {
+      final d = (rawPoints[i] - start).distance;
+      if (d > shaftLen) {
+        shaftLen = d;
+        tipIdx = i;
+      }
+    }
+
+    // Must have a meaningful shaft and an arrowhead drawn after reaching the tip
+    if (shaftLen < minShaftLen) return null;
+    if (tipIdx < 2 || tipIdx >= rawPoints.length - 2) return null;
+
+    final tip = rawPoints[tipIdx];
+    final shaftPts = rawPoints.sublist(0, tipIdx + 1);
+    final shaftPathLen = _pathLength(shaftPts);
+    if (shaftPathLen <= 0.0 || (shaftLen / shaftPathLen) < 0.90) return null;
+
+    final maxShaftDev = math.max(7.0, shaftLen * 0.08);
+    for (int i = 1; i < tipIdx; i++) {
+      if (distPointToSegment(rawPoints[i], start, tip) > maxShaftDev) {
+        return null;
+      }
+    }
+
+    // Analyze arrowhead segment after tip
+    final headPts = rawPoints.sublist(tipIdx);
+    final headPathLen = _pathLength(headPts);
+    if (headPathLen < math.max(12.0, shaftLen * 0.10)) return null;
+    if (headPathLen > shaftLen * 0.95) return null;
+
+    final dir = _normalize(tip - start);
+    final maxHeadRadius = math.max(42.0, shaftLen * 0.48);
+    double maxLateral = 0.0;
+    double minBackProj = 0.0;
+
+    for (int i = 1; i < headPts.length; i++) {
+      final rel = headPts[i] - tip;
+      if (rel.distance > maxHeadRadius) return null;
+      final projAlongShaft = rel.dx * dir.dx + rel.dy * dir.dy;
+      if (projAlongShaft < minBackProj) minBackProj = projAlongShaft;
+      final lateral = (rel.dx * dir.dy - rel.dy * dir.dx).abs();
+      if (lateral > maxLateral) maxLateral = lateral;
+    }
+
+    // Arrowhead must fold backward from tip and flare laterally off the shaft
+    if (minBackProj > -math.max(6.0, shaftLen * 0.06)) return null;
+    if (maxLateral < math.max(5.0, shaftLen * 0.05)) return null;
+
+    return DetectedArrow(start, snapAngle(start, tip));
   }
 
   static bool _fitsRectEdgesStrictly(
@@ -171,24 +251,52 @@ class ShapeRecognizer {
   }
 
   static DetectedShape? recognize(List<Offset> rawPoints) {
+    if (rawPoints.length < 2) return null;
+
+    final pathLen = _pathLength(rawPoints);
+    final start = rawPoints.first;
+    final end = rawPoints.last;
+    final chord = (end - start).distance;
+
+    // Explicit Hold-to-Snap on short or long straight lines (>= 18 px, discarding < 18 px taps)
+    if (chord >= holdToSnapMinLineLenPx &&
+        pathLen >= holdToSnapMinLineLenPx &&
+        (chord / pathLen) >= 0.90) {
+      final maxAllowedPerp = math.max(6.0, chord * 0.08);
+      bool allClose = true;
+      for (int i = 1; i < rawPoints.length - 1; i++) {
+        if (distPointToSegment(rawPoints[i], start, end) > maxAllowedPerp) {
+          allClose = false;
+          break;
+        }
+      }
+      if (allClose) {
+        return DetectedLine(start, snapAngle(start, end));
+      }
+    }
+
+    // Single-stroke arrow on Hold-to-Snap
+    final geomArrow = _tryFitSingleStrokeArrow(
+      rawPoints,
+      minShaftLen: 40.0,
+    );
+    if (geomArrow != null) return geomArrow;
+
     if (rawPoints.length < 5) return null;
 
     final bounds = _computeBounds(rawPoints);
     final diag = _hypot(bounds.width, bounds.height);
     if (diag < minShapeSpanPx) return null;
 
-    final pathLen = _pathLength(rawPoints);
     if (pathLen < minShapeSpanPx) return null;
-
-    final start = rawPoints.first;
-    final end = rawPoints.last;
 
     // Micro-IA MLP (14 -> 24 -> 16 -> 6)
     final pred = ShapeAI.predict(rawPoints, minConfidence: 0.68);
     switch (pred.kind) {
       case ShapeKind.line:
-        final chord = (end - start).distance;
-        if (chord < minShapeSpanPx || (chord / pathLen) < 0.92) return null;
+        if (chord < holdToSnapMinLineLenPx || (chord / pathLen) < 0.90) {
+          return null;
+        }
         final maxAllowedPerp = math.max(8.0, chord * 0.06);
         for (int i = 1; i < rawPoints.length - 1; i++) {
           if (distPointToSegment(rawPoints[i], start, end) > maxAllowedPerp) {
@@ -207,7 +315,7 @@ class ShapeRecognizer {
             tip = p;
           }
         }
-        return DetectedLine(start, snapAngle(start, tip));
+        return DetectedArrow(start, snapAngle(start, tip));
 
       case ShapeKind.oval:
         final w = bounds.width;

@@ -26,6 +26,7 @@ import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/data/tools/laser_pointer.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:saber/data/tools/pencil.dart';
+import 'package:saber/data/tools/recolor_pen.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/data/tools/shape_pen.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -202,6 +203,7 @@ class _ToolbarState extends State<Toolbar> {
 
     final currentColor = switch (widget.currentTool) {
       final Pen pen => pen.color,
+      final RecolorPen recolor => recolor.color,
       final Select select => select.getDominantStrokeColor(),
       _ => null,
     };
@@ -370,6 +372,82 @@ class _ToolbarState extends State<Toolbar> {
                   );
                 },
               ),
+              .recolor => SingleChildScrollView(
+                scrollDirection:
+                    isToolbarVertical ? Axis.vertical : Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                child: Flex(
+                  direction:
+                      isToolbarVertical ? Axis.vertical : Axis.horizontal,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final named in ColorBar.colorPresets.take(10))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3,
+                          vertical: 2,
+                        ),
+                        child: Tooltip(
+                          message: named.name,
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () {
+                              widget.setColor(named.color);
+                              setState(() {});
+                            },
+                            child: Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                color: named.color.withInversion(invert),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: RecolorPen.currentRecolorPen.color
+                                              .withAlpha(255)
+                                              .toARGB32() ==
+                                          named.color.toARGB32()
+                                      ? colorScheme.primary
+                                      : colorScheme.onSurface
+                                          .withValues(alpha: 0.25),
+                                  width: RecolorPen.currentRecolorPen.color
+                                              .withAlpha(255)
+                                              .toARGB32() ==
+                                          named.color.toARGB32()
+                                      ? 2.5
+                                      : 1,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 8, height: 8),
+                    SizedBox(
+                      width: 110,
+                      child: Slider(
+                        min: 4,
+                        max: 20,
+                        value: RecolorPen.currentRecolorPen.size.clamp(
+                          4.0,
+                          20.0,
+                        ),
+                        onChanged: (v) {
+                          setState(() {
+                            RecolorPen.currentRecolorPen.size = v;
+                          });
+                        },
+                      ),
+                    ),
+                    Text(
+                      '${RecolorPen.currentRecolorPen.size.round()}',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                  ],
+                ),
+              ),
             },
           );
         },
@@ -532,6 +610,27 @@ class _ToolbarState extends State<Toolbar> {
                           ),
                         ),
                       ),
+              ),
+              ToolbarIconButton(
+                tooltip: t.evoru.editor.recolorPenTooltip,
+                selected: widget.currentTool is RecolorPen,
+                enabled: !widget.readOnly,
+                onPressed: () {
+                  if (widget.currentTool is RecolorPen) {
+                    toolOptionsType.value = toolOptionsType.value == .recolor
+                        ? .hide
+                        : .recolor;
+                  } else {
+                    toolOptionsType.value = .recolor;
+                    widget.setTool(RecolorPen.currentRecolorPen);
+                  }
+                },
+                padding: buttonPadding,
+                child: _RecolorToolbarIcon(
+                  color: RecolorPen.currentRecolorPen.color
+                      .withInversion(invert)
+                      .withValues(alpha: 1),
+                ),
               ),
               ToolbarIconButton(
                 tooltip: t.editor.toolbar.select,
@@ -741,7 +840,42 @@ class _ToolbarState extends State<Toolbar> {
   }
 }
 
-enum ToolOptions { hide, pen, highlighter, pencil, shape, select, eraser }
+enum ToolOptions { hide, pen, highlighter, pencil, shape, select, eraser, recolor }
+
+class _RecolorToolbarIcon extends StatelessWidget {
+  const _RecolorToolbarIcon({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 22,
+      height: 22,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Positioned(
+            top: 0,
+            child: Icon(Icons.format_color_fill, size: 18),
+          ),
+          Positioned(
+            bottom: 0,
+            left: 2,
+            right: 2,
+            child: Container(
+              height: 4,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _AutoShapeToolbarIcon extends StatelessWidget {
   const _AutoShapeToolbarIcon({required this.selected});

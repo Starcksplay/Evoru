@@ -37,27 +37,66 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
       );
 
       if (exportPdf) {
-        List<int>? selectedIndices;
         if (selectedFiles.length == 1 && coreInfo.pages.isNotEmpty) {
           final selection = await showExportPagesDialog(
             context: context,
             totalPages: coreInfo.pages.length,
             isPdfMode: true,
+            initialFileName: fileNameWithoutExtension,
           );
           if (selection == null ||
               (!selection.mergeAll && selection.selectedIndices.isEmpty)) {
             if (mounted) setState(() => _currentlyExporting = false);
             return;
           }
-          selectedIndices = selection.mergeAll
-              ? null
-              : selection.selectedIndices;
+          if (!mounted) break;
+          if (selection.mergeAll || selection.mergeSelectedInOnePdf) {
+            final pdfDoc = await EditorExporter.generatePdf(
+              coreInfo,
+              context,
+              selectedPageIndices:
+                  selection.mergeAll ? null : selection.selectedIndices,
+            );
+            final pdfBytes = await pdfDoc.save();
+            if (!mounted) break;
+            await FileManager.exportFile(
+              buildExportFileName(
+                baseName: selection.fileName,
+                extension: 'pdf',
+                isSingleOutput: true,
+              ),
+              pdfBytes,
+              context: context,
+            );
+          } else {
+            for (final pageIndex in selection.selectedIndices) {
+              if (!mounted) break;
+              final pdfDoc = await EditorExporter.generatePdf(
+                coreInfo,
+                context,
+                selectedPageIndices: [pageIndex],
+              );
+              final pdfBytes = await pdfDoc.save();
+              if (!mounted) break;
+              await FileManager.exportFile(
+                buildExportFileName(
+                  baseName: selection.fileName,
+                  extension: 'pdf',
+                  isSingleOutput: false,
+                  pageNumber: pageIndex + 1,
+                ),
+                pdfBytes,
+                context: context,
+              );
+            }
+          }
+          if (mounted) setState(() => _currentlyExporting = false);
+          return;
         }
         if (!mounted) break;
         final pdfDoc = await EditorExporter.generatePdf(
           coreInfo,
           context,
-          selectedPageIndices: selectedIndices,
         );
         final pdfBytes = await pdfDoc.save();
         files.add(

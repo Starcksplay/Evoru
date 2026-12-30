@@ -192,14 +192,15 @@ class ShapePen extends Pen {
     required bool isComplete,
   }) {
     final page = _page!;
+    final squareCaps = stows.evoruSquareLineCaps.value;
     final opts = options.copyWith(
       isComplete: true,
       simulatePressure: false,
       smoothing: 0,
       streamline: 0,
-    )
-      ..start.taperEnabled = false
-      ..end.taperEnabled = false;
+      start: StrokeEndOptions.start(cap: !squareCaps, taperEnabled: false),
+      end: StrokeEndOptions.end(cap: !squareCaps, taperEnabled: false),
+    );
 
     switch (selectedShape) {
       case ShapeKind.rectangle:

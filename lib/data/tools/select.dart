@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_circle_stroke.dart';
 import 'package:saber/components/canvas/_rectangle_stroke.dart';
@@ -196,8 +198,26 @@ class Select extends Tool {
     return true;
   }
 
+  /// Structural/large stroke threshold (px) for Pass 2 anti-drag guard.
+  static const double _structuralMaxExtent = 160.0;
+  static const int _maxExpansionHops = 2;
+  static const double _fractionMaxHorizontalWidth = 180.0;
+  static const double _fractionMaxDiagonalLength = 120.0;
+  static const double _fractionNeighborTolerance = 8.0;
+  static const double _fractionBetweenMargin = 28.0;
+  static const double _fractionDirectVerticalDist = 14.0;
+
   /// Adds any [strokes], [images], and editable shapes that intersect or
   /// have at least one point inside the lasso selection polygon.
+  ///
+  /// Uses two passes:
+  /// - Pass 1 (Direct selection, NO restrictions): every stroke with a point
+  ///   inside the lasso polygon or a segment crossing the lasso border enters
+  ///   the selection, including long lines (>160 px), table borders, and shapePen.
+  /// - Pass 2 (Local expansion, up to 2 transitive hops): pulls in touching or
+  ///   near-touching writing strokes (e.g. both parts of "T", "H", "A", "+")
+  ///   while ignoring shapePen and large structural strokes (>160 px), plus a
+  ///   targeted exception for isolated short fraction bars ("1/2" vertical or "/").
   void onDragEnd(
     List<Stroke> strokes,
     List<EditorImage> images, [
@@ -210,6 +230,15 @@ class Select extends Tool {
     final lassoBounds = selectResult.path.getBounds();
     final lassoPolygon = List<Offset>.unmodifiable(_dragPoints);
 
+    // Precompute fast bounds once per stroke for O(1) pre-filtering.
+    final strokeBounds = List<Rect>.generate(
+      strokes.length,
+      (i) => strokes[i].fastBounds,
+      growable: false,
+    );
+    final selectedIndices = <int>{};
+
+    // Pass 1 — Direct selection (NO restrictions)
     for (int i = 0; i < strokes.length; i++) {
       final stroke = strokes[i];
       if (strokeIntersectsLasso(
@@ -218,7 +247,7 @@ class Select extends Tool {
         lassoPolygon,
         lassoBounds,
       )) {
-        selectResult.strokes.add(stroke);
+        selectedIndices.add(i);
       }
     }
 
@@ -243,28 +272,32 @@ class Select extends Tool {
     }
 
     // Fallback: if lasso came very close to a line or shape without intersecting, select it.
-    if (selectResult.strokes.isEmpty &&
+    if (selectedIndices.isEmpty &&
         selectResult.images.isEmpty &&
         selectResult.shapes.isEmpty) {
-      Stroke? bestHit;
+      int? bestHitIdx;
       double bestDist = 26.0;
       final probePts = _dragPoints.isNotEmpty
           ? _dragPoints
           : [lassoBounds.center];
-      for (final s in strokes.reversed) {
-        if (!boundsTouchOrOverlap(s.fastBounds.inflate(bestDist), lassoBounds)) {
+      for (int i = strokes.length - 1; i >= 0; i--) {
+        if (!boundsTouchOrOverlap(
+          strokeBounds[i].inflate(bestDist),
+          lassoBounds,
+        )) {
           continue;
         }
+        final s = strokes[i];
         for (final pt in probePts) {
           final d = distanceToStroke(pt, s);
           if (d < bestDist) {
             bestDist = d;
-            bestHit = s;
+            bestHitIdx = i;
           }
         }
       }
-      if (bestHit != null) {
-        selectResult.strokes.add(bestHit);
+      if (bestHitIdx != null) {
+        selectedIndices.add(bestHitIdx);
       } else if (shapesController != null) {
         for (final shape in shapesController.shapes.reversed) {
           if (probePts.any((pt) => shape.hitTestBody(pt, 26.0))) {
@@ -275,11 +308,371 @@ class Select extends Tool {
       }
     }
 
+    // Pass 2 — Local expansion for multi-stroke letters (up to 2 transitive hops)
+    // + isolated fraction bar exception (vertical or diagonal "/").
+    if (selectedIndices.isNotEmpty) {
+      // Seed frontier with non-structural writing strokes from Pass 1.
+      var frontier = <int>[
+        for (final idx in selectedIndices)
+          if (!_isStructuralOrShape(strokes[idx], strokeBounds[idx])) idx,
+      ];
+
+      for (int hop = 0; hop < _maxExpansionHops && frontier.isNotEmpty; hop++) {
+        final nextFrontier = <int>[];
+        for (int candidateIdx = 0; candidateIdx < strokes.length; candidateIdx++) {
+          if (selectedIndices.contains(candidateIdx)) continue;
+          final candidate = strokes[candidateIdx];
+          final candBounds = strokeBounds[candidateIdx];
+          if (_isStructuralOrShape(candidate, candBounds)) continue;
+
+          bool matched = false;
+          for (final seedIdx in frontier) {
+            final seed = strokes[seedIdx];
+            final threshold =
+                math.max(seed.options.size, candidate.options.size) * 0.9 + 4.0;
+            if (!boundsTouchOrOverlap(
+              strokeBounds[seedIdx].inflate(threshold),
+              candBounds,
+            )) {
+              continue;
+            }
+            if (_strokeToStrokeDistance(seed, candidate) <= threshold) {
+              matched = true;
+              break;
+            }
+          }
+          if (matched) {
+            selectedIndices.add(candidateIdx);
+            nextFrontier.add(candidateIdx);
+          }
+        }
+        frontier = nextFrontier;
+      }
+
+      // Fraction bar exception (evaluated against currently selected writing strokes;
+      // added bars do NOT chain into large strokes or other shapePen strokes).
+      final writingSelected = <int>[
+        for (final idx in selectedIndices)
+          if (!_isStructuralOrShape(strokes[idx], strokeBounds[idx])) idx,
+      ];
+
+      if (writingSelected.isNotEmpty) {
+        final fractionAdditions = <int>[];
+        for (int candIdx = 0; candIdx < strokes.length; candIdx++) {
+          if (selectedIndices.contains(candIdx)) continue;
+          final candidate = strokes[candIdx];
+          final candBounds = strokeBounds[candIdx];
+
+          final fracKind = _classifyFractionBarCandidate(candidate, candBounds);
+          if (fracKind == _FractionBarKind.none) continue;
+
+          // Must NOT touch or sit within 8 px of another shapePen or large (>160 px) stroke.
+          if (_touchesStructuralOrShape(
+            candIdx,
+            strokes,
+            strokeBounds,
+            _fractionNeighborTolerance,
+          )) {
+            continue;
+          }
+
+          if (_shouldIncludeFractionBar(
+            candidate,
+            candBounds,
+            fracKind,
+            writingSelected,
+            strokes,
+            strokeBounds,
+          )) {
+            fractionAdditions.add(candIdx);
+          }
+        }
+        selectedIndices.addAll(fractionAdditions);
+      }
+    }
+
+    // Preserve original page z-order in selectResult.strokes
+    for (int i = 0; i < strokes.length; i++) {
+      if (selectedIndices.contains(i)) {
+        selectResult.strokes.add(strokes[i]);
+      }
+    }
+
     if ((selectResult.strokes.isNotEmpty || selectResult.shapes.isNotEmpty) &&
         selectResult.images.isEmpty) {
       final box = computeSelectionBounds(selectResult).inflate(24);
       selectResult.path = Path()..addRect(box);
     }
+  }
+
+  static bool _isLargeStroke(Rect bounds) {
+    return bounds.width > _structuralMaxExtent ||
+        bounds.height > _structuralMaxExtent;
+  }
+
+  static bool _isStructuralOrShape(Stroke stroke, Rect bounds) {
+    if (stroke.toolId == ToolId.shapePen) return true;
+    if (stroke is CircleStroke || stroke is RectangleStroke) return true;
+    return _isLargeStroke(bounds);
+  }
+
+  static _FractionBarKind _classifyFractionBarCandidate(
+    Stroke stroke,
+    Rect bounds,
+  ) {
+    if (stroke is CircleStroke || stroke is RectangleStroke) {
+      return _FractionBarKind.none;
+    }
+    final pts = stroke.rawCenterPoints;
+    if (pts.length < 2) return _FractionBarKind.none;
+
+    double minX = double.infinity, minY = double.infinity;
+    double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
+    for (final p in pts) {
+      if (p.dx < minX) minX = p.dx;
+      if (p.dy < minY) minY = p.dy;
+      if (p.dx > maxX) maxX = p.dx;
+      if (p.dy > maxY) maxY = p.dy;
+    }
+    final w = maxX - minX;
+    final h = maxY - minY;
+
+    // 1. Short horizontal / nearly-horizontal bar
+    if (w >= 8.0 &&
+        w <= _fractionMaxHorizontalWidth &&
+        h <= math.max(14.0, w * 0.25)) {
+      return _FractionBarKind.horizontal;
+    }
+
+    // 2. Short diagonal "/" bar (length <= 120 px)
+    final diagLen = math.sqrt(w * w + h * h);
+    if (diagLen >= 8.0 &&
+        diagLen <= _fractionMaxDiagonalLength &&
+        w >= 4.0 &&
+        h >= 4.0) {
+      final a = pts.first;
+      final b = pts.last;
+      final chord = (b - a).distance;
+      if (chord >= 8.0 && chord <= _fractionMaxDiagonalLength) {
+        final maxDev = math.max(10.0, chord * 0.22);
+        bool roughlyStraight = true;
+        for (int i = 1; i < pts.length - 1; i++) {
+          if (distanceToSegment(pts[i], a, b) > maxDev) {
+            roughlyStraight = false;
+            break;
+          }
+        }
+        if (roughlyStraight) {
+          return _FractionBarKind.diagonal;
+        }
+      }
+    }
+
+    return _FractionBarKind.none;
+  }
+
+  static bool _touchesStructuralOrShape(
+    int candidateIdx,
+    List<Stroke> strokes,
+    List<Rect> strokeBounds,
+    double tolerance,
+  ) {
+    final candidate = strokes[candidateIdx];
+    final inflated = strokeBounds[candidateIdx].inflate(tolerance);
+    for (int i = 0; i < strokes.length; i++) {
+      if (i == candidateIdx) continue;
+      final other = strokes[i];
+      final otherBounds = strokeBounds[i];
+      if (other.toolId != ToolId.shapePen &&
+          other is! CircleStroke &&
+          other is! RectangleStroke &&
+          !_isLargeStroke(otherBounds)) {
+        continue;
+      }
+      if (!boundsTouchOrOverlap(inflated, otherBounds)) continue;
+      if (_strokeToStrokeDistance(candidate, other) <= tolerance) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static bool _shouldIncludeFractionBar(
+    Stroke bar,
+    Rect barBounds,
+    _FractionBarKind kind,
+    List<int> writingSelected,
+    List<Stroke> strokes,
+    List<Rect> strokeBounds,
+  ) {
+    if (kind == _FractionBarKind.horizontal) {
+      bool hasAbove = false;
+      bool hasBelow = false;
+      final barCenterY = barBounds.center.dy;
+      final searchBounds = Rect.fromLTRB(
+        barBounds.left,
+        barBounds.top - _fractionBetweenMargin,
+        barBounds.right,
+        barBounds.bottom + _fractionBetweenMargin,
+      );
+
+      for (final idx in writingSelected) {
+        final sb = strokeBounds[idx];
+        if (!boundsTouchOrOverlap(searchBounds, sb)) continue;
+        // Horizontal overlap check
+        if (sb.right < barBounds.left || sb.left > barBounds.right) continue;
+
+        final vGap = _verticalGap(barBounds, sb);
+        // Direct proximity rule (<= 14 px vertical distance with horizontal overlap)
+        if (vGap <= _fractionDirectVerticalDist) {
+          return true;
+        }
+        // "In-between" rule (up to ~28 px above and below)
+        if (vGap <= _fractionBetweenMargin) {
+          if (sb.center.dy < barCenterY) {
+            hasAbove = true;
+          } else if (sb.center.dy > barCenterY) {
+            hasBelow = true;
+          }
+          if (hasAbove && hasBelow) return true;
+        }
+      }
+      return false;
+    }
+
+    // Diagonal "/" bar
+    bool hasLeft = false;
+    bool hasRight = false;
+    final barCenterX = barBounds.center.dx;
+    final expanded = barBounds.inflate(_fractionBetweenMargin);
+
+    for (final idx in writingSelected) {
+      final sel = strokes[idx];
+      final sb = strokeBounds[idx];
+      if (!boundsTouchOrOverlap(expanded, sb)) continue;
+
+      final directThreshold =
+          math.max(bar.options.size, sel.options.size) * 0.9 + 6.0;
+      if (boundsTouchOrOverlap(barBounds.inflate(directThreshold), sb) &&
+          _strokeToStrokeDistance(bar, sel) <= directThreshold) {
+        return true;
+      }
+
+      // "In-between" rule on both sides of diagonal "/"
+      final vGap = _verticalGap(barBounds, sb);
+      final hGap = _horizontalGap(barBounds, sb);
+      if (vGap <= _fractionBetweenMargin && hGap <= _fractionBetweenMargin) {
+        if (sb.center.dx < barCenterX) {
+          hasLeft = true;
+        } else if (sb.center.dx > barCenterX) {
+          hasRight = true;
+        }
+        if (hasLeft && hasRight) return true;
+      }
+    }
+    return false;
+  }
+
+  static double _verticalGap(Rect a, Rect b) {
+    if (b.bottom < a.top) return a.top - b.bottom;
+    if (b.top > a.bottom) return b.top - a.bottom;
+    return 0.0;
+  }
+
+  static double _horizontalGap(Rect a, Rect b) {
+    if (b.right < a.left) return a.left - b.right;
+    if (b.left > a.right) return b.left - a.right;
+    return 0.0;
+  }
+
+  static List<Offset> _strokePolyline(Stroke s) {
+    if (s is CircleStroke || s is RectangleStroke) {
+      return s.lowQualityPolygon;
+    }
+    final raw = s.rawCenterPoints;
+    if (raw.isNotEmpty) return raw;
+    return s.lowQualityPolygon;
+  }
+
+  static double _segmentToSegmentDistance(
+    Offset a1,
+    Offset a2,
+    Offset b1,
+    Offset b2,
+  ) {
+    if (segmentsIntersect(a1, a2, b1, b2)) return 0.0;
+    final d1 = distanceToSegment(a1, b1, b2);
+    final d2 = distanceToSegment(a2, b1, b2);
+    final d3 = distanceToSegment(b1, a1, a2);
+    final d4 = distanceToSegment(b2, a1, a2);
+    return math.min(math.min(d1, d2), math.min(d3, d4));
+  }
+
+  static double _strokeToStrokeDistance(Stroke a, Stroke b) {
+    final polyA = _strokePolyline(a);
+    final polyB = _strokePolyline(b);
+    if (polyA.isEmpty || polyB.isEmpty) return double.infinity;
+
+    final closedA = a is CircleStroke || a is RectangleStroke;
+    final closedB = b is CircleStroke || b is RectangleStroke;
+
+    if (polyA.length == 1 && polyB.length == 1) {
+      return double.infinity;
+    }
+    if (polyA.length == 1) {
+      final p = polyA.first;
+      double best = double.infinity;
+      final segB = closedB ? polyB.length : polyB.length - 1;
+      for (int j = 0; j < segB; j++) {
+        final d = distanceToSegment(p, polyB[j], polyB[(j + 1) % polyB.length]);
+        if (d < best) best = d;
+      }
+      return best;
+    }
+    if (polyB.length == 1) {
+      final p = polyB.first;
+      double best = double.infinity;
+      final segA = closedA ? polyA.length : polyA.length - 1;
+      for (int i = 0; i < segA; i++) {
+        final d = distanceToSegment(p, polyA[i], polyA[(i + 1) % polyA.length]);
+        if (d < best) best = d;
+      }
+      return best;
+    }
+
+    double best = double.infinity;
+    final segA = closedA ? polyA.length : polyA.length - 1;
+    final segB = closedB ? polyB.length : polyB.length - 1;
+
+    for (int i = 0; i < segA; i++) {
+      final a1 = polyA[i];
+      final a2 = polyA[(i + 1) % polyA.length];
+      final aMinX = math.min(a1.dx, a2.dx);
+      final aMaxX = math.max(a1.dx, a2.dx);
+      final aMinY = math.min(a1.dy, a2.dy);
+      final aMaxY = math.max(a1.dy, a2.dy);
+
+      for (int j = 0; j < segB; j++) {
+        final b1 = polyB[j];
+        final b2 = polyB[(j + 1) % polyB.length];
+        if (best.isFinite) {
+          final bMinX = math.min(b1.dx, b2.dx);
+          final bMaxX = math.max(b1.dx, b2.dx);
+          final bMinY = math.min(b1.dy, b2.dy);
+          final bMaxY = math.max(b1.dy, b2.dy);
+          if (aMaxX + best < bMinX ||
+              bMaxX + best < aMinX ||
+              aMaxY + best < bMinY ||
+              bMaxY + best < aMinY) {
+            continue;
+          }
+        }
+        final d = _segmentToSegmentDistance(a1, a2, b1, b2);
+        if (d == 0.0) return 0.0;
+        if (d < best) best = d;
+      }
+    }
+    return best;
   }
 
   /// Inclusive bounding-box overlap test (handles zero-width/height lines).
@@ -454,6 +847,8 @@ class Select extends Tool {
     return pointsInside / polygon.length;
   }
 }
+
+enum _FractionBarKind { none, horizontal, diagonal }
 
 class SelectResult {
   int pageIndex;

@@ -25,6 +25,10 @@ class Stroke {
   List<Offset> get rawCenterPoints =>
       [for (final p in points) Offset(p.x, p.y)];
 
+  /// Whether this stroke uses square line caps and miter joins (persisted via
+  /// `options.start.cap == false && options.end.cap == false` in `.sbn2`).
+  bool get hasSquareCaps => !options.start.cap && !options.end.cap;
+
   /// Returns true if this stroke is a straight line segment (even when densely sampled).
   bool get isStraightLineShape {
     if (points.length < 2) return false;

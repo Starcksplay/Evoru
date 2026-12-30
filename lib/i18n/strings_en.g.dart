@@ -1907,6 +1907,24 @@ class Translations$evoru$settings$en {
 
 	/// en: 'Default line thickness'
 	String get lineThicknessTitle => 'Default line thickness';
+
+	/// en: 'Lenovo Tab Pen Plus button'
+	String get lenovoStylusButtonTitle => 'Lenovo Tab Pen Plus button';
+
+	/// en: 'Hold button for temporary eraser, double-click for lasso'
+	String get lenovoStylusButtonSubtitle => 'Hold button for temporary eraser, double-click for lasso';
+
+	/// en: 'Finger lasso gesture: tap + drag'
+	String get fingerTapDragLassoTitle => 'Finger lasso gesture: tap + drag';
+
+	/// en: 'Tap once, then tap and drag with one finger for instant lasso'
+	String get fingerTapDragLassoSubtitle => 'Tap once, then tap and drag with one finger for instant lasso';
+
+	/// en: 'Square caps on lines and shapes'
+	String get squareLineCapsTitle => 'Square caps on lines and shapes';
+
+	/// en: 'Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables'
+	String get squareLineCapsSubtitle => 'Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables';
 }
 
 // Path: evoru.patterns
@@ -2000,6 +2018,12 @@ class Translations$evoru$editor$en {
 
 	/// en: 'Auto-shapes on lift'
 	String get autoShapeOnLiftTooltip => 'Auto-shapes on lift';
+
+	/// en: 'Recolor ink'
+	String get recolorPenTooltip => 'Recolor ink';
+
+	/// en: 'Tip size'
+	String get recolorPenSize => 'Tip size';
 }
 
 // Path: evoru.exportPdf
@@ -2021,6 +2045,12 @@ class Translations$evoru$exportPdf$en {
 
 	/// en: 'Merge all pages into one PDF'
 	String get mergeAllInOnePdf => 'Merge all pages into one PDF';
+
+	/// en: 'Merge selected pages into one PDF'
+	String get mergeSelectedInOnePdf => 'Merge selected pages into one PDF';
+
+	/// en: 'File name'
+	String get fileNameLabel => 'File name';
 
 	/// en: 'Tap the pages you want to export:'
 	String get selectPagesHint => 'Tap the pages you want to export:';

@@ -533,6 +533,12 @@ evoru:
     intensityNormal: Normal
     intensityBold: Bold
     lineThicknessTitle: Default line thickness
+    lenovoStylusButtonTitle: "Lenovo Tab Pen Plus button"
+    lenovoStylusButtonSubtitle: "Hold button for temporary eraser, double-click for lasso"
+    fingerTapDragLassoTitle: "Finger lasso gesture: tap + drag"
+    fingerTapDragLassoSubtitle: "Tap once, then tap and drag with one finger for instant lasso"
+    squareLineCapsTitle: "Square caps on lines and shapes"
+    squareLineCapsSubtitle: "Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables"
   patterns:
     graph: Engineering grid
     isometric: Isometric
@@ -558,11 +564,15 @@ evoru:
     resizeTooltip: "Resize"
     hideToolbarTooltip: "Hide toolbar"
     autoShapeOnLiftTooltip: "Auto-shapes on lift"
+    recolorPenTooltip: "Recolor ink"
+    recolorPenSize: "Tip size"
   exportPdf:
     title: "Export to PDF"
     titleImages: "Export as images"
     pageCount: "This document has $n pages."
     mergeAllInOnePdf: "Merge all pages into one PDF"
+    mergeSelectedInOnePdf: "Merge selected pages into one PDF"
+    fileNameLabel: "File name"
     selectPagesHint: "Tap the pages you want to export:"
     pagesHint: "Pages (e.g. 1, 3, 5-8)"
     currentPageOnly: "Page $n only"

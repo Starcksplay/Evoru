@@ -50,12 +50,14 @@ import 'package:saber/data/extensions/matrix4_extensions.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/note_position_service.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/data/stylus_button_service.dart';
 import 'package:saber/data/tools/_tool.dart';
 import 'package:saber/data/tools/eraser.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/data/tools/laser_pointer.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:saber/data/tools/pencil.dart';
+import 'package:saber/data/tools/recolor_pen.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/data/tools/shape_pen.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -167,7 +169,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       _lastNonEraserTool = tool;
       _clearEraserCursor();
     }
-    stows.lastTool.value = tool.toolId;
+    if (tool is! RecolorPen) {
+      stows.lastTool.value = tool.toolId;
+    }
   }
 
   void _clearEraserCursor() {
@@ -201,6 +205,117 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   var stylusButtonWasPressed = false;
   var _toolbarCollapsed = false;
   var _isLoadingNote = true;
+
+  // Lenovo Tab Pen Plus Bluetooth button controller (keyCodes 600-604)
+  LenovoStylusButtonController? _lenovoStylusController;
+  bool _isDrawingStroke = false;
+
+  // Temporary 1-finger tap + drag Lasso state
+  Tool? _toolBeforeFingerLasso;
+  int? _fingerLassoPageIndex;
+
+  void _syncLenovoStylusButtonListener() {
+    if (stows.evoruLenovoStylusButtonEnabled.value) {
+      _lenovoStylusController ??= LenovoStylusButtonController(
+        getCurrentTool: () => currentTool,
+        setCurrentTool: (tool) {
+          currentTool = tool;
+          if (mounted) setState(() {});
+        },
+        isActivelyDrawing: () => _isDrawingStroke,
+        onBeforeActivateTempEraser: () {
+          if (Pen.currentStroke != null) {
+            Pen.currentStroke = null;
+          }
+        },
+      );
+      unawaited(
+        StylusButtonService.instance.attach(
+          _lenovoStylusController!.handleKeyEvent,
+        ),
+      );
+    } else {
+      unawaited(StylusButtonService.instance.detach());
+      _lenovoStylusController?.dispose();
+      _lenovoStylusController = null;
+    }
+  }
+
+  void _restoreToolAfterFingerLasso() {
+    final prev = _toolBeforeFingerLasso;
+    _toolBeforeFingerLasso = null;
+    if (prev != null &&
+        currentTool is Select &&
+        !Select.currentSelect.doneSelecting) {
+      currentTool = prev;
+    }
+  }
+
+  void _onFingerLassoStart(Offset startGlobalPos, Offset currentGlobalPos) {
+    if (coreInfo.readOnly) return;
+    final pageIdx =
+        onWhichPageIsFocalPoint(startGlobalPos) ??
+        onWhichPageIsFocalPoint(currentGlobalPos);
+    if (pageIdx == null) return;
+    final page = coreInfo.pages[pageIdx];
+    if (page.renderBox == null) return;
+
+    HapticFeedback.selectionClick();
+    if (currentTool is! Select) {
+      _toolBeforeFingerLasso ??= currentTool;
+      currentTool = Select.currentSelect;
+    }
+    _fingerLassoPageIndex = pageIdx;
+    final localStart = page.renderBox!.globalToLocal(startGlobalPos);
+    final localCurrent = page.renderBox!.globalToLocal(currentGlobalPos);
+    Select.currentSelect.onDragStart(localStart, pageIdx);
+    Select.currentSelect.onDragUpdate(localCurrent);
+    page.redrawStrokes();
+    if (mounted) setState(() {});
+  }
+
+  void _onFingerLassoUpdate(Offset currentGlobalPos) {
+    final pageIdx = _fingerLassoPageIndex;
+    if (pageIdx == null || pageIdx >= coreInfo.pages.length) return;
+    final page = coreInfo.pages[pageIdx];
+    if (page.renderBox == null) return;
+    final localPos = page.renderBox!.globalToLocal(currentGlobalPos);
+    Select.currentSelect.onDragUpdate(localPos);
+    _schedulePageRedraw(page);
+  }
+
+  void _onFingerLassoEnd(Offset endGlobalPos) {
+    final pageIdx = _fingerLassoPageIndex;
+    _fingerLassoPageIndex = null;
+    if (pageIdx == null || pageIdx >= coreInfo.pages.length) return;
+    final page = coreInfo.pages[pageIdx];
+    if (page.renderBox != null) {
+      final localPos = page.renderBox!.globalToLocal(endGlobalPos);
+      Select.currentSelect.onDragUpdate(localPos);
+    }
+    Select.currentSelect.onDragEnd(
+      page.strokes,
+      page.images,
+      page.editableShapesController,
+    );
+    if (Select.currentSelect.selectResult.isEmpty) {
+      Select.currentSelect.unselect();
+      _restoreToolAfterFingerLasso();
+    }
+    page.redrawStrokes();
+    if (mounted) setState(() {});
+  }
+
+  void _onFingerLassoCancel() {
+    final pageIdx = _fingerLassoPageIndex;
+    _fingerLassoPageIndex = null;
+    Select.currentSelect.unselect();
+    _restoreToolAfterFingerLasso();
+    if (pageIdx != null && pageIdx < coreInfo.pages.length) {
+      coreInfo.pages[pageIdx].redrawStrokes();
+    }
+    if (mounted) setState(() {});
+  }
 
   // Interactive line endpoint stretching & shape corner resizing in Select tool
   Stroke? _stretchingLine;
@@ -347,6 +462,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     Stroke stroke,
   ) {
     final id = 'shape_${++_nextEditableShapeId}';
+    final squareCaps = stows.evoruSquareLineCaps.value;
     return switch (detected) {
       DetectedLine(:final start, :final end) => EditableLine(
         id: id,
@@ -354,24 +470,37 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         end: end,
         color: stroke.color,
         strokeWidth: stroke.options.size,
+        squareCaps: squareCaps,
+      ),
+      DetectedArrow(:final start, :final end) => EditableLine(
+        id: id,
+        start: start,
+        end: end,
+        color: stroke.color,
+        strokeWidth: stroke.options.size,
+        squareCaps: squareCaps,
+        isArrow: true,
       ),
       DetectedOval(:final rect) => EditableOval(
         id: id,
         rect: rect,
         color: stroke.color,
         strokeWidth: stroke.options.size,
+        squareCaps: squareCaps,
       ),
       DetectedRect(:final rect) => EditableRect(
         id: id,
         rect: rect,
         color: stroke.color,
         strokeWidth: stroke.options.size,
+        squareCaps: squareCaps,
       ),
       DetectedPolygon(:final vertices) => EditablePolygon(
         id: id,
         vertices: List<Offset>.from(vertices),
         color: stroke.color,
         strokeWidth: stroke.options.size,
+        squareCaps: squareCaps,
       ),
     };
   }
@@ -448,6 +577,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
     _initAsync();
     _assignKeybindings();
+    stows.evoruLenovoStylusButtonEnabled.addListener(
+      _syncLenovoStylusButtonListener,
+    );
+    _syncLenovoStylusButtonListener();
 
     super.initState();
   }
@@ -803,6 +936,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         for (final entry in historic.colorChanges.entries) {
           entry.key.color = entry.value.previous;
         }
+        if (historic.pageIndex >= 0 &&
+            historic.pageIndex < coreInfo.pages.length) {
+          coreInfo.pages[historic.pageIndex].redrawStrokes();
+        }
 
       case (final HistoricBackgroundPatternChange historic):
         coreInfo.backgroundPattern = historic.change.previous;
@@ -1047,6 +1184,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   static const changePageThreshold = 50.0;
 
   void onDrawStart(ScaleStartDetails details) {
+    _isDrawingStroke = true;
+    _lenovoStylusController?.onStrokeStarted();
     _lastStylusActivityTime = DateTime.now();
     final page = coreInfo.pages[dragPageIndex!];
     final position = page.renderBox!.globalToLocal(details.focalPoint);
@@ -1222,6 +1361,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       } else {
         select.onDragStart(position, dragPageIndex!);
         history.canRedo = true; // selection doesn't affect history
+      }
+    } else if (currentTool is RecolorPen) {
+      final recolor = currentTool as RecolorPen;
+      if (recolor.recolorAt(position, page.strokes)) {
+        page.redrawStrokes();
       }
     } else if (currentTool is LaserPointer) {
       (currentTool as LaserPointer).onDragStart(position, page, dragPageIndex!);
@@ -1417,6 +1561,15 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         select.onDragUpdate(position);
       }
       page.redrawStrokes();
+    } else if (currentTool is RecolorPen) {
+      final recolor = currentTool as RecolorPen;
+      if (recolor.recolorAt(
+        position,
+        page.strokes,
+        previousPosition: previousPosition,
+      )) {
+        _schedulePageRedraw(page);
+      }
     } else if (currentTool is LaserPointer) {
       (currentTool as LaserPointer).onDragUpdate(position);
       page.redrawStrokes();
@@ -1573,7 +1726,14 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     final pIdx = currentPageIndex.clamp(0, coreInfo.pages.length - 1);
     final page = coreInfo.pages[pIdx];
     final pen = Pen.currentPen;
-    final opts = pen.options.copyWith(isComplete: true, smoothing: 0, streamline: 0);
+    final squareCaps = stows.evoruSquareLineCaps.value;
+    final opts = pen.options.copyWith(
+      isComplete: true,
+      smoothing: 0,
+      streamline: 0,
+      start: StrokeEndOptions.start(cap: !squareCaps, taperEnabled: false),
+      end: StrokeEndOptions.end(cap: !squareCaps, taperEnabled: false),
+    );
 
     final marginX = page.size.width * 0.1;
     final tableW = page.size.width * 0.8;
@@ -1622,9 +1782,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   void onDrawEnd(ScaleEndDetails details) {
+    _isDrawingStroke = false;
     _lastStylusActivityTime = DateTime.now();
     _cancelHoldToSnap();
     if (dragPageIndex == null) {
+      _lenovoStylusController?.onStrokeEnded();
       return;
     }
     final page = coreInfo.pages[dragPageIndex!];
@@ -1904,6 +2066,20 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             }
           }
         }
+      } else if (currentTool is RecolorPen) {
+        final recolor = currentTool as RecolorPen;
+        final changes = recolor.onDragEnd();
+        if (changes.isEmpty) {
+          shouldSave = false;
+        } else {
+          history.recordChange(
+            HistoricColorChange(
+              pageIndex: dragPageIndex!,
+              colorChanges: changes,
+            ),
+          );
+          page.redrawStrokes();
+        }
       } else if (currentTool is LaserPointer) {
         shouldSave = false;
         final newStroke = (currentTool as LaserPointer).onDragEnd(
@@ -1916,6 +2092,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       }
     });
 
+    _lenovoStylusController?.onStrokeEnded();
     if (shouldSave) autosaveAfterDelay();
   }
 
@@ -2456,27 +2633,55 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       context: context,
       totalPages: totalPages,
       isPdfMode: true,
+      initialFileName: coreInfo.fileName,
     );
     if (selection == null) return;
     if (!selection.mergeAll && selection.selectedIndices.isEmpty) return;
 
-    final List<int>? selectedIndices = selection.mergeAll
-        ? null
-        : selection.selectedIndices;
-
     if (!context.mounted) return;
-    final pdf = await EditorExporter.generatePdf(
-      coreInfo,
-      context,
-      selectedPageIndices: selectedIndices,
-    );
-    final bytes = await pdf.save();
-    if (!context.mounted) return;
-    await FileManager.exportFile(
-      '${coreInfo.fileName}.pdf',
-      bytes,
-      context: context,
-    );
+    if (selection.mergeAll || selection.mergeSelectedInOnePdf) {
+      final List<int>? selectedIndices = selection.mergeAll
+          ? null
+          : selection.selectedIndices;
+      final pdf = await EditorExporter.generatePdf(
+        coreInfo,
+        context,
+        selectedPageIndices: selectedIndices,
+      );
+      final bytes = await pdf.save();
+      if (!context.mounted) return;
+      await FileManager.exportFile(
+        buildExportFileName(
+          baseName: selection.fileName,
+          extension: 'pdf',
+          isSingleOutput: true,
+        ),
+        bytes,
+        context: context,
+      );
+    } else {
+      for (final pageIndex in selection.selectedIndices) {
+        if (!context.mounted) return;
+        if (pageIndex < 0 || pageIndex >= coreInfo.pages.length) continue;
+        final pdf = await EditorExporter.generatePdf(
+          coreInfo,
+          context,
+          selectedPageIndices: [pageIndex],
+        );
+        final bytes = await pdf.save();
+        if (!context.mounted) return;
+        await FileManager.exportFile(
+          buildExportFileName(
+            baseName: selection.fileName,
+            extension: 'pdf',
+            isSingleOutput: false,
+            pageNumber: pageIndex + 1,
+          ),
+          bytes,
+          context: context,
+        );
+      }
+    }
   }
 
   /// Exports the current note as an SBA (Saber Archive) file.
@@ -2490,12 +2695,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     );
   }
 
-  /// Exports the selected pages as PNG image files in ascending order.
-  ///
-  /// This captures the canvas natively via [EditorExporter.screenshotPage],
-  /// which guarantees the correct background color and omits UI elements
-  /// like selection bounds or the text cursor. It computes a dynamic [pixelRatio]
-  /// to ensure high quality while averting Out-Of-Memory exceptions on large canvases.
+  /// Exports the selected pages as PNG image files in ascending order,
+  /// or as a single merged PDF if the user enabled "Merge selected pages into one PDF".
   Future exportAsPng(BuildContext context) async {
     final totalPages = coreInfo.pages.length;
     if (totalPages == 0) return;
@@ -2504,10 +2705,33 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       context: context,
       totalPages: totalPages,
       isPdfMode: false,
+      initialFileName: coreInfo.fileName,
     );
     if (selection == null || selection.selectedIndices.isEmpty) return;
 
+    if (selection.mergeSelectedInOnePdf) {
+      if (!context.mounted) return;
+      final pdf = await EditorExporter.generatePdf(
+        coreInfo,
+        context,
+        selectedPageIndices: selection.selectedIndices,
+      );
+      final bytes = await pdf.save();
+      if (!context.mounted) return;
+      await FileManager.exportFile(
+        buildExportFileName(
+          baseName: selection.fileName,
+          extension: 'pdf',
+          isSingleOutput: true,
+        ),
+        bytes,
+        context: context,
+      );
+      return;
+    }
+
     const maxRasterizableSize = 3000.0;
+    final isSingleImage = selection.selectedIndices.length == 1;
     for (final pageIndex in selection.selectedIndices) {
       if (!context.mounted) return;
       if (pageIndex < 0 || pageIndex >= coreInfo.pages.length) continue;
@@ -2530,7 +2754,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         }
         if (pngBytes == null || !context.mounted) return;
         await FileManager.exportFile(
-          '${coreInfo.fileName}_page_${pageIndex + 1}.png',
+          buildExportFileName(
+            baseName: selection.fileName,
+            extension: 'png',
+            isSingleOutput: isSingleImage,
+            pageNumber: pageIndex + 1,
+          ),
           pngBytes.buffer.asUint8List(),
           isImage: true,
           context: context,
@@ -2561,6 +2790,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       onHoverPosition: onHoverPosition,
       onHoveringEnd: onHoveringEnd,
       onStylusButtonChanged: onStylusButtonChanged,
+      onFingerLassoStart: _onFingerLassoStart,
+      onFingerLassoUpdate: _onFingerLassoUpdate,
+      onFingerLassoEnd: _onFingerLassoEnd,
+      onFingerLassoCancel: _onFingerLassoCancel,
       updatePointerData: updatePointerData,
       onStylusTap: (Offset globalPos) {
         if (coreInfo.readOnly) return;
@@ -2576,12 +2809,15 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           );
           final select = currentTool as Select;
           setState(() {
-            select.selectAtTap(
+            final selected = select.selectAtTap(
               localPos,
               pIdx,
               page.strokes,
               hitRadius: (36.0 / scale).clamp(24.0, 75.0),
             );
+            if (!selected) {
+              _restoreToolAfterFingerLasso();
+            }
             page.redrawStrokes();
           });
           return;
@@ -2636,12 +2872,15 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         );
         final select = currentTool as Select;
         setState(() {
-          select.selectAtTap(
+          final selected = select.selectAtTap(
             localPos,
             pIdx,
             page.strokes,
             hitRadius: (36.0 / scale).clamp(24.0, 75.0),
           );
+          if (!selected) {
+            _restoreToolAfterFingerLasso();
+          }
           page.redrawStrokes();
         });
       },
@@ -2689,6 +2928,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         child: Toolbar(
           readOnly: coreInfo.readOnly,
           setTool: (tool) {
+            _toolBeforeFingerLasso = null;
             if (tool is Eraser && currentTool is Eraser) {
               // setTool(Eraser) is a special case to toggle the eraser on/off
               tool = _lastNonEraserTool;
@@ -2832,6 +3072,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 );
               } else if (currentTool is Pen) {
                 (currentTool as Pen).color = color;
+              } else if (currentTool is RecolorPen) {
+                (currentTool as RecolorPen).color = color;
               } else if (currentTool is Select) {
                 // Changes color of selected strokes
                 final select = currentTool as Select;
@@ -3409,6 +3651,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     _cancelHoldToSnap();
 
     _removeKeybindings();
+    stows.evoruLenovoStylusButtonEnabled.removeListener(
+      _syncLenovoStylusButtonListener,
+    );
+    unawaited(StylusButtonService.instance.detach());
+    _lenovoStylusController?.dispose();
+    _lenovoStylusController = null;
 
     // manually save pen properties since the listeners don't fire if a property is changed
     stows.lastFountainPenOptions.notifyListeners();

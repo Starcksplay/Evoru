@@ -158,20 +158,35 @@ class CanvasPainter extends CustomPainter {
       if (stroke is CircleStroke) {
         shapePaint
           ..color = paint.color
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
           ..strokeWidth = max(stroke.options.size, 1.5);
         canvas.drawCircle(stroke.center, stroke.radius, shapePaint);
       } else if (stroke is RectangleStroke) {
         final strokeSize = max(stroke.options.size, 1.5);
+        final isSquare = stroke.hasSquareCaps;
         shapePaint
           ..color = paint.color
+          ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+          ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
           ..strokeWidth = strokeSize;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(stroke.rect, Radius.circular(strokeSize / 4)),
-          shapePaint,
-        );
+        if (isSquare) {
+          canvas.drawRect(stroke.rect, shapePaint);
+        } else {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              stroke.rect,
+              Radius.circular(strokeSize / 4),
+            ),
+            shapePaint,
+          );
+        }
       } else if (stroke.isVectorShapeStroke) {
+        final isSquare = stroke.hasSquareCaps;
         shapePaint
           ..color = paint.color
+          ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+          ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
           ..strokeWidth = max(stroke.options.size, 1.5);
         canvas.drawPath(stroke.vectorPolylinePath, shapePaint);
       } else if (_isDotStroke(stroke)) {
@@ -210,24 +225,32 @@ class CanvasPainter extends CustomPainter {
     } else if (currentStroke is RectangleStroke) {
       final rectStroke = currentStroke as RectangleStroke;
       final strokeSize = rectStroke.options.size;
+      final isSquare = rectStroke.hasSquareCaps;
       final shapePaint = Paint()
         ..color = color
         ..style = .stroke
+        ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+        ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
         ..strokeWidth = strokeSize;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          rectStroke.rect,
-          Radius.circular(strokeSize / 4),
-        ),
-        shapePaint,
-      );
+      if (isSquare) {
+        canvas.drawRect(rectStroke.rect, shapePaint);
+      } else {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            rectStroke.rect,
+            Radius.circular(strokeSize / 4),
+          ),
+          shapePaint,
+        );
+      }
       return;
     } else if (currentStroke!.isVectorShapeStroke) {
+      final isSquare = currentStroke!.hasSquareCaps;
       final shapePaint = Paint()
         ..color = color
         ..style = .stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+        ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
         ..strokeWidth = currentStroke!.options.size;
       canvas.drawPath(currentStroke!.vectorPolylinePath, shapePaint);
       return;

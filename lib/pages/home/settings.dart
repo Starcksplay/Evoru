@@ -352,6 +352,24 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.gesture_rounded,
                   pref: stows.evoruMicroGesturesEnabled,
                 ),
+                SettingsSwitch(
+                  title: t.evoru.settings.lenovoStylusButtonTitle,
+                  subtitle: t.evoru.settings.lenovoStylusButtonSubtitle,
+                  icon: Icons.draw_outlined,
+                  pref: stows.evoruLenovoStylusButtonEnabled,
+                ),
+                SettingsSwitch(
+                  title: t.evoru.settings.fingerTapDragLassoTitle,
+                  subtitle: t.evoru.settings.fingerTapDragLassoSubtitle,
+                  icon: CupertinoIcons.lasso,
+                  pref: stows.evoruFingerTapDragLassoEnabled,
+                ),
+                SettingsSwitch(
+                  title: t.evoru.settings.squareLineCapsTitle,
+                  subtitle: t.evoru.settings.squareLineCapsSubtitle,
+                  icon: Icons.crop_square_rounded,
+                  pref: stows.evoruSquareLineCaps,
+                ),
                 SettingsSelection(
                   title: t.evoru.settings.scribbleSensitivityTitle,
                   icon: Icons.tune_rounded,

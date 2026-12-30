@@ -27,11 +27,13 @@ abstract class EditableShape {
   final String id;
   Color color;
   double strokeWidth;
+  bool squareCaps;
 
   EditableShape({
     required this.id,
     required this.color,
     required this.strokeWidth,
+    this.squareCaps = false,
   });
 
   List<Offset> get handles;
@@ -72,6 +74,7 @@ abstract class EditableShape {
     final id = (json['id'] as String?) ?? DateTime.now().microsecondsSinceEpoch.toString();
     final color = _parseColor(json['color']);
     final strokeWidth = _parseDouble(json['strokeWidth'], 3.0);
+    final squareCaps = json['squareCaps'] == true;
 
     switch (type) {
       case 'line':
@@ -81,6 +84,8 @@ abstract class EditableShape {
           end: Offset(_parseDouble(json['x2']), _parseDouble(json['y2'])),
           color: color,
           strokeWidth: strokeWidth,
+          squareCaps: squareCaps,
+          isArrow: json['isArrow'] == true,
         );
       case 'rect':
         return EditableRect(
@@ -93,6 +98,7 @@ abstract class EditableShape {
           ),
           color: color,
           strokeWidth: strokeWidth,
+          squareCaps: squareCaps,
         );
       case 'oval':
         return EditableOval(
@@ -105,6 +111,7 @@ abstract class EditableShape {
           ),
           color: color,
           strokeWidth: strokeWidth,
+          squareCaps: squareCaps,
         );
       case 'polygon':
         final rawVerts = (json['verts'] as List?) ?? const [];
@@ -120,6 +127,7 @@ abstract class EditableShape {
           vertices: verts,
           color: color,
           strokeWidth: strokeWidth,
+          squareCaps: squareCaps,
         );
       default:
         return null;
@@ -130,6 +138,7 @@ abstract class EditableShape {
 class EditableLine extends EditableShape {
   Offset start;
   Offset end;
+  bool isArrow;
 
   EditableLine({
     required super.id,
@@ -137,7 +146,27 @@ class EditableLine extends EditableShape {
     required this.end,
     required super.color,
     required super.strokeWidth,
+    super.squareCaps,
+    this.isArrow = false,
   });
+
+  /// Computes the two arrowhead wing endpoints at [end] for arrow lines.
+  (Offset, Offset) computeArrowWings() {
+    final dx = end.dx - start.dx;
+    final dy = end.dy - start.dy;
+    final len = math.sqrt(dx * dx + dy * dy);
+    final headLen = math.min(28.0, math.max(12.0, len * 0.22));
+    final ang = math.atan2(dy, dx);
+    final wing1 = Offset(
+      end.dx - headLen * math.cos(ang - 0.52),
+      end.dy - headLen * math.sin(ang - 0.52),
+    );
+    final wing2 = Offset(
+      end.dx - headLen * math.cos(ang + 0.52),
+      end.dy - headLen * math.sin(ang + 0.52),
+    );
+    return (wing1, wing2);
+  }
 
   @override
   List<Offset> get handles => [start, end];
@@ -189,8 +218,17 @@ class EditableLine extends EditableShape {
       ..color = color
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
+      ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = squareCaps ? StrokeJoin.miter : StrokeJoin.round;
     canvas.drawLine(start, end, paint);
+    if (isArrow) {
+      final (wing1, wing2) = computeArrowWings();
+      final headPath = Path()
+        ..moveTo(wing1.dx, wing1.dy)
+        ..lineTo(end.dx, end.dy)
+        ..lineTo(wing2.dx, wing2.dy);
+      canvas.drawPath(headPath, paint);
+    }
   }
 
   @override
@@ -199,6 +237,8 @@ class EditableLine extends EditableShape {
         'id': id,
         'color': color.value,
         'strokeWidth': strokeWidth,
+        if (squareCaps) 'squareCaps': true,
+        if (isArrow) 'isArrow': true,
         'x1': start.dx,
         'y1': start.dy,
         'x2': end.dx,
@@ -214,6 +254,7 @@ class EditableRect extends EditableShape {
     required this.rect,
     required super.color,
     required super.strokeWidth,
+    super.squareCaps,
   });
 
   @override
@@ -274,7 +315,8 @@ class EditableRect extends EditableShape {
       ..color = color
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
+      ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = squareCaps ? StrokeJoin.miter : StrokeJoin.round;
     canvas.drawRect(rect, paint);
   }
 
@@ -284,6 +326,7 @@ class EditableRect extends EditableShape {
         'id': id,
         'color': color.value,
         'strokeWidth': strokeWidth,
+        if (squareCaps) 'squareCaps': true,
         'l': rect.left,
         't': rect.top,
         'r': rect.right,
@@ -299,6 +342,7 @@ class EditableOval extends EditableShape {
     required this.rect,
     required super.color,
     required super.strokeWidth,
+    super.squareCaps,
   });
 
   static double _hypot(double x, double y) => math.sqrt(x * x + y * y);
@@ -394,6 +438,7 @@ class EditableOval extends EditableShape {
         'id': id,
         'color': color.value,
         'strokeWidth': strokeWidth,
+        if (squareCaps) 'squareCaps': true,
         'l': rect.left,
         't': rect.top,
         'r': rect.right,
@@ -410,6 +455,7 @@ class EditablePolygon extends EditableShape {
     required this.vertices,
     required super.color,
     required super.strokeWidth,
+    super.squareCaps,
   });
 
   void clearCachedPath() {
@@ -485,7 +531,8 @@ class EditablePolygon extends EditableShape {
       ..color = color
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round;
+      ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = squareCaps ? StrokeJoin.miter : StrokeJoin.round;
     var path = _cachedPath;
     if (path == null) {
       path = Path()..moveTo(vertices[0].dx, vertices[0].dy);
@@ -504,6 +551,7 @@ class EditablePolygon extends EditableShape {
         'id': id,
         'color': color.value,
         'strokeWidth': strokeWidth,
+        if (squareCaps) 'squareCaps': true,
         'verts': [for (final v in vertices) [v.dx, v.dy]],
       };
 }

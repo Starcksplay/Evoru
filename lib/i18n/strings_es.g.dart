@@ -1058,6 +1058,12 @@ class _Translations$evoru$settings$es extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Normal';
 	@override String get intensityBold => 'Marcado';
 	@override String get lineThicknessTitle => 'Grosor de línea predeterminado';
+	@override String get lenovoStylusButtonTitle => 'Botón del Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'Mantener apretado para goma temporal, doble click para lazo';
+	@override String get fingerTapDragLassoTitle => 'Gesto de lazo con dedo: toque + arrastrar';
+	@override String get fingerTapDragLassoSubtitle => 'Tocá una vez y enseguida tocá y arrastrá con un dedo para activar el lazo temporal';
+	@override String get squareLineCapsTitle => 'Puntas cuadradas en líneas y formas';
+	@override String get squareLineCapsSubtitle => 'Usa puntas cuadradas y esquinas limpias a 90° en nuevas líneas, formas y tablas';
 }
 
 // Path: evoru.patterns
@@ -1107,6 +1113,8 @@ class _Translations$evoru$editor$es extends Translations$evoru$editor$en {
 	@override String get resizeTooltip => 'Redimensionar';
 	@override String get hideToolbarTooltip => 'Ocultar barra';
 	@override String get autoShapeOnLiftTooltip => 'Auto-formas al soltar';
+	@override String get recolorPenTooltip => 'Cambiar color de tinta';
+	@override String get recolorPenSize => 'Tamaño';
 }
 
 // Path: evoru.exportPdf
@@ -1120,6 +1128,8 @@ class _Translations$evoru$exportPdf$es extends Translations$evoru$exportPdf$en {
 	@override String get titleImages => 'Exportar como imágenes';
 	@override String pageCount({required Object n}) => 'Este documento tiene ${n} páginas.';
 	@override String get mergeAllInOnePdf => 'Unir todas las páginas en un PDF';
+	@override String get mergeSelectedInOnePdf => 'Unir las páginas elegidas en un mismo PDF';
+	@override String get fileNameLabel => 'Nombre del archivo';
 	@override String get selectPagesHint => 'Tocá las páginas que querés exportar:';
 	@override String get pagesHint => 'Páginas (ej: 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Solo pág. ${n}';

@@ -104,6 +104,24 @@ class Stows {
     true,
     volatile: !_isOnMainIsolate,
   );
+  /// Enables Lenovo Tab Pen Plus Bluetooth key interception (keyCodes 600–604).
+  final evoruLenovoStylusButtonEnabled = PlainStow(
+    'evoruLenovoStylusButtonEnabled',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  /// Enables 1-finger tap + drag gesture for instant temporary Lasso.
+  final evoruFingerTapDragLassoEnabled = PlainStow(
+    'evoruFingerTapDragLassoEnabled',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
+  /// Uses square line caps and miter joins for newly drawn lines and shapes.
+  final evoruSquareLineCaps = PlainStow(
+    'evoruSquareLineCaps',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
   /// 0 = Sensible (0.40), 1 = Normal (0.58), 2 = Estricto (0.78)
   final evoruScribbleSensitivity = PlainStow(
     'evoruScribbleSensitivity',

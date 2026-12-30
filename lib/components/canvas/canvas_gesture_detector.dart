@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:keybinder/keybinder.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/canvas/finger_tap_drag_lasso.dart';
 import 'package:saber/components/canvas/hud/canvas_hud.dart';
 import 'package:saber/components/canvas/interactive_canvas.dart';
 import 'package:saber/data/editor/page.dart';
@@ -27,6 +28,10 @@ class CanvasGestureDetector extends StatefulWidget {
     required this.onDrawEnd,
     this.onQuickTap,
     this.onStylusTap,
+    this.onFingerLassoStart,
+    this.onFingerLassoUpdate,
+    this.onFingerLassoEnd,
+    this.onFingerLassoCancel,
     required this.updatePointerData,
     required this.onHovering,
     this.onHoverPosition,
@@ -53,6 +58,11 @@ class CanvasGestureDetector extends StatefulWidget {
   final ValueChanged<ScaleEndDetails> onDrawEnd;
   final ValueChanged<Offset>? onQuickTap;
   final ValueChanged<Offset>? onStylusTap;
+  final void Function(Offset startGlobalPos, Offset currentGlobalPos)?
+      onFingerLassoStart;
+  final ValueChanged<Offset>? onFingerLassoUpdate;
+  final ValueChanged<Offset>? onFingerLassoEnd;
+  final VoidCallback? onFingerLassoCancel;
 
   /// Called when the pressure of the stylus changes.
   /// The [pressure] value is normalized into a range of 0 to 1.
@@ -441,24 +451,91 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   double _stylusMaxMoveDist = 0;
   bool _stylusDrawStarted = false;
 
+  // 1-finger Tap + Drag -> Instant Lasso detector
+  final _fingerLassoDetector = FingerTapDragLassoDetector();
+  bool _fingerLassoActive = false;
+  Matrix4? _preSecondTapTransform;
+
+  void _handleFingerLassoAction(FingerLassoAction action) {
+    switch (action.type) {
+      case FingerLassoActionType.none:
+        return;
+      case FingerLassoActionType.start:
+        if (_preSecondTapTransform != null) {
+          widget._transformationController.value = _preSecondTapTransform!;
+          _preSecondTapTransform = null;
+        }
+        if (!_fingerLassoActive) {
+          setState(() => _fingerLassoActive = true);
+        }
+        widget.onFingerLassoStart?.call(
+          action.startPosition!,
+          action.currentPosition!,
+        );
+      case FingerLassoActionType.update:
+        widget.onFingerLassoUpdate?.call(action.currentPosition!);
+      case FingerLassoActionType.end:
+        if (_fingerLassoActive) {
+          setState(() => _fingerLassoActive = false);
+        }
+        _preSecondTapTransform = null;
+        widget.onFingerLassoEnd?.call(action.currentPosition!);
+      case FingerLassoActionType.cancel:
+        if (_fingerLassoActive) {
+          setState(() => _fingerLassoActive = false);
+        }
+        _preSecondTapTransform = null;
+        widget.onFingerLassoCancel?.call();
+    }
+  }
+
   void _listenerPointerEvent(PointerEvent event) {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     final isStylus =
         event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus;
+    final fingerLassoEnabled = stows.evoruFingerTapDragLassoEnabled.value;
 
     if (event is PointerDownEvent) {
+      if (fingerLassoEnabled) {
+        final action = _fingerLassoDetector.onPointerDown(
+          pointerId: event.pointer,
+          kind: event.kind,
+          position: event.position,
+          timestampMs: nowMs,
+          screenSize: MediaQuery.sizeOf(context),
+          enabled: true,
+          isTextEditing: widget.isTextEditing(),
+        );
+        if (_fingerLassoDetector.isAwaitingSecondDrag) {
+          _preSecondTapTransform =
+              widget._transformationController.value.clone();
+        }
+        _handleFingerLassoAction(action);
+      }
       if (isStylus) {
         _stylusDownPointerId = event.pointer;
         _stylusDownPos = event.position;
-        _stylusDownTimeMs = DateTime.now().millisecondsSinceEpoch;
+        _stylusDownTimeMs = nowMs;
         _stylusMaxMoveDist = 0;
         _stylusDrawStarted = false;
       } else {
         _pointerDownPos = event.position;
-        _pointerDownTimeMs = DateTime.now().millisecondsSinceEpoch;
+        _pointerDownTimeMs = nowMs;
         _pointerExceededTapSlop = false;
       }
     } else if (event is PointerMoveEvent) {
+      if (fingerLassoEnabled) {
+        final action = _fingerLassoDetector.onPointerMove(
+          pointerId: event.pointer,
+          kind: event.kind,
+          position: event.position,
+          timestampMs: nowMs,
+          enabled: true,
+          isTextEditing: widget.isTextEditing(),
+        );
+        _handleFingerLassoAction(action);
+      }
       if (isStylus && event.pointer == _stylusDownPointerId && _stylusDownPos != null) {
         final dist = (event.position - _stylusDownPos!).distance;
         if (dist > _stylusMaxMoveDist) _stylusMaxMoveDist = dist;
@@ -504,9 +581,16 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
 
     // Apparently flutter synthesizes a hover event on pointer down,
     // so these are used to detect when hovering ends
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     if (event.synthesized) {
+      if (stows.evoruFingerTapDragLassoEnabled.value) {
+        _fingerLassoDetector.setStylusHovering(false, nowMs);
+      }
       widget.onHoveringEnd();
     } else {
+      if (stows.evoruFingerTapDragLassoEnabled.value) {
+        _fingerLassoDetector.setStylusHovering(true, nowMs);
+      }
       widget.onHovering();
       widget.onHoverPosition?.call(event.position);
     }
@@ -530,14 +614,26 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   }
 
   void _listenerPointerUpEvent(PointerEvent event) {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final wasFingerLassoActive = _fingerLassoActive;
+    if (stows.evoruFingerTapDragLassoEnabled.value) {
+      final action = _fingerLassoDetector.onPointerUp(
+        pointerId: event.pointer,
+        kind: event.kind,
+        position: event.position,
+        timestampMs: nowMs,
+        enabled: true,
+        isTextEditing: widget.isTextEditing(),
+      );
+      _handleFingerLassoAction(action);
+    }
     final isStylus =
         event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus;
     if (isStylus && event.pointer == _stylusDownPointerId && _stylusDownPos != null) {
       final finalDist = (event.position - _stylusDownPos!).distance;
       if (finalDist > _stylusMaxMoveDist) _stylusMaxMoveDist = finalDist;
-      final elapsed =
-          DateTime.now().millisecondsSinceEpoch - _stylusDownTimeMs;
+      final elapsed = nowMs - _stylusDownTimeMs;
 
       if (!_stylusDrawStarted && _stylusMaxMoveDist < 12.0 && elapsed < 800) {
         widget.onStylusTap?.call(event.position);
@@ -545,9 +641,11 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       _stylusDownPointerId = null;
       _stylusDownPos = null;
       _stylusDrawStarted = false;
-    } else if (!isStylus && _pointerDownPos != null && !_pointerExceededTapSlop) {
-      final elapsed =
-          DateTime.now().millisecondsSinceEpoch - _pointerDownTimeMs;
+    } else if (!isStylus &&
+        !wasFingerLassoActive &&
+        _pointerDownPos != null &&
+        !_pointerExceededTapSlop) {
+      final elapsed = nowMs - _pointerDownTimeMs;
       if (elapsed < 400 && (event.position - _pointerDownPos!).distance <= 18) {
         widget.onQuickTap?.call(event.position);
       }
@@ -564,6 +662,14 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   }
 
   void _listenerPointerCancelEvent(PointerEvent event) {
+    if (stows.evoruFingerTapDragLassoEnabled.value) {
+      final action = _fingerLassoDetector.onPointerCancel(
+        pointerId: event.pointer,
+        kind: event.kind,
+        timestampMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      _handleFingerLassoAction(action);
+    }
     if (event.pointer == _stylusDownPointerId) {
       _stylusDownPointerId = null;
       _stylusDownPos = null;
@@ -595,7 +701,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
                 return InteractiveCanvasViewer.builder(
                   minScale: zoomLockedValue ?? CanvasGestureDetector.kMinScale,
                   maxScale: zoomLockedValue ?? CanvasGestureDetector.kMaxScale,
-                  panEnabled: !singleFingerPanLock,
+                  panEnabled: !singleFingerPanLock && !_fingerLassoActive,
                   panAxis: axisAlignedPanLock ? .aligned : .free,
 
                   // Smoother scrolling fling gesture than the default

@@ -7,6 +7,7 @@ import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:sbn/has_size.dart';
+import 'package:sbn/tool_id.dart';
 
 void main() {
   group('Select tool', () {
@@ -216,6 +217,261 @@ void main() {
       },
     );
 
+    test(
+      '1. Letter "T": selecting lower stem grabs top bar without dragging 300px underline or side letter',
+      () {
+        final select = Select.currentSelect;
+        final opts = StrokeOptions(size: 4);
+        const page = HasSize(Size(600, 600));
+
+        // Letter "T": vertical stem (100, 100) -> (100, 150) + top bar (80, 100) -> (120, 100)
+        final tStem = _polylineStroke(
+          [const Offset(100, 100), const Offset(100, 150)],
+          opts,
+          page,
+        );
+        final tTop = _polylineStroke(
+          [const Offset(80, 100), const Offset(120, 100)],
+          opts,
+          page,
+        );
+        // Long 300 px underline right below the stem (y=154, within 4px of stem bottom)
+        final underline = _polylineStroke(
+          [const Offset(50, 154), const Offset(350, 154)],
+          opts,
+          page,
+        );
+        // Separate letter to the right (x=170..190)
+        final sideLetter = _polylineStroke(
+          [const Offset(170, 100), const Offset(170, 150)],
+          opts,
+          page,
+        );
+
+        // Lasso only around the lower part of the stem (y=125..151)
+        select.onDragStart(const Offset(90, 125), 0);
+        select.onDragUpdate(const Offset(110, 125));
+        select.onDragUpdate(const Offset(110, 151));
+        select.onDragUpdate(const Offset(90, 151));
+        select.onDragEnd([tStem, tTop, underline, sideLetter], const []);
+
+        expect(select.selectResult.strokes, contains(tStem));
+        expect(
+          select.selectResult.strokes,
+          contains(tTop),
+          reason: 'Top horizontal bar of "T" must be pulled in by Pass 2',
+        );
+        expect(
+          select.selectResult.strokes,
+          isNot(contains(underline)),
+          reason: '300px underline (>160px) must NOT be dragged by Pass 2',
+        );
+        expect(
+          select.selectResult.strokes,
+          isNot(contains(sideLetter)),
+          reason: 'Unrelated letter to the side must NOT be selected',
+        );
+      },
+    );
+
+    test(
+      '2. Vertical fraction 1 / — / 2 with ~10px gap grabs middle bar (freehand and shapePen)',
+      () {
+        final select = Select.currentSelect;
+        final opts = StrokeOptions(size: 4);
+        const page = HasSize(Size(600, 600));
+
+        for (final barToolId in [ToolId.fountainPen, ToolId.shapePen]) {
+          final num1 = _polylineStroke(
+            [const Offset(150, 80), const Offset(150, 110)],
+            opts,
+            page,
+          );
+          // Horizontal fraction bar 10 px below "1" and 10 px above "2"
+          final fracBar = _polylineStroke(
+            [const Offset(125, 120), const Offset(175, 120)],
+            opts,
+            page,
+            toolId: barToolId,
+          );
+          final num2 = _polylineStroke(
+            [
+              const Offset(140, 130),
+              const Offset(160, 130),
+              const Offset(140, 160),
+              const Offset(160, 160),
+            ],
+            opts,
+            page,
+          );
+
+          // Select only "1" (near the fraction bar, 10px gap <= 14px)
+          select.onDragStart(const Offset(135, 75), 0);
+          select.onDragUpdate(const Offset(165, 75));
+          select.onDragUpdate(const Offset(165, 112));
+          select.onDragUpdate(const Offset(135, 112));
+          select.onDragEnd([num1, fracBar, num2], const []);
+
+          expect(
+            select.selectResult.strokes,
+            containsAll([num1, fracBar]),
+            reason:
+                'Selecting numerator "1" near bar ($barToolId) must grab the fraction bar',
+          );
+        }
+      },
+    );
+
+    test(
+      '3. Short diagonal fraction 1/2 includes "/" bar when grabbing 1 or numbers',
+      () {
+        final select = Select.currentSelect;
+        final opts = StrokeOptions(size: 4);
+        const page = HasSize(Size(600, 600));
+
+        final num1 = _polylineStroke(
+          [const Offset(100, 100), const Offset(100, 125)],
+          opts,
+          page,
+        );
+        // Short diagonal "/" bar ~7px away from "1"
+        final slash = _polylineStroke(
+          [const Offset(107, 130), const Offset(127, 98)],
+          opts,
+          page,
+          toolId: ToolId.shapePen,
+        );
+        final num2 = _polylineStroke(
+          [const Offset(134, 110), const Offset(146, 130)],
+          opts,
+          page,
+        );
+
+        select.onDragStart(const Offset(90, 95), 0);
+        select.onDragUpdate(const Offset(104, 95));
+        select.onDragUpdate(const Offset(104, 130));
+        select.onDragUpdate(const Offset(90, 130));
+        select.onDragEnd([num1, slash, num2], const []);
+
+        expect(select.selectResult.strokes, contains(num1));
+        expect(
+          select.selectResult.strokes,
+          contains(slash),
+          reason: 'Short diagonal "/" bar must be included',
+        );
+      },
+    );
+
+    test(
+      '4. Table / box of shapePen: selecting text inside a cell does NOT drag table border',
+      () {
+        final select = Select.currentSelect;
+        final opts = StrokeOptions(size: 4);
+        const page = HasSize(Size(600, 600));
+
+        // Short cell horizontal border (120 px) connected to vertical borders (all shapePen)
+        final topBorder = _polylineStroke(
+          [const Offset(100, 100), const Offset(220, 100)],
+          opts,
+          page,
+          toolId: ToolId.shapePen,
+        );
+        final bottomBorder = _polylineStroke(
+          [const Offset(100, 160), const Offset(220, 160)],
+          opts,
+          page,
+          toolId: ToolId.shapePen,
+        );
+        final leftBorder = _polylineStroke(
+          [const Offset(100, 100), const Offset(100, 160)],
+          opts,
+          page,
+          toolId: ToolId.shapePen,
+        );
+        final rightBorder = _polylineStroke(
+          [const Offset(220, 100), const Offset(220, 160)],
+          opts,
+          page,
+          toolId: ToolId.shapePen,
+        );
+
+        // Text written close to the bottom border inside the cell (gap = 6px)
+        final cellText = _polylineStroke(
+          [const Offset(130, 125), const Offset(160, 154)],
+          opts,
+          page,
+        );
+
+        // Lasso only around cellText (does not touch any border)
+        select.onDragStart(const Offset(120, 120), 0);
+        select.onDragUpdate(const Offset(170, 120));
+        select.onDragUpdate(const Offset(170, 156));
+        select.onDragUpdate(const Offset(120, 156));
+        select.onDragEnd([
+          topBorder,
+          bottomBorder,
+          leftBorder,
+          rightBorder,
+          cellText,
+        ], const []);
+
+        expect(select.selectResult.strokes, [cellText]);
+      },
+    );
+
+    test(
+      '5. Direct table selection: lasso enclosing table or crossing borders DOES select all lines',
+      () {
+        final select = Select.currentSelect;
+        final opts = StrokeOptions(size: 4);
+        const page = HasSize(Size(600, 600));
+
+        // Large 300x200 shapePen table
+        final topBorder = _polylineStroke(
+          [const Offset(50, 50), const Offset(350, 50)],
+          opts,
+          page,
+          toolId: ToolId.shapePen,
+        );
+        final bottomBorder = _polylineStroke(
+          [const Offset(50, 250), const Offset(350, 250)],
+          opts,
+          page,
+          toolId: ToolId.shapePen,
+        );
+        final leftBorder = _polylineStroke(
+          [const Offset(50, 50), const Offset(50, 250)],
+          opts,
+          page,
+          toolId: ToolId.shapePen,
+        );
+        final rightBorder = _polylineStroke(
+          [const Offset(350, 50), const Offset(350, 250)],
+          opts,
+          page,
+          toolId: ToolId.shapePen,
+        );
+
+        // Lasso enclosing the entire table
+        select.onDragStart(const Offset(20, 20), 0);
+        select.onDragUpdate(const Offset(380, 20));
+        select.onDragUpdate(const Offset(380, 280));
+        select.onDragUpdate(const Offset(20, 280));
+        select.onDragEnd([
+          topBorder,
+          bottomBorder,
+          leftBorder,
+          rightBorder,
+        ], const []);
+
+        expect(
+          select.selectResult.strokes,
+          containsAll([topBorder, bottomBorder, leftBorder, rightBorder]),
+          reason: 'Direct selection must select all table borders without restriction',
+        );
+      },
+    );
+
     group('getDominantStrokeColor', () {
       test('not done selecting', () {
         final select = Select.currentSelect;
@@ -289,4 +545,24 @@ Stroke _strokeWithColor(Color color) {
     page: const HasSize(Size.zero),
     toolId: .fountainPen,
   );
+}
+
+Stroke _polylineStroke(
+  List<Offset> pts,
+  StrokeOptions options,
+  HasSize page, {
+  ToolId toolId = ToolId.fountainPen,
+}) {
+  final s = Stroke(
+    color: Stroke.defaultColor,
+    pressureEnabled: false,
+    options: options,
+    pageIndex: 0,
+    page: page,
+    toolId: toolId,
+  );
+  for (final pt in pts) {
+    s.addPoint(pt);
+  }
+  return s;
 }

@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.KeyEvent
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
@@ -23,12 +24,16 @@ class MainActivity: FlutterActivity() {
     companion object {
         private const val NATIVE_SHARE_CHANNEL = "com.starcksplay.evoru/native_share"
         private const val UPDATER_CHANNEL = "com.starcksplay.evoru/updater"
+        private const val STYLUS_BUTTON_CHANNEL = "com.starcksplay.evoru/stylus_button"
         private const val REQ_POST_NOTIFICATIONS = 41003
     }
 
     @Volatile
     private var pendingOpenUpdateDialog: Boolean = false
+    @Volatile
+    private var stylusButtonInterceptorActive: Boolean = false
     private var updaterMethodChannel: MethodChannel? = null
+    private var stylusButtonMethodChannel: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -183,6 +188,42 @@ class MainActivity: FlutterActivity() {
                 }
             }
         }
+
+        stylusButtonMethodChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            STYLUS_BUTTON_CHANNEL
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setActive" -> {
+                        stylusButtonInterceptorActive = call.argument<Boolean>("active") ?: false
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (stylusButtonInterceptorActive && event.keyCode in 600..604) {
+            val actionStr = when (event.action) {
+                KeyEvent.ACTION_DOWN -> "down"
+                KeyEvent.ACTION_UP -> "up"
+                else -> null
+            }
+            if (actionStr != null) {
+                val payload = mapOf(
+                    "keyCode" to event.keyCode,
+                    "action" to actionStr,
+                    "repeatCount" to event.repeatCount,
+                    "eventTime" to event.eventTime
+                )
+                stylusButtonMethodChannel?.invokeMethod("onStylusKeyEvent", payload)
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun captureUpdateNotificationIntent(intent: Intent?) {

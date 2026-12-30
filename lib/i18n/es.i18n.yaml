@@ -531,6 +531,12 @@ evoru:
     intensityNormal: Normal
     intensityBold: Marcado
     lineThicknessTitle: Grosor de línea predeterminado
+    lenovoStylusButtonTitle: "Botón del Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Mantener apretado para goma temporal, doble click para lazo"
+    fingerTapDragLassoTitle: "Gesto de lazo con dedo: toque + arrastrar"
+    fingerTapDragLassoSubtitle: "Tocá una vez y enseguida tocá y arrastrá con un dedo para activar el lazo temporal"
+    squareLineCapsTitle: "Puntas cuadradas en líneas y formas"
+    squareLineCapsSubtitle: "Usa puntas cuadradas y esquinas limpias a 90° en nuevas líneas, formas y tablas"
   patterns:
     graph: Milimetrado
     isometric: Isométrico
@@ -556,11 +562,15 @@ evoru:
     resizeTooltip: "Redimensionar"
     hideToolbarTooltip: "Ocultar barra"
     autoShapeOnLiftTooltip: "Auto-formas al soltar"
+    recolorPenTooltip: "Cambiar color de tinta"
+    recolorPenSize: "Tamaño"
   exportPdf:
     title: "Exportar a PDF"
     titleImages: "Exportar como imágenes"
     pageCount: "Este documento tiene $n páginas."
     mergeAllInOnePdf: "Unir todas las páginas en un PDF"
+    mergeSelectedInOnePdf: "Unir las páginas elegidas en un mismo PDF"
+    fileNameLabel: "Nombre del archivo"
     selectPagesHint: "Tocá las páginas que querés exportar:"
     pagesHint: "Páginas (ej: 1, 3, 5-8)"
     currentPageOnly: "Solo pág. $n"

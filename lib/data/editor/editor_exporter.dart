@@ -253,6 +253,8 @@ abstract class EditorExporter {
                     final bool shouldFillShape;
                     if (stroke is CircleStroke) {
                       shouldFillShape = false;
+                      pdfGraphics.setLineCap(PdfLineCap.round);
+                      pdfGraphics.setLineJoin(PdfLineJoin.round);
                       pdfGraphics.drawEllipse(
                         stroke.center.dx,
                         pageSize.height - stroke.center.dy,
@@ -263,14 +265,51 @@ abstract class EditorExporter {
                     } else if (stroke is RectangleStroke) {
                       shouldFillShape = false;
                       final strokeSize = stroke.options.size;
-                      pdfGraphics.drawRRect(
-                        stroke.rect.left,
-                        pageSize.height - stroke.rect.bottom,
-                        stroke.rect.width,
-                        stroke.rect.height,
-                        strokeSize / 4,
-                        strokeSize / 4,
+                      if (stroke.hasSquareCaps) {
+                        pdfGraphics.setLineCap(PdfLineCap.square);
+                        pdfGraphics.setLineJoin(PdfLineJoin.miter);
+                        pdfGraphics.drawRect(
+                          stroke.rect.left,
+                          pageSize.height - stroke.rect.bottom,
+                          stroke.rect.width,
+                          stroke.rect.height,
+                        );
+                      } else {
+                        pdfGraphics.setLineCap(PdfLineCap.round);
+                        pdfGraphics.setLineJoin(PdfLineJoin.round);
+                        pdfGraphics.drawRRect(
+                          stroke.rect.left,
+                          pageSize.height - stroke.rect.bottom,
+                          stroke.rect.width,
+                          stroke.rect.height,
+                          strokeSize / 4,
+                          strokeSize / 4,
+                        );
+                      }
+                    } else if (stroke.isVectorShapeStroke) {
+                      shouldFillShape = false;
+                      pdfGraphics.setLineCap(
+                        stroke.hasSquareCaps
+                            ? PdfLineCap.square
+                            : PdfLineCap.round,
                       );
+                      pdfGraphics.setLineJoin(
+                        stroke.hasSquareCaps
+                            ? PdfLineJoin.miter
+                            : PdfLineJoin.round,
+                      );
+                      final pts = stroke.rawCenterPoints;
+                      if (pts.length < 2) continue;
+                      pdfGraphics.moveTo(
+                        pts.first.dx,
+                        pageSize.height - pts.first.dy,
+                      );
+                      for (int i = 1; i < pts.length; i++) {
+                        pdfGraphics.lineTo(
+                          pts[i].dx,
+                          pageSize.height - pts[i].dy,
+                        );
+                      }
                     } else {
                       shouldFillShape = true;
                       final svgPath = stroke.toSvgPath();
@@ -295,6 +334,12 @@ abstract class EditorExporter {
                     ).flatten(background: backgroundColor);
                     pdfGraphics.setStrokeColor(shapeColor);
                     pdfGraphics.setLineWidth(shape.strokeWidth);
+                    pdfGraphics.setLineCap(
+                      shape.squareCaps ? PdfLineCap.square : PdfLineCap.round,
+                    );
+                    pdfGraphics.setLineJoin(
+                      shape.squareCaps ? PdfLineJoin.miter : PdfLineJoin.round,
+                    );
                     if (shape is EditableLine) {
                       pdfGraphics.drawLine(
                         shape.start.dx,
@@ -303,6 +348,22 @@ abstract class EditorExporter {
                         pageSize.height - shape.end.dy,
                       );
                       pdfGraphics.strokePath();
+                      if (shape.isArrow) {
+                        final (wing1, wing2) = shape.computeArrowWings();
+                        pdfGraphics.moveTo(
+                          wing1.dx,
+                          pageSize.height - wing1.dy,
+                        );
+                        pdfGraphics.lineTo(
+                          shape.end.dx,
+                          pageSize.height - shape.end.dy,
+                        );
+                        pdfGraphics.lineTo(
+                          wing2.dx,
+                          pageSize.height - wing2.dy,
+                        );
+                        pdfGraphics.strokePath();
+                      }
                     } else if (shape is EditableRect) {
                       pdfGraphics.drawRect(
                         shape.rect.left,
