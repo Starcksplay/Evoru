@@ -155,7 +155,7 @@ void _drawDryHighlighterStroke(
   double scale,
 ) {
   final size = stroke.options.size;
-  if (_isDotStroke(stroke)) {
+  if (_isDotStroke(stroke, scale)) {
     final first = stroke.points.first;
     final r = math.max(size * 0.5, 0.5 / scale);
     canvas.drawCircle(Offset(first.x, first.y), r, fillPaint);
@@ -167,11 +167,12 @@ void _drawDryHighlighterStroke(
     scale,
   );
   if (!useHighQuality && size * scale < 1.0) {
+    final isSquare = stroke.hasSquareCaps;
     final linePaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
       ..strokeWidth = math.max(size, 1.0 / scale);
     canvas.drawPath(stroke.livePreviewPath, linePaint);
     return;
@@ -189,9 +190,19 @@ void _drawDryOpaqueStroke(
   required double scale,
   required bool isDark,
 }) {
-  final color = stroke.color.withInversion(isDark);
+  final baseColor = stroke.color.withInversion(isDark);
   final rawSize = stroke.options.size;
   final minVisibleWidth = 1.0 / scale;
+  final color = stroke.toolId == .pencil
+      ? Color.lerp(
+          isDark ? const Color(0xFF141518) : const Color(0xFFFAFAFC),
+          baseColor,
+          0.72,
+        )!
+      : baseColor;
+  final pencilMask = stroke.toolId == .pencil && rawSize * scale >= 3.0
+      ? MaskFilter.blur(BlurStyle.normal, math.min(rawSize * 0.2, 3.0 / scale))
+      : null;
 
   if (stroke is CircleStroke) {
     final paint = Paint()
@@ -199,13 +210,13 @@ void _drawDryOpaqueStroke(
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = math.max(math.max(rawSize, 1.5), minVisibleWidth);
+      ..strokeWidth = math.max(rawSize, minVisibleWidth);
     canvas.drawCircle(stroke.center, stroke.radius, paint);
     return;
   }
 
   if (stroke is RectangleStroke) {
-    final strokeSize = math.max(math.max(rawSize, 1.5), minVisibleWidth);
+    final strokeSize = math.max(rawSize, minVisibleWidth);
     final isSquare = stroke.hasSquareCaps;
     final paint = Paint()
       ..color = color
@@ -241,7 +252,7 @@ void _drawDryOpaqueStroke(
     return;
   }
 
-  if (_isDotStroke(stroke)) {
+  if (_isDotStroke(stroke, scale)) {
     final first = stroke.points.first;
     final fillPaint = Paint()
       ..color = color
@@ -258,11 +269,12 @@ void _drawDryOpaqueStroke(
 
   // Prevent zoomed-out disappearance for genuinely tiny strokes on screen
   if (!useHighQuality && rawSize * scale < 1.0) {
+    final isSquare = stroke.hasSquareCaps;
     final fallbackPaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
       ..strokeWidth = math.max(rawSize, minVisibleWidth);
     canvas.drawPath(stroke.livePreviewPath, fallbackPaint);
     return;
@@ -270,16 +282,18 @@ void _drawDryOpaqueStroke(
 
   final fillPaint = Paint()
     ..color = color
+    ..maskFilter = pencilMask
     ..style = PaintingStyle.fill;
   final polygon = useHighQuality
       ? stroke.highQualityPolygon
       : stroke.lowQualityPolygon;
   if (polygon.length < 3) {
+    final isSquare = stroke.hasSquareCaps;
     final fallbackPaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
       ..strokeWidth = math.max(rawSize, minVisibleWidth);
     canvas.drawPath(stroke.livePreviewPath, fallbackPaint);
     return;
@@ -288,13 +302,25 @@ void _drawDryOpaqueStroke(
   canvas.drawPath(path, fillPaint);
 }
 
-bool _isDotStroke(Stroke stroke) {
+bool _isDotStroke(Stroke stroke, double scale) {
+  if (stroke is CircleStroke ||
+      stroke is RectangleStroke ||
+      stroke.isVectorShapeStroke) {
+    return false;
+  }
   if (stroke.points.isEmpty) return false;
   if (stroke.points.length == 1) return true;
-  if (stroke.points.length > 3) return false;
+  if (stroke.points.length > 16) return false;
+  final safeScale = scale.clamp(InfiniteCamera.minScale, InfiniteCamera.maxScale);
+  final maxDistWorld = 2.0 / safeScale;
+  final maxDistSq = maxDistWorld * maxDistWorld;
   final first = stroke.points.first;
-  final last = stroke.points.last;
-  return first.distanceSquaredTo(last) <= 4.0;
+  for (final pt in stroke.points) {
+    final dx = pt.x - first.x;
+    final dy = pt.y - first.y;
+    if (dx * dx + dy * dy > maxDistSq) return false;
+  }
+  return true;
 }
 
 /// Dry-layer [CustomPainter] wrapped in its own `RepaintBoundary`.
@@ -551,10 +577,21 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
   }
 
   void _drawLiveStroke(Canvas canvas, Stroke stroke, double scale) {
+    final rawSize = stroke.options.size;
+    final minVisibleWidth = 1.0 / scale;
     var color = stroke.color.withInversion(isDark);
     if (stroke.toolId == .highlighter) {
       color = color.withAlpha(Highlighter.alpha);
+    } else if (stroke.toolId == .pencil) {
+      color = Color.lerp(
+        isDark ? const Color(0xFF141518) : const Color(0xFFFAFAFC),
+        color,
+        0.72,
+      )!;
     }
+    final pencilMask = stroke.toolId == .pencil && rawSize * scale >= 3.0
+        ? MaskFilter.blur(BlurStyle.normal, math.min(rawSize * 0.2, 3.0 / scale))
+        : null;
 
     if (stroke is CircleStroke) {
       final shapePaint = Paint()
@@ -562,13 +599,13 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = math.max(stroke.options.size, 1.0 / scale);
+        ..strokeWidth = math.max(rawSize, minVisibleWidth);
       canvas.drawCircle(stroke.center, stroke.radius, shapePaint);
       return;
     }
 
     if (stroke is RectangleStroke) {
-      final strokeSize = math.max(stroke.options.size, 1.0 / scale);
+      final strokeSize = math.max(rawSize, minVisibleWidth);
       final isSquare = stroke.hasSquareCaps;
       final shapePaint = Paint()
         ..color = color
@@ -599,17 +636,17 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
         ..strokeMiterLimit = 4.0
         ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
         ..strokeJoin = stroke.vectorPolylineJoin
-        ..strokeWidth = math.max(stroke.options.size, 1.0 / scale);
+        ..strokeWidth = math.max(rawSize, minVisibleWidth);
       canvas.drawPath(stroke.vectorPolylinePath, shapePaint);
       return;
     }
 
-    if (_isDotStroke(stroke)) {
+    if (_isDotStroke(stroke, scale)) {
       final first = stroke.points.first;
       final fillPaint = Paint()
         ..color = color
         ..style = PaintingStyle.fill;
-      final r = math.max(stroke.options.size * 0.5, 0.5 / scale);
+      final r = math.max(rawSize * 0.5, 0.5 / scale);
       canvas.drawCircle(Offset(first.x, first.y), r, fillPaint);
       return;
     }
@@ -618,23 +655,30 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
       stroke,
       scale,
     );
-    if (useHighQuality) {
-      final poly = stroke.highQualityPolygon;
+    if (useHighQuality || rawSize * scale >= 1.0) {
+      final poly = useHighQuality
+          ? stroke.highQualityPolygon
+          : stroke.lowQualityPolygon;
       if (poly.length >= 3) {
         final fillPaint = Paint()
           ..color = color
+          ..maskFilter = pencilMask
           ..style = PaintingStyle.fill;
-        canvas.drawPath(stroke.highQualityPath, fillPaint);
+        canvas.drawPath(
+          useHighQuality ? stroke.highQualityPath : stroke.lowQualityPath,
+          fillPaint,
+        );
         return;
       }
     }
 
+    final isSquare = stroke.hasSquareCaps;
     final livePaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = math.max(stroke.options.size, 1.0 / scale);
+      ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
+      ..strokeWidth = math.max(rawSize, minVisibleWidth);
 
     canvas.drawPath(stroke.livePreviewPath, livePaint);
   }

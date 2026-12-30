@@ -64,8 +64,9 @@ class ShapePen extends Pen {
     Offset position,
     EditorPage page,
     int pageIndex,
-    double? pressure,
-  ) {
+    double? pressure, {
+    double coordinateScale = 1.0,
+  }) {
     _page = page;
     _pageIndex = pageIndex;
     if (options.size < 1.5) {
@@ -85,7 +86,11 @@ class ShapePen extends Pen {
   }
 
   @override
-  void onDragUpdate(Offset position, double? pressure) {
+  void onDragUpdate(
+    Offset position,
+    double? pressure, {
+    double coordinateScale = 1.0,
+  }) {
     final start = _startPos;
     final page = _page;
     if (start == null || page == null) return;

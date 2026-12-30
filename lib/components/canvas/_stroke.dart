@@ -655,7 +655,7 @@ class Stroke {
     if (points.isNotEmpty &&
         points.length <= 2 &&
         points.first.distanceSquaredTo(points.last) <= 4.0) {
-      final r = max(options.size * 0.5, 1.5);
+      final r = max(options.size * 0.5, min(1.5, options.size * 0.75));
       final cx = points.first.x;
       final cy = points.first.y;
       const segments = 16;
@@ -694,7 +694,7 @@ class Stroke {
       double? cappedStart = options.start.customTaper;
       double? cappedEnd = options.end.customTaper;
       if (hasCustomTaper && points.length >= 2) {
-        final maxTaper = max(1.0, _stats.arcLength * 0.30);
+        final maxTaper = max(min(1.0, options.size * 0.25), _stats.arcLength * 0.30);
         if (cappedStart != null && cappedStart > maxTaper) cappedStart = maxTaper;
         if (cappedEnd != null && cappedEnd > maxTaper) cappedEnd = maxTaper;
       }

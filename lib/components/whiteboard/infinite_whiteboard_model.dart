@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/canvas/_circle_stroke.dart';
@@ -158,6 +159,58 @@ abstract final class InfiniteAdaptiveInk {
     if (!screenConstantInk) return chosenSize;
     final safeZoom = zoom.clamp(InfiniteCamera.minScale, InfiniteCamera.maxScale);
     return (chosenSize / safeZoom).clamp(0.05, 200.0);
+  }
+
+  /// Normalizes stylus pressure identically to A4 [CanvasGestureDetector]:
+  /// maps `[pressureMin, pressureMax]` to `[0.0, 1.0]`, returning `null` for
+  /// non-stylus devices or when `pressureMin == pressureMax`.
+  static double? normalizeStylusPressure(PointerEvent event) {
+    if (event.kind != PointerDeviceKind.stylus &&
+        event.kind != PointerDeviceKind.invertedStylus) {
+      return null;
+    }
+    if (event.pressureMin == event.pressureMax) return null;
+    return ((event.pressure - event.pressureMin) /
+            (event.pressureMax - event.pressureMin))
+        .clamp(0.0, 1.0);
+  }
+
+  /// Applies screen-constant adaptive ink sizing (and proportional `customTaper`)
+  /// to [stroke] so taper & width proportions match A4 across `0.10x..10.0x`.
+  static void applyAdaptiveStrokeOptions(
+    Stroke stroke, {
+    required double chosenSize,
+    required double zoom,
+    required bool screenConstantInk,
+  }) {
+    final worldSize = resolveWorldStrokeSize(
+      chosenSize: chosenSize,
+      zoom: zoom,
+      screenConstantInk: screenConstantInk,
+    );
+    stroke.options.size = worldSize;
+    if (screenConstantInk && chosenSize > 0) {
+      final ratio = worldSize / chosenSize;
+      final start = stroke.options.start;
+      if (start.taperEnabled && start.customTaper != null) {
+        stroke.options.start = StrokeEndOptions.start(
+          cap: start.cap,
+          taperEnabled: true,
+          customTaper: start.customTaper! * ratio,
+          easing: start.easing,
+        );
+      }
+      final end = stroke.options.end;
+      if (end.taperEnabled && end.customTaper != null) {
+        stroke.options.end = StrokeEndOptions.end(
+          cap: end.cap,
+          taperEnabled: true,
+          customTaper: end.customTaper! * ratio,
+          easing: end.easing,
+        );
+      }
+    }
+    stroke.markPolygonNeedsUpdating();
   }
 
   /// Minimum capture distance between consecutive pointer samples in world units.

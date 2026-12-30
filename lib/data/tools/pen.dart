@@ -335,8 +335,9 @@ class Pen extends Tool {
     Offset position,
     EditorPage page,
     int pageIndex,
-    double? pressure,
-  ) {
+    double? pressure, {
+    double coordinateScale = 1.0,
+  }) {
     if (kEvoruBetaBuild) {
       _stabilizer?.reset();
       if (supportsStrokeTuning) {
@@ -356,23 +357,28 @@ class Pen extends Tool {
       page: page,
       toolId: toolId,
     )..isActivelyDrawing = true;
-    onDragUpdate(position, pressure);
+    onDragUpdate(position, pressure, coordinateScale: coordinateScale);
   }
 
-  void onDragUpdate(Offset position, double? pressure) {
+  void onDragUpdate(
+    Offset position,
+    double? pressure, {
+    double coordinateScale = 1.0,
+  }) {
     _rawGesturePoints.add(position);
     Offset effectivePos = position;
     if (kEvoruBetaBuild && supportsStrokeTuning) {
       final stab = effectiveParams.stabilization;
       if (stab > 0.0) {
         final tsSec = DateTime.now().microsecondsSinceEpoch / 1e6;
+        final safeScale = coordinateScale.clamp(0.10, 10.0);
         final (fx, fy) = _stabilizer!.filter(
-          position.dx,
-          position.dy,
+          position.dx * safeScale,
+          position.dy * safeScale,
           tsSec,
           stabilization: stab,
         );
-        effectivePos = Offset(fx, fy);
+        effectivePos = Offset(fx / safeScale, fy / safeScale);
       }
     }
     currentStroke?.addPoint(effectivePos, pressure);

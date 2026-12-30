@@ -959,38 +959,25 @@ void main() {
 
           // Zoom camera centered around x=1024 (cell border between (0,0) and (1,0)), y=200
           if (zoom != 1.0) {
-            final p1 = await tester.startGesture(
-              const Offset(350, 300),
-              kind: PointerDeviceKind.touch,
+            state.setCameraForTest(
+              InfiniteCamera.fromWorldCenter(
+                worldCenter: const Offset(1024, 200),
+                scale: zoom,
+                viewportSize: const Size(800, 600),
+              ),
             );
-            final p2 = await tester.startGesture(
-              const Offset(450, 300),
-              kind: PointerDeviceKind.touch,
+            await tester.pump();
+          } else {
+            state.setCameraForTest(
+              InfiniteCamera.fromWorldCenter(
+                worldCenter: const Offset(1024, 200),
+                scale: 1.0,
+                viewportSize: const Size(800, 600),
+              ),
             );
-            // Span 100 -> 100 * zoom
-            final halfSpan = 50.0 * zoom;
-            await p1.moveTo(Offset(400.0 - halfSpan, 300));
-            await p2.moveTo(Offset(400.0 + halfSpan, 300));
-            await p1.up();
-            await p2.up();
             await tester.pump();
           }
           expect(state.camera.scale, closeTo(zoom, 1e-3));
-
-          // Pan so world (1024, 200) sits right at screen center (400, 300)
-          final curScreenOfBorder = state.camera.worldToScreen(
-            const Offset(1024, 200),
-          );
-          final panDelta = const Offset(400, 300) - curScreenOfBorder;
-          if (panDelta.distance > 1.0) {
-            final pan = await tester.startGesture(
-              const Offset(200, 200),
-              kind: PointerDeviceKind.touch,
-            );
-            await pan.moveBy(panDelta);
-            await pan.up();
-            await tester.pump();
-          }
 
           // 1) Draw a target horizontal stroke crossing the x=1024 cell border (+ a second short stroke inside cell (0,0))
           const screenCenter = Offset(400, 300);
@@ -1518,22 +1505,14 @@ void main() {
           final state = key.currentState!;
           const center = Offset(400, 300);
 
-          // Set exact zoom via two-finger pinch centered at screen center
+          // Set exact zoom via camera helper
           if (zoom != 1.0) {
-            final baseHalf = zoom >= 4.0 ? 25.0 : 50.0;
-            final p1 = await tester.startGesture(
-              center - Offset(baseHalf, 0),
-              kind: PointerDeviceKind.touch,
+            state.setCameraForTest(
+              state.camera.zoomAtFocalPoint(
+                nextScale: zoom,
+                focalScreen: center,
+              ),
             );
-            final p2 = await tester.startGesture(
-              center + Offset(baseHalf, 0),
-              kind: PointerDeviceKind.touch,
-            );
-            final targetHalf = baseHalf * zoom;
-            await p1.moveTo(center - Offset(targetHalf, 0));
-            await p2.moveTo(center + Offset(targetHalf, 0));
-            await p1.up();
-            await p2.up();
             await tester.pump();
           }
           expect(state.camera.scale, closeTo(zoom, 1e-2));
@@ -1618,6 +1597,431 @@ void main() {
             Rect.zero,
             reason: 'Empty lasso path not cleared at zoom=$zoom',
           );
+
+          await tester.runAsync(() => state.clearBoard());
+          await tester.pump(const Duration(seconds: 3));
+        }
+      },
+    );
+
+    testWidgets(
+      'Palm rejection: touch during stylus down/hover/cooldown stays ignored after stylus lifts, large palm contact & pointer-count switches never jump camera, post-cooldown touch pans',
+      (tester) async {
+        final f = await storageFile();
+        if (f.existsSync()) f.deleteSync();
+        stows.editorFingerDrawing.value = false;
+        stows.evoruMicroGesturesEnabled.value = false;
+        stows.evoruAutoShapeOnLift.value = false;
+        addTearDown(() {
+          stows.evoruMicroGesturesEnabled.value = true;
+        });
+
+        final key = GlobalKey<InfiniteWhiteboardState>();
+        final zoomNotifier = ValueNotifier<double>(1.0);
+        addTearDown(zoomNotifier.dispose);
+
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: 800,
+                  height: 600,
+                  child: InfiniteWhiteboard(
+                    key: key,
+                    zoomNotifier: zoomNotifier,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final state = key.currentState!;
+        final camStart = state.camera;
+        const center = Offset(400, 300);
+
+        // 1) Palm lands WHILE stylus is down, stays down AFTER stylus lifts -> 0 camera displacement
+        final stylus = await tester.startGesture(
+          center,
+          kind: PointerDeviceKind.stylus,
+        );
+        await stylus.moveBy(const Offset(40, 0));
+        final restingPalm = await tester.startGesture(
+          const Offset(200, 400),
+          kind: PointerDeviceKind.touch,
+        );
+        expect(state.ignoredTouchCount, 1);
+        await stylus.up();
+        await tester.pump();
+        // Resting palm drags after stylus lifts -> MUST remain ignored!
+        await restingPalm.moveBy(const Offset(120, -90));
+        await restingPalm.moveBy(const Offset(80, -40));
+        await restingPalm.up();
+        await tester.pump();
+        expect(state.camera.offset, camStart.offset);
+        expect(state.camera.scale, camStart.scale);
+        expect(state.ignoredTouchCount, 0);
+
+        // 2) Touch landing during 450ms post-stylus-up cooldown -> ignored (0 camera displacement)
+        final cooldownPalm = await tester.startGesture(
+          const Offset(250, 350),
+          kind: PointerDeviceKind.touch,
+        );
+        await cooldownPalm.moveBy(const Offset(90, 60));
+        await cooldownPalm.up();
+        await tester.pump();
+        expect(state.camera.offset, camStart.offset);
+
+        // 3) Wait past 450ms cooldown, then stylus hover -> touch during hover must be ignored
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 500)),
+        );
+        final hover = await tester.createGesture(kind: PointerDeviceKind.stylus);
+        await hover.addPointer(location: center);
+        await hover.moveTo(center + const Offset(15, 0));
+        await tester.pump();
+
+        final hoverPalm = await tester.startGesture(
+          const Offset(180, 420),
+          kind: PointerDeviceKind.touch,
+        );
+        await hoverPalm.moveBy(const Offset(100, -50));
+        await hoverPalm.up();
+        await hover.removePointer();
+        await tester.pump();
+        expect(state.camera.offset, camStart.offset);
+
+        // 4) Wait past cooldown -> large palm contact (radiusMajor >= 40 / size >= 0.35) rejected
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 500)),
+        );
+        expect(
+          InfiniteWhiteboardState.isLikelyPalmContact(
+            const PointerDownEvent(
+              pointer: 901,
+              kind: PointerDeviceKind.touch,
+              position: Offset(300, 300),
+              radiusMajor: 48.0,
+            ),
+          ),
+          isTrue,
+        );
+        expect(
+          InfiniteWhiteboardState.isLikelyPalmContact(
+            const PointerDownEvent(
+              pointer: 902,
+              kind: PointerDeviceKind.touch,
+              position: Offset(300, 300),
+              size: 0.42,
+            ),
+          ),
+          isTrue,
+        );
+        // Normal fingertip is NOT blocked
+        expect(
+          InfiniteWhiteboardState.isLikelyPalmContact(
+            const PointerDownEvent(
+              pointer: 903,
+              kind: PointerDeviceKind.touch,
+              position: Offset(300, 300),
+              size: 0.08,
+              radiusMajor: 10.0,
+            ),
+          ),
+          isFalse,
+        );
+
+        // 5) Pointer-count transitions (1 -> 2 -> 3rd palm -> 2 -> 1 -> 0) never jump camera
+        final f1 = await tester.startGesture(
+          const Offset(300, 300),
+          kind: PointerDeviceKind.touch,
+        );
+        final f2 = await tester.startGesture(
+          const Offset(500, 300),
+          kind: PointerDeviceKind.touch,
+        );
+        final f3Palm = await tester.startGesture(
+          const Offset(100, 500),
+          kind: PointerDeviceKind.touch,
+        );
+        expect(state.ignoredTouchCount, 1);
+        await f3Palm.moveBy(const Offset(150, -150));
+        await f3Palm.up();
+        await f2.up();
+        // Remaining f1 moving after 2->1 transition must not jump camera
+        final camAfter2to1 = state.camera;
+        await f1.moveBy(const Offset(80, 60));
+        await f1.up();
+        await tester.pump();
+        expect(state.camera.offset, camAfter2to1.offset);
+
+        // 6) Normal 1-finger touch after cooldown still pans cleanly, while absurd >220px single-frame jump is ignored
+        final camBeforePan = state.camera;
+        final pan = await tester.startGesture(
+          const Offset(300, 300),
+          kind: PointerDeviceKind.touch,
+        );
+        await pan.moveBy(const Offset(45, -30));
+        await pan.moveBy(const Offset(350, 0)); // absurd single-frame jump -> ignored
+        await pan.up();
+        await tester.pump();
+        expect(state.camera.offset, camBeforePan.offset + const Offset(45, -30));
+
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+
+    test(
+      'Stroke feel parity: pressure normalization, adaptive customTaper, screen-space minDist, and live->dry path parity at 0.10, 1.0, 2.59, 4.0 zoom',
+      () {
+        // 1) Pressure normalization matches A4 CanvasGestureDetector._inverseLerp
+        expect(
+          InfiniteAdaptiveInk.normalizeStylusPressure(
+            const PointerMoveEvent(
+              kind: PointerDeviceKind.stylus,
+              pressure: 0.75,
+              pressureMin: 0.25,
+              pressureMax: 1.25,
+            ),
+          ),
+          closeTo(0.5, 1e-6),
+        );
+        expect(
+          InfiniteAdaptiveInk.normalizeStylusPressure(
+            const PointerMoveEvent(
+              kind: PointerDeviceKind.stylus,
+              pressure: 1.0,
+              pressureMin: 1.0,
+              pressureMax: 1.0,
+            ),
+          ),
+          isNull,
+        );
+        expect(
+          InfiniteAdaptiveInk.normalizeStylusPressure(
+            const PointerMoveEvent(
+              kind: PointerDeviceKind.touch,
+              pressure: 0.8,
+              pressureMin: 0.0,
+              pressureMax: 1.0,
+            ),
+          ),
+          isNull,
+        );
+
+        // 2) Adaptive stroke options (size + customTaper) & screen-space minDist & live->dry parity across zooms
+        for (final zoom in [0.10, 1.0, 2.59, 4.0]) {
+          expect(
+            InfiniteAdaptiveInk.minCaptureDistanceWorld(zoom),
+            closeTo((0.75 / zoom).clamp(0.05, 7.5), 1e-6),
+          );
+
+          final stroke = Stroke(
+            color: Colors.black,
+            pressureEnabled: true,
+            options: StrokeOptions(
+              size: 5.0,
+              thinning: 0.45,
+              smoothing: 0.10,
+              streamline: 0.05,
+              isComplete: true,
+              start: StrokeEndOptions.start(taperEnabled: true, customTaper: 10.0),
+              end: StrokeEndOptions.end(taperEnabled: true, customTaper: 10.0),
+            ),
+            pageIndex: 0,
+            page: InfiniteWhiteboardDocument.virtualPage,
+            toolId: ToolId.fountainPen,
+          )..isActivelyDrawing = true;
+
+          InfiniteAdaptiveInk.applyAdaptiveStrokeOptions(
+            stroke,
+            chosenSize: 5.0,
+            zoom: zoom,
+            screenConstantInk: true,
+          );
+          expect(stroke.options.size, closeTo(5.0 / zoom, 1e-5));
+          expect(stroke.options.start.customTaper, closeTo(10.0 / zoom, 1e-5));
+          expect(stroke.options.end.customTaper, closeTo(10.0 / zoom, 1e-5));
+
+          // Add 20 points spanning 100 screen px with varying stylus pressure
+          for (int i = 0; i < 20; i++) {
+            final t = i / 19.0;
+            stroke.addPoint(
+              Offset((t * 100.0) / zoom, (math.sin(t * math.pi) * 20.0) / zoom),
+              0.25 + 0.55 * t,
+            );
+          }
+
+          // Live polygon vs dry polygon must have zero jump/snap on lift
+          final liveBounds = stroke.highQualityPath.getBounds();
+          stroke.isActivelyDrawing = false;
+          stroke.markPolygonNeedsUpdating();
+          final dryBounds = stroke.highQualityPath.getBounds();
+          expect(dryBounds.left, closeTo(liveBounds.left, 1e-4));
+          expect(dryBounds.top, closeTo(liveBounds.top, 1e-4));
+          expect(dryBounds.right, closeTo(liveBounds.right, 1e-4));
+          expect(dryBounds.bottom, closeTo(liveBounds.bottom, 1e-4));
+        }
+      },
+    );
+
+    testWidgets(
+      'Lasso with non-zero camera offset (-420, 180), non-zero widget origin, and zoom 0.10/1.0/2.59/10.0 selects across cell borders, drags by exact world delta, and clears on empty & cancel',
+      (tester) async {
+        final f = await storageFile();
+        if (f.existsSync()) f.deleteSync();
+        stows.editorFingerDrawing.value = false;
+        stows.evoruMicroGesturesEnabled.value = false;
+        stows.evoruAutoShapeOnLift.value = false;
+        addTearDown(() {
+          stows.evoruMicroGesturesEnabled.value = true;
+          Select.currentSelect.unselect();
+        });
+
+        for (final zoom in [0.10, 1.0, 2.59, 10.0]) {
+          Select.currentSelect.unselect();
+          final key = GlobalKey<InfiniteWhiteboardState>();
+          final zoomNotifier = ValueNotifier<double>(1.0);
+          addTearDown(zoomNotifier.dispose);
+
+          // Non-zero widget origin (simulating LeftNavbar 72px + TopBar 48px)
+          await tester.pumpWidget(
+            TranslationProvider(
+              child: MaterialApp(
+                home: Scaffold(
+                  body: Padding(
+                    padding: const EdgeInsets.only(left: 72, top: 48),
+                    child: SizedBox(
+                      width: 728,
+                      height: 552,
+                      child: InfiniteWhiteboard(
+                        key: key,
+                        zoomNotifier: zoomNotifier,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final state = key.currentState!;
+
+          // Position camera with non-trivial offset & scale so cell border x=1024 is visible
+          final cam = zoom == 2.59
+              ? const InfiniteCamera(offset: Offset(-420, 180), scale: 2.59)
+              : InfiniteCamera.fromWorldCenter(
+                  worldCenter: const Offset(1024, 150),
+                  scale: zoom,
+                  viewportSize: const Size(728, 500),
+                );
+          state.setCameraForTest(cam);
+          await tester.pump();
+
+          final listenerFinder = find.descendant(
+            of: find.byType(InfiniteWhiteboard),
+            matching: find.byWidgetPredicate(
+              (w) => w is Listener && w.behavior == HitTestBehavior.opaque,
+            ),
+          );
+          final canvasTopLeft = tester.getTopLeft(listenerFinder);
+          // Choose a target world point visible inside the canvas
+          final targetWorld = zoom == 2.59
+              ? state.camera.screenToWorld(const Offset(360, 240))
+              : const Offset(1024, 150); // right on 1024 cell border!
+          final targetLocal = state.camera.worldToScreen(targetWorld);
+          final targetGlobal = canvasTopLeft + targetLocal;
+
+          // Draw a stroke crossing targetWorld (at non-2.59 zooms this spans cell (0,0)->(1,0) overflow!)
+          final draw = await tester.startGesture(
+            targetGlobal - const Offset(35, 0),
+            kind: PointerDeviceKind.stylus,
+          );
+          await draw.moveTo(targetGlobal + const Offset(35, 0));
+          await draw.up();
+          await tester.pump();
+          expect(state.strokes, hasLength(1));
+          final origStartWorld = Offset(
+            state.strokes.first.points.first.x,
+            state.strokes.first.points.first.y,
+          );
+
+          // Switch to Lasso tool
+          await tester.tap(find.byTooltip(t.editor.toolbar.select));
+          await tester.pump();
+          final select = state.currentTool as Select;
+
+          // 1) Lasso around stroke in screen coords -> must select it accurately
+          final lasso = await tester.startGesture(
+            targetGlobal + const Offset(-55, -40),
+            kind: PointerDeviceKind.touch,
+          );
+          for (final pt in [
+            targetGlobal + const Offset(55, -40),
+            targetGlobal + const Offset(55, 40),
+            targetGlobal + const Offset(-55, 40),
+            targetGlobal + const Offset(-55, -40),
+          ]) {
+            await lasso.moveTo(pt);
+          }
+          await lasso.up();
+          await tester.pump();
+
+          expect(select.doneSelecting, isTrue, reason: 'zoom=$zoom');
+          expect(select.selectResult.strokes, hasLength(1), reason: 'zoom=$zoom');
+
+          // 2) Drag selection with 1 finger by (60, -40) screen px -> exact world delta (60/zoom, -40/zoom)
+          const screenDrag = Offset(60, -40);
+          final drag = await tester.startGesture(
+            targetGlobal,
+            kind: PointerDeviceKind.touch,
+          );
+          await drag.moveBy(screenDrag);
+          await drag.up();
+          await tester.pump();
+
+          expect(
+            state.strokes.first.points.first.x,
+            closeTo(origStartWorld.dx + screenDrag.dx / zoom, 1e-2),
+            reason: 'World drag X mismatch at zoom=$zoom',
+          );
+          expect(
+            state.strokes.first.points.first.y,
+            closeTo(origStartWorld.dy + screenDrag.dy / zoom, 1e-2),
+            reason: 'World drag Y mismatch at zoom=$zoom',
+          );
+
+          // 3) Lasso canceled mid-drag (onPointerCancel) -> clears cleanly
+          final emptyBase = canvasTopLeft + const Offset(110, 110);
+          final canceledLasso = await tester.startGesture(
+            emptyBase,
+            kind: PointerDeviceKind.touch,
+          );
+          await canceledLasso.moveBy(const Offset(40, 0));
+          await canceledLasso.cancel();
+          await tester.pump();
+          expect(select.doneSelecting, isFalse, reason: 'Cancel stuck at zoom=$zoom');
+          expect(select.selectResult.pageIndex, -1, reason: 'Cancel pageIndex at zoom=$zoom');
+
+          // 4) Closed lasso around empty space -> clears immediately
+          final emptyLasso = await tester.startGesture(
+            emptyBase,
+            kind: PointerDeviceKind.touch,
+          );
+          for (final pt in [
+            emptyBase + const Offset(45, 0),
+            emptyBase + const Offset(45, 40),
+            emptyBase + const Offset(0, 40),
+            emptyBase,
+          ]) {
+            await emptyLasso.moveTo(pt);
+          }
+          await emptyLasso.up();
+          await tester.pump();
+          expect(select.doneSelecting, isFalse, reason: 'Empty stuck at zoom=$zoom');
+          expect(select.selectResult.strokes, isEmpty);
+          expect(select.selectResult.pageIndex, -1);
 
           await tester.runAsync(() => state.clearBoard());
           await tester.pump(const Duration(seconds: 3));
