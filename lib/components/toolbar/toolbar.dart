@@ -372,82 +372,6 @@ class _ToolbarState extends State<Toolbar> {
                   );
                 },
               ),
-              .recolor => SingleChildScrollView(
-                scrollDirection:
-                    isToolbarVertical ? Axis.vertical : Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                child: Flex(
-                  direction:
-                      isToolbarVertical ? Axis.vertical : Axis.horizontal,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final named in ColorBar.colorPresets.take(10))
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 3,
-                          vertical: 2,
-                        ),
-                        child: Tooltip(
-                          message: named.name,
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () {
-                              widget.setColor(named.color);
-                              setState(() {});
-                            },
-                            child: Container(
-                              width: 24,
-                              height: 24,
-                              decoration: BoxDecoration(
-                                color: named.color.withInversion(invert),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: RecolorPen.currentRecolorPen.color
-                                              .withAlpha(255)
-                                              .toARGB32() ==
-                                          named.color.toARGB32()
-                                      ? colorScheme.primary
-                                      : colorScheme.onSurface
-                                          .withValues(alpha: 0.25),
-                                  width: RecolorPen.currentRecolorPen.color
-                                              .withAlpha(255)
-                                              .toARGB32() ==
-                                          named.color.toARGB32()
-                                      ? 2.5
-                                      : 1,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    const SizedBox(width: 8, height: 8),
-                    SizedBox(
-                      width: 110,
-                      child: Slider(
-                        min: 4,
-                        max: 20,
-                        value: RecolorPen.currentRecolorPen.size.clamp(
-                          4.0,
-                          20.0,
-                        ),
-                        onChanged: (v) {
-                          setState(() {
-                            RecolorPen.currentRecolorPen.size = v;
-                          });
-                        },
-                      ),
-                    ),
-                    Text(
-                      '${RecolorPen.currentRecolorPen.size.round()}',
-                      style: Theme.of(context).textTheme.labelMedium,
-                    ),
-                  ],
-                ),
-              ),
             },
           );
         },
@@ -616,13 +540,15 @@ class _ToolbarState extends State<Toolbar> {
                 selected: widget.currentTool is RecolorPen,
                 enabled: !widget.readOnly,
                 onPressed: () {
+                  toolOptionsType.value = .hide;
                   if (widget.currentTool is RecolorPen) {
-                    toolOptionsType.value = toolOptionsType.value == .recolor
-                        ? .hide
-                        : .recolor;
+                    toggleColorOptions();
                   } else {
-                    toolOptionsType.value = .recolor;
                     widget.setTool(RecolorPen.currentRecolorPen);
+                    if (stows.evoruRecolorPenAutoOpenColorBar.value) {
+                      showColorOptions.value = true;
+                      showExportOptions.value = false;
+                    }
                   }
                 },
                 padding: buttonPadding,
@@ -840,7 +766,7 @@ class _ToolbarState extends State<Toolbar> {
   }
 }
 
-enum ToolOptions { hide, pen, highlighter, pencil, shape, select, eraser, recolor }
+enum ToolOptions { hide, pen, highlighter, pencil, shape, select, eraser }
 
 class _RecolorToolbarIcon extends StatelessWidget {
   const _RecolorToolbarIcon({required this.color});

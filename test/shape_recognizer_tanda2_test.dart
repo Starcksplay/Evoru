@@ -55,21 +55,27 @@ void main() {
       expect(arrow.end.dy, closeTo(100.0, 1.0));
     });
 
-    test('short 25 px stroke (like letter "l" or "1") is NOT altered on lift', () {
+    test('short 28 px straight stroke IS straightened on lift when enabled, tiny 10 px tap is NOT', () {
       final shortStroke = _sampleLine(
         const Offset(100, 100),
-        const Offset(100, 125),
+        const Offset(100, 128),
         steps: 8,
       );
-
       final detected = ShapeRecognizer.recognizeOnLift(
         shortStroke,
         enabled: true,
       );
+      expect(detected, isA<DetectedLine>());
+
+      final tinyTap = _sampleLine(
+        const Offset(100, 100),
+        const Offset(100, 110),
+        steps: 4,
+      );
       expect(
-        detected,
+        ShapeRecognizer.recognizeOnLift(tinyTap, enabled: true),
         isNull,
-        reason: 'Short 25 px stroke must NOT be converted on pen-up',
+        reason: 'Tiny 10 px tap must NOT be converted on pen-up',
       );
     });
   });

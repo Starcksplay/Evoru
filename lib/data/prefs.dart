@@ -122,6 +122,18 @@ class Stows {
     false,
     volatile: !_isOnMainIsolate,
   );
+  /// Whiteboard mode: `'infinite'` (default) or `'a4'`.
+  final evoruWhiteboardMode = PlainStow(
+    'evoruWhiteboardMode',
+    'infinite',
+    volatile: !_isOnMainIsolate,
+  );
+  /// Automatically opens the full color bar when activating RecolorPen.
+  final evoruRecolorPenAutoOpenColorBar = PlainStow(
+    'evoruRecolorPenAutoOpenColorBar',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
   /// 0 = Sensible (0.40), 1 = Normal (0.58), 2 = Estricto (0.78)
   final evoruScribbleSensitivity = PlainStow(
     'evoruScribbleSensitivity',

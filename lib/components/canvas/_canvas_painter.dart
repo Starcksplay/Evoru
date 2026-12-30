@@ -185,8 +185,9 @@ class CanvasPainter extends CustomPainter {
         final isSquare = stroke.hasSquareCaps;
         shapePaint
           ..color = paint.color
+          ..strokeMiterLimit = 4.0
           ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
-          ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
+          ..strokeJoin = stroke.vectorPolylineJoin
           ..strokeWidth = max(stroke.options.size, 1.5);
         canvas.drawPath(stroke.vectorPolylinePath, shapePaint);
       } else if (_isDotStroke(stroke)) {
@@ -249,8 +250,9 @@ class CanvasPainter extends CustomPainter {
       final shapePaint = Paint()
         ..color = color
         ..style = .stroke
+        ..strokeMiterLimit = 4.0
         ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
-        ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
+        ..strokeJoin = currentStroke!.vectorPolylineJoin
         ..strokeWidth = currentStroke!.options.size;
       canvas.drawPath(currentStroke!.vectorPolylinePath, shapePaint);
       return;

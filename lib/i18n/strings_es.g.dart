@@ -1064,6 +1064,8 @@ class _Translations$evoru$settings$es extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Tocá una vez y enseguida tocá y arrastrá con un dedo para activar el lazo temporal';
 	@override String get squareLineCapsTitle => 'Puntas cuadradas en líneas y formas';
 	@override String get squareLineCapsSubtitle => 'Usa puntas cuadradas y esquinas limpias a 90° en nuevas líneas, formas y tablas';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Abrir colores automáticamente al usar el pincel cambiador';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Si está desactivado, seleccionás el pincel sin abrir la paleta y cambiás el color desde el botón de colores';
 }
 
 // Path: evoru.patterns

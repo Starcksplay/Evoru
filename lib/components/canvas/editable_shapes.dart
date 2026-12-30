@@ -56,6 +56,73 @@ abstract class EditableShape {
   Map<String, dynamic> toJson();
   EditableShape clone() => EditableShape.fromJson(toJson())!;
 
+  static const double defaultMiterLimit = 4.0;
+  static const double acuteJoinFallbackRad = 30.0 * math.pi / 180.0;
+  static const double arrowWingAngleRad = 32.0 * math.pi / 180.0;
+
+  /// Computes the interior angle (radians) at vertex [v] between [a] and [b].
+  static double vertexAngleRad(Offset a, Offset v, Offset b) {
+    final v1 = a - v;
+    final v2 = b - v;
+    final d1 = v1.distance;
+    final d2 = v2.distance;
+    if (d1 <= 1e-6 || d2 <= 1e-6) return math.pi;
+    final dot = ((v1.dx * v2.dx + v1.dy * v2.dy) / (d1 * d2)).clamp(-1.0, 1.0);
+    return math.acos(dot);
+  }
+
+  /// Resolves a clean [StrokeJoin] for a vertex: miter (with limit 4.0) when
+  /// [squareCaps] is enabled, falling back to bevel on ultra-acute angles < 30°.
+  static StrokeJoin resolveVertexJoin(
+    Offset a,
+    Offset v,
+    Offset b,
+    bool squareCaps,
+  ) {
+    if (!squareCaps) return StrokeJoin.round;
+    return vertexAngleRad(a, v, b) < acuteJoinFallbackRad
+        ? StrokeJoin.bevel
+        : StrokeJoin.miter;
+  }
+
+  /// Retracts an arrow shaft's tip along the shaft axis so the shaft terminates
+  /// cleanly inside the V-head vertex and never protrudes past the tip.
+  static Offset computeRetractedShaftEnd(
+    Offset start,
+    Offset end, {
+    required double strokeWidth,
+    required bool squareCaps,
+  }) {
+    final delta = end - start;
+    final len = delta.distance;
+    if (len <= 1e-6) return end;
+    final factor = squareCaps ? 0.55 : 0.25;
+    final retract = math.min(strokeWidth * factor, len * 0.45);
+    return Offset(
+      end.dx - (delta.dx / len) * retract,
+      end.dy - (delta.dy / len) * retract,
+    );
+  }
+
+  /// Computes symmetric arrowhead wings with identical length and ±32° angle
+  /// relative to the reverse shaft vector.
+  static (Offset, Offset) computeSymmetricArrowWings(Offset start, Offset end) {
+    final dx = end.dx - start.dx;
+    final dy = end.dy - start.dy;
+    final len = math.sqrt(dx * dx + dy * dy);
+    final headLen = math.min(28.0, math.max(12.0, len * 0.22));
+    final ang = math.atan2(dy, dx);
+    final wing1 = Offset(
+      end.dx - headLen * math.cos(ang - arrowWingAngleRad),
+      end.dy - headLen * math.sin(ang - arrowWingAngleRad),
+    );
+    final wing2 = Offset(
+      end.dx - headLen * math.cos(ang + arrowWingAngleRad),
+      end.dy - headLen * math.sin(ang + arrowWingAngleRad),
+    );
+    return (wing1, wing2);
+  }
+
   static Color _parseColor(dynamic v) {
     if (v is int) return Color(v);
     if (v is Int64) return Color(v.toInt());
@@ -160,23 +227,21 @@ class EditableLine extends EditableShape {
     this.isArrow = false,
   });
 
-  /// Computes the two arrowhead wing endpoints at [end] for arrow lines.
-  (Offset, Offset) computeArrowWings() {
-    final dx = end.dx - start.dx;
-    final dy = end.dy - start.dy;
-    final len = math.sqrt(dx * dx + dy * dy);
-    final headLen = math.min(28.0, math.max(12.0, len * 0.22));
-    final ang = math.atan2(dy, dx);
-    final wing1 = Offset(
-      end.dx - headLen * math.cos(ang - 0.52),
-      end.dy - headLen * math.sin(ang - 0.52),
-    );
-    final wing2 = Offset(
-      end.dx - headLen * math.cos(ang + 0.52),
-      end.dy - headLen * math.sin(ang + 0.52),
-    );
-    return (wing1, wing2);
-  }
+  /// Computes the two arrowhead wing endpoints at [end] for arrow lines
+  /// with identical length and ±32° angle relative to the reverse shaft.
+  (Offset, Offset) computeArrowWings() =>
+      EditableShape.computeSymmetricArrowWings(start, end);
+
+  /// Returns the shaft endpoint retracted slightly behind [end] when [isArrow]
+  /// is true so the shaft never protrudes past the V-head vertex.
+  Offset computeShaftEnd() => isArrow
+      ? EditableShape.computeRetractedShaftEnd(
+          start,
+          end,
+          strokeWidth: strokeWidth,
+          squareCaps: squareCaps,
+        )
+      : end;
 
   @override
   List<Offset> get handles => [start, end];
@@ -224,15 +289,23 @@ class EditableLine extends EditableShape {
 
   @override
   void paint(Canvas canvas, Paint paint) {
+    final shaftEnd = computeShaftEnd();
     paint
       ..color = color
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
+      ..strokeMiterLimit = EditableShape.defaultMiterLimit
       ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
       ..strokeJoin = squareCaps ? StrokeJoin.miter : StrokeJoin.round;
-    canvas.drawLine(start, end, paint);
+    canvas.drawLine(start, shaftEnd, paint);
     if (isArrow) {
       final (wing1, wing2) = computeArrowWings();
+      paint.strokeJoin = EditableShape.resolveVertexJoin(
+        wing1,
+        end,
+        wing2,
+        squareCaps,
+      );
       final headPath = Path()
         ..moveTo(wing1.dx, wing1.dy)
         ..lineTo(end.dx, end.dy)
@@ -643,8 +716,14 @@ class EditableChevron extends EditableShape {
       ..color = color
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke
+      ..strokeMiterLimit = EditableShape.defaultMiterLimit
       ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
-      ..strokeJoin = squareCaps ? StrokeJoin.miter : StrokeJoin.round;
+      ..strokeJoin = EditableShape.resolveVertexJoin(
+        arm1,
+        tip,
+        arm2,
+        squareCaps,
+      );
     final path = Path()
       ..moveTo(arm1.dx, arm1.dy)
       ..lineTo(tip.dx, tip.dy)

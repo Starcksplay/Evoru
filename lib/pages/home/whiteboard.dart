@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/save_indicator.dart';
+import 'package:saber/components/theming/dynamic_material_app.dart';
+import 'package:saber/components/whiteboard/infinite_whiteboard.dart';
+import 'package:saber/components/whiteboard/infinite_whiteboard_model.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 
-class const Whiteboard({super.key}) extends StatelessWidget {
+class Whiteboard extends StatefulWidget {
+  const Whiteboard({super.key});
+
   static const filePath = '/_whiteboard';
 
   static bool needsToAutoClearWhiteboard =
@@ -16,6 +21,7 @@ class const Whiteboard({super.key}) extends StatelessWidget {
 
   static SavingState? get savingState =>
       _whiteboardKey.currentState?.savingState.value;
+
   static void triggerSave() {
     final editorState = _whiteboardKey.currentState;
     if (editorState == null) return;
@@ -25,11 +31,283 @@ class const Whiteboard({super.key}) extends StatelessWidget {
   }
 
   @override
+  State<Whiteboard> createState() => _WhiteboardState();
+}
+
+class _WhiteboardState extends State<Whiteboard> {
+  final _infiniteKey = GlobalKey<InfiniteWhiteboardState>(
+    debugLabel: 'infinite_whiteboard',
+  );
+  final ValueNotifier<double> _zoomNotifier = ValueNotifier<double>(1.0);
+
+  @override
+  void initState() {
+    super.initState();
+    stows.evoruWhiteboardMode.addListener(_onModeChanged);
+  }
+
+  void _onModeChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    stows.evoruWhiteboardMode.removeListener(_onModeChanged);
+    _zoomNotifier.dispose();
+    super.dispose();
+  }
+
+  Future<void> _switchMode(String nextMode) async {
+    if (stows.evoruWhiteboardMode.value == nextMode) return;
+    // Flush current mode's state before switching so neither mode loses content
+    if (stows.evoruWhiteboardMode.value == 'infinite') {
+      await _infiniteKey.currentState?.flushSave();
+    } else {
+      final editorState = Whiteboard._whiteboardKey.currentState;
+      if (editorState != null &&
+          editorState.savingState.value == .waitingToSave) {
+        await editorState.saveToFile();
+      }
+    }
+    stows.evoruWhiteboardMode.value = nextMode;
+  }
+
+  Future<void> _confirmClearInfinite() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Limpiar pizarra'),
+        content: const Text(
+          '¿Seguro que querés borrar todos los trazos de la pizarra infinita?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(t.common.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Limpiar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await _infiniteKey.currentState?.clearBoard();
+    }
+  }
+
+  Future<void> _showSaveA4AsNoteDialog() async {
+    final editorState = Whiteboard._whiteboardKey.currentState;
+    if (editorState == null || !editorState.hasWhiteboardContent) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No hay nada para guardar'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    final controller = TextEditingController(
+      text: WhiteboardNoteNaming.defaultNoteName(),
+    );
+    bool clearAfterSave = false;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Guardar como nota'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Nombre de la nota',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: clearAfterSave,
+                onChanged: (v) =>
+                    setDialogState(() => clearAfterSave = v ?? false),
+                title: const Text('Limpiar pizarra después de guardar'),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(t.common.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Guardar'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final rawName = controller.text;
+    controller.dispose();
+
+    if (confirmed != true || !mounted) return;
+
+    final sanitized = WhiteboardNoteNaming.sanitizeNoteName(rawName);
+    final savedPath = await editorState.saveCopyAsNote(
+      sanitized,
+      clearAfterSave: clearAfterSave,
+    );
+    if (!mounted) return;
+
+    if (savedPath != null) {
+      final displayName = savedPath.startsWith('/')
+          ? savedPath.substring(1)
+          : savedPath;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Guardada como "$displayName"'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Widget _buildTopModeBar(BuildContext context, bool isInfinite) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Material(
+      color: colorScheme.surfaceContainerLow,
+      child: SafeArea(
+        bottom: false,
+        child: Container(
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+                width: 0.75,
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              // Compact 1-tap mode selector: Infinita | Hoja A4
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment<String>(
+                    value: 'infinite',
+                    label: Text('Infinita'),
+                  ),
+                  ButtonSegment<String>(
+                    value: 'a4',
+                    label: Text('Hoja A4'),
+                  ),
+                ],
+                selected: {isInfinite ? 'infinite' : 'a4'},
+                showSelectedIcon: false,
+                style: ButtonStyle(
+                  visualDensity: const VisualDensity(
+                    horizontal: -2,
+                    vertical: -3,
+                  ),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: WidgetStatePropertyAll(
+                    theme.textTheme.labelMedium,
+                  ),
+                  padding: const WidgetStatePropertyAll(
+                    EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                ),
+                onSelectionChanged: (selection) {
+                  if (selection.isNotEmpty) {
+                    _switchMode(selection.first);
+                  }
+                },
+              ),
+              const Spacer(),
+              if (isInfinite) ...[
+                ValueListenableBuilder<double>(
+                  valueListenable: _zoomNotifier,
+                  builder: (_, scale, _) => Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${(scale * 100).round()}%',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'Volver al centro',
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 20,
+                  icon: const Icon(Icons.center_focus_strong_outlined),
+                  onPressed: () => _infiniteKey.currentState?.resetView(),
+                ),
+                IconButton(
+                  tooltip: 'Limpiar pizarra',
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 20,
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                  onPressed: _confirmClearInfinite,
+                ),
+              ] else ...[
+                IconButton(
+                  tooltip: 'Guardar como nota',
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 20,
+                  icon: const Icon(Icons.save_as_outlined),
+                  onPressed: _showSaveA4AsNoteDialog,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Editor(
-      key: _whiteboardKey,
-      path: filePath,
-      customTitle: t.home.titles.whiteboard,
+    final isInfinite = stows.evoruWhiteboardMode.value != 'a4';
+    final isFullscreen = DynamicMaterialApp.isFullscreen;
+
+    return Column(
+      children: [
+        if (!isFullscreen) _buildTopModeBar(context, isInfinite),
+        Expanded(
+          child: isInfinite
+              ? InfiniteWhiteboard(
+                  key: _infiniteKey,
+                  zoomNotifier: _zoomNotifier,
+                )
+              : Editor(
+                  key: Whiteboard._whiteboardKey,
+                  path: Whiteboard.filePath,
+                  customTitle: t.home.titles.whiteboard,
+                ),
+        ),
+      ],
     );
   }
 }

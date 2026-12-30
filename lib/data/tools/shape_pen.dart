@@ -150,18 +150,19 @@ class ShapePen extends Pen {
       case ShapeKind.line:
         return Stroke.samplePolyline([start, end]);
       case ShapeKind.arrow:
+        const wingAngle = 32.0 * math.pi / 180.0;
         final dx = end.dx - start.dx;
         final dy = end.dy - start.dy;
         final len = math.sqrt(dx * dx + dy * dy);
         final headLen = math.min(28.0, math.max(12.0, len * 0.22));
         final ang = math.atan2(dy, dx);
         final wing1 = Offset(
-          end.dx - headLen * math.cos(ang - 0.52),
-          end.dy - headLen * math.sin(ang - 0.52),
+          end.dx - headLen * math.cos(ang - wingAngle),
+          end.dy - headLen * math.sin(ang - wingAngle),
         );
         final wing2 = Offset(
-          end.dx - headLen * math.cos(ang + 0.52),
-          end.dy - headLen * math.sin(ang + 0.52),
+          end.dx - headLen * math.cos(ang + wingAngle),
+          end.dy - headLen * math.sin(ang + wingAngle),
         );
         return Stroke.samplePolyline([start, end, wing1, end, wing2]);
       case ShapeKind.triangle:

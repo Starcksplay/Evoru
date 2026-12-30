@@ -44,7 +44,9 @@ class ShapeRecognizer {
 
   static const double minShapeSpanPx = 60.0;
   static const double holdToSnapMinLineLenPx = 18.0;
-  static const double liftMinLineLenPx = 60.0;
+  static const double liftMinTapIgnorePx = 18.0;
+  static const double liftMinLineLenPx = 22.0;
+  static const double liftMinArrowShaftLenPx = 55.0;
   static const double strictLiftMinSpanPx = 95.0;
   static const double strictLiftMinClosedDimPx = 60.0;
 
@@ -59,18 +61,20 @@ class ShapeRecognizer {
     required bool enabled,
   }) {
     if (!enabled) return null;
-    if (rawPoints.length < 4) return null;
+    if (rawPoints.length < 2) return null;
 
     final pathLen = _pathLength(rawPoints);
-    if (pathLen < liftMinLineLenPx) return null;
+    // Ignore tiny taps / dots (< 18 px)
+    if (pathLen < liftMinTapIgnorePx) return null;
 
     final start = rawPoints.first;
     final end = rawPoints.last;
     final chord = (end - start).distance;
 
-    // 1. Open straight line check (>= 60 px so short letters like 'l', '1', '-' are untouched)
-    if (chord >= liftMinLineLenPx && (chord / pathLen) >= 0.94) {
-      final maxAllowedPerp = math.max(5.5, chord * 0.04);
+    // 1. Open straight line check (>= 22 px with strict straightness to avoid
+    //    flattening small curved strokes like 'c', 'o', or cursive loops)
+    if (chord >= liftMinLineLenPx && (pathLen / chord) <= 1.12) {
+      final maxAllowedPerp = math.max(2.8, chord * 0.08);
       bool allClose = true;
       for (int i = 1; i < rawPoints.length - 1; i++) {
         if (distPointToSegment(rawPoints[i], start, end) > maxAllowedPerp) {
@@ -86,7 +90,7 @@ class ShapeRecognizer {
     // 2. Single-stroke arrow check (open shape: straight shaft + barbed head at end)
     final arrow = _tryFitSingleStrokeArrow(
       rawPoints,
-      minShaftLen: liftMinLineLenPx,
+      minShaftLen: liftMinArrowShaftLenPx,
     );
     if (arrow != null) return arrow;
 
@@ -240,7 +244,7 @@ class ShapeRecognizer {
     // Arms should be reasonably balanced (prevents long shafts with tiny hooks)
     final minArm = math.min(arm1Len, arm2Len);
     final maxArm = math.max(arm1Len, arm2Len);
-    if (minArm / maxArm < 0.45) return null;
+    if (minArm / maxArm < 0.38) return null;
 
     // Corner angle between ~25° and ~130°
     final u1 = _normalize(start - tip);
@@ -265,7 +269,60 @@ class ShapeRecognizer {
       if (distPointToSegment(rawPoints[i], tip, end) > maxDev2) return null;
     }
 
-    return DetectedChevron(start, tip, end);
+    return symmetrizeChevron(start, tip, end);
+  }
+
+  /// Normalizes a chevron (`<`, `>`, `^`, `v`) so both arms have identical
+  /// length `L = (|A-V| + |B-V|) / 2`, symmetric half-angle `theta` clamped to
+  /// `[22°, 65°]`, and bisector softly snapped within `12°` to H/V/45° axes.
+  static DetectedChevron symmetrizeChevron(
+    Offset rawArm1,
+    Offset tip,
+    Offset rawArm2,
+  ) {
+    final v1 = rawArm1 - tip;
+    final v2 = rawArm2 - tip;
+    final len1 = v1.distance;
+    final len2 = v2.distance;
+    final avgLen = (len1 + len2) * 0.5;
+    if (avgLen <= 1e-6) return DetectedChevron(rawArm1, tip, rawArm2);
+
+    final u1 = _normalize(v1);
+    final u2 = _normalize(v2);
+    final bisectorRaw = u1 + u2;
+    if (bisectorRaw.distance <= 1e-6) {
+      return DetectedChevron(rawArm1, tip, rawArm2);
+    }
+
+    final b = _normalize(bisectorRaw);
+    double bisectorAngle = math.atan2(b.dy, b.dx);
+    const axisStep = math.pi / 4.0; // horizontal, vertical, and 45° diagonals
+    const snapTolerance = 12.0 * math.pi / 180.0;
+    final nearestAxis = (bisectorAngle / axisStep).round() * axisStep;
+    if ((bisectorAngle - nearestAxis).abs() <= snapTolerance) {
+      bisectorAngle = nearestAxis;
+    }
+
+    final dot = (u1.dx * u2.dx + u1.dy * u2.dy).clamp(-1.0, 1.0);
+    const minTheta = 22.0 * math.pi / 180.0;
+    const maxTheta = 65.0 * math.pi / 180.0;
+    final theta = (math.acos(dot) * 0.5).clamp(minTheta, maxTheta);
+
+    final snappedB = Offset(math.cos(bisectorAngle), math.sin(bisectorAngle));
+    final cross = snappedB.dx * u1.dy - snappedB.dy * u1.dx;
+    final sign = cross >= 0 ? 1.0 : -1.0;
+
+    final ang1 = bisectorAngle + sign * theta;
+    final ang2 = bisectorAngle - sign * theta;
+    final symArm1 = Offset(
+      tip.dx + math.cos(ang1) * avgLen,
+      tip.dy + math.sin(ang1) * avgLen,
+    );
+    final symArm2 = Offset(
+      tip.dx + math.cos(ang2) * avgLen,
+      tip.dy + math.sin(ang2) * avgLen,
+    );
+    return DetectedChevron(symArm1, tip, symArm2);
   }
 
   static bool _fitsRectEdgesStrictly(

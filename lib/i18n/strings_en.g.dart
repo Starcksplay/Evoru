@@ -1925,6 +1925,12 @@ class Translations$evoru$settings$en {
 
 	/// en: 'Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables'
 	String get squareLineCapsSubtitle => 'Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables';
+
+	/// en: 'Auto-open colors when using recolor brush'
+	String get recolorPenAutoOpenColorBarTitle => 'Auto-open colors when using recolor brush';
+
+	/// en: 'When disabled, activates the brush without opening the palette so you can pick colors from the color button'
+	String get recolorPenAutoOpenColorBarSubtitle => 'When disabled, activates the brush without opening the palette so you can pick colors from the color button';
 }
 
 // Path: evoru.patterns

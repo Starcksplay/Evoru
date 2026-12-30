@@ -164,6 +164,73 @@ class Stroke {
       points.length >= 2 &&
       toolId == .shapePen;
 
+  /// Detects the 5-vertex ShapePen arrow pattern `[start, tip, wing1, tip, wing2]`
+  /// and returns its separated shaft and symmetric V-head geometry.
+  ({Offset start, Offset tip, Offset wing1, Offset wing2, Offset retractedShaftEnd})?
+  get vectorArrowGeometry {
+    if (!isVectorShapeStroke) return null;
+    final simplified = simplifyCollinearPoints(points, tolerance: 0.6);
+    if (simplified.length != 5) return null;
+    final start = Offset(simplified[0].x, simplified[0].y);
+    final tipA = Offset(simplified[1].x, simplified[1].y);
+    final wing1 = Offset(simplified[2].x, simplified[2].y);
+    final tipB = Offset(simplified[3].x, simplified[3].y);
+    final wing2 = Offset(simplified[4].x, simplified[4].y);
+    if ((tipA - tipB).distance > 1.5) return null;
+    final delta = tipA - start;
+    final len = delta.distance;
+    final retractFactor = hasSquareCaps ? 0.55 : 0.25;
+    final retract = len > 1e-6 ? min(options.size * retractFactor, len * 0.45) : 0.0;
+    final retractedShaftEnd = len > 1e-6
+        ? Offset(
+            tipA.dx - (delta.dx / len) * retract,
+            tipA.dy - (delta.dy / len) * retract,
+          )
+        : tipA;
+    return (
+      start: start,
+      tip: tipA,
+      wing1: wing1,
+      wing2: wing2,
+      retractedShaftEnd: retractedShaftEnd,
+    );
+  }
+
+  /// Resolves the cleanest [StrokeJoin] for a vector polyline stroke:
+  /// miter (with limit 4.0) when [hasSquareCaps] is active, falling back to
+  /// bevel when any interior corner angle is sharper than 30°.
+  StrokeJoin get vectorPolylineJoin {
+    if (!hasSquareCaps) return StrokeJoin.round;
+    const acuteThreshold = 30.0 * pi / 180.0;
+    final arrow = vectorArrowGeometry;
+    if (arrow != null) {
+      final v1 = arrow.wing1 - arrow.tip;
+      final v2 = arrow.wing2 - arrow.tip;
+      final d1 = v1.distance;
+      final d2 = v2.distance;
+      if (d1 > 1e-6 && d2 > 1e-6) {
+        final dot = ((v1.dx * v2.dx + v1.dy * v2.dy) / (d1 * d2)).clamp(-1.0, 1.0);
+        if (acos(dot) < acuteThreshold) return StrokeJoin.bevel;
+      }
+      return StrokeJoin.miter;
+    }
+    final simplified = simplifyCollinearPoints(points, tolerance: 0.6);
+    for (int i = 1; i < simplified.length - 1; i++) {
+      final a = Offset(simplified[i - 1].x, simplified[i - 1].y);
+      final v = Offset(simplified[i].x, simplified[i].y);
+      final b = Offset(simplified[i + 1].x, simplified[i + 1].y);
+      final v1 = a - v;
+      final v2 = b - v;
+      final d1 = v1.distance;
+      final d2 = v2.distance;
+      if (d1 > 1e-6 && d2 > 1e-6) {
+        final dot = ((v1.dx * v2.dx + v1.dy * v2.dy) / (d1 * d2)).clamp(-1.0, 1.0);
+        if (acos(dot) < acuteThreshold) return StrokeJoin.bevel;
+      }
+    }
+    return StrokeJoin.miter;
+  }
+
   /// Cached simplified centerline [Path] for [ShapePen] polylines.
   /// Built lazily on first paint; reduces 100-600 collinear points to 2-5 vertices.
   Path get vectorPolylinePath =>
@@ -172,6 +239,17 @@ class Stroke {
   Path _buildVectorPolylinePath() {
     final path = Path();
     if (points.isEmpty) return path;
+    final arrow = vectorArrowGeometry;
+    if (arrow != null) {
+      // Shaft retracted slightly behind tip + single continuous V-head subpath
+      path
+        ..moveTo(arrow.start.dx, arrow.start.dy)
+        ..lineTo(arrow.retractedShaftEnd.dx, arrow.retractedShaftEnd.dy)
+        ..moveTo(arrow.wing1.dx, arrow.wing1.dy)
+        ..lineTo(arrow.tip.dx, arrow.tip.dy)
+        ..lineTo(arrow.wing2.dx, arrow.wing2.dy);
+      return path;
+    }
     final simplified = simplifyCollinearPoints(points, tolerance: 0.6);
     path.moveTo(simplified.first.x, simplified.first.y);
     for (int i = 1; i < simplified.length; i++) {

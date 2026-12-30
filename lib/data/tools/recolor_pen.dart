@@ -18,11 +18,15 @@ class RecolorPen extends Tool {
 
   static final RecolorPen currentRecolorPen = RecolorPen._();
 
+  /// Fixed default hit-test radius in logical canvas pixels, calibrated for
+  /// letter-by-letter precision without a size slider in the UI.
+  static const double defaultRadius = 9.0;
+
   /// Target color applied to strokes touched by the brush tip.
   Color color = Colors.red;
 
-  /// Sensitive tip radius in logical canvas pixels.
-  double size = 8.0;
+  /// Fixed default tip radius in logical canvas pixels.
+  double get size => defaultRadius;
 
   final Map<Stroke, Change<Color>> _pendingChanges = {};
 

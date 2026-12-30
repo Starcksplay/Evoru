@@ -3542,6 +3542,108 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     autosaveAfterDelay();
   });
 
+  /// Returns true if any page has drawn ink, editable shapes, images, or text.
+  bool get hasWhiteboardContent {
+    for (final page in coreInfo.pages) {
+      if (!page.isEmpty || page.editableShapesController.shapes.isNotEmpty) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Saves a valid `.sbn2` copy of the current document into the user's library
+  /// with automatic `(2)` / `(3)` collision resolution, never overwriting
+  /// existing notebooks. Optionally clears the whiteboard afterwards.
+  Future<String?> saveCopyAsNote(
+    String sanitizedName, {
+    bool clearAfterSave = false,
+  }) async {
+    if (!hasWhiteboardContent) return null;
+
+    final rawTarget = '/$sanitizedName${Editor.extension}';
+    final uniqueFilePath = await FileManager.suffixFilePathToMakeItUnique(
+      rawTarget,
+    );
+
+    final Uint8List bson;
+    final OrderedAssetCache assets;
+    coreInfo.assetCache.allowRemovingAssets = false;
+    try {
+      (bson, assets) = coreInfo.saveToBinary(
+        currentPageIndex: currentPageIndex,
+      );
+    } finally {
+      coreInfo.assetCache.allowRemovingAssets = true;
+    }
+
+    await Future.wait([
+      FileManager.writeFile(uniqueFilePath, bson, awaitWrite: true),
+      for (int i = 0; i < assets.length; ++i)
+        assets
+            .getBytes(i)
+            .then(
+              (bytes) => FileManager.writeFile(
+                '$uniqueFilePath.$i',
+                bytes,
+                awaitWrite: true,
+              ),
+            ),
+    ]);
+
+    // Best-effort preview thumbnail so it shows up crisply in Recents/Browse
+    try {
+      if (mounted && coreInfo.pages.isNotEmpty) {
+        final page = coreInfo.pages.first;
+        final previewHeight = page.previewHeight(
+          lineHeight: coreInfo.lineHeight,
+        );
+        final thumbnailSize = Size(720, 720 * previewHeight / page.size.width);
+        final thumbnail = await EditorExporter.screenshotPage(
+          coreInfo: coreInfo,
+          pageIndex: 0,
+          rasterizeAllStrokes: true,
+          targetSize: thumbnailSize,
+          cropHeight: previewHeight,
+          pixelRatio: 1,
+        );
+        final thumbnailPng = await thumbnail.toByteData(format: .png);
+        thumbnail.dispose();
+        if (thumbnailPng != null) {
+          await FileManager.writeFile(
+            '$uniqueFilePath.p',
+            thumbnailPng.buffer.asUint8List(),
+            awaitWrite: true,
+          );
+        }
+      }
+    } catch (_) {
+      // Preview generation is non-critical; the .sbn2 note is already saved.
+    }
+
+    if (clearAfterSave && mounted) {
+      setState(() {
+        for (final page in coreInfo.pages) {
+          page.strokes.clear();
+          page.images.clear();
+          page.editableShapesController.shapes.clear();
+          page.editableShapesController.selectedShape = null;
+          page.redrawStrokes();
+        }
+        removeExcessPages();
+        savingState.value = .waitingToSave;
+      });
+      await saveToFile();
+    }
+
+    return uniqueFilePath.endsWith(Editor.extension)
+        ? uniqueFilePath.substring(
+            0,
+            uniqueFilePath.length - Editor.extension.length,
+          )
+        : uniqueFilePath;
+  }
+
   void clearPage(int pageIndex) {
     if (coreInfo.readOnly) return;
     final page = coreInfo.pages[pageIndex];

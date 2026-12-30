@@ -288,27 +288,56 @@ abstract class EditorExporter {
                       }
                     } else if (stroke.isVectorShapeStroke) {
                       shouldFillShape = false;
+                      pdfGraphics.setMiterLimit(EditableShape.defaultMiterLimit);
                       pdfGraphics.setLineCap(
                         stroke.hasSquareCaps
                             ? PdfLineCap.square
                             : PdfLineCap.round,
                       );
+                      final join = stroke.vectorPolylineJoin;
                       pdfGraphics.setLineJoin(
-                        stroke.hasSquareCaps
-                            ? PdfLineJoin.miter
-                            : PdfLineJoin.round,
+                        join == StrokeJoin.bevel
+                            ? PdfLineJoin.bevel
+                            : (join == StrokeJoin.miter
+                                  ? PdfLineJoin.miter
+                                  : PdfLineJoin.round),
                       );
-                      final pts = stroke.rawCenterPoints;
-                      if (pts.length < 2) continue;
-                      pdfGraphics.moveTo(
-                        pts.first.dx,
-                        pageSize.height - pts.first.dy,
-                      );
-                      for (int i = 1; i < pts.length; i++) {
-                        pdfGraphics.lineTo(
-                          pts[i].dx,
-                          pageSize.height - pts[i].dy,
+                      final arrow = stroke.vectorArrowGeometry;
+                      if (arrow != null) {
+                        pdfGraphics.setStrokeColor(strokeColor);
+                        pdfGraphics.setLineWidth(stroke.options.size);
+                        pdfGraphics.drawLine(
+                          arrow.start.dx,
+                          pageSize.height - arrow.start.dy,
+                          arrow.retractedShaftEnd.dx,
+                          pageSize.height - arrow.retractedShaftEnd.dy,
                         );
+                        pdfGraphics.strokePath();
+                        pdfGraphics.moveTo(
+                          arrow.wing1.dx,
+                          pageSize.height - arrow.wing1.dy,
+                        );
+                        pdfGraphics.lineTo(
+                          arrow.tip.dx,
+                          pageSize.height - arrow.tip.dy,
+                        );
+                        pdfGraphics.lineTo(
+                          arrow.wing2.dx,
+                          pageSize.height - arrow.wing2.dy,
+                        );
+                      } else {
+                        final pts = stroke.rawCenterPoints;
+                        if (pts.length < 2) continue;
+                        pdfGraphics.moveTo(
+                          pts.first.dx,
+                          pageSize.height - pts.first.dy,
+                        );
+                        for (int i = 1; i < pts.length; i++) {
+                          pdfGraphics.lineTo(
+                            pts[i].dx,
+                            pageSize.height - pts[i].dy,
+                          );
+                        }
                       }
                     } else {
                       shouldFillShape = true;
@@ -334,6 +363,7 @@ abstract class EditorExporter {
                     ).flatten(background: backgroundColor);
                     pdfGraphics.setStrokeColor(shapeColor);
                     pdfGraphics.setLineWidth(shape.strokeWidth);
+                    pdfGraphics.setMiterLimit(EditableShape.defaultMiterLimit);
                     pdfGraphics.setLineCap(
                       shape.squareCaps ? PdfLineCap.square : PdfLineCap.round,
                     );
@@ -341,15 +371,29 @@ abstract class EditorExporter {
                       shape.squareCaps ? PdfLineJoin.miter : PdfLineJoin.round,
                     );
                     if (shape is EditableLine) {
+                      final shaftEnd = shape.computeShaftEnd();
                       pdfGraphics.drawLine(
                         shape.start.dx,
                         pageSize.height - shape.start.dy,
-                        shape.end.dx,
-                        pageSize.height - shape.end.dy,
+                        shaftEnd.dx,
+                        pageSize.height - shaftEnd.dy,
                       );
                       pdfGraphics.strokePath();
                       if (shape.isArrow) {
                         final (wing1, wing2) = shape.computeArrowWings();
+                        final join = EditableShape.resolveVertexJoin(
+                          wing1,
+                          shape.end,
+                          wing2,
+                          shape.squareCaps,
+                        );
+                        pdfGraphics.setLineJoin(
+                          join == StrokeJoin.bevel
+                              ? PdfLineJoin.bevel
+                              : (join == StrokeJoin.miter
+                                    ? PdfLineJoin.miter
+                                    : PdfLineJoin.round),
+                        );
                         pdfGraphics.moveTo(
                           wing1.dx,
                           pageSize.height - wing1.dy,
@@ -382,6 +426,19 @@ abstract class EditorExporter {
                       );
                       pdfGraphics.strokePath();
                     } else if (shape is EditableChevron) {
+                      final join = EditableShape.resolveVertexJoin(
+                        shape.arm1,
+                        shape.tip,
+                        shape.arm2,
+                        shape.squareCaps,
+                      );
+                      pdfGraphics.setLineJoin(
+                        join == StrokeJoin.bevel
+                            ? PdfLineJoin.bevel
+                            : (join == StrokeJoin.miter
+                                  ? PdfLineJoin.miter
+                                  : PdfLineJoin.round),
+                      );
                       pdfGraphics.moveTo(
                         shape.arm1.dx,
                         pageSize.height - shape.arm1.dy,
