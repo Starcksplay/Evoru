@@ -111,6 +111,39 @@ class Stroke {
   List<Offset> get highQualityPolygon =>
       _highQualityPolygon ??= getPolygon(quality: .high);
 
+  /// Cached single-pass scan of [points]: pressure spread and arc length.
+  /// [getPolygon] needs both, and it runs once per quality level on the
+  /// UI thread during the first paint of a page, so rescanning every
+  /// point for each check multiplies the cost of opening a dense page.
+  /// Invalidated together with the polygon caches; [shift] keeps it
+  /// valid because neither value depends on absolute position.
+  ({double minPressure, double maxPressure, double arcLength})?
+  _pointsStats;
+
+  ({double minPressure, double maxPressure, double arcLength})
+  get _stats => _pointsStats ??= _computePointsStats();
+
+  ({double minPressure, double maxPressure, double arcLength})
+  _computePointsStats() {
+    double minP = double.infinity;
+    double maxP = double.negativeInfinity;
+    double arcLength = 0.0;
+    for (int i = 0; i < points.length; i++) {
+      final p = points[i];
+      final pv = p.pressure;
+      if (pv != null) {
+        if (pv < minP) minP = pv;
+        if (pv > maxP) maxP = pv;
+      }
+      if (i > 0) {
+        final dx = p.x - points[i - 1].x;
+        final dy = p.y - points[i - 1].y;
+        arcLength += sqrt(dx * dx + dy * dy);
+      }
+    }
+    return (minPressure: minP, maxPressure: maxP, arcLength: arcLength);
+  }
+
   Path? _lowQualityPath, _highQualityPath, _livePreviewPath, _vectorPolylinePath;
   Rect? _fastBounds;
 
@@ -248,6 +281,7 @@ class Stroke {
     _livePreviewPath = null;
     _vectorPolylinePath = null;
     _fastBounds = null;
+    _pointsStats = null;
   }
 
   /// Releases rebuildable polygon/Path caches while keeping raw [points] intact.
@@ -332,7 +366,7 @@ class Stroke {
       );
     }
 
-    return Stroke(
+    final stroke = Stroke(
       color: color,
       pressureEnabled: pressureEnabled,
       options: options,
@@ -340,6 +374,32 @@ class Stroke {
       page: page,
       toolId: toolId,
     )..points.addAll(points);
+
+    // ShapePen strokes saved by older versions sampled every ~8px
+    // (up to 200 points per segment, ~600 for a triangle), even though
+    // the geometry is just a few straight segments. Those collinear
+    // points are parsed for every page on open and copied back from
+    // the worker isolate, so shape-heavy notebooks open slowly.
+    // Compact them once at load to the same sampling new shapes use
+    // today; the next save then persists the smaller file.
+    if (toolId == .shapePen && stroke.points.length > 48) {
+      final vertices = simplifyCollinearPoints(stroke.points);
+      if (vertices.length < stroke.points.length) {
+        final pressure = stroke.points.first.pressure;
+        final sampled = samplePolyline([
+          for (final v in vertices) Offset(v.x, v.y),
+        ]);
+        if (sampled.length < stroke.points.length) {
+          stroke.points
+            ..clear()
+            ..addAll([
+              for (final p in sampled) PointVector(p.dx, p.dy, pressure),
+            ]);
+        }
+      }
+    }
+
+    return stroke;
   }
   Map<String, dynamic> toJson() {
     // these json keys should not be the same as the ones in [StrokeOptions.toJson]
@@ -391,6 +451,8 @@ class Stroke {
   /// This function does not change [_polygonNeedsUpdating].
   void optimisePoints({double thresholdMultiplier = _optimisePointsThreshold}) {
     if (points.length <= 3) return;
+    // Points are removed below, so the cached scan no longer applies.
+    _pointsStats = null;
 
     final minDistance = options.size * thresholdMultiplier;
 
@@ -437,16 +499,9 @@ class Stroke {
     // fall back to velocity-based simulated pressure so the Pressure slider is visibly responsive.
     var effectiveSimulatePressure = options.simulatePressure;
     if (pressureEnabled && options.thinning > 0.01 && !effectiveSimulatePressure && points.length >= 4) {
-      double minP = double.infinity;
-      double maxP = double.negativeInfinity;
-      for (final p in points) {
-        final pv = p.pressure;
-        if (pv != null) {
-          if (pv < minP) minP = pv;
-          if (pv > maxP) maxP = pv;
-        }
-      }
-      if (!minP.isFinite || (maxP - minP) < 0.08) {
+      final stats = _stats;
+      if (!stats.minPressure.isFinite ||
+          (stats.maxPressure - stats.minPressure) < 0.08) {
         effectiveSimulatePressure = true;
       }
     }
@@ -461,13 +516,7 @@ class Stroke {
       double? cappedStart = options.start.customTaper;
       double? cappedEnd = options.end.customTaper;
       if (hasCustomTaper && points.length >= 2) {
-        double strokeLen = 0.0;
-        for (int i = 1; i < points.length; i++) {
-          final dx = points[i].x - points[i - 1].x;
-          final dy = points[i].y - points[i - 1].y;
-          strokeLen += sqrt(dx * dx + dy * dy);
-        }
-        final maxTaper = max(1.0, strokeLen * 0.30);
+        final maxTaper = max(1.0, _stats.arcLength * 0.30);
         if (cappedStart != null && cappedStart > maxTaper) cappedStart = maxTaper;
         if (cappedEnd != null && cappedEnd > maxTaper) cappedEnd = maxTaper;
       }

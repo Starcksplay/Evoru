@@ -358,19 +358,19 @@ class EditorCoreInfo {
     final sbn2Path = path + Editor.extension;
     final bsonBytes = await FileManager.readFile(sbn2Path);
 
-    final String? jsonString;
+    // Keep legacy .sbn files as bytes here: decoding UTF-8 and parsing
+    // JSON both happen inside the worker isolate (see
+    // [_loadFromFileIsolate]), not on the UI thread.
+    final Uint8List? jsonBytes;
     if (bsonBytes != null) {
-      jsonString = null;
+      jsonBytes = null;
     } else {
-      final jsonBytes = await FileManager.readFile(
-        path + Editor.extensionOldJson,
-      );
-      jsonString = jsonBytes != null ? utf8.decode(jsonBytes) : null;
+      jsonBytes = await FileManager.readFile(path + Editor.extensionOldJson);
     }
 
-    if (bsonBytes != null || jsonString != null) {
+    if (bsonBytes != null || jsonBytes != null) {
       final primary = await loadFromFileContents(
-        jsonString: jsonString,
+        jsonBytes: jsonBytes,
         bsonBytes: bsonBytes,
         path: path,
         onlyFirstPage: onlyFirstPage,
@@ -397,7 +397,7 @@ class EditorCoreInfo {
       }
     }
 
-    if (bsonBytes == null && jsonString == null) {
+    if (bsonBytes == null && jsonBytes == null) {
       return EditorCoreInfo(filePath: path);
     }
     return EditorCoreInfo(filePath: path, readOnlyReason: .corrupted);
@@ -406,6 +406,7 @@ class EditorCoreInfo {
   @visibleForTesting
   static Future<EditorCoreInfo> loadFromFileContents({
     String? jsonString,
+    Uint8List? jsonBytes,
     Uint8List? bsonBytes,
     required String path,
     required bool onlyFirstPage,
@@ -415,12 +416,14 @@ class EditorCoreInfo {
     try {
       EditorCoreInfo isolate() => EditorCoreInfo._loadFromFileIsolate(
         jsonString,
+        jsonBytes,
         bsonBytes,
         path,
         onlyFirstPage,
       );
 
-      final length = jsonString?.length ?? bsonBytes!.length;
+      final length =
+          jsonBytes?.length ?? jsonString?.length ?? bsonBytes!.length;
       if (alwaysUseIsolate ||
           (!onlyFirstPage && length > 8 * 1024) ||
           length > 64 * 1024) {
@@ -460,6 +463,7 @@ class EditorCoreInfo {
 
   factory _loadFromFileIsolate(
     String? jsonString,
+    Uint8List? jsonBytes,
     Uint8List? bsonBytes,
     String path,
     bool onlyFirstPage,
@@ -469,10 +473,12 @@ class EditorCoreInfo {
       if (bsonBytes != null) {
         final bsonBinary = BsonBinary.from(bsonBytes);
         json = BsonCodec.deserialize(bsonBinary);
+      } else if (jsonBytes != null) {
+        json = jsonDecode(utf8.decode(jsonBytes));
       } else if (jsonString != null) {
         json = jsonDecode(jsonString);
       } else {
-        throw ArgumentError('Both bsonBytes and jsonString are null');
+        throw ArgumentError('bsonBytes, jsonBytes and jsonString are null');
       }
     } catch (e, st) {
       log.severe('Failed to parse file: $e', e, st);

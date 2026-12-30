@@ -81,7 +81,14 @@ class _InnerCanvasState extends State<InnerCanvas> {
 
     final page = widget.coreInfo.pages[widget.pageIndex];
 
-    final quillEditor = widget.coreInfo.pages.isNotEmpty
+    // Building a QuillEditor is comparatively expensive, and most pages
+    // have no typed text: only build it when there is text to show or
+    // the user is actually in text-editing mode. Switching to the text
+    // tool rebuilds InnerCanvas with textEditing=true, so the editor
+    // appears then.
+    final showQuillEditor =
+        widget.textEditing || !page.quill.controller.document.isEmpty();
+    final quillEditor = showQuillEditor
         ? QuillEditor(
             controller:
                 widget.coreInfo.pages[widget.pageIndex].quill.controller,

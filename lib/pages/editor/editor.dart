@@ -469,8 +469,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   Future _loadCoreInfo(String filePath) async {
-    await NotePositionService.instance.ensureLoaded();
+    // Load the saved scroll position in parallel with the note itself
+    // instead of serially before it; it is only needed afterwards.
+    final positionLoaded = NotePositionService.instance.ensureLoaded();
     coreInfo = await EditorCoreInfo.loadFromFilePath(filePath);
+    await positionLoaded;
     if (coreInfo.readOnly) {
       log.info('Loaded file as read-only: ${coreInfo.readOnlyReason}');
     }
