@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/data/editor/page.dart';
+import 'package:saber/data/evoru_build_config.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/_tool.dart';
 import 'package:saber/data/tools/highlighter.dart';
@@ -65,16 +66,19 @@ class Pen extends Tool {
   bool pressureEnabled;
   StrokeOptions options;
 
-  final OneEuroFilter2D _stabilizer = OneEuroFilter2D();
+  final OneEuroFilter2D? _stabilizer = kEvoruBetaBuild
+      ? OneEuroFilter2D()
+      : null;
   final List<Offset> _rawGesturePoints = [];
 
   /// Unfiltered raw points of the most recent stroke so [GestureEraser]
   /// remains 100% responsive even at 80–100% stabilization.
   List<Offset> get lastRawGesturePoints => _rawGesturePoints;
 
-  /// Only handwriting pens (Fountain, Ballpoint, Pencil) support stabilization
-  /// and stroke-tuning sliders; ShapePen, Highlighter, Select, Eraser, Laser do not.
-  bool get supportsStrokeTuning => _tunableKind != null;
+  /// Only handwriting pens (Fountain, Ballpoint, Pencil) in Beta builds
+  /// support stabilization and stroke-tuning sliders; Stable builds omit
+  /// Experimental tuning completely via [kEvoruBetaBuild] tree-shaking.
+  bool get supportsStrokeTuning => kEvoruBetaBuild && _tunableKind != null;
 
   TunablePenKind? get _tunableKind {
     switch (toolId) {
@@ -146,7 +150,7 @@ class Pen extends Tool {
     double? pressureSensitivity,
     double? taper,
   }) {
-    if (!supportsStrokeTuning) return;
+    if (!kEvoruBetaBuild || !supportsStrokeTuning) return;
     final prev = currentTuning;
     final next = PenStrokeTuning(
       stabilization: (stabilization ?? prev.stabilization).clamp(0.0, 1.0),
@@ -175,10 +179,48 @@ class Pen extends Tool {
     syncEffectiveOptions(persist: true);
   }
 
+  void _applyNativeDefaultsPreservingSize() {
+    switch (toolId) {
+      case .fountainPen:
+        pressureEnabled = true;
+        options
+          ..thinning = 0.45
+          ..smoothing = 0.10
+          ..streamline = 0.05
+          ..simulatePressure = false
+          ..start = StrokeEndOptions.start(taperEnabled: false)
+          ..end = StrokeEndOptions.end(taperEnabled: false);
+      case .ballpointPen:
+        pressureEnabled = false;
+        options
+          ..thinning = 0.0
+          ..smoothing = 0.10
+          ..streamline = 0.05
+          ..simulatePressure = false
+          ..start = StrokeEndOptions.start(taperEnabled: false)
+          ..end = StrokeEndOptions.end(taperEnabled: false);
+      case .pencil:
+        pressureEnabled = true;
+        options
+          ..thinning = 0.35
+          ..smoothing = 0.08
+          ..streamline = 0.05
+          ..simulatePressure = false
+          ..start = StrokeEndOptions.start(taperEnabled: true, customTaper: 1)
+          ..end = StrokeEndOptions.end(taperEnabled: true, customTaper: 1);
+      default:
+        break;
+    }
+  }
+
   /// Synchronizes this pen's live [options] and [pressureEnabled] with either
-  /// the experimental sliders (when ON) or the native defaults (when OFF),
+  /// the experimental sliders (when ON in Beta) or the native defaults,
   /// always preserving the user's chosen stroke [options.size].
   void syncEffectiveOptions({bool persist = false}) {
+    if (!kEvoruBetaBuild) {
+      _applyNativeDefaultsPreservingSize();
+      return;
+    }
     if (!supportsStrokeTuning) return;
     final p = effectiveParams;
     pressureEnabled = p.pressureEnabled;
@@ -221,6 +263,7 @@ class Pen extends Tool {
   /// when `evoruExperimentalPenTuning` is toggled ON or OFF in Settings.
   /// Never overwrites the saved slider stows so re-enabling restores them.
   static void refreshActivePenOptions() {
+    if (!kEvoruBetaBuild) return;
     final experimental = stows.evoruExperimentalPenTuning.value;
 
     final fountainParams = PenStrokeTuning(
@@ -258,14 +301,15 @@ class Pen extends Tool {
 
     // Update live instances immediately (including pressureEnabled and stabilizer).
     _currentPen
-      .._stabilizer.reset()
+      .._stabilizer?.reset()
       ..syncEffectiveOptions(persist: false);
     Pencil.currentPencil
-      .._stabilizer.reset()
+      .._stabilizer?.reset()
       ..syncEffectiveOptions(persist: false);
   }
 
   void resetStrokeTuning() {
+    if (!kEvoruBetaBuild) return;
     final d = defaultTuning;
     updateStrokeTuning(
       stabilization: d.stabilization,
@@ -291,11 +335,15 @@ class Pen extends Tool {
     int pageIndex,
     double? pressure,
   ) {
-    _stabilizer.reset();
-    _rawGesturePoints.clear();
-    if (supportsStrokeTuning) {
-      syncEffectiveOptions(persist: false);
+    if (kEvoruBetaBuild) {
+      _stabilizer?.reset();
+      if (supportsStrokeTuning) {
+        syncEffectiveOptions(persist: false);
+      }
+    } else if (_tunableKind != null) {
+      _applyNativeDefaultsPreservingSize();
     }
+    _rawGesturePoints.clear();
     currentStroke = Stroke(
       color: color,
       pressureEnabled: pressureEnabled,
@@ -312,11 +360,11 @@ class Pen extends Tool {
   void onDragUpdate(Offset position, double? pressure) {
     _rawGesturePoints.add(position);
     Offset effectivePos = position;
-    if (supportsStrokeTuning) {
+    if (kEvoruBetaBuild && supportsStrokeTuning) {
       final stab = effectiveParams.stabilization;
       if (stab > 0.0) {
         final tsSec = DateTime.now().microsecondsSinceEpoch / 1e6;
-        final (fx, fy) = _stabilizer.filter(
+        final (fx, fy) = _stabilizer!.filter(
           position.dx,
           position.dy,
           tsSec,

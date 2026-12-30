@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/settings/settings_button.dart';
+import 'package:saber/data/evoru_build_config.dart';
 import 'package:saber/data/evoru_updater.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -23,7 +24,7 @@ class _EvoruCheckUpdatesTileState extends State<EvoruCheckUpdatesTile> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final result = await EvoruUpdater.checkForUpdate(
-        includeBeta: stows.evoruReceiveBetaUpdates.value,
+        includeBeta: kEvoruBetaBuild && stows.evoruReceiveBetaUpdates.value,
       );
       if (!mounted) return;
       if (result.updateAvailable && result.latestRelease != null) {
@@ -32,13 +33,16 @@ class _EvoruCheckUpdatesTileState extends State<EvoruCheckUpdatesTile> {
           barrierDismissible: false,
           builder: (context) => _EvoruUpdateDialog(
             release: result.latestRelease!,
+            expectedBetaApk: result.includeBeta,
           ),
         );
       } else {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              t.evoru.settings.upToDate(version: result.installedVersion),
+              t.evoru.settings.upToDate(
+                version: EvoruUpdater.installedVersionDisplay,
+              ),
             ),
           ),
         );
@@ -59,14 +63,15 @@ class _EvoruCheckUpdatesTileState extends State<EvoruCheckUpdatesTile> {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
       valueListenable: stows.evoruReceiveBetaUpdates,
-      builder: (context, isBeta, _) {
-        final channelLabel = isBeta
+      builder: (context, isBetaPref, _) {
+        final effectiveBeta = kEvoruBetaBuild && isBetaPref;
+        final channelLabel = effectiveBeta
             ? t.evoru.settings.updateChannelBeta
             : t.evoru.settings.updateChannelStable;
         final subtitle = _checking
             ? t.evoru.settings.checkingForUpdates
             : t.evoru.settings.checkForUpdatesSubtitle(
-                version: EvoruUpdater.installedVersionName,
+                version: EvoruUpdater.installedVersionDisplay,
                 channel: channelLabel,
               );
         return SettingsButton(
@@ -83,9 +88,13 @@ class _EvoruCheckUpdatesTileState extends State<EvoruCheckUpdatesTile> {
 }
 
 class _EvoruUpdateDialog extends StatefulWidget {
-  const _EvoruUpdateDialog({required this.release});
+  const _EvoruUpdateDialog({
+    required this.release,
+    required this.expectedBetaApk,
+  });
 
   final EvoruReleaseInfo release;
+  final bool expectedBetaApk;
 
   @override
   State<_EvoruUpdateDialog> createState() => _EvoruUpdateDialogState();
@@ -240,6 +249,36 @@ class _EvoruUpdateDialogState extends State<_EvoruUpdateDialog> {
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
+              if (widget.expectedBetaApk && !widget.release.apkAsset.isBetaApk) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: colorScheme.errorContainer.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 20,
+                        color: colorScheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          t.evoru.settings.updateMissingBetaApkWarning,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onErrorContainer,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               if (widget.release.body.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/toolbar/size_picker.dart';
+import 'package:saber/data/evoru_build_config.dart';
 import 'package:saber/data/extensions/axis_extensions.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/highlighter.dart';
@@ -85,7 +86,7 @@ class _PenModalState<T extends Pen> extends State<PenModal<T>> {
           ),
         ],
 
-        if (pen.supportsStrokeTuning)
+        if (kEvoruBetaBuild && pen.supportsStrokeTuning)
           ValueListenableBuilder<bool>(
             valueListenable: stows.evoruExperimentalPenTuning,
             builder: (context, enabled, _) {

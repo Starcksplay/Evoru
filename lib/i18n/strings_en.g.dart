@@ -1812,6 +1812,9 @@ class Translations$evoru$settings$en {
 	/// en: 'Close'
 	String get updateClose => 'Close';
 
+	/// en: 'Warning: this release does not include a Beta APK. Installing the Stable build will remove the Experimental section until you install a Beta build again.'
+	String get updateMissingBetaApkWarning => 'Warning: this release does not include a Beta APK. Installing the Stable build will remove the Experimental section until you install a Beta build again.';
+
 	/// en: 'Default template'
 	String get defaultTemplateTitle => 'Default template';
 

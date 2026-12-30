@@ -8,6 +8,7 @@ import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/home/home_layout_button.dart';
 import 'package:saber/components/home/sort_button.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
+import 'package:saber/data/evoru_build_config.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/sentry/sentry_consent.dart';
 import 'package:saber/data/tools/eraser.dart';
@@ -130,9 +131,10 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
   /// Opt-in to receive pre-release / beta builds from GitHub Releases.
+  /// Defaults to `true` in Beta builds and `false` in Stable builds.
   final evoruReceiveBetaUpdates = PlainStow(
     'evoruReceiveBetaUpdates',
-    false,
+    kEvoruBetaBuild,
     volatile: !_isOnMainIsolate,
   );
 

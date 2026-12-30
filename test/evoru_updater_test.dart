@@ -48,7 +48,7 @@ void main() {
   });
 
   group('EvoruReleaseInfo asset & channel selection', () {
-    test('selects arm64 APK asset when multiple assets exist', () {
+    test('Stable build selects arm64 APK WITHOUT beta in name', () {
       final asset = EvoruReleaseInfo.selectApkAsset([
         {
           'name': 'checksums.txt',
@@ -56,33 +56,66 @@ void main() {
           'size': 256,
         },
         {
-          'name': 'Evoru-1.1.0-armeabi-v7a-release.apk',
-          'browser_download_url': 'https://example.com/v7a.apk',
-          'size': 50000000,
+          'name': 'Evoru-1.0.2-beta-arm64-release.apk',
+          'browser_download_url': 'https://example.com/beta-arm64.apk',
+          'size': 62000000,
         },
         {
-          'name': 'Evoru-1.1.0-arm64-release.apk',
-          'browser_download_url': 'https://example.com/arm64.apk',
+          'name': 'Evoru-1.0.2-arm64-release.apk',
+          'browser_download_url': 'https://example.com/stable-arm64.apk',
           'size': 61000000,
         },
-      ]);
+      ], preferBetaApk: false);
 
       expect(asset, isNotNull);
-      expect(asset!.name, 'Evoru-1.1.0-arm64-release.apk');
+      expect(asset!.name, 'Evoru-1.0.2-arm64-release.apk');
+      expect(asset.isBetaApk, isFalse);
       expect(asset.size, 61000000);
     });
 
-    test('falls back to first APK if no arm64-named APK exists', () {
+    test('Beta build with beta channel prioritizes beta + arm64 APK', () {
       final asset = EvoruReleaseInfo.selectApkAsset([
         {
-          'name': 'Evoru-universal.apk',
-          'browser_download_url': 'https://example.com/universal.apk',
-          'size': 70000000,
+          'name': 'Evoru-1.0.2-arm64-release.apk',
+          'browser_download_url': 'https://example.com/stable-arm64.apk',
+          'size': 61000000,
         },
-      ]);
+        {
+          'name': 'Evoru-1.0.2-beta-arm64-release.apk',
+          'browser_download_url': 'https://example.com/beta-arm64.apk',
+          'size': 62000000,
+        },
+      ], preferBetaApk: true);
 
       expect(asset, isNotNull);
-      expect(asset!.name, 'Evoru-universal.apk');
+      expect(asset!.name, 'Evoru-1.0.2-beta-arm64-release.apk');
+      expect(asset.isBetaApk, isTrue);
+    });
+
+    test('Beta channel falls back to non-beta arm64 APK and marks isBetaApk=false', () {
+      final asset = EvoruReleaseInfo.selectApkAsset([
+        {
+          'name': 'Evoru-1.1.0-arm64-release.apk',
+          'browser_download_url': 'https://example.com/stable-arm64.apk',
+          'size': 61000000,
+        },
+      ], preferBetaApk: true);
+
+      expect(asset, isNotNull);
+      expect(asset!.name, 'Evoru-1.1.0-arm64-release.apk');
+      expect(asset.isBetaApk, isFalse);
+    });
+
+    test('Stable channel ignores beta-only APK assets', () {
+      final asset = EvoruReleaseInfo.selectApkAsset([
+        {
+          'name': 'Evoru-1.1.0-beta.1-arm64-release.apk',
+          'browser_download_url': 'https://example.com/beta-arm64.apk',
+          'size': 62000000,
+        },
+      ], preferBetaApk: false);
+
+      expect(asset, isNull);
     });
 
     test('selects highest eligible release for Stable vs Beta and ignores drafts', () {
@@ -194,6 +227,7 @@ void main() {
 
       final result = await EvoruUpdater.checkForUpdate(
         includeBeta: false,
+        isBetaBuild: false,
         currentVersion: '1.0.2',
         client: client,
       );
@@ -203,7 +237,49 @@ void main() {
       expect(result.latestRelease?.tagName, 'v1.0.2');
     });
 
-    test('uses /releases?per_page=10 on Beta channel and detects newer prerelease', () async {
+    test('Stable build always uses /releases/latest even if includeBeta is passed true', () async {
+      Uri? requestedUri;
+      final client = MockClient((request) async {
+        requestedUri = request.url;
+        return http.Response(
+          jsonEncode({
+            'tag_name': 'v1.0.3',
+            'name': 'Evoru v1.0.3',
+            'draft': false,
+            'prerelease': false,
+            'body': 'Stable',
+            'html_url': 'https://github.com/Starcksplay/Evoru/releases/tag/v1.0.3',
+            'assets': [
+              {
+                'name': 'Evoru-1.0.3-beta-arm64-release.apk',
+                'browser_download_url': 'https://example.com/103-beta.apk',
+                'size': 62000000,
+              },
+              {
+                'name': 'Evoru-1.0.3-arm64-release.apk',
+                'browser_download_url': 'https://example.com/103.apk',
+                'size': 61000000,
+              },
+            ],
+          }),
+          200,
+        );
+      });
+
+      final result = await EvoruUpdater.checkForUpdate(
+        includeBeta: true,
+        isBetaBuild: false,
+        currentVersion: '1.0.2',
+        client: client,
+      );
+
+      expect(requestedUri, EvoruUpdater.stableReleaseUri);
+      expect(result.includeBeta, isFalse);
+      expect(result.updateAvailable, isTrue);
+      expect(result.latestRelease?.apkAsset.name, 'Evoru-1.0.3-arm64-release.apk');
+    });
+
+    test('Beta build with includeBeta=true uses /releases?per_page=10 and detects newer prerelease', () async {
       Uri? requestedUri;
       final client = MockClient((request) async {
         requestedUri = request.url;
@@ -231,14 +307,17 @@ void main() {
 
       final result = await EvoruUpdater.checkForUpdate(
         includeBeta: true,
+        isBetaBuild: true,
         currentVersion: '1.0.2',
         client: client,
       );
 
       expect(requestedUri, EvoruUpdater.allReleasesUri);
+      expect(result.includeBeta, isTrue);
       expect(result.updateAvailable, isTrue);
       expect(result.latestRelease?.tagName, 'v1.1.0-beta.1');
       expect(result.latestRelease?.prerelease, isTrue);
+      expect(result.latestRelease?.apkAsset.isBetaApk, isTrue);
     });
   });
 }

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:saber/data/evoru_build_config.dart';
 import 'package:saber/data/version.dart' as app_version;
 
 class EvoruUpdaterException implements Exception {
@@ -134,6 +135,8 @@ class EvoruReleaseAsset {
   final String name;
   final String downloadUrl;
   final int size;
+
+  bool get isBetaApk => name.toLowerCase().contains('beta');
 }
 
 class EvoruReleaseInfo {
@@ -157,7 +160,10 @@ class EvoruReleaseInfo {
   final bool draft;
   final EvoruReleaseAsset apkAsset;
 
-  static EvoruReleaseAsset? selectApkAsset(List<dynamic> rawAssets) {
+  static EvoruReleaseAsset? selectApkAsset(
+    List<dynamic> rawAssets, {
+    bool preferBetaApk = false,
+  }) {
     final apkAssets = <EvoruReleaseAsset>[];
     for (final item in rawAssets) {
       if (item is! Map) continue;
@@ -172,15 +178,39 @@ class EvoruReleaseInfo {
     }
     if (apkAssets.isEmpty) return null;
 
+    if (preferBetaApk) {
+      for (final asset in apkAssets) {
+        final lower = asset.name.toLowerCase();
+        if (lower.contains('beta') && lower.contains('arm64')) {
+          return asset;
+        }
+      }
+      for (final asset in apkAssets) {
+        if (asset.isBetaApk) return asset;
+      }
+      for (final asset in apkAssets) {
+        if (asset.name.toLowerCase().contains('arm64')) return asset;
+      }
+      return apkAssets.first;
+    }
+
+    // Stable channel: pick arm64 APK without 'beta' in its filename.
     for (final asset in apkAssets) {
-      if (asset.name.toLowerCase().contains('arm64')) {
+      final lower = asset.name.toLowerCase();
+      if (!lower.contains('beta') && lower.contains('arm64')) {
         return asset;
       }
     }
-    return apkAssets.first;
+    for (final asset in apkAssets) {
+      if (!asset.isBetaApk) return asset;
+    }
+    return null;
   }
 
-  static EvoruReleaseInfo? fromGitHubJson(Map<String, dynamic> json) {
+  static EvoruReleaseInfo? fromGitHubJson(
+    Map<String, dynamic> json, {
+    bool preferBetaApk = false,
+  }) {
     final draft = json['draft'] == true;
     if (draft) return null;
 
@@ -190,7 +220,7 @@ class EvoruReleaseInfo {
 
     final assets = json['assets'];
     if (assets is! List) return null;
-    final apkAsset = selectApkAsset(assets);
+    final apkAsset = selectApkAsset(assets, preferBetaApk: preferBetaApk);
     if (apkAsset == null) return null;
 
     final prerelease = json['prerelease'] == true || version.isPreRelease;
@@ -213,17 +243,19 @@ class EvoruReleaseInfo {
   static EvoruReleaseInfo? selectBestFromPayload(
     dynamic payload, {
     required bool includeBeta,
+    bool? preferBetaApk,
   }) {
+    final wantBetaApk = preferBetaApk ?? includeBeta;
     final candidates = <EvoruReleaseInfo>[];
     if (payload is Map<String, dynamic>) {
-      final parsed = fromGitHubJson(payload);
+      final parsed = fromGitHubJson(payload, preferBetaApk: wantBetaApk);
       if (parsed != null && (includeBeta || !parsed.prerelease)) {
         candidates.add(parsed);
       }
     } else if (payload is List) {
       for (final item in payload) {
         if (item is! Map<String, dynamic>) continue;
-        final parsed = fromGitHubJson(item);
+        final parsed = fromGitHubJson(item, preferBetaApk: wantBetaApk);
         if (parsed == null) continue;
         if (!includeBeta && parsed.prerelease) continue;
         candidates.add(parsed);
@@ -266,11 +298,16 @@ class EvoruUpdater {
 
   static String get installedVersionName => app_version.buildName;
 
+  static String get installedVersionDisplay =>
+      kEvoruBetaBuild ? '$installedVersionName BETA' : installedVersionName;
+
   static Future<EvoruUpdateCheckResult> checkForUpdate({
     required bool includeBeta,
+    bool isBetaBuild = kEvoruBetaBuild,
     String? currentVersion,
     http.Client? client,
   }) async {
+    final useBetaChannel = isBetaBuild && includeBeta;
     final installed = currentVersion ?? installedVersionName;
     final installedSemVer = EvoruSemVer.tryParse(installed);
     if (installedSemVer == null) {
@@ -280,7 +317,7 @@ class EvoruUpdater {
     final httpClient = client ?? http.Client();
     final ownsClient = client == null;
     try {
-      final uri = includeBeta ? allReleasesUri : stableReleaseUri;
+      final uri = useBetaChannel ? allReleasesUri : stableReleaseUri;
       final response = await httpClient
           .get(
             uri,
@@ -296,7 +333,7 @@ class EvoruUpdater {
           installedVersion: installed,
           latestRelease: null,
           updateAvailable: false,
-          includeBeta: includeBeta,
+          includeBeta: useBetaChannel,
         );
       }
 
@@ -309,14 +346,15 @@ class EvoruUpdater {
       final decoded = jsonDecode(response.body);
       final best = EvoruReleaseInfo.selectBestFromPayload(
         decoded,
-        includeBeta: includeBeta,
+        includeBeta: useBetaChannel,
+        preferBetaApk: useBetaChannel,
       );
       if (best == null) {
         return EvoruUpdateCheckResult(
           installedVersion: installed,
           latestRelease: null,
           updateAvailable: false,
-          includeBeta: includeBeta,
+          includeBeta: useBetaChannel,
         );
       }
 
@@ -324,7 +362,7 @@ class EvoruUpdater {
         installedVersion: installed,
         latestRelease: best,
         updateAvailable: best.version > installedSemVer,
-        includeBeta: includeBeta,
+        includeBeta: useBetaChannel,
       );
     } on EvoruUpdaterException {
       rethrow;

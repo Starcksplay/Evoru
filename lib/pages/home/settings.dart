@@ -21,6 +21,7 @@ import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/adaptive_toggle_buttons.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/components/theming/uni_icon.dart';
+import 'package:saber/data/evoru_build_config.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/is_this_a_test.dart';
 import 'package:saber/data/locales.dart';
@@ -672,22 +673,24 @@ class _SettingsPageState extends State<SettingsPage> {
                   onPressed: () => context.push(RoutePaths.logs),
                 ),
                 const EvoruCheckUpdatesTile(),
-                SettingsSubtitle(
-                  subtitle: t.evoru.settings.experimentalSection,
-                ),
-                SettingsSwitch(
-                  title: t.evoru.settings.experimentalPenTuningTitle,
-                  subtitle: t.evoru.settings.experimentalPenTuningSubtitle,
-                  icon: Icons.science_outlined,
-                  pref: stows.evoruExperimentalPenTuning,
-                  afterChange: (_) => Pen.refreshActivePenOptions(),
-                ),
-                SettingsSwitch(
-                  title: t.evoru.settings.receiveBetaUpdatesTitle,
-                  subtitle: t.evoru.settings.receiveBetaUpdatesSubtitle,
-                  icon: Icons.new_releases_outlined,
-                  pref: stows.evoruReceiveBetaUpdates,
-                ),
+                if (kEvoruBetaBuild) ...[
+                  SettingsSubtitle(
+                    subtitle: t.evoru.settings.experimentalSection,
+                  ),
+                  SettingsSwitch(
+                    title: t.evoru.settings.experimentalPenTuningTitle,
+                    subtitle: t.evoru.settings.experimentalPenTuningSubtitle,
+                    icon: Icons.science_outlined,
+                    pref: stows.evoruExperimentalPenTuning,
+                    afterChange: (_) => Pen.refreshActivePenOptions(),
+                  ),
+                  SettingsSwitch(
+                    title: t.evoru.settings.receiveBetaUpdatesTitle,
+                    subtitle: t.evoru.settings.receiveBetaUpdatesSubtitle,
+                    icon: Icons.new_releases_outlined,
+                    pref: stows.evoruReceiveBetaUpdates,
+                  ),
+                ],
                 const Divider(height: 24),
                 const Padding(padding: .all(8), child: AppInfo()),
               ],
