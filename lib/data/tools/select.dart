@@ -294,128 +294,6 @@ class Select extends Tool {
       selectResult.shapes.addAll(matchedShapes);
     }
 
-    // Fallback: if lasso came very close to a line or shape without intersecting, select it.
-    if (selectedIndices.isEmpty &&
-        selectResult.images.isEmpty &&
-        selectResult.shapes.isEmpty) {
-      int? bestHitIdx;
-      double bestDist = 26.0 / safeScale;
-      final probePts = _dragPoints.isNotEmpty
-          ? _dragPoints
-          : [lassoBounds.center];
-      for (int i = strokes.length - 1; i >= 0; i--) {
-        if (!boundsTouchOrOverlap(
-          strokeBounds[i].inflate(bestDist),
-          lassoBounds,
-        )) {
-          continue;
-        }
-        final s = strokes[i];
-        for (final pt in probePts) {
-          final d = distanceToStroke(pt, s);
-          if (d < bestDist) {
-            bestDist = d;
-            bestHitIdx = i;
-          }
-        }
-      }
-      if (bestHitIdx != null) {
-        selectedIndices.add(bestHitIdx);
-      } else if (shapesController != null) {
-        final shapeTol = 26.0 / safeScale;
-        for (final shape in shapesController.shapes.reversed) {
-          if (probePts.any((pt) => shape.hitTestBody(pt, shapeTol))) {
-            selectResult.shapes.add(shape);
-            break;
-          }
-        }
-      }
-    }
-
-    // Pass 2 — Local expansion for multi-stroke letters (up to 2 transitive hops)
-    // + isolated fraction bar exception (vertical or diagonal "/").
-    if (selectedIndices.isNotEmpty) {
-      // Seed frontier with non-structural writing strokes from Pass 1.
-      var frontier = <int>[
-        for (final idx in selectedIndices)
-          if (!_isStructuralOrShape(strokes[idx], strokeBounds[idx])) idx,
-      ];
-
-      for (int hop = 0; hop < _maxExpansionHops && frontier.isNotEmpty; hop++) {
-        final nextFrontier = <int>[];
-        for (int candidateIdx = 0; candidateIdx < strokes.length; candidateIdx++) {
-          if (selectedIndices.contains(candidateIdx)) continue;
-          final candidate = strokes[candidateIdx];
-          final candBounds = strokeBounds[candidateIdx];
-          if (_isStructuralOrShape(candidate, candBounds)) continue;
-
-          bool matched = false;
-          for (final seedIdx in frontier) {
-            final seed = strokes[seedIdx];
-            final threshold =
-                math.max(seed.options.size, candidate.options.size) * 0.9 +
-                (4.0 / safeScale);
-            if (!boundsTouchOrOverlap(
-              strokeBounds[seedIdx].inflate(threshold),
-              candBounds,
-            )) {
-              continue;
-            }
-            if (_strokeToStrokeDistance(seed, candidate) <= threshold) {
-              matched = true;
-              break;
-            }
-          }
-          if (matched) {
-            selectedIndices.add(candidateIdx);
-            nextFrontier.add(candidateIdx);
-          }
-        }
-        frontier = nextFrontier;
-      }
-
-      // Fraction bar exception (evaluated against currently selected writing strokes;
-      // added bars do NOT chain into large strokes or other shapePen strokes).
-      final writingSelected = <int>[
-        for (final idx in selectedIndices)
-          if (!_isStructuralOrShape(strokes[idx], strokeBounds[idx])) idx,
-      ];
-
-      if (writingSelected.isNotEmpty) {
-        final fractionAdditions = <int>[];
-        for (int candIdx = 0; candIdx < strokes.length; candIdx++) {
-          if (selectedIndices.contains(candIdx)) continue;
-          final candidate = strokes[candIdx];
-          final candBounds = strokeBounds[candIdx];
-
-          final fracKind = _classifyFractionBarCandidate(candidate, candBounds);
-          if (fracKind == _FractionBarKind.none) continue;
-
-          // Must NOT touch or sit within 8 px of another shapePen or large (>160 px) stroke.
-          if (_touchesStructuralOrShape(
-            candIdx,
-            strokes,
-            strokeBounds,
-            _fractionNeighborTolerance / safeScale,
-          )) {
-            continue;
-          }
-
-          if (_shouldIncludeFractionBar(
-            candidate,
-            candBounds,
-            fracKind,
-            writingSelected,
-            strokes,
-            strokeBounds,
-          )) {
-            fractionAdditions.add(candIdx);
-          }
-        }
-        selectedIndices.addAll(fractionAdditions);
-      }
-    }
-
     // Preserve original page z-order in selectResult.strokes
     for (int i = 0; i < strokes.length; i++) {
       if (selectedIndices.contains(i)) {
@@ -798,21 +676,15 @@ class Select extends Tool {
     List<Offset> lassoPolygon,
     Rect lassoBounds,
   ) {
-    if (!boundsTouchOrOverlap(_strokeBounds(stroke), lassoBounds)) return false;
-
-    if (stroke is CircleStroke || stroke is RectangleStroke) {
-      return polylineIntersectsLasso(
-        stroke.lowQualityPolygon,
-        lassoPath,
-        lassoPolygon,
-        closed: true,
-      );
+    // Strict: only real stroke points inside the closed lasso polygon.
+    if (!boundsTouchOrOverlap(stroke.fastBounds, lassoBounds)) return false;
+    final pts = (stroke is CircleStroke || stroke is RectangleStroke)
+        ? stroke.lowQualityPolygon
+        : stroke.rawCenterPoints;
+    for (final pt in pts) {
+      if (lassoPath.contains(pt)) return true;
     }
-    return polylineIntersectsLasso(
-      stroke.rawCenterPoints,
-      lassoPath,
-      lassoPolygon,
-    );
+    return false;
   }
 
   /// Returns true if [rect] partially or fully intersects the lasso polygon.

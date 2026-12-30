@@ -490,6 +490,35 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     }
   }
 
+  final Set<int> _ignoredTouchPointers = {};
+  int _touchCount = 0;
+  int? _palmSnapshotPointer;
+  int _palmSnapshotMs = 0;
+  Matrix4? _palmSnapshot;
+
+  /// Palm touched down before the stylus: undo accidental scroll/zoom.
+  void _rollbackPalmPan() {
+    final snap = _palmSnapshot;
+    if (snap != null &&
+        _palmSnapshotPointer != null &&
+        _touchCount == 1 &&
+        DateTime.now().millisecondsSinceEpoch - _palmSnapshotMs <=
+            StylusPalmGuard.palmFirstWindowMs) {
+      widget._transformationController.value = snap;
+    }
+    _palmSnapshot = null;
+    _palmSnapshotPointer = null;
+  }
+
+  void _touchEnded(PointerEvent event) {
+    if (event.kind != PointerDeviceKind.touch) return;
+    if (_touchCount > 0) _touchCount--;
+    if (event.pointer == _palmSnapshotPointer) {
+      _palmSnapshot = null;
+      _palmSnapshotPointer = null;
+    }
+  }
+
   void _listenerPointerEvent(PointerEvent event) {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final isStylus =
@@ -498,6 +527,22 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     final fingerLassoEnabled = stows.evoruFingerTapDragLassoEnabled.value;
 
     if (event is PointerDownEvent) {
+      if (isStylus) {
+        StylusPalmGuard.stylusDown();
+        _rollbackPalmPan();
+      } else if (event.kind == PointerDeviceKind.touch) {
+        if (StylusPalmGuard.stylusBusy) {
+          _ignoredTouchPointers.add(event.pointer);
+        } else if (_palmSnapshotPointer == null && _touchCount == 0) {
+          _palmSnapshotPointer = event.pointer;
+          _palmSnapshotMs = nowMs;
+          _palmSnapshot = widget._transformationController.value.clone();
+        } else {
+          _palmSnapshotPointer = null;
+          _palmSnapshot = null;
+        }
+        _touchCount++;
+      }
       if (fingerLassoEnabled) {
         final action = _fingerLassoDetector.onPointerDown(
           pointerId: event.pointer,
@@ -587,8 +632,11 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       if (stows.evoruFingerTapDragLassoEnabled.value) {
         _fingerLassoDetector.setStylusHovering(false, nowMs);
       }
+      StylusPalmGuard.stylusHover(false);
       widget.onHoveringEnd();
     } else {
+      StylusPalmGuard.stylusHover(true);
+      _rollbackPalmPan();
       if (stows.evoruFingerTapDragLassoEnabled.value) {
         _fingerLassoDetector.setStylusHovering(true, nowMs);
       }
@@ -616,6 +664,12 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
 
   void _listenerPointerUpEvent(PointerEvent event) {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final wasIgnoredTouch = _ignoredTouchPointers.remove(event.pointer);
+    _touchEnded(event);
+    if (event.kind == PointerDeviceKind.stylus ||
+        event.kind == PointerDeviceKind.invertedStylus) {
+      StylusPalmGuard.stylusUp();
+    }
     final wasFingerLassoActive = _fingerLassoActive;
     if (stows.evoruFingerTapDragLassoEnabled.value) {
       final action = _fingerLassoDetector.onPointerUp(
@@ -643,6 +697,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       _stylusDownPos = null;
       _stylusDrawStarted = false;
     } else if (!isStylus &&
+        !wasIgnoredTouch &&
         !wasFingerLassoActive &&
         _pointerDownPos != null &&
         !_pointerExceededTapSlop) {
@@ -663,6 +718,12 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   }
 
   void _listenerPointerCancelEvent(PointerEvent event) {
+    _ignoredTouchPointers.remove(event.pointer);
+    _touchEnded(event);
+    if (event.kind == PointerDeviceKind.stylus ||
+        event.kind == PointerDeviceKind.invertedStylus) {
+      StylusPalmGuard.stylusUp();
+    }
     if (stows.evoruFingerTapDragLassoEnabled.value) {
       final action = _fingerLassoDetector.onPointerCancel(
         pointerId: event.pointer,

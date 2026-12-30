@@ -1145,20 +1145,111 @@ class _InteractiveCanvasViewerState extends State<InteractiveCanvasViewer>
   }
 }
 
+/// Shared stylus/touch state used for palm rejection in the notebook editor.
+class StylusPalmGuard {
+  StylusPalmGuard._();
+
+  static const int cooldownMs = 1200;
+  static const int palmFirstWindowMs = 350;
+  static const double fingerPanDeadzone = 20.0;
+
+  /// True while a drawing tool (pen, highlighter, shape pen, eraser) is active.
+  static bool drawingToolActive = false;
+  static int _stylusDownCount = 0;
+  static bool _hovering = false;
+  static int _lastActivityMs = 0;
+
+  /// Called when a stylus arrives (hover or down) so recent touches get dropped.
+  static final List<VoidCallback> _arrivalListeners = [];
+  static void addArrivalListener(VoidCallback cb) => _arrivalListeners.add(cb);
+  static void removeArrivalListener(VoidCallback cb) =>
+      _arrivalListeners.remove(cb);
+
+  static int get _now => DateTime.now().millisecondsSinceEpoch;
+
+  static bool get stylusBusy {
+    if (!drawingToolActive) return false;
+    return _stylusDownCount > 0 ||
+        _hovering ||
+        _now - _lastActivityMs < cooldownMs;
+  }
+
+  static void _arrived() {
+    for (final cb in List.of(_arrivalListeners)) {
+      cb();
+    }
+  }
+
+  static void stylusDown() {
+    _stylusDownCount++;
+    _lastActivityMs = _now;
+    _arrived();
+  }
+
+  static void stylusUp() {
+    if (_stylusDownCount > 0) _stylusDownCount--;
+    _lastActivityMs = _now;
+  }
+
+  static void stylusHover(bool hovering) {
+    final wasHovering = _hovering;
+    _hovering = hovering;
+    _lastActivityMs = _now;
+    if (hovering && !wasHovering) _arrived();
+  }
+}
+
 /// Custom [ScaleGestureRecognizer] that lowers the drag slop to 1.5 px only
 /// for stylus pointers so dots, commas, and accents start painting instantly,
 /// while keeping the default touch slop for finger pan/zoom gestures.
+/// Also rejects palm touches during stylus down/hover/cooldown.
 class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
-  _StylusAwareScaleGestureRecognizer({super.debugOwner});
+  _StylusAwareScaleGestureRecognizer({super.debugOwner}) {
+    StylusPalmGuard.addArrivalListener(_onStylusArrived);
+  }
 
   final Map<int, Offset> _stylusDownPositions = {};
   static const double _stylusSlop = 1.5;
 
+  /// Touch pointers ignored until their own up/cancel (never promoted).
+  final Set<int> _ignoredTouches = {};
+  final Map<int, Offset> _touchDownPositions = {};
+  final Map<int, int> _touchDownTimes = {};
+  final Set<int> _deadzonePassed = {};
+
+  void _onStylusArrived() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final id in _touchDownTimes.keys.toList()) {
+      if (now - _touchDownTimes[id]! <= StylusPalmGuard.palmFirstWindowMs &&
+          !_deadzonePassed.contains(id) &&
+          _touchDownTimes.length == 1) {
+        rejectGesture(id);
+        _touchDownPositions.remove(id);
+        _touchDownTimes.remove(id);
+        _deadzonePassed.remove(id);
+      }
+    }
+  }
+
   @override
   void addAllowedPointer(PointerDownEvent event) {
-    if (event.kind == PointerDeviceKind.stylus ||
-        event.kind == PointerDeviceKind.invertedStylus) {
+    final isStylus =
+        event.kind == PointerDeviceKind.stylus ||
+        event.kind == PointerDeviceKind.invertedStylus;
+    if (isStylus) {
       _stylusDownPositions[event.pointer] = event.position;
+    } else if (event.kind == PointerDeviceKind.touch) {
+      if (StylusPalmGuard.stylusBusy) {
+        _ignoredTouches.add(event.pointer);
+        return;
+      }
+      if (_touchDownPositions.isNotEmpty) {
+        // Second finger: intentional zoom/pan, skip deadzone.
+        _deadzonePassed.addAll(_touchDownPositions.keys);
+        _deadzonePassed.add(event.pointer);
+      }
+      _touchDownPositions[event.pointer] = event.position;
+      _touchDownTimes[event.pointer] = DateTime.now().millisecondsSinceEpoch;
     }
     super.addAllowedPointer(event);
   }
@@ -1168,13 +1259,39 @@ class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
     final isStylus =
         event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus;
+    if (event.kind == PointerDeviceKind.touch &&
+        _ignoredTouches.contains(event.pointer)) {
+      if (event is PointerUpEvent || event is PointerCancelEvent) {
+        _ignoredTouches.remove(event.pointer);
+        _touchDownPositions.remove(event.pointer);
+        _touchDownTimes.remove(event.pointer);
+        _deadzonePassed.remove(event.pointer);
+        super.handleEvent(event);
+      }
+      return;
+    }
     if (isStylus && event is PointerMoveEvent) {
       final start = _stylusDownPositions[event.pointer];
       if (start != null && (event.position - start).distance >= _stylusSlop) {
         resolve(GestureDisposition.accepted);
       }
-    } else if (event is PointerUpEvent || event is PointerCancelEvent) {
+    } else if (event.kind == PointerDeviceKind.touch &&
+        event is PointerMoveEvent &&
+        StylusPalmGuard.drawingToolActive &&
+        _touchDownPositions.length == 1 &&
+        !_deadzonePassed.contains(event.pointer)) {
+      final start = _touchDownPositions[event.pointer];
+      if (start != null &&
+          (event.position - start).distance < StylusPalmGuard.fingerPanDeadzone) {
+        return; // swallow tiny drift before 1-finger panning starts
+      }
+      _deadzonePassed.add(event.pointer);
+    }
+    if (event is PointerUpEvent || event is PointerCancelEvent) {
       _stylusDownPositions.remove(event.pointer);
+      _touchDownPositions.remove(event.pointer);
+      _touchDownTimes.remove(event.pointer);
+      _deadzonePassed.remove(event.pointer);
     }
     super.handleEvent(event);
   }
@@ -1184,8 +1301,13 @@ class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
     _stylusDownPositions.clear();
     super.didStopTrackingLastPointer(pointer);
   }
-}
 
+  @override
+  void dispose() {
+    StylusPalmGuard.removeArrivalListener(_onStylusArrived);
+    super.dispose();
+  }
+}
 // This widget allows us to easily swap in and out the LayoutBuilder in
 // InteractiveCanvasViewer's depending on if it's using a builder or a child.
 class _InteractiveCanvasViewerBuilt extends StatelessWidget {

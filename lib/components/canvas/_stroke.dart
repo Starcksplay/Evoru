@@ -650,12 +650,23 @@ class Stroke {
     }
   }
 
+  /// Drops near-zero-length trailing points that create seams/pinholes.
+  static List<PointVector> _dedupeTrailing(List<PointVector> pts) {
+    if (pts.length < 3) return pts;
+    final out = List<PointVector>.of(pts);
+    while (out.length > 2 &&
+        out[out.length - 1].distanceSquaredTo(out[out.length - 2]) < 0.04) {
+      out.removeAt(out.length - 2);
+    }
+    return out;
+  }
+
   @protected
   List<Offset> getPolygon({required StrokeQuality quality}) {
     if (points.isNotEmpty &&
         points.length <= 2 &&
         points.first.distanceSquaredTo(points.last) <= 4.0) {
-      final r = max(options.size * 0.5, min(1.5, options.size * 0.75));
+      final r = options.size * 0.5;
       final cx = points.first.x;
       final cy = points.first.y;
       const segments = 16;
@@ -676,7 +687,8 @@ class Stroke {
     // constant or narrow pressure (< 0.08 spread) while pressure thinning is enabled,
     // fall back to velocity-based simulated pressure so the Pressure slider is visibly responsive.
     var effectiveSimulatePressure = options.simulatePressure;
-    if (pressureEnabled && options.thinning > 0.01 && !effectiveSimulatePressure && points.length >= 4) {
+    // Velocity-simulated pressure fallback removed: it caused snake/worm widths.
+    if (false && pressureEnabled && options.thinning > 0.01 && !effectiveSimulatePressure && points.length >= 4) {
       final stats = _stats;
       if (!stats.minPressure.isFinite ||
           (stats.maxPressure - stats.minPressure) < 0.08) {
@@ -721,8 +733,12 @@ class Stroke {
         options.simulatePressure &&
         options.isComplete;
 
+    if (effectiveOptions.thinning > 0.35) {
+      effectiveOptions = effectiveOptions.copyWith(thinning: 0.35);
+    }
+
     final polygon = getStroke(
-      skipPoints(points, quality.N),
+      _dedupeTrailing(skipPoints(points, quality.N)),
       options: quality.isLowQuality
           ? effectiveOptions.copyWith(
               simulatePressure: false,
@@ -756,7 +772,9 @@ class Stroke {
       return smoothPathFromPolygon(polygon);
     }
 
-    return Path()..addPolygon(polygon, true);
+    return Path()
+      ..fillType = PathFillType.nonZero
+      ..addPolygon(polygon, true);
   }
 
   /// Returns a list with every Nth point in [points].

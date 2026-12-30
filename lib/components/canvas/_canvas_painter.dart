@@ -106,7 +106,7 @@ class CanvasPainter extends CustomPainter {
         ..style = PaintingStyle.fill;
       if (_isDotStroke(stroke)) {
         final first = stroke.points.first;
-        final radius = max(stroke.options.size * 0.5, 2.0);
+        final radius = stroke.options.size * 0.5;
         canvas.drawCircle(Offset(first.x, first.y), radius, strokePaint);
       } else {
         canvas.drawPath(_selectPath(stroke), strokePaint);
@@ -192,7 +192,7 @@ class CanvasPainter extends CustomPainter {
         canvas.drawPath(stroke.vectorPolylinePath, shapePaint);
       } else if (_isDotStroke(stroke)) {
         final first = stroke.points.first;
-        final radius = max(stroke.options.size * 0.5, 2.0);
+        final radius = stroke.options.size * 0.5;
         paint
           ..color = color
           ..shader = null
@@ -283,7 +283,7 @@ class CanvasPainter extends CustomPainter {
     // so there is zero visual jump when lifting the stylus.
     if (_isDotStroke(stroke)) {
       final first = stroke.points.first;
-      final radius = max(stroke.options.size * 0.5, 2.0);
+      final radius = stroke.options.size * 0.5;
       paint
         ..color = stroke.toolId == .highlighter
             ? color.withAlpha(Highlighter.alpha)

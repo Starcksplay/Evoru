@@ -7,9 +7,13 @@ import 'dart:typed_data';
 import 'package:collapsible/collapsible.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:saber/components/canvas/interactive_canvas.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:saber/components/canvas/interactive_canvas.dart';
 import 'package:flutter/gestures.dart';
+import 'package:saber/components/canvas/interactive_canvas.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:saber/components/canvas/interactive_canvas.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart' as flutter_quill;
 import 'package:keybinder/keybinder.dart';
@@ -1079,6 +1083,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   PointerDeviceKind? currentPointerKind;
   double? currentPressure;
   bool isDrawGesture(ScaleStartDetails details) {
+    StylusPalmGuard.drawingToolActive = currentTool is Pen || currentTool is Eraser;
     if (coreInfo.readOnly) return false;
     if (_canvasGestureDetectorKey.currentState?.isFingerLassoActive ?? false) {
       return false;
@@ -2840,6 +2845,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         stows.editorToolbarAlignment.value == .left ||
         stows.editorToolbarAlignment.value == .right;
 
+    StylusPalmGuard.drawingToolActive = currentTool is Pen || currentTool is Eraser;
     final Widget canvas = CanvasGestureDetector(
       key: _canvasGestureDetectorKey,
       filePath: coreInfo.filePath,
