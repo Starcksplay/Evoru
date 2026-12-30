@@ -129,6 +129,12 @@ class Stows {
     false,
     volatile: !_isOnMainIsolate,
   );
+  /// Opt-in to receive pre-release / beta builds from GitHub Releases.
+  final evoruReceiveBetaUpdates = PlainStow(
+    'evoruReceiveBetaUpdates',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
 
   // Per-pen stroke tuning (0.0 - 1.0) for Fountain, Ballpoint, and Pencil
   final fountainPenStabilization = PlainStow<double>(

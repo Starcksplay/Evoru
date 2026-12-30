@@ -1749,6 +1749,69 @@ class Translations$evoru$settings$en {
 	/// en: 'Enable adaptive stabilization, pressure sensitivity, and tapered tips in the pen menu'
 	String get experimentalPenTuningSubtitle => 'Enable adaptive stabilization, pressure sensitivity, and tapered tips in the pen menu';
 
+	/// en: 'Receive Beta versions (Developers)'
+	String get receiveBetaUpdatesTitle => 'Receive Beta versions (Developers)';
+
+	/// en: 'Allows downloading pre-release test builds before the stable release'
+	String get receiveBetaUpdatesSubtitle => 'Allows downloading pre-release test builds before the stable release';
+
+	/// en: 'Check for updates'
+	String get checkForUpdatesTitle => 'Check for updates';
+
+	/// en: 'Version v$version • Channel: $channel'
+	String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'Version v${version} • Channel: ${channel}';
+
+	/// en: 'Stable'
+	String get updateChannelStable => 'Stable';
+
+	/// en: 'Beta'
+	String get updateChannelBeta => 'Beta';
+
+	/// en: 'Checking for updates...'
+	String get checkingForUpdates => 'Checking for updates...';
+
+	/// en: 'You already have the latest version (v$version)'
+	String upToDate({required Object version}) => 'You already have the latest version (v${version})';
+
+	/// en: 'Could not check for updates. Check your internet connection.'
+	String get updateCheckError => 'Could not check for updates. Check your internet connection.';
+
+	/// en: 'Update available'
+	String get updateAvailableTitle => 'Update available';
+
+	/// en: 'Size: $size MB'
+	String updateSizeLabel({required Object size}) => 'Size: ${size} MB';
+
+	/// en: 'Download & install'
+	String get updateDownloadAndInstall => 'Download & install';
+
+	/// en: 'Downloading update...'
+	String get updateDownloading => 'Downloading update...';
+
+	/// en: '$downloaded / $total MB ($percent%)'
+	String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+
+	/// en: 'Download cancelled'
+	String get updateDownloadCancelled => 'Download cancelled';
+
+	/// en: 'Download failed: $error'
+	String updateDownloadError({required Object error}) => 'Download failed: ${error}';
+
+	/// en: 'Enable 'Allow from this source' in Android settings, then tap Install again.'
+	String get updatePermissionNeeded => 'Enable \'Allow from this source\' in Android settings, then tap Install again.';
+
+	/// en: 'Open settings'
+	String get updateOpenSettings => 'Open settings';
+
+	/// en: 'Install'
+	String get updateInstallNow => 'Install';
+
+	/// en: 'Cancel'
+	String get updateCancel => 'Cancel';
+
+	/// en: 'Close'
+	String get updateClose => 'Close';
+
 	/// en: 'Default template'
 	String get defaultTemplateTitle => 'Default template';
 

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
 import 'package:saber/components/settings/app_info.dart';
+import 'package:saber/components/settings/evoru_update_tile.dart';
 import 'package:saber/components/settings/google_drive_backup_card.dart';
 import 'package:saber/components/settings/settings_button.dart';
 import 'package:saber/components/settings/settings_color.dart';
@@ -670,6 +671,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.receipt_long,
                   onPressed: () => context.push(RoutePaths.logs),
                 ),
+                const EvoruCheckUpdatesTile(),
                 SettingsSubtitle(
                   subtitle: t.evoru.settings.experimentalSection,
                 ),
@@ -679,6 +681,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.science_outlined,
                   pref: stows.evoruExperimentalPenTuning,
                   afterChange: (_) => Pen.refreshActivePenOptions(),
+                ),
+                SettingsSwitch(
+                  title: t.evoru.settings.receiveBetaUpdatesTitle,
+                  subtitle: t.evoru.settings.receiveBetaUpdatesSubtitle,
+                  icon: Icons.new_releases_outlined,
+                  pref: stows.evoruReceiveBetaUpdates,
                 ),
                 const Divider(height: 24),
                 const Padding(padding: .all(8), child: AppInfo()),

@@ -1,0 +1,319 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/settings/settings_button.dart';
+import 'package:saber/data/evoru_updater.dart';
+import 'package:saber/data/prefs.dart';
+import 'package:saber/i18n/strings.g.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class EvoruCheckUpdatesTile extends StatefulWidget {
+  const EvoruCheckUpdatesTile({super.key});
+
+  @override
+  State<EvoruCheckUpdatesTile> createState() => _EvoruCheckUpdatesTileState();
+}
+
+class _EvoruCheckUpdatesTileState extends State<EvoruCheckUpdatesTile> {
+  bool _checking = false;
+
+  Future<void> _checkForUpdates() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final result = await EvoruUpdater.checkForUpdate(
+        includeBeta: stows.evoruReceiveBetaUpdates.value,
+      );
+      if (!mounted) return;
+      if (result.updateAvailable && result.latestRelease != null) {
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => _EvoruUpdateDialog(
+            release: result.latestRelease!,
+          ),
+        );
+      } else {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              t.evoru.settings.upToDate(version: result.installedVersion),
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(t.evoru.settings.updateCheckError)),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _checking = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: stows.evoruReceiveBetaUpdates,
+      builder: (context, isBeta, _) {
+        final channelLabel = isBeta
+            ? t.evoru.settings.updateChannelBeta
+            : t.evoru.settings.updateChannelStable;
+        final subtitle = _checking
+            ? t.evoru.settings.checkingForUpdates
+            : t.evoru.settings.checkForUpdatesSubtitle(
+                version: EvoruUpdater.installedVersionName,
+                channel: channelLabel,
+              );
+        return SettingsButton(
+          title: t.evoru.settings.checkForUpdatesTitle,
+          subtitle: subtitle,
+          icon: _checking
+              ? Icons.hourglass_top_rounded
+              : Icons.system_update_rounded,
+          onPressed: _checking ? null : _checkForUpdates,
+        );
+      },
+    );
+  }
+}
+
+class _EvoruUpdateDialog extends StatefulWidget {
+  const _EvoruUpdateDialog({required this.release});
+
+  final EvoruReleaseInfo release;
+
+  @override
+  State<_EvoruUpdateDialog> createState() => _EvoruUpdateDialogState();
+}
+
+class _EvoruUpdateDialogState extends State<_EvoruUpdateDialog> {
+  bool _downloading = false;
+  int _receivedBytes = 0;
+  int _totalBytes = 0;
+  String? _error;
+  bool _needsPermission = false;
+  File? _downloadedFile;
+  EvoruDownloadCancelToken? _cancelToken;
+
+  String _formatMb(int bytes) => (bytes / (1024 * 1024)).toStringAsFixed(1);
+
+  Future<void> _startDownloadAndInstall() async {
+    if (!Platform.isAndroid) {
+      final url = Uri.tryParse(widget.release.htmlUrl);
+      if (url != null) {
+        await launchUrl(url, mode: LaunchMode.externalApplication);
+      }
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+
+    // If we already downloaded the APK and the user just returned from granting permission:
+    if (_downloadedFile != null && _downloadedFile!.existsSync()) {
+      await _triggerInstall(_downloadedFile!);
+      return;
+    }
+
+    final token = EvoruDownloadCancelToken();
+    setState(() {
+      _downloading = true;
+      _error = null;
+      _needsPermission = false;
+      _receivedBytes = 0;
+      _totalBytes = widget.release.apkAsset.size;
+      _cancelToken = token;
+    });
+
+    try {
+      final file = await EvoruUpdater.downloadApk(
+        widget.release,
+        cancelToken: token,
+        onProgress: (received, total) {
+          if (!mounted) return;
+          setState(() {
+            _receivedBytes = received;
+            _totalBytes = total;
+          });
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _downloading = false;
+        _downloadedFile = file;
+      });
+      await _triggerInstall(file);
+    } on EvoruDownloadCancelledException {
+      if (!mounted) return;
+      setState(() {
+        _downloading = false;
+        _error = t.evoru.settings.updateDownloadCancelled;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _downloading = false;
+        _error = t.evoru.settings.updateDownloadError(error: e.toString());
+      });
+    }
+  }
+
+  Future<void> _triggerInstall(File apkFile) async {
+    try {
+      final canInstall = await EvoruUpdater.canRequestPackageInstalls();
+      if (!mounted) return;
+      if (!canInstall) {
+        setState(() {
+          _needsPermission = true;
+        });
+        await EvoruUpdater.openInstallPermissionSettings();
+        return;
+      }
+      setState(() => _needsPermission = false);
+      await EvoruUpdater.installApk(apkFile.path);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = t.evoru.settings.updateDownloadError(error: e.toString());
+      });
+    }
+  }
+
+  void _cancelOrClose() {
+    if (_downloading) {
+      _cancelToken?.cancel();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+    final textTheme = TextTheme.of(context);
+    final sizeMb = _formatMb(widget.release.apkAsset.size);
+    final progress = (_totalBytes > 0)
+        ? (_receivedBytes / _totalBytes).clamp(0.0, 1.0)
+        : null;
+    final percent = progress != null ? (progress * 100).round() : 0;
+
+    return AlertDialog(
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${t.evoru.settings.updateAvailableTitle} — v${widget.release.version.normalized}',
+            ),
+          ),
+          if (widget.release.prerelease) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: colorScheme.tertiaryContainer,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                'BETA',
+                style: textTheme.labelSmall?.copyWith(
+                  color: colorScheme.onTertiaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t.evoru.settings.updateSizeLabel(size: sizeMb),
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (widget.release.body.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  widget.release.body,
+                  style: textTheme.bodyMedium,
+                ),
+              ],
+              if (_downloading) ...[
+                const SizedBox(height: 16),
+                Text(
+                  t.evoru.settings.updateDownloading,
+                  style: textTheme.labelMedium,
+                ),
+                const SizedBox(height: 8),
+                LinearProgressIndicator(value: progress),
+                const SizedBox(height: 6),
+                Text(
+                  t.evoru.settings.updateDownloadProgress(
+                    downloaded: _formatMb(_receivedBytes),
+                    total: _formatMb(_totalBytes > 0 ? _totalBytes : widget.release.apkAsset.size),
+                    percent: percent,
+                  ),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              if (_needsPermission) ...[
+                const SizedBox(height: 12),
+                Text(
+                  t.evoru.settings.updatePermissionNeeded,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.error,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _cancelOrClose,
+          child: Text(
+            _downloading
+                ? t.evoru.settings.updateCancel
+                : t.evoru.settings.updateClose,
+          ),
+        ),
+        if (_needsPermission && _downloadedFile != null)
+          TextButton(
+            onPressed: () => EvoruUpdater.openInstallPermissionSettings(),
+            child: Text(t.evoru.settings.updateOpenSettings),
+          ),
+        if (!_downloading)
+          FilledButton(
+            onPressed: _startDownloadAndInstall,
+            child: Text(
+              _downloadedFile != null
+                  ? t.evoru.settings.updateInstallNow
+                  : t.evoru.settings.updateDownloadAndInstall,
+            ),
+          ),
+      ],
+    );
+  }
+}
