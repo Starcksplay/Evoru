@@ -272,7 +272,12 @@ class FileManager {
         if (await file.exists()) {
           final existingLen = await file.length();
           if (existingLen > 0) {
-            await file.copy(bakFile.path);
+            // Only overwrite .bak when the existing primary file looks valid
+            // (non-empty and not flagged corrupted by a .corrupt quarantine).
+            final corruptMarker = File('${file.path}.corrupt');
+            if (!await bakFile.exists() || !await corruptMarker.exists()) {
+              await file.copy(bakFile.path);
+            }
           }
         }
         await tmpFile.rename(file.path);

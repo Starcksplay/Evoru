@@ -58,7 +58,7 @@ abstract class EditableShape {
 
   static const double defaultMiterLimit = 4.0;
   static const double acuteJoinFallbackRad = 30.0 * math.pi / 180.0;
-  static const double arrowWingAngleRad = 30.0 * math.pi / 180.0;
+  static const double arrowWingAngleRad = 32.0 * math.pi / 180.0;
 
   /// Computes the interior angle (radians) at vertex [v] between [a] and [b].
   static double vertexAngleRad(Offset a, Offset v, Offset b) {
@@ -85,18 +85,25 @@ abstract class EditableShape {
         : StrokeJoin.miter;
   }
 
-  /// Returns the shaft endpoint; arrows end directly at [end] because the shaft
-  /// is painted with [StrokeCap.butt] underneath the mitered `±30°` V-head.
+  /// Returns the shaft endpoint retracted behind [end] along `-u` by
+  /// `0.55 * strokeWidth` (capped at 40% of the shaft) so even a square cap
+  /// (`+0.5 * strokeWidth`) never protrudes past the V-head vertex.
   static Offset computeRetractedShaftEnd(
     Offset start,
     Offset end, {
     required double strokeWidth,
     required bool squareCaps,
-  }) => end;
+  }) {
+    final delta = end - start;
+    final len = delta.distance;
+    if (len <= 1e-6) return end;
+    final retreat = math.min(strokeWidth * 0.55, len * 0.4);
+    return end - delta / len * retreat;
+  }
 
   /// Computes symmetric arrowhead wings with identical length
   /// (`clamp(L * 0.22, min(strokeWidth * 3.5, L * 0.42), L * 0.42)`) and exact
-  /// `±30°` angle relative to the reverse shaft vector.
+  /// `±32°` angle relative to the reverse shaft vector.
   static (Offset, Offset) computeSymmetricArrowWings(
     Offset start,
     Offset end, {
@@ -205,9 +212,174 @@ abstract class EditableShape {
           strokeWidth: strokeWidth,
           squareCaps: squareCaps,
         );
+      case 'arrow':
+        return EditableArrow(
+          id: id,
+          tail: Offset(_parseDouble(json['x1']), _parseDouble(json['y1'])),
+          tip: Offset(_parseDouble(json['x2']), _parseDouble(json['y2'])),
+          color: color,
+          strokeWidth: strokeWidth,
+          squareCaps: squareCaps,
+        );
+      case 'parabola':
+      case 'sine':
+        final rawPts = (json['pts'] as List?) ?? const [];
+        final norm = <Offset>[];
+        for (final v in rawPts) {
+          if (v is List && v.length >= 2) {
+            norm.add(Offset(_parseDouble(v[0]), _parseDouble(v[1])));
+          }
+        }
+        if (json.containsKey('x1')) {
+          // 3-handle format: left / apex / right.
+          final left = Offset(_parseDouble(json['x1']), _parseDouble(json['y1']));
+          final apex = Offset(_parseDouble(json['ax']), _parseDouble(json['ay']));
+          final right = Offset(_parseDouble(json['x2']), _parseDouble(json['y2']));
+          return type == 'parabola'
+              ? EditableParabola(
+                  id: id, left: left, apex: apex, right: right,
+                  color: color, strokeWidth: strokeWidth,
+                  squareCaps: squareCaps)
+              : EditableSine(
+                  id: id, left: left, apex: apex, right: right,
+                  normalizedPoints: norm,
+                  apexU: _parseDouble(json['apexU'], 0.5),
+                  apexV: _parseDouble(json['apexV'], 1.0),
+                  periods: _parseDouble(json['periods'], 1.0),
+                  color: color, strokeWidth: strokeWidth,
+                  squareCaps: squareCaps);
+        }
+        // Legacy 4-corner box format: rebuild world points, re-derive
+        // the 3 handles from them.
+        if (norm.length < 3) return null;
+        final rect = Rect.fromLTRB(
+          _parseDouble(json['l']), _parseDouble(json['t']),
+          _parseDouble(json['r']), _parseDouble(json['b']),
+        );
+        final world = [
+          for (final q in norm)
+            Offset(rect.left + q.dx * rect.width,
+                rect.top + q.dy * rect.height),
+        ];
+        return type == 'parabola'
+            ? EditableParabola.fromPoints(
+                id: id, points: world, color: color,
+                strokeWidth: strokeWidth, squareCaps: squareCaps)
+            : EditableSine.fromPoints(
+                id: id, points: world, color: color,
+                strokeWidth: strokeWidth, squareCaps: squareCaps);
       default:
         return null;
     }
+  }
+}
+
+
+/// Unified arrow geometry: shaft and head are ONE continuous, sharp piece.
+///
+/// The old rendering drew the shaft as a separate full-width line ending at
+/// the tip and the V-head on top of it. The shaft's flat/square end corners
+/// poked out sideways past the wings ("el palito sobresale") and the two
+/// pieces looked loose. Here the shaft tapers into the head: full width
+/// until [join], then a filled taper to the exact [tip], with the V-head
+/// stroked over it with a miter join. Nothing extends past [tip] along the
+/// axis except the miter point of the V itself, which is the sharp point.
+class ArrowGeometry {
+  final Offset tail;
+  final Offset tip;
+  final Offset unit; // tail -> tip
+  final Offset perp;
+  final Offset wing1;
+  final Offset wing2;
+  final Offset join; // where the shaft starts tapering into the head
+  final double strokeWidth;
+
+  const ArrowGeometry._(this.tail, this.tip, this.unit, this.perp,
+      this.wing1, this.wing2, this.join, this.strokeWidth);
+
+  factory ArrowGeometry.from(Offset tail, Offset tip,
+      {required double strokeWidth}) {
+    final delta = tip - tail;
+    final len = delta.distance;
+    final unit = len <= 1e-6 ? const Offset(1, 0) : delta / len;
+    final perp = Offset(-unit.dy, unit.dx);
+    final (w1, w2) = EditableShape.computeSymmetricArrowWings(tail, tip,
+        strokeWidth: strokeWidth);
+    // Taper starts just behind the tip so the shaft stays full-width in open
+    // air and welds cleanly into the V-head with no pinch or side ears.
+    final taperLen = math.min(strokeWidth * 1.0, len * 0.45);
+    final join = tip - unit * taperLen;
+    return ArrowGeometry._(
+        tail, tip, unit, perp, w1, w2, join, strokeWidth);
+  }
+
+  double get halfWidth => strokeWidth / 2;
+
+  /// Filled taper polygon: join±halfWidth -> tip. This is what welds the
+  /// shaft to the head with no gap and no protruding corners.
+  List<Offset> get taperPolygon => [
+        join + perp * halfWidth,
+        tip,
+        join - perp * halfWidth,
+      ];
+
+  /// Centerline points of the whole arrow as one continuous piece.
+  List<Offset> get centerline => [tail, join, tip, wing1];
+  List<Offset> get headPolyline => [wing1, tip, wing2];
+
+  /// Paints the arrow as a single visual piece.
+  void paint(Canvas canvas, Color color, {required bool squareCaps}) {
+    final strokePaint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = StrokeJoin.miter
+      ..strokeMiterLimit = EditableShape.defaultMiterLimit;
+    // 1) Shaft up to the taper join: use butt cap at join so it never
+    //    protrudes sideways; honor squareCaps only at the tail end.
+    final shaftStart = squareCaps ? tail - unit * halfWidth : tail;
+    final shaftPaint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeCap = squareCaps ? StrokeCap.butt : StrokeCap.round
+      ..strokeJoin = StrokeJoin.miter
+      ..strokeMiterLimit = EditableShape.defaultMiterLimit;
+    if (squareCaps) {
+      canvas.drawLine(shaftStart, join, shaftPaint);
+    } else {
+      // Round cap at tail + flat butt seam at join (draw tiny tail cap circle)
+      canvas.drawCircle(
+        tail,
+        halfWidth,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawLine(
+        tail,
+        join,
+        shaftPaint..strokeCap = StrokeCap.butt,
+      );
+    }
+    // 2) Filled taper welding shaft into the exact tip.
+    final taper = Path()
+      ..moveTo(taperPolygon[0].dx, taperPolygon[0].dy)
+      ..lineTo(tip.dx, tip.dy)
+      ..lineTo(taperPolygon[2].dx, taperPolygon[2].dy)
+      ..close();
+    canvas.drawPath(
+        taper,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.fill);
+    // 3) V-head with miter join: the sharp point.
+    final head = Path()
+      ..moveTo(wing1.dx, wing1.dy)
+      ..lineTo(tip.dx, tip.dy)
+      ..lineTo(wing2.dx, wing2.dy);
+    canvas.drawPath(head, strokePaint);
   }
 }
 
@@ -227,7 +399,7 @@ class EditableLine extends EditableShape {
   });
 
   /// Computes the two arrowhead wing endpoints at [end] for arrow lines
-  /// with identical length and ±30° angle relative to the reverse shaft.
+  /// with identical length and ±32° angle relative to the reverse shaft.
   (Offset, Offset) computeArrowWings() =>
       EditableShape.computeSymmetricArrowWings(
         start,
@@ -290,27 +462,16 @@ class EditableLine extends EditableShape {
     return ShapeRecognizer.distPointToSegment(pt, start, end) <= tolerance;
   }
 
+  /// Unified geometry when this line is an arrow (null otherwise).
+  ArrowGeometry? get arrowGeometry => isArrow
+      ? ArrowGeometry.from(start, end, strokeWidth: strokeWidth)
+      : null;
+
   @override
   void paint(Canvas canvas, Paint paint) {
     if (isArrow) {
-      paint
-        ..color = color
-        ..strokeWidth = strokeWidth
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.butt
-        ..strokeJoin = StrokeJoin.miter;
-      canvas.drawLine(start, end, paint);
-
-      final (wing1, wing2) = computeArrowWings();
-      paint
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.miter
-        ..strokeMiterLimit = EditableShape.defaultMiterLimit;
-      final headPath = Path()
-        ..moveTo(wing1.dx, wing1.dy)
-        ..lineTo(end.dx, end.dy)
-        ..lineTo(wing2.dx, wing2.dy);
-      canvas.drawPath(headPath, paint);
+      // One continuous sharp piece: tapered shaft welded into the V-head.
+      arrowGeometry!.paint(canvas, color, squareCaps: squareCaps);
       return;
     }
     paint
@@ -756,8 +917,358 @@ class EditableChevron extends EditableShape {
       };
 }
 
+/// Canonical arrow as a first-class editable shape (like rect/oval).
+/// Only [tail] and [tip] are stored; wings are always regenerated
+/// symmetric at ±32° with equal length, so stretching/rotating via
+/// the two handles (or selection scale) can never deform the head.
+class EditableArrow extends EditableLine {
+  EditableArrow({
+    required super.id,
+    required Offset tail,
+    required Offset tip,
+    required super.color,
+    required super.strokeWidth,
+    super.squareCaps,
+  }) : super(start: tail, end: tip, isArrow: true);
+
+  Offset get tail => start;
+  set tail(Offset v) => start = v;
+  Offset get tip => end;
+  set tip(Offset v) => end = v;
+
+  /// Wing endpoints, regenerated from tail->tip on every read.
+  (Offset, Offset) get wings => computeArrowWings();
+
+  @override
+  Rect get bounds {
+    final (w1, w2) = wings;
+    var r = Rect.fromPoints(start, end);
+    r = r.expandToInclude(Rect.fromPoints(w1, w1));
+    r = r.expandToInclude(Rect.fromPoints(w2, w2));
+    return r;
+  }
+
+  @override
+  bool hitTestBody(Offset pt, double tolerance) {
+    if (super.hitTestBody(pt, tolerance)) return true;
+    final (w1, w2) = wings;
+    return ShapeRecognizer.distPointToSegment(pt, w1, end) <= tolerance ||
+        ShapeRecognizer.distPointToSegment(pt, end, w2) <= tolerance;
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'type': 'arrow',
+        'id': id,
+        'color': color.value,
+        'strokeWidth': strokeWidth,
+        if (squareCaps) 'squareCaps': true,
+        'isArrow': true,
+        'x1': start.dx,
+        'y1': start.dy,
+        'x2': end.dx,
+        'y2': end.dy,
+      };
+}
+
+/// Base for open math curves (parabola / sine) as editable shapes.
+///
+/// THREE handles, as requested: [left], [apex] (parabola vertex / sine
+/// peak) and [right]. There is no fourth corner handle: the old design
+/// stretched a bounding box with 4 corners like a rect, which moved the
+/// whole curve when you only wanted to deepen it. Here moveHandle moves
+/// ONLY that point; the other two stay exactly where they were, and the
+/// curve is regenerated through the three points on every paint.
+abstract class EditableCurveShape extends EditableShape {
+  Offset left;
+  Offset apex;
+  Offset right;
+
+  /// Sine template in chord frame (u along left->right 0..1, v = signed
+  /// deviation / axis length). Empty for parabola (pure 3-point curve).
+  final List<Offset> normalizedPoints;
+  final double apexU;
+  final double apexV;
+
+  EditableCurveShape({
+    required super.id,
+    required this.left,
+    required this.apex,
+    required this.right,
+    this.normalizedPoints = const [],
+    this.apexU = 0.5,
+    this.apexV = 1.0,
+    required super.color,
+    required super.strokeWidth,
+    super.squareCaps,
+  });
+
+  String get curveType;
+
+  /// Point on [points] farthest from the first->last chord (vertex/peak).
+  static Offset apexOf(List<Offset> points) {
+    var best = points[points.length ~/ 2];
+    var bestD = -1.0;
+    for (final p in points) {
+      final d = ShapeRecognizer.distPointToSegment(p, points.first, points.last);
+      if (d > bestD) {
+        bestD = d;
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  List<Offset> samplePoints();
+
+  @override
+  List<Offset> get handles => [left, apex, right];
+
+  @override
+  void moveHandle(int handleIndex, Offset newPos) {
+    // Only the dragged handle moves; the other two stay put.
+    if (handleIndex == 0) left = newPos;
+    if (handleIndex == 1) apex = newPos;
+    if (handleIndex == 2) right = newPos;
+  }
+
+  @override
+  void translate(Offset delta) {
+    left += delta;
+    apex += delta;
+    right += delta;
+  }
+
+  /// Bounding box of the regenerated curve (kept for bounds/export code;
+  /// it is derived, not a set of handles).
+  Rect get rect {
+    final pts = samplePoints();
+    var minX = double.infinity, minY = double.infinity;
+    var maxX = double.negativeInfinity, maxY = double.negativeInfinity;
+    for (final p in pts) {
+      minX = math.min(minX, p.dx);
+      minY = math.min(minY, p.dy);
+      maxX = math.max(maxX, p.dx);
+      maxY = math.max(maxY, p.dy);
+    }
+    return Rect.fromLTRB(minX, minY, maxX, maxY);
+  }
+
+  @override
+  Rect get bounds => rect;
+
+  @override
+  List<Offset> samplePerimeterPoints() {
+    final pts = samplePoints();
+    if (pts.length <= 12) return pts;
+    return [
+      for (int i = 0; i < 12; i++)
+        pts[(i * (pts.length - 1) / 11).round()],
+    ];
+  }
+
+  @override
+  void scaleAround(Offset pivot, double sx, double sy) {
+    left = EditableShape.scalePoint(left, pivot, sx, sy);
+    apex = EditableShape.scalePoint(apex, pivot, sx, sy);
+    right = EditableShape.scalePoint(right, pivot, sx, sy);
+  }
+
+  @override
+  bool hitTestBody(Offset pt, double tolerance) {
+    final pts = samplePoints();
+    for (int i = 1; i < pts.length; i++) {
+      if (ShapeRecognizer.distPointToSegment(pt, pts[i - 1], pts[i]) <=
+          tolerance) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  void paint(Canvas canvas, Paint paint) {
+    final pts = samplePoints();
+    if (pts.length < 2) return;
+    paint
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (int i = 1; i < pts.length; i++) {
+      path.lineTo(pts[i].dx, pts[i].dy);
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'type': curveType,
+        'id': id,
+        'color': color.value,
+        'strokeWidth': strokeWidth,
+        if (squareCaps) 'squareCaps': true,
+        'x1': left.dx,
+        'y1': left.dy,
+        'ax': apex.dx,
+        'ay': apex.dy,
+        'x2': right.dx,
+        'y2': right.dy,
+        'apexU': apexU,
+        'apexV': apexV,
+        'pts': [for (final p in normalizedPoints) [p.dx, p.dy]],
+      };
+}
+
+class EditableParabola extends EditableCurveShape {
+  EditableParabola({
+    required super.id,
+    required super.left,
+    required super.apex,
+    required super.right,
+    required super.color,
+    required super.strokeWidth,
+    super.squareCaps,
+  });
+
+  factory EditableParabola.fromPoints({
+    required String id,
+    required List<Offset> points,
+    required Color color,
+    required double strokeWidth,
+    bool squareCaps = false,
+  }) {
+    return EditableParabola(
+      id: id,
+      left: points.first,
+      apex: EditableCurveShape.apexOf(points),
+      right: points.last,
+      color: color,
+      strokeWidth: strokeWidth,
+      squareCaps: squareCaps,
+    );
+  }
+
+  /// Quadratic Bezier through left/apex/right: control point chosen so
+  /// the curve passes exactly through [apex] at t=0.5. Moving the apex
+  /// deepens/shifts the vertex; endpoints do not move.
+  @override
+  List<Offset> samplePoints() {
+    final control = apex * 2 - (left + right) * 0.5;
+    return [
+      for (int i = 0; i <= 56; i++)
+        () {
+          final t = i / 56;
+          final a = (1 - t) * (1 - t);
+          final b = 2 * (1 - t) * t;
+          final c = t * t;
+          return Offset(
+            a * left.dx + b * control.dx + c * right.dx,
+            a * left.dy + b * control.dy + c * right.dy,
+          );
+        }(),
+    ];
+  }
+
+  @override
+  String get curveType => 'parabola';
+}
+
+class EditableSine extends EditableCurveShape {
+  /// Number of full periods in the template; preserved when stretching
+  /// (moving right changes wavelength, apex changes amplitude).
+  final double periods;
+
+  EditableSine({
+    required super.id,
+    required super.left,
+    required super.apex,
+    required super.right,
+    required super.normalizedPoints,
+    required super.apexU,
+    required super.apexV,
+    required super.color,
+    required super.strokeWidth,
+    super.squareCaps,
+    this.periods = 1.0,
+  });
+
+  factory EditableSine.fromPoints({
+    required String id,
+    required List<Offset> points,
+    required Color color,
+    required double strokeWidth,
+    bool squareCaps = false,
+  }) {
+    final start = points.first;
+    final end = points.last;
+    final axis = end - start;
+    final axisLen = math.max(1e-6, axis.distance);
+    final u = axis / axisLen;
+    final perp = Offset(-u.dy, u.dx);
+    final template = [
+      for (final p in points)
+        Offset(
+          ((p - start).dx * u.dx + (p - start).dy * u.dy) / axisLen,
+          ((p - start).dx * perp.dx + (p - start).dy * perp.dy) / axisLen,
+        ),
+    ];
+    var apexIdx = 0;
+    for (int i = 1; i < template.length; i++) {
+      if (template[i].dy.abs() > template[apexIdx].dy.abs()) apexIdx = i;
+    }
+    var crossings = 0;
+    var lastSign = 0;
+    for (final p in template) {
+      if (p.dy.abs() < 0.02) continue;
+      final sign = p.dy > 0 ? 1 : -1;
+      if (lastSign != 0 && sign != lastSign) crossings++;
+      lastSign = sign;
+    }
+    return EditableSine(
+      id: id,
+      left: start,
+      apex: points[apexIdx],
+      right: end,
+      normalizedPoints: template,
+      apexU: template[apexIdx].dx,
+      apexV: template[apexIdx].dy,
+      periods: math.max(0.5, (crossings + 1) / 2),
+      color: color,
+      strokeWidth: strokeWidth,
+      squareCaps: squareCaps,
+    );
+  }
+
+  /// Template mapped onto the left->right chord, scaled so the peak
+  /// lands exactly on [apex]. Moving apex changes amplitude only;
+  /// moving an endpoint changes wavelength; periods never change.
+  @override
+  List<Offset> samplePoints() {
+    if (normalizedPoints.isEmpty || apexV.abs() < 1e-6) {
+      return [left, apex, right];
+    }
+    final chord = right - left;
+    final ampVector = apex - (left + chord * apexU);
+    return [
+      for (final p in normalizedPoints)
+        left + chord * p.dx + ampVector * (p.dy / apexV),
+    ];
+  }
+
+  @override
+  String get curveType => 'sine';
+
+  @override
+  Map<String, dynamic> toJson() => {...super.toJson(), 'periods': periods};
+}
+
+
 class EditableShapesController {
   final List<EditableShape> shapes = [];
+  final List<Map<String, dynamic>> _unknownShapesJson = [];
   EditableShape? selectedShape;
   int? activeHandleIndex;
   bool isDraggingBody = false;
@@ -770,10 +1281,14 @@ class EditableShapesController {
   bool get isInteracting => activeHandleIndex != null || isDraggingBody;
 
   // --- SERIALIZACIÓN (PARA GUARDADO DE SABER) ---
-  List<Map<String, dynamic>> toJson() => [for (final s in shapes) s.toJson()];
+  List<Map<String, dynamic>> toJson() => [
+        for (final s in shapes) s.toJson(),
+        for (final raw in _unknownShapesJson) Map<String, dynamic>.from(raw),
+      ];
 
   void loadFromJson(List<dynamic>? rawList) {
     shapes.clear();
+    _unknownShapesJson.clear();
     selectedShape = null;
     activeHandleIndex = null;
     isDraggingBody = false;
@@ -781,11 +1296,17 @@ class EditableShapesController {
     if (rawList == null) return;
     for (final item in rawList) {
       if (item is Map) {
+        final copy = Map<String, dynamic>.from(item);
         try {
-          final parsed = EditableShape.fromJson(Map<String, dynamic>.from(item));
-          if (parsed != null) shapes.add(parsed);
+          final parsed = EditableShape.fromJson(copy);
+          if (parsed != null) {
+            shapes.add(parsed);
+          } else {
+            _unknownShapesJson.add(copy);
+          }
         } catch (_) {
-          // Ignore malformed shape so it never prevents opening the note
+          // Preserve unknown/malformed shape JSON so saving never deletes it
+          _unknownShapesJson.add(copy);
         }
       }
     }

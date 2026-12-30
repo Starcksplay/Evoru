@@ -14,6 +14,7 @@ import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/editable_shapes.dart';
 import 'package:saber/components/canvas/finger_tap_drag_lasso.dart';
 import 'package:saber/components/canvas/gesture_eraser.dart';
+import 'package:saber/components/canvas/palm_rejection.dart';
 import 'package:saber/components/canvas/shape_recognizer.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/components/toolbar/toolbar.dart';
@@ -56,9 +57,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     with WidgetsBindingObserver {
   static final _log = Logger('InfiniteWhiteboard');
   static const Duration autosaveDebounce = Duration(milliseconds: 2000);
-  static const int palmRejectionCooldownMs = 450;
-  static const double maxPalmContactSize = 0.35;
-  static const double maxPalmRadiusMajorPx = 40.0;
+  static const int palmRejectionCooldownMs = PalmRejection.hardCooldownMs;
   static const double maxSingleFramePanPx = 220.0;
   static const double minPinchSpanPx = 12.0;
   static const double maxSingleFrameScaleRatio = 2.0;
@@ -89,6 +88,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   final Map<int, Offset> _activePointers = {};
   final Map<int, PointerDeviceKind> _pointerKinds = {};
   final Set<int> _ignoredTouchPointerIds = {};
+  final PalmRejection _palm = PalmRejection();
+  final Map<int, int> _touchDownMs = {};
+  final Map<int, Offset> _touchDownPos = {};
+  // Camera snapshot taken when a first touch lands, so a palm that
+  // arrived just before the stylus can have its accidental pan undone.
+  InfiniteCamera? _cameraBeforeFirstTouch;
+  int _firstTouchDownMs = 0;
   int _lastStylusActivityMs = -1000000;
   bool _isTwoFingerGesture = false;
   Offset? _lastTwoFingerFocal;
@@ -204,6 +210,10 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _activePointers.clear();
     _pointerKinds.clear();
     _ignoredTouchPointerIds.clear();
+    _touchDownMs.clear();
+    _touchDownPos.clear();
+    _cameraBeforeFirstTouch = null;
+    _palm.reset();
     _isTwoFingerGesture = false;
     _lastTwoFingerFocal = null;
     _lastTwoFingerSpan = null;
@@ -316,10 +326,25 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           });
           _repaintAll();
           return;
+        } else {
+          // Corrupt/unparseable whiteboard JSON: quarantine before starting empty
+          try {
+            final ts = DateTime.now().millisecondsSinceEpoch;
+            await file.rename('${file.path}.corrupt-$ts');
+          } catch (e) {
+            _log.warning('Could not quarantine corrupt whiteboard file: $e');
+          }
         }
       }
     } catch (e, st) {
       _log.warning('Failed to load infinite whiteboard: $e', e, st);
+      try {
+        final file = await _getStorageFile();
+        if (await file.exists()) {
+          final ts = DateTime.now().millisecondsSinceEpoch;
+          await file.rename('${file.path}.corrupt-$ts');
+        }
+      } catch (_) {}
     }
     if (mounted) {
       setState(() => _isLoaded = true);
@@ -360,7 +385,17 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         plainJson,
       );
       final tmp = File('${file.path}.tmp');
+      final bak = File('${file.path}.bak');
       await tmp.writeAsString(encoded, flush: true);
+      if (await file.exists()) {
+        try {
+          if (await file.length() > 0) {
+            await file.copy(bak.path);
+          }
+        } catch (e) {
+          _log.warning('Could not update whiteboard .bak: $e');
+        }
+      }
       await tmp.rename(file.path);
     } catch (e, st) {
       _dirty = true;
@@ -479,65 +514,11 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     final stroke = _currentStroke;
     if (stroke == null || stroke.points.length < 2) return;
     try {
-      final detected = ShapeRecognizer.recognize(stroke.rawCenterPoints);
+      final detected = ShapeRecognizer.recognize(
+        stroke.rawCenterPoints,
+        scale: _camera.scale,
+      );
       if (detected == null) return;
-
-      if (detected is DetectedArrow) {
-        final arrowStroke = Stroke.createCanonicalArrow(
-          tail: detected.start,
-          tip: detected.end,
-          color: stroke.color,
-          strokeWidth: stroke.options.size,
-          squareCaps: stows.evoruSquareLineCaps.value,
-          page: _virtualPage,
-          pageIndex: 0,
-        );
-        _strokes.add(arrowStroke);
-        final dirtyCell = _spatialGrid.add(arrowStroke);
-        if (dirtyCell != null) {
-          _pictureCache.invalidateCell(dirtyCell);
-        }
-        _history.record(AddStrokesOp([arrowStroke]));
-        _currentStroke = null;
-        Pen.currentStroke = null;
-        _isDrawingStroke = false;
-        _cancelHoldToSnap();
-        HapticFeedback.selectionClick();
-        setState(() {});
-        _repaintAll();
-        _scheduleAutosave();
-        return;
-      }
-
-      if (detected is DetectedParabola || detected is DetectedSine) {
-        final curvePts = detected is DetectedParabola
-            ? detected.points
-            : (detected as DetectedSine).points;
-        if (curvePts.any((p) => !p.dx.isFinite || !p.dy.isFinite)) return;
-        final curveStroke = Stroke.createSmoothCurve(
-          curvePoints: curvePts,
-          color: stroke.color,
-          strokeWidth: stroke.options.size,
-          squareCaps: stows.evoruSquareLineCaps.value,
-          page: _virtualPage,
-          pageIndex: 0,
-        );
-        _strokes.add(curveStroke);
-        final dirtyCell = _spatialGrid.add(curveStroke);
-        if (dirtyCell != null) {
-          _pictureCache.invalidateCell(dirtyCell);
-        }
-        _history.record(AddStrokesOp([curveStroke]));
-        _currentStroke = null;
-        Pen.currentStroke = null;
-        _isDrawingStroke = false;
-        _cancelHoldToSnap();
-        HapticFeedback.selectionClick();
-        setState(() {});
-        _repaintAll();
-        _scheduleAutosave();
-        return;
-      }
 
       final shape = _buildEditableShapeFromDetected(detected, stroke);
       _shapesController.snapNewShapeToNeighbors(shape);
@@ -581,14 +562,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         strokeWidth: stroke.options.size,
         squareCaps: squareCaps,
       ),
-      DetectedArrow(:final start, :final end) => EditableLine(
+      DetectedArrow(:final start, :final end) => EditableArrow(
         id: id,
-        start: start,
-        end: end,
+        tail: start,
+        tip: end,
         color: stroke.color,
         strokeWidth: stroke.options.size,
         squareCaps: squareCaps,
-        isArrow: true,
       ),
       DetectedChevron(:final arm1, :final tip, :final arm2) => EditableChevron(
         id: id,
@@ -620,8 +600,19 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         strokeWidth: stroke.options.size,
         squareCaps: squareCaps,
       ),
-      DetectedParabola() || DetectedSine() => throw StateError(
-        'Smooth curve shapes are stored as Stroke objects, not EditableShape',
+      DetectedParabola(:final points) => EditableParabola.fromPoints(
+        id: id,
+        points: points,
+        color: stroke.color,
+        strokeWidth: stroke.options.size,
+        squareCaps: squareCaps,
+      ),
+      DetectedSine(:final points) => EditableSine.fromPoints(
+        id: id,
+        points: points,
+        color: stroke.color,
+        strokeWidth: stroke.options.size,
+        squareCaps: squareCaps,
       ),
     };
   }
@@ -637,20 +628,10 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           _isStylus(_pointerKinds[_activeDrawPointer!]));
 
   bool _isStylusInPalmGuard(int nowMs) =>
-      _isStylusActivelyDown ||
-      (nowMs - _lastStylusActivityMs) < palmRejectionCooldownMs;
+      _isStylusActivelyDown || _palm.stylusPresent(nowMs);
 
-  static bool isLikelyPalmContact(PointerEvent event) {
-    if (event.kind != PointerDeviceKind.touch) return false;
-    if (event.radiusMajor.isFinite &&
-        event.radiusMajor >= maxPalmRadiusMajorPx) {
-      return true;
-    }
-    if (event.size.isFinite && event.size >= maxPalmContactSize) {
-      return true;
-    }
-    return false;
-  }
+  static bool isLikelyPalmContact(PointerEvent event) =>
+      PalmRejection.isLikelyPalm(event);
 
   int get _acceptedTouchCount => _pointerKinds.values
       .where((k) => k == PointerDeviceKind.touch)
@@ -705,17 +686,44 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     // OR exceeding a 2-finger gesture (chaotic palm cluster) is ignored until
     // its own onPointerUp / onPointerCancel — never promoted mid-contact.
     if (event.kind == PointerDeviceKind.touch) {
-      if (_isStylusInPalmGuard(nowMs) ||
-          isLikelyPalmContact(event) ||
-          _acceptedTouchCount >= 2) {
+      if (_palm.shouldIgnoreTouch(
+        event,
+        nowMs: nowMs,
+        acceptedTouches: _acceptedTouchPositions(),
+        viewportSize: _lastViewportSize,
+        stylusStrokeActive: _isStylusActivelyDown && _isDrawingStroke,
+      )) {
         _ignoredTouchPointerIds.add(event.pointer);
         return;
       }
+      if (_acceptedTouchCount == 0) {
+        _cameraBeforeFirstTouch = _camera;
+        _firstTouchDownMs = nowMs;
+      }
+      _touchDownMs[event.pointer] = nowMs;
+      _touchDownPos[event.pointer] = event.localPosition;
     }
 
     // Stylus wins over active finger pan / two-finger gesture / temp finger lasso
     if (_isStylus(event.kind)) {
       _lastStylusActivityMs = nowMs;
+      _palm.stylusDownAt(nowMs);
+      // Palm arrived first and panned: undo it if the stylus followed
+      // within the palm-first window.
+      if (_cameraBeforeFirstTouch != null &&
+          nowMs - _firstTouchDownMs <= PalmRejection.palmFirstWindowMs &&
+          _acceptedTouchCount > 0) {
+        _camera = _cameraBeforeFirstTouch!;
+        widget.zoomNotifier.value = _camera.scale;
+      }
+      _cameraBeforeFirstTouch = null;
+      // A finger-drawn stroke in progress is the palm's, not the user's:
+      // cancel it instead of leaving it orphaned when demoting touches.
+      if (_activeDrawPointer != null &&
+          _pointerKinds[_activeDrawPointer!] == PointerDeviceKind.touch &&
+          _isDrawingStroke) {
+        _cancelActiveSinglePointerStroke();
+      }
       _fingerLassoDetector.onPointerDown(
         pointerId: event.pointer,
         kind: event.kind,
@@ -737,6 +745,8 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         for (final id in existingTouchIds) {
           _activePointers.remove(id);
           _pointerKinds.remove(id);
+          _touchDownMs.remove(id);
+          _touchDownPos.remove(id);
         }
       }
       if (_isPanningWithFinger ||
@@ -998,12 +1008,15 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
 
     if (_isStylus(event.kind)) {
       _lastStylusActivityMs = DateTime.now().millisecondsSinceEpoch;
+      _palm.stylusMovedAt(_lastStylusActivityMs);
     } else if (event.kind == PointerDeviceKind.touch &&
-        isLikelyPalmContact(event)) {
+        PalmRejection.grewIntoPalm(event, viewportSize: _lastViewportSize)) {
       // Mid-contact palm expansion: demote permanently until pointer up/cancel
       _ignoredTouchPointerIds.add(event.pointer);
       _activePointers.remove(event.pointer);
       _pointerKinds.remove(event.pointer);
+      _touchDownMs.remove(event.pointer);
+      _touchDownPos.remove(event.pointer);
       if (_isTwoFingerGesture && _acceptedTouchCount < 2) {
         _isTwoFingerGesture = false;
         _lastTwoFingerFocal = null;
@@ -1165,7 +1178,10 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
 
     if (_isStylus(event.kind)) {
       _lastStylusActivityMs = nowMs;
+      _palm.stylusUpAt(nowMs);
     }
+    _touchDownMs.remove(event.pointer);
+    _touchDownPos.remove(event.pointer);
 
     if (!_activePointers.containsKey(event.pointer) &&
         event.pointer != _activeDrawPointer) {
@@ -1483,63 +1499,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           } catch (_) {
             detected = null;
           }
-          if (detected is DetectedArrow) {
-            final arrowStroke = Stroke.createCanonicalArrow(
-              tail: detected.start,
-              tip: detected.end,
-              color: finished.color,
-              strokeWidth: finished.options.size,
-              squareCaps: stows.evoruSquareLineCaps.value,
-              page: _virtualPage,
-              pageIndex: 0,
-            );
-            _strokes.add(arrowStroke);
-            final dirtyCell = _spatialGrid.add(arrowStroke);
-            if (dirtyCell != null) {
-              _pictureCache.invalidateCell(dirtyCell);
-            }
-            _history.record(AddStrokesOp([arrowStroke]));
-            _dirty = true;
-            _repaintDry();
-            _currentStroke = null;
-            _repaintLive();
-            HapticFeedback.selectionClick();
-            setState(() {});
-            _scheduleAutosave();
-            return;
-          }
-          if (detected is DetectedParabola || detected is DetectedSine) {
-            final curvePts = detected is DetectedParabola
-                ? detected.points
-                : (detected as DetectedSine).points;
-            if (!curvePts.any((p) => !p.dx.isFinite || !p.dy.isFinite)) {
-              final curveStroke = Stroke.createSmoothCurve(
-                curvePoints: curvePts,
-                color: finished.color,
-                strokeWidth: finished.options.size,
-                squareCaps: stows.evoruSquareLineCaps.value,
-                page: _virtualPage,
-                pageIndex: 0,
-              );
-              _strokes.add(curveStroke);
-              final dirtyCell = _spatialGrid.add(curveStroke);
-              if (dirtyCell != null) {
-                _pictureCache.invalidateCell(dirtyCell);
-              }
-              _history.record(AddStrokesOp([curveStroke]));
-              _dirty = true;
-              _repaintDry();
-              _currentStroke = null;
-              _repaintLive();
-              HapticFeedback.selectionClick();
-              setState(() {});
-              _scheduleAutosave();
-              return;
-            }
-          }
-          if (detected != null &&
-              detected is! DetectedParabola &&
-              detected is! DetectedSine) {
+          if (detected != null) {
             final shape = _buildEditableShapeFromDetected(detected, finished);
             _shapesController.snapNewShapeToNeighbors(shape);
             _shapesController.addShape(shape);
@@ -1603,21 +1563,22 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           final c = _spatialGrid.remove(s);
           if (c != null) dirtyCells.add(c);
         }
-        final arrowStroke = Stroke.createCanonicalArrow(
+        final arrowShape = EditableArrow(
+          id: 'inf_shape_${DateTime.now().microsecondsSinceEpoch}_${++_nextShapeId}',
           tail: match.tail,
           tip: match.tip,
           color: finished.color,
           strokeWidth: finished.options.size,
           squareCaps: stows.evoruSquareLineCaps.value,
-          page: _virtualPage,
-          pageIndex: 0,
         );
-        _strokes.add(arrowStroke);
-        final newCell = _spatialGrid.add(arrowStroke);
-        if (newCell != null) dirtyCells.add(newCell);
+        _shapesController.addShape(arrowShape);
+        _shapesController.selectedShape = arrowShape;
         _pictureCache.invalidateCells(dirtyCells);
         _history.record(
-          ReplaceStrokesOp(removed: removed, added: [arrowStroke]),
+          CompositeOp([
+            RemoveStrokesOp(removed),
+            AddShapeOp(arrowShape),
+          ]),
         );
         _dirty = true;
         _repaintDry();
@@ -1654,24 +1615,20 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           for (final sh in removedShapes) {
             _shapesController.removeById(sh.id);
           }
-          final arrowStroke = Stroke.createCanonicalArrow(
+          final arrowShape = EditableArrow(
+            id: 'inf_shape_${DateTime.now().microsecondsSinceEpoch}_${++_nextShapeId}',
             tail: match.tail,
             tip: match.tip,
             color: finished.color,
             strokeWidth: finished.options.size,
             squareCaps: stows.evoruSquareLineCaps.value,
-            page: _virtualPage,
-            pageIndex: 0,
           );
-          _strokes.add(arrowStroke);
-          final newCell = _spatialGrid.add(arrowStroke);
-          if (newCell != null) {
-            _pictureCache.invalidateCell(newCell);
-          }
+          _shapesController.addShape(arrowShape);
+          _shapesController.selectedShape = arrowShape;
           _history.record(
             CompositeOp([
               RemoveShapesOp(removedShapes),
-              AddStrokesOp([arrowStroke]),
+              AddShapeOp(arrowShape),
             ]),
           );
           _dirty = true;
@@ -2191,6 +2148,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         exportAsPdf: null,
         exportAsPng: null,
         showExport: false,
+        showPhoto: false,
+        showText: false,
+        showPaste: false,
         onToggleCollapse: () => setState(() => _toolbarCollapsed = true),
       ),
       ),
@@ -2231,6 +2191,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
 
           return MouseRegion(
             onExit: (_) {
+              _palm.stylusHoverAt(false, DateTime.now().millisecondsSinceEpoch);
               if (_eraserCursorWorld != null && !_isDrawingStroke) {
                 _eraserCursorWorld = null;
                 _repaintLive();
@@ -2245,6 +2206,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
               onPointerHover: (event) {
                 if (_isStylus(event.kind)) {
                   final nowMs = DateTime.now().millisecondsSinceEpoch;
+                  _palm.stylusHoverAt(!event.synthesized, nowMs);
                   if (!event.synthesized) {
                     _lastStylusActivityMs = nowMs;
                   }

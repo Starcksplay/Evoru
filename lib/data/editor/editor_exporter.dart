@@ -380,34 +380,60 @@ abstract class EditorExporter {
                       shape.squareCaps ? PdfLineJoin.miter : PdfLineJoin.round,
                     );
                     if (shape is EditableLine) {
-                      final shaftEnd = shape.computeShaftEnd();
                       if (shape.isArrow) {
+                        // Same unified geometry as on screen: full-width shaft
+                        // with butt join (squareCaps only at tail) welded into
+                        // a mitered V-head, one piece.
+                        final g = shape.arrowGeometry!;
+                        final shaftStart = shape.squareCaps
+                            ? g.tail - g.unit * g.halfWidth
+                            : g.tail;
                         pdfGraphics.setLineCap(PdfLineCap.butt);
                         pdfGraphics.setLineJoin(PdfLineJoin.miter);
-                      }
-                      pdfGraphics.drawLine(
-                        shape.start.dx,
-                        pageSize.height - shape.start.dy,
-                        shaftEnd.dx,
-                        pageSize.height - shaftEnd.dy,
-                      );
-                      pdfGraphics.strokePath();
-                      if (shape.isArrow) {
-                        final (wing1, wing2) = shape.computeArrowWings();
-                        pdfGraphics.setLineCap(PdfLineCap.round);
-                        pdfGraphics.setLineJoin(PdfLineJoin.miter);
                         pdfGraphics.setMiterLimit(4.0);
-                        pdfGraphics.moveTo(
-                          wing1.dx,
-                          pageSize.height - wing1.dy,
+                        if (!shape.squareCaps) {
+                          pdfGraphics.setFillColor(shapeColor);
+                          pdfGraphics.drawEllipse(
+                            g.tail.dx,
+                            pageSize.height - g.tail.dy,
+                            g.halfWidth,
+                            g.halfWidth,
+                          );
+                          pdfGraphics.fillPath();
+                        }
+                        pdfGraphics.drawLine(
+                          shaftStart.dx,
+                          pageSize.height - shaftStart.dy,
+                          g.join.dx,
+                          pageSize.height - g.join.dy,
                         );
+                        pdfGraphics.strokePath();
+                        final taper = g.taperPolygon;
+                        pdfGraphics.moveTo(
+                            taper[0].dx, pageSize.height - taper[0].dy);
                         pdfGraphics.lineTo(
+                            g.tip.dx, pageSize.height - g.tip.dy);
+                        pdfGraphics.lineTo(
+                            taper[2].dx, pageSize.height - taper[2].dy);
+                        pdfGraphics.closePath();
+                        pdfGraphics.setFillColor(shapeColor);
+                        pdfGraphics.fillPath();
+                        pdfGraphics.setLineCap(shape.squareCaps
+                            ? PdfLineCap.square
+                            : PdfLineCap.round);
+                        pdfGraphics.moveTo(
+                            g.wing1.dx, pageSize.height - g.wing1.dy);
+                        pdfGraphics.lineTo(
+                            g.tip.dx, pageSize.height - g.tip.dy);
+                        pdfGraphics.lineTo(
+                            g.wing2.dx, pageSize.height - g.wing2.dy);
+                        pdfGraphics.strokePath();
+                      } else {
+                        pdfGraphics.drawLine(
+                          shape.start.dx,
+                          pageSize.height - shape.start.dy,
                           shape.end.dx,
                           pageSize.height - shape.end.dy,
-                        );
-                        pdfGraphics.lineTo(
-                          wing2.dx,
-                          pageSize.height - wing2.dy,
                         );
                         pdfGraphics.strokePath();
                       }
@@ -455,6 +481,21 @@ abstract class EditorExporter {
                         pageSize.height - shape.arm2.dy,
                       );
                       pdfGraphics.strokePath();
+                    } else if (shape is EditableCurveShape) {
+                      final pts = shape.samplePoints();
+                      if (pts.length >= 2) {
+                        pdfGraphics.moveTo(
+                          pts.first.dx,
+                          pageSize.height - pts.first.dy,
+                        );
+                        for (int i = 1; i < pts.length; i++) {
+                          pdfGraphics.lineTo(
+                            pts[i].dx,
+                            pageSize.height - pts[i].dy,
+                          );
+                        }
+                        pdfGraphics.strokePath();
+                      }
                     } else if (shape is EditablePolygon &&
                         shape.vertices.length >= 2) {
                       pdfGraphics.moveTo(

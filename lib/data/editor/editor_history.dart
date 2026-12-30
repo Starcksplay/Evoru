@@ -87,11 +87,15 @@ class EditorHistory {
     _isRedoPossible = false;
   }
 
+  /// Returns the most recent history item (used to snapshot the exact state
+  /// written during an async save).
+  Historic? get lastChange => _past.lastOrNull;
+
   /// Marks the last change as saved to disk.
-  /// This does not modify the history stacks, but allows us to know
-  /// whether the current state is saved or not.
-  void markLastChangeAsSaved() {
-    _lastSaved = _past.lastOrNull;
+  /// When [item] is provided, marks that exact snapshot as saved so a newer
+  /// edit arriving during an async disk write is never falsely marked saved.
+  void markLastChangeAsSaved([Historic? item]) {
+    _lastSaved = item ?? _past.lastOrNull;
   }
 
   /// Whether the current state is saved to disk.

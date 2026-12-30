@@ -56,6 +56,9 @@ class Toolbar extends StatefulWidget {
     required this.exportAsPdf,
     required this.exportAsPng,
     this.showExport = true,
+    this.showPhoto = true,
+    this.showText = true,
+    this.showPaste = true,
     this.onToggleCollapse,
     this.onInsertTable,
   });
@@ -90,6 +93,9 @@ class Toolbar extends StatefulWidget {
   final Future Function(BuildContext)? exportAsPdf;
   final Future Function(BuildContext)? exportAsPng;
   final bool showExport;
+  final bool showPhoto;
+  final bool showText;
+  final bool showPaste;
   final VoidCallback? onToggleCollapse;
   final VoidCallback? onInsertTable;
 
@@ -158,7 +164,7 @@ class _ToolbarState extends State<Toolbar> {
     Keybinder.bind(_ctrlC!, toggleColorOptions);
     Keybinder.bind(_ctrlShiftS!, toggleExportBar);
     Keybinder.bind(_f11!, toggleFullscreen);
-    Keybinder.bind(_ctrlV!, widget.paste);
+    if (widget.showPaste) Keybinder.bind(_ctrlV!, widget.paste);
   }
 
   void _removeKeybindings() {
@@ -655,7 +661,7 @@ class _ToolbarState extends State<Toolbar> {
                   );
                 },
               ),
-              if (stows.toolbarShowPhoto.value)
+              if (widget.showPhoto && stows.toolbarShowPhoto.value)
                 ToolbarIconButton(
                   tooltip: t.editor.toolbar.photo,
                   enabled: !widget.readOnly,
@@ -666,7 +672,7 @@ class _ToolbarState extends State<Toolbar> {
                     cupertinoIcon: CupertinoIcons.photo,
                   ),
                 ),
-              if (stows.toolbarShowText.value)
+              if (widget.showText && stows.toolbarShowText.value)
                 ToolbarIconButton(
                   tooltip: t.editor.toolbar.text,
                   selected: widget.textEditing,

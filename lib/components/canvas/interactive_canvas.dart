@@ -17,6 +17,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/canvas/palm_rejection.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4, Quad, Vector3;
 
 typedef InteractiveCanvasViewerWidgetBuilder = Widget Function(
@@ -1146,24 +1147,25 @@ class _InteractiveCanvasViewerState extends State<InteractiveCanvasViewer>
   }
 }
 
-/// Shared stylus/touch state used for palm rejection in the notebook editor.
+/// Shared stylus/touch state used for palm rejection in the notebook
+/// editor. Backed by the same [PalmRejection] engine as the whiteboard.
 class StylusPalmGuard {
   StylusPalmGuard._();
 
-  static const int cooldownMs = 1200;
-  static const int palmFirstWindowMs = 350;
+  static const int cooldownMs = PalmRejection.hardCooldownMs;
+  static const int palmFirstWindowMs = PalmRejection.palmFirstWindowMs;
   static const double fingerPanDeadzone = 20.0;
-  static const int _staleHoverTimeoutMs = 2500;
-  static const int _staleStylusDownTimeoutMs = 15000;
 
-  /// True while a drawing tool (pen, highlighter, shape pen, eraser) is active.
+  /// True while a drawing tool (pen, highlighter, shape pen, eraser,
+  /// recolor pen) is active.
   static bool drawingToolActive = false;
-  static int _stylusDownCount = 0;
-  static int _lastStylusDownMs = 0;
-  static final Set<int> _activeStylusPointers = {};
-  static bool _hovering = false;
-  static int _lastHoverMs = 0;
+
+  /// Viewport size, set by the canvas, for edge-band palm scoring.
+  static Size? viewportSize;
+
+  static final PalmRejection _engine = PalmRejection();
   static int _lastActivityMs = 0;
+  static final Set<int> _activeStylusPointers = {};
 
   /// Called when a stylus arrives (hover or down) so recent touches get dropped.
   static final List<VoidCallback> _arrivalListeners = [];
@@ -1177,23 +1179,51 @@ class StylusPalmGuard {
     if (!drawingToolActive) return false;
     final now = _now;
     if (_activeStylusPointers.isNotEmpty &&
-        now - _lastStylusDownMs > _staleStylusDownTimeoutMs) {
+        now - _lastActivityMs > PalmRejection.staleStylusDownMs) {
       _activeStylusPointers.clear();
-      _stylusDownCount = 0;
     }
-    if (_stylusDownCount > 0 &&
-        _activeStylusPointers.isEmpty &&
-        now - _lastStylusDownMs > _staleStylusDownTimeoutMs) {
-      _stylusDownCount = 0;
-    }
-    if (_hovering && now - _lastHoverMs > _staleHoverTimeoutMs) {
-      _hovering = false;
-    }
-    return _stylusDownCount > 0 ||
-        _activeStylusPointers.isNotEmpty ||
-        _hovering ||
+    return _engine.stylusPresent(now) ||
         now - _lastActivityMs < cooldownMs;
   }
+
+  /// Full shared decision for a new touch contact.
+  static bool shouldIgnoreTouch(
+    PointerDownEvent event, {
+    required List<Offset> acceptedTouches,
+  }) {
+    if (!drawingToolActive) {
+      // Still never let a palm-like contact pan/zoom by itself.
+      return PalmRejection.isLikelyPalm(event, viewportSize: viewportSize);
+    }
+    final now = _now;
+    if (_activeStylusPointers.isNotEmpty &&
+        now - _lastActivityMs > PalmRejection.staleStylusDownMs) {
+      _activeStylusPointers.clear();
+    }
+    return _engine.shouldIgnoreTouch(
+      event,
+      nowMs: now,
+      acceptedTouches: acceptedTouches,
+      viewportSize: viewportSize,
+      stylusStrokeActive: _activeStylusPointers.isNotEmpty,
+    );
+  }
+
+  static int palmScoreOf(PointerEvent event) =>
+      PalmRejection.palmScore(event, viewportSize: viewportSize);
+
+  static bool shouldDemoteTouch({
+    required int touchDownMs,
+    required double movedPx,
+    required int palmScoreOfTouch,
+    required int acceptedTouchCount,
+  }) => _engine.shouldDemoteTouchOnStylusArrival(
+    touchDownMs: touchDownMs,
+    nowMs: _now,
+    movedPx: movedPx,
+    palmScoreOfTouch: palmScoreOfTouch,
+    acceptedTouchCount: acceptedTouchCount,
+  );
 
   static void _arrived() {
     for (final cb in List.of(_arrivalListeners)) {
@@ -1203,36 +1233,28 @@ class StylusPalmGuard {
 
   static void stylusDown([int? pointerId]) {
     final now = _now;
-    if (pointerId != null) {
-      _activeStylusPointers.add(pointerId);
-      _stylusDownCount = _activeStylusPointers.length;
-    } else {
-      _stylusDownCount++;
-    }
-    _lastStylusDownMs = now;
+    if (pointerId != null) _activeStylusPointers.add(pointerId);
+    _engine.stylusDownAt(now);
     _lastActivityMs = now;
     _arrived();
   }
 
   static void stylusUp([int? pointerId]) {
-    if (pointerId != null) {
-      _activeStylusPointers.remove(pointerId);
-      _stylusDownCount = _activeStylusPointers.length;
-    } else if (_stylusDownCount > 0) {
-      _stylusDownCount--;
-    }
-    _lastActivityMs = _now;
+    final now = _now;
+    if (pointerId != null) _activeStylusPointers.remove(pointerId);
+    _engine.stylusUpAt(now);
+    _lastActivityMs = now;
   }
 
+  static bool _wasHovering = false;
   static void stylusHover(bool hovering) {
-    final wasHovering = _hovering;
     final now = _now;
-    _hovering = hovering;
+    _engine.stylusHoverAt(hovering, now);
     if (hovering) {
-      _lastHoverMs = now;
+      _lastActivityMs = now;
+      if (!_wasHovering) _arrived();
     }
-    _lastActivityMs = now;
-    if (hovering && !wasHovering) _arrived();
+    _wasHovering = hovering;
   }
 }
 
@@ -1252,17 +1274,27 @@ class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
   final Set<int> _ignoredTouches = {};
   final Map<int, Offset> _touchDownPositions = {};
   final Map<int, int> _touchDownTimes = {};
+  final Map<int, int> _touchPalmScores = {};
+  final Map<int, double> _touchMovedPx = {};
   final Set<int> _deadzonePassed = {};
 
   void _onStylusArrived() {
-    final now = DateTime.now().millisecondsSinceEpoch;
+    // Demote every qualifying touch, not just a lone one that has not
+    // moved: a palm cluster (2+ contacts) or a palm that already drifted
+    // past the deadzone used to keep panning/pinching while writing.
     for (final id in _touchDownTimes.keys.toList()) {
-      if (now - _touchDownTimes[id]! <= StylusPalmGuard.palmFirstWindowMs &&
-          !_deadzonePassed.contains(id) &&
-          _touchDownTimes.length == 1) {
+      if (StylusPalmGuard.shouldDemoteTouch(
+        touchDownMs: _touchDownTimes[id]!,
+        movedPx: _touchMovedPx[id] ?? 0,
+        palmScoreOfTouch: _touchPalmScores[id] ?? 0,
+        acceptedTouchCount: _touchDownTimes.length,
+      )) {
+        _ignoredTouches.add(id);
         rejectGesture(id);
         _touchDownPositions.remove(id);
         _touchDownTimes.remove(id);
+        _touchPalmScores.remove(id);
+        _touchMovedPx.remove(id);
         _deadzonePassed.remove(id);
       }
     }
@@ -1276,17 +1308,22 @@ class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
     if (isStylus) {
       _stylusDownPositions[event.pointer] = event.position;
     } else if (event.kind == PointerDeviceKind.touch) {
-      if (StylusPalmGuard.stylusBusy) {
+      if (StylusPalmGuard.shouldIgnoreTouch(
+        event,
+        acceptedTouches: _touchDownPositions.values.toList(),
+      )) {
         _ignoredTouches.add(event.pointer);
         return;
       }
       if (_touchDownPositions.isNotEmpty) {
-        // Second finger: intentional zoom/pan, skip deadzone.
+        // Second small, separated finger: intentional pinch, skip deadzone.
         _deadzonePassed.addAll(_touchDownPositions.keys);
         _deadzonePassed.add(event.pointer);
       }
-      _touchDownPositions[event.pointer] = event.position;
+      _touchDownPositions[event.pointer] = event.localPosition;
       _touchDownTimes[event.pointer] = DateTime.now().millisecondsSinceEpoch;
+      _touchPalmScores[event.pointer] = StylusPalmGuard.palmScoreOf(event);
+      _touchMovedPx[event.pointer] = 0;
     }
     super.addAllowedPointer(event);
   }
@@ -1307,6 +1344,25 @@ class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
       }
       return;
     }
+    if (event.kind == PointerDeviceKind.touch &&
+        event is PointerMoveEvent &&
+        _touchDownPositions.containsKey(event.pointer)) {
+      final start = _touchDownPositions[event.pointer]!;
+      _touchMovedPx[event.pointer] = (event.localPosition - start).distance;
+      if (PalmRejection.grewIntoPalm(
+        event,
+        viewportSize: StylusPalmGuard.viewportSize,
+      )) {
+        _ignoredTouches.add(event.pointer);
+        rejectGesture(event.pointer);
+        _touchDownPositions.remove(event.pointer);
+        _touchDownTimes.remove(event.pointer);
+        _touchPalmScores.remove(event.pointer);
+        _touchMovedPx.remove(event.pointer);
+        _deadzonePassed.remove(event.pointer);
+        return;
+      }
+    }
     if (isStylus && event is PointerMoveEvent) {
       final start = _stylusDownPositions[event.pointer];
       if (start != null && (event.position - start).distance >= _stylusSlop) {
@@ -1319,7 +1375,8 @@ class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
         !_deadzonePassed.contains(event.pointer)) {
       final start = _touchDownPositions[event.pointer];
       if (start != null &&
-          (event.position - start).distance < StylusPalmGuard.fingerPanDeadzone) {
+          (event.localPosition - start).distance <
+              StylusPalmGuard.fingerPanDeadzone) {
         return; // swallow tiny drift before 1-finger panning starts
       }
       _deadzonePassed.add(event.pointer);
@@ -1328,6 +1385,8 @@ class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
       _stylusDownPositions.remove(event.pointer);
       _touchDownPositions.remove(event.pointer);
       _touchDownTimes.remove(event.pointer);
+      _touchPalmScores.remove(event.pointer);
+      _touchMovedPx.remove(event.pointer);
       _deadzonePassed.remove(event.pointer);
     }
     super.handleEvent(event);
@@ -1339,6 +1398,8 @@ class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
     _ignoredTouches.clear();
     _touchDownPositions.clear();
     _touchDownTimes.clear();
+    _touchPalmScores.clear();
+    _touchMovedPx.clear();
     _deadzonePassed.clear();
     super.didStopTrackingLastPointer(pointer);
   }

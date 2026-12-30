@@ -343,13 +343,21 @@ class EditorPage extends ChangeNotifier implements HasSize {
     List<EditorImage>? images,
     QuillStruct? quill,
     EditorImage? backgroundImage,
-  }) => EditorPage(
-    size: size ?? this.size,
-    strokes: strokes ?? this.strokes,
-    images: images ?? this.images,
-    quill: quill ?? this.quill,
-    backgroundImage: backgroundImage ?? this.backgroundImage,
-  );
+    List<EditableShape>? editableShapes,
+  }) {
+    final next = EditorPage(
+      size: size ?? this.size,
+      strokes: strokes ?? this.strokes,
+      images: images ?? this.images,
+      quill: quill ?? this.quill,
+      backgroundImage: backgroundImage ?? this.backgroundImage,
+    );
+    final toCopy = editableShapes ?? editableShapesController.shapes;
+    for (final s in toCopy) {
+      next.editableShapesController.addShape(s.clone());
+    }
+    return next;
+  }
 
   /// Clones this page for use in a screenshot.
   ///

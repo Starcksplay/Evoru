@@ -393,6 +393,16 @@ class EditorCoreInfo {
       );
       if (recovered.readOnlyReason != ReadOnlyReason.corrupted) {
         log.warning('Successfully recovered note from $sbn2Path.bak');
+        // Quarantine the corrupt main file so subsequent writes never
+        // overwrite the good .bak with corrupted bytes.
+        try {
+          final mainFile = FileManager.getFile(sbn2Path);
+          if (await mainFile.exists()) {
+            await mainFile.rename('$sbn2Path.corrupt');
+          }
+        } catch (e) {
+          log.warning('Could not quarantine corrupt file $sbn2Path: $e');
+        }
         return recovered;
       }
     }

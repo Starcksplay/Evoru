@@ -485,14 +485,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         strokeWidth: stroke.options.size,
         squareCaps: squareCaps,
       ),
-      DetectedArrow(:final start, :final end) => EditableLine(
+      DetectedArrow(:final start, :final end) => EditableArrow(
         id: id,
-        start: start,
-        end: end,
+        tail: start,
+        tip: end,
         color: stroke.color,
         strokeWidth: stroke.options.size,
         squareCaps: squareCaps,
-        isArrow: true,
       ),
       DetectedChevron(:final arm1, :final tip, :final arm2) => EditableChevron(
         id: id,
@@ -524,8 +523,19 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         strokeWidth: stroke.options.size,
         squareCaps: squareCaps,
       ),
-      DetectedParabola() || DetectedSine() => throw StateError(
-        'Smooth curve shapes are stored as Stroke objects, not EditableShape',
+      DetectedParabola(:final points) => EditableParabola.fromPoints(
+        id: id,
+        points: points,
+        color: stroke.color,
+        strokeWidth: stroke.options.size,
+        squareCaps: squareCaps,
+      ),
+      DetectedSine(:final points) => EditableSine.fromPoints(
+        id: id,
+        points: points,
+        color: stroke.color,
+        strokeWidth: stroke.options.size,
+        squareCaps: squareCaps,
       ),
     };
   }
@@ -539,33 +549,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     if (stroke == null) return;
 
     try {
-      final detected = ShapeRecognizer.recognize(stroke.rawCenterPoints);
+      final detected = ShapeRecognizer.recognize(
+        stroke.rawCenterPoints,
+        scale: _transformationController.value.approxScale,
+      );
       if (detected == null) return;
-
-      if (detected is DetectedParabola || detected is DetectedSine) {
-        final curvePts = detected is DetectedParabola
-            ? detected.points
-            : (detected as DetectedSine).points;
-        if (curvePts.any((p) => !p.dx.isFinite || !p.dy.isFinite)) return;
-        final curveStroke = Stroke.createSmoothCurve(
-          curvePoints: curvePts,
-          color: stroke.color,
-          strokeWidth: stroke.options.size,
-          squareCaps: stows.evoruSquareLineCaps.value,
-          page: page,
-          pageIndex: dragPageIndex!,
-        );
-        Pen.currentStroke = null;
-        _isDrawingStroke = false;
-        _cancelHoldToSnap();
-        page.insertStroke(curveStroke);
-        page.redrawStrokes();
-        history.recordChange(HistoricAdd(strokes: [curveStroke], images: []));
-        HapticFeedback.selectionClick();
-        setState(() {});
-        autosaveAfterDelay();
-        return;
-      }
 
       final shape = _buildEditableShapeFromDetected(detected, stroke);
 
@@ -703,11 +691,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       for (final page in coreInfo.pages) {
         page.backgroundImage?.onMoveImage = onMoveImage;
         page.backgroundImage?.onDeleteImage = onDeleteImage;
-        page.backgroundImage?.onMiscChange = autosaveAfterDelay;
+        page.backgroundImage?.onMiscChange = _markNonHistoryChangeAndAutosave;
         for (final image in page.images) {
           image.onMoveImage = onMoveImage;
           image.onDeleteImage = onDeleteImage;
-          image.onMiscChange = autosaveAfterDelay;
+          image.onMiscChange = _markNonHistoryChangeAndAutosave;
         }
       }
     }
@@ -1121,7 +1109,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   PointerDeviceKind? currentPointerKind;
   double? currentPressure;
   bool isDrawGesture(ScaleStartDetails details) {
-    StylusPalmGuard.drawingToolActive = currentTool is Pen || currentTool is Eraser;
+    StylusPalmGuard.drawingToolActive =
+        currentTool is Pen || currentTool is Eraser || currentTool is RecolorPen;
     if (coreInfo.readOnly) return false;
     if (_canvasGestureDetectorKey.currentState?.isFingerLassoActive ?? false) {
       return false;
@@ -1989,33 +1978,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             detected = ShapeRecognizer.recognizeOnLift(
               newStroke.rawCenterPoints,
               enabled: true,
+              scale: _transformationController.value.approxScale,
             );
           } catch (_) {
             detected = null;
           }
-          if (detected is DetectedParabola || detected is DetectedSine) {
-            final curvePts = detected is DetectedParabola
-                ? detected.points
-                : (detected as DetectedSine).points;
-            if (!curvePts.any((p) => !p.dx.isFinite || !p.dy.isFinite)) {
-              final curveStroke = Stroke.createSmoothCurve(
-                curvePoints: curvePts,
-                color: newStroke.color,
-                strokeWidth: newStroke.options.size,
-                squareCaps: stows.evoruSquareLineCaps.value,
-                page: page,
-                pageIndex: newStroke.pageIndex,
-              );
-              createPage(newStroke.pageIndex);
-              page.insertStroke(curveStroke);
-              page.redrawStrokes();
-              history.recordChange(
-                HistoricAdd(strokes: [curveStroke], images: []),
-              );
-              HapticFeedback.selectionClick();
-              return;
-            }
-          } else if (detected != null) {
+          if (detected != null) {
             final shape = _buildEditableShapeFromDetected(detected, newStroke);
             createPage(newStroke.pageIndex);
             page.editableShapesController.snapNewShapeToNeighbors(shape);
@@ -2323,7 +2291,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   void autosaveAfterDelay() {
-    if (history.isCurrentStateSaved) return cancelAutosaveAndMarkSaved();
+    if (history.isCurrentStateSaved && !_hasUnsavedNonHistoryChanges) {
+      return cancelAutosaveAndMarkSaved();
+    }
 
     late final void Function() callback;
 
@@ -2349,10 +2319,18 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     startTimer();
   }
 
+  bool _hasUnsavedNonHistoryChanges = false;
+
+  void _markNonHistoryChangeAndAutosave() {
+    _hasUnsavedNonHistoryChanges = true;
+    autosaveAfterDelay();
+  }
+
   void cancelAutosaveAndMarkSaved() {
     _delayedSaveTimer?.cancel();
     savingState.value = .saved;
     history.markLastChangeAsSaved();
+    _hasUnsavedNonHistoryChanges = false;
   }
 
   Future<void> saveToFile() async {
@@ -2371,13 +2349,17 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         _delayedSaveTimer?.cancel();
         savingState.value = .saving;
     }
-    if (history.isCurrentStateSaved) return cancelAutosaveAndMarkSaved();
+    if (history.isCurrentStateSaved && !_hasUnsavedNonHistoryChanges) {
+      return cancelAutosaveAndMarkSaved();
+    }
 
     await _renameFileNow();
 
     final filePath = coreInfo.filePath + Editor.extension;
     final Uint8List bson;
     final OrderedAssetCache assets;
+    final Historic? savedSnapshot = history.lastChange;
+    final bool writingNonHistory = _hasUnsavedNonHistoryChanges;
     coreInfo.assetCache.allowRemovingAssets = false;
     try {
       (bson, assets) = coreInfo.saveToBinary(
@@ -2401,9 +2383,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               ),
         FileManager.removeUnusedAssets(filePath, numAssets: assets.length),
       ]);
-      savingState.value = .saved;
-      history.markLastChangeAsSaved();
+      history.markLastChangeAsSaved(savedSnapshot);
+      if (writingNonHistory) _hasUnsavedNonHistoryChanges = false;
+      final stillDirty =
+          !history.isCurrentStateSaved || _hasUnsavedNonHistoryChanges;
+      savingState.value = stillDirty ? .waitingToSave : .saved;
       _hasUnsyncedDriveChanges = true;
+      if (stillDirty) autosaveAfterDelay();
     } catch (e, st) {
       log.severe('Failed to save file: $e', e, st);
       savingState.value = .waitingToSave;
@@ -2558,7 +2544,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             pageSize: coreInfo.pages[currentPageIndex].size,
             onMoveImage: onMoveImage,
             onDeleteImage: onDeleteImage,
-            onMiscChange: autosaveAfterDelay,
+            onMiscChange: _markNonHistoryChangeAndAutosave,
             onLoad: () => setState(() {}),
             assetCache: coreInfo.assetCache,
           ),
@@ -2573,7 +2559,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             pageSize: coreInfo.pages[currentPageIndex].size,
             onMoveImage: onMoveImage,
             onDeleteImage: onDeleteImage,
-            onMiscChange: autosaveAfterDelay,
+            onMiscChange: _markNonHistoryChangeAndAutosave,
             onLoad: () => setState(() {}),
             assetCache: coreInfo.assetCache,
           ),
@@ -2692,7 +2678,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           naturalSize: pdfPage.size,
           onMoveImage: onMoveImage,
           onDeleteImage: onDeleteImage,
-          onMiscChange: autosaveAfterDelay,
+          onMiscChange: _markNonHistoryChangeAndAutosave,
           onLoad: () => setState(() {}),
           assetCache: coreInfo.assetCache,
         ),
@@ -2910,7 +2896,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         stows.editorToolbarAlignment.value == .left ||
         stows.editorToolbarAlignment.value == .right;
 
-    StylusPalmGuard.drawingToolActive = currentTool is Pen || currentTool is Eraser;
+    StylusPalmGuard.drawingToolActive =
+        currentTool is Pen || currentTool is Eraser || currentTool is RecolorPen;
     final Widget canvas = CanvasGestureDetector(
       key: _canvasGestureDetectorKey,
       filePath: coreInfo.filePath,
@@ -3519,13 +3506,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         if (coreInfo.readOnly) return;
         coreInfo.lineHeight = lineHeight;
         stows.lastLineHeight.value = lineHeight;
-        autosaveAfterDelay();
+        _markNonHistoryChangeAndAutosave();
       }),
       setLineThickness: (lineThickness) => setState(() {
         if (coreInfo.readOnly) return;
         coreInfo.lineThickness = lineThickness;
         stows.lastLineThickness.value = lineThickness;
-        autosaveAfterDelay();
+        _markNonHistoryChangeAndAutosave();
       }),
       removeBackgroundImage: () => setState(() {
         if (coreInfo.readOnly) return;
@@ -3535,7 +3522,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         page.images.add(page.backgroundImage!);
         page.backgroundImage = null;
 
-        autosaveAfterDelay();
+        _markNonHistoryChangeAndAutosave();
       }),
       redrawImage: () => setState(() {}),
       clearPage: () {
@@ -3544,7 +3531,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       clearAllPages: clearAllPages,
       redrawAndSave: () => setState(() {
         if (coreInfo.readOnly) return;
-        autosaveAfterDelay();
+        _markNonHistoryChangeAndAutosave();
       }),
       pickPhotos: _pickPhotos,
       importPdf: importPdf,

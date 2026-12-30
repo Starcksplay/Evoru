@@ -531,7 +531,8 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
         StylusPalmGuard.stylusDown(event.pointer);
         _rollbackPalmPan();
       } else if (event.kind == PointerDeviceKind.touch) {
-        if (StylusPalmGuard.stylusBusy) {
+        if (StylusPalmGuard.stylusBusy ||
+            StylusPalmGuard.palmScoreOf(event) >= 2) {
           _ignoredTouchPointers.add(event.pointer);
         } else if (_palmSnapshotPointer == null && _touchCount == 0) {
           _palmSnapshotPointer = event.pointer;
@@ -746,6 +747,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
+    StylusPalmGuard.viewportSize = screenSize;
 
     return Stack(
       children: [

@@ -118,28 +118,32 @@ class ShapeRecognizer {
     );
     if (arrow != null) return arrow;
 
+    if (rawPoints.length < 6) return null;
+    final bounds = _computeBounds(rawPoints);
+    final diag = _hypot(bounds.width, bounds.height);
+    // Open math curves BEFORE chevron: a shallow parabola's arms are
+    // straight enough to be stolen as a V chevron. The parabola fit itself
+    // rejects sharp V corners, so real chevrons still fall through.
+    // All size gates are in screen px (divided by scale): at 259% zoom a
+    // 180px-on-screen parabola is only ~70 world units wide.
+    final isClosed = chord <= diag * 0.22;
+    if (!isClosed && diag >= 70.0 / safeScale && pathLen >= 70.0 / safeScale) {
+      final sine =
+          tryFitSineWave(rawPoints, scale: safeScale, strictAuto: true);
+      if (sine != null) return sine;
+      final parabola =
+          tryFitParabola(rawPoints, scale: safeScale, strictAuto: true);
+      if (parabola != null) return parabola;
+    }
+
     // 2b. Chevron / arrowhead (<, >, ^, v) check
     final chevron = _tryFitChevron(rawPoints, minArmLen: 22.0 / safeScale);
     if (chevron != null) return chevron;
 
-    if (rawPoints.length < 6) return null;
-    final bounds = _computeBounds(rawPoints);
-    final diag = _hypot(bounds.width, bounds.height);
-    if (diag < 70.0 || pathLen < 70.0) {
+    if (diag < 70.0 / safeScale || pathLen < 70.0 / safeScale) {
       return null;
     }
-
-    // Closed shapes only from here on (prevents open letters like C, U, S, 2, 3, 5)
-    final isClosed = chord <= diag * 0.22;
-    if (!isClosed) {
-      // Open math curves on lift: allow compact parabolas (>= 70px) while
-      // keeping strict curve/V-rejection so letters (u, v, n, m, S, W) stay untouched.
-      final sine = diag >= strictLiftMinSpanPx ? tryFitSineWave(rawPoints) : null;
-      if (sine != null) return sine;
-      final parabola = tryFitParabola(rawPoints);
-      if (parabola != null) return parabola;
-      return null;
-    }
+    if (!isClosed) return null;
     if (diag < strictLiftMinSpanPx || pathLen < strictLiftMinSpanPx) {
       return null;
     }
@@ -607,7 +611,8 @@ class ShapeRecognizer {
   /// 3. `arrow`
   /// 4. `sine` (≥ 3 alternating extrema)
   /// 5. `parabola` (1 extremum)
-  static DetectedShape? recognize(List<Offset> rawPoints) {
+  static DetectedShape? recognize(List<Offset> rawPoints, {double scale = 1.0}) {
+    final safeScale = scale.clamp(0.10, 10.0);
     if (rawPoints.length < 2) return null;
 
     final pathLen = _pathLength(rawPoints);
@@ -694,25 +699,30 @@ class ShapeRecognizer {
     );
     if (geomArrow != null) return geomArrow;
 
+    if (rawPoints.length < 5 || bounds == null) return null;
+
+    // 4. Open math curves BEFORE chevron (see recognizeOnLift): a shallow
+    // parabola must not be stolen as a V. Size gates in screen px.
+    // Hold-to-Snap is explicit intention, so curves may be smaller here
+    // (48 screen px) than in auto-on-lift (70 + strict anti-letter gates).
+    if (diag >= 48.0 / safeScale &&
+        pathLen >= 48.0 / safeScale &&
+        chord > diag * 0.25) {
+      final sine = tryFitSineWave(rawPoints, scale: safeScale);
+      if (sine != null) return sine;
+      final parabola = tryFitParabola(rawPoints, scale: safeScale);
+      if (parabola != null) return parabola;
+    }
+
     // 3b. Chevron (<, >, ^, v)
     final geomChevron = _tryFitChevron(
       rawPoints,
-      minArmLen: 16.0,
+      minArmLen: 16.0 / safeScale,
     );
     if (geomChevron != null) return geomChevron;
 
-    if (rawPoints.length < 5 || bounds == null || diag < minShapeSpanPx) {
-      return null;
-    }
-    if (pathLen < minShapeSpanPx) return null;
-
-    // 4. Sine wave (>= 3 alternating extrema)
-    final sine = tryFitSineWave(rawPoints);
-    if (sine != null) return sine;
-
-    // 5. Parabola (1 extremum, vertical opening up or down)
-    final parabola = tryFitParabola(rawPoints);
-    if (parabola != null) return parabola;
+    if (diag < minShapeSpanPx / safeScale) return null;
+    if (pathLen < minShapeSpanPx / safeScale) return null;
 
     // Fallback Micro-IA classification for open-ish shapes
     final pred = ShapeAI.predict(rawPoints, minConfidence: 0.68);
@@ -831,7 +841,9 @@ class ShapeRecognizer {
   /// regression in a chord-aligned frame (supports slight tilt and opening up
   /// `∪` or down `∩`), rejecting closed loops, nearly straight lines, and sharp
   /// `V` corners.
-  static DetectedParabola? tryFitParabola(List<Offset> rawPoints) {
+  static DetectedParabola? tryFitParabola(List<Offset> rawPoints,
+      {double scale = 1.0, bool strictAuto = false}) {
+    final safeScale = scale.clamp(0.10, 10.0);
     try {
       if (rawPoints.length < 10) return null;
       final pts = _downsamplePoints(rawPoints, maxPoints: 160);
@@ -843,7 +855,7 @@ class ShapeRecognizer {
       final w = bounds.width;
       final h = bounds.height;
       final diag = _hypot(w, h);
-      if (!diag.isFinite || diag < 36.0) return null;
+      if (!diag.isFinite || diag < 36.0 / safeScale) return null;
 
       final start = pts.first;
       final end = pts.last;
@@ -871,7 +883,16 @@ class ShapeRecognizer {
         if (v > vMax) vMax = v;
       }
       final vSpan = vMax - vMin;
-      if (axisLen < 28.0 || vSpan < 18.0) return null;
+      if (axisLen < 28.0 / safeScale || vSpan < 18.0 / safeScale) return null;
+      if (strictAuto) {
+        // Auto-on-lift must never eat handwriting: a letter 'u' is narrow
+        // and deep (axis/depth ~0.8, vertical stems), an intentional
+        // parabola is wide and shallow. Require >=80 screen px of axis
+        // and axis >= 1.5x depth. Hold-to-Snap skips this: holding is
+        // explicit intention, so a small/deep parabola still snaps.
+        if (axisLen * safeScale < 80.0) return null;
+        if (axisLen < vSpan * 1.5) return null;
+      }
 
       // Soft monotonicity along u (allows minor inward hooks at tips while
       // rejecting O, 6, closed loops, and scribbles)
@@ -921,9 +942,9 @@ class ShapeRecognizer {
       final c = quadCoeffs[2];
 
       if (!a.isFinite || !b.isFinite || !c.isFinite) return null;
-      if (a.abs() < vSpan * 0.22) return null;
+      if (a.abs() < vSpan * 0.18) return null;
       final vxNorm = -b / (2.0 * a);
-      if (!vxNorm.isFinite || vxNorm < -0.88 || vxNorm > 0.88) return null;
+      if (!vxNorm.isFinite || vxNorm < -0.95 || vxNorm > 0.95) return null;
 
       // Linear baseline RMSE
       final denomLin = s0 * s2 - s1 * s1;
@@ -946,8 +967,8 @@ class ShapeRecognizer {
       final linRmse = math.sqrt(linSq / n);
 
       if (!quadRmse.isFinite || !linRmse.isFinite || linRmse < 1e-4) return null;
-      if (quadRmse >= 0.45 * linRmse) return null;
-      if (quadRmse / diag >= 0.068) return null;
+      if (quadRmse >= 0.55 * linRmse) return null;
+      if (quadRmse / diag >= 0.09) return null;
 
       // Reject sharp 'V' corners: compare against piecewise-linear V anchored at extreme v
       int vIdx = 0;
@@ -1013,7 +1034,12 @@ class ShapeRecognizer {
   /// Requires mostly monotonic progress along `u`, at least 3 alternating
   /// extrema (≥ 2 zero crossings of the detrended signal) with consistent peak
   /// amplitudes, and tight normalized RMSE relative to wave amplitude (`< 0.12`).
-  static DetectedSine? tryFitSineWave(List<Offset> rawPoints) {
+  static DetectedSine? tryFitSineWave(
+    List<Offset> rawPoints, {
+    double scale = 1.0,
+    bool strictAuto = false,
+  }) {
+    final safeScale = scale.clamp(0.10, 10.0);
     try {
       if (rawPoints.length < 12) return null;
       rawPoints = _downsamplePoints(rawPoints, maxPoints: 160);
@@ -1024,7 +1050,8 @@ class ShapeRecognizer {
     final end = rawPoints.last;
     final axis = end - start;
     final axisLen = axis.distance;
-    if (!axisLen.isFinite || axisLen < 60.0) return null;
+    final minAxisScreenPx = strictAuto ? 90.0 : 60.0;
+    if (!axisLen.isFinite || axisLen < minAxisScreenPx / safeScale) return null;
 
     final u = Offset(axis.dx / axisLen, axis.dy / axisLen);
     final perp = Offset(-u.dy, u.dx);
@@ -1074,7 +1101,7 @@ class ShapeRecognizer {
       if (d.abs() > maxAbsD) maxAbsD = d.abs();
     }
     final linRmse = math.sqrt(linSq / n);
-    if (maxAbsD < math.max(8.0, axisLen * 0.04)) return null;
+    if (maxAbsD < math.max(8.0 / safeScale, axisLen * 0.04)) return null;
 
     // Smooth detrended signal slightly (3-tap moving average) to avoid noise extrema
     final sm = List<double>.filled(n, 0.0);
@@ -1095,7 +1122,10 @@ class ShapeRecognizer {
       if (lastSign != 0 && sign != lastSign) zeroCrossings++;
       lastSign = sign;
     }
-    if (zeroCrossings < 2) return null;
+    // One full sin(x) period has a single detrended zero crossing and
+    // exactly 2 extrema (one max, one min); requiring 2 crossings / 3
+    // extrema rejected the canonical single-period wave.
+    if (zeroCrossings < 1) return null;
 
     // Find alternating extrema with prominence >= 25% of maxAbsD
     final extrema = <(int idx, double val, int kind)>[];
@@ -1115,7 +1145,7 @@ class ShapeRecognizer {
         extrema.add((i, sm[i], kind));
       }
     }
-    if (extrema.length < 3) return null;
+    if (extrema.length < 2) return null;
 
     // Check consistent peak amplitudes
     double minPeak = double.infinity;
@@ -1133,7 +1163,7 @@ class ShapeRecognizer {
       halfPeriodSum += (sArr[extrema[i].$1] - sArr[extrema[i - 1].$1]).abs();
     }
     final avgHalfPeriod = halfPeriodSum / (extrema.length - 1);
-    if (avgHalfPeriod < 5.0) return null;
+    if (avgHalfPeriod < 5.0 / safeScale) return null;
     final omega0 = math.pi / avgHalfPeriod;
 
     // Linear least-squares solver for y = y0 + c1*sin(omega*s) + c2*cos(omega*s)
@@ -1197,8 +1227,8 @@ class ShapeRecognizer {
 
     final (y0, c1, c2, sinRmse) = bestFit!;
     final waveAmp = _hypot(c1, c2);
-    if (waveAmp < math.max(8.0, axisLen * 0.04)) return null;
-    if ((sinRmse / waveAmp) >= 0.12) return null;
+    if (waveAmp < math.max(8.0 / safeScale, axisLen * 0.04)) return null;
+    if ((sinRmse / waveAmp) >= 0.15) return null;
     if (linRmse > 1e-4 && sinRmse >= 0.40 * linRmse) return null;
 
     // Ensure sine beats a simple parabola in the rotated (s, v) frame

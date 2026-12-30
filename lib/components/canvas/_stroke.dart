@@ -164,12 +164,12 @@ class Stroke {
       points.length >= 2 &&
       toolId == .shapePen;
 
-  /// Canonical symmetric arrowhead wing half-angle (`30°` from `-u`).
-  static const double canonicalArrowWingAngleRad = 30.0 * pi / 180.0;
+  /// Canonical symmetric arrowhead wing half-angle (`32°` from `-u`).
+  static const double canonicalArrowWingAngleRad = 32.0 * pi / 180.0;
 
   /// Computes ONE canonical symmetric default arrowhead from shaft endpoints
   /// [tail] -> [tip] (`u = normalize(tip - tail)`): equal wing lengths
-  /// clamped to `[min(strokeWidth * 3.5, L * 0.42), L * 0.42]` at exact `±30°`
+  /// clamped to `[min(strokeWidth * 3.5, L * 0.42), L * 0.42]` at exact `±32°`
   /// from `-u`, anchored strictly to the exact shared center [tip] vertex.
   static ({Offset wing1, Offset wing2, double wingLength})
   computeCanonicalArrowWings(
@@ -296,10 +296,9 @@ class Stroke {
   /// Detects the 5-vertex ShapePen arrow pattern `[start, tip, wing1, tip, wing2]`
   /// and returns its separated shaft and symmetric V-head geometry.
   ///
-  /// The shaft terminates exactly at [tip] (`retractedShaftEnd == tip`) so that
-  /// when drawn with [StrokeCap.butt] beneath the continuous `±30°` mitered
-  /// V-head (`StrokeCap.round`, `miterLimit: 4.0`), there is zero gap and zero
-  /// side/front protrusion.
+  /// The shaft terminates retracted behind [tip] by `0.55 * strokeWidth`
+  /// along `-u` so that even with square caps it never protrudes past the
+  /// continuous `±32°` mitered V-head (`miterLimit: 4.0`).
   ({Offset start, Offset tip, Offset wing1, Offset wing2, Offset retractedShaftEnd})?
   get vectorArrowGeometry {
     if (!isVectorShapeStroke) return null;
@@ -316,20 +315,26 @@ class Stroke {
     final tipB = Offset(simplified[3].x, simplified[3].y);
     final wing2 = Offset(simplified[4].x, simplified[4].y);
     if ((tipA - tipB).distance > max(3.5, options.size * 0.8)) return null;
+    final shaftDelta = tipA - start;
+    final shaftLen = shaftDelta.distance;
+    final retreat = shaftLen <= 1e-6
+        ? 0.0
+        : min(options.size * 0.55, shaftLen * 0.4);
     return (
       start: start,
       tip: tipA,
       wing1: wing1,
       wing2: wing2,
-      retractedShaftEnd: tipA,
+      retractedShaftEnd: shaftLen <= 1e-6
+          ? tipA
+          : tipA - shaftDelta / shaftLen * retreat,
     );
   }
 
-  /// Paints a canonical symmetric arrow bypassing `perfect_freehand` and
-  /// `evoruSquareLineCaps`:
-  /// - Shaft `tail -> tip` with [StrokeCap.butt] ending exactly at `tip`.
+  /// Paints a canonical symmetric arrow bypassing `perfect_freehand`:
+  /// - Shaft `tail -> retractedShaftEnd`, cap honoring `evoruSquareLineCaps`.
   /// - V-head as ONE continuous path `wing1 -> tip -> wing2` with
-  ///   [StrokeJoin.miter] (`strokeMiterLimit: 4.0`) and [StrokeCap.round].
+  ///   [StrokeJoin.miter] (`strokeMiterLimit: 4.0`).
   ///
   /// Returns `true` if this stroke matched the canonical arrow pattern and was painted.
   bool drawCanonicalArrowIfMatch(
@@ -348,15 +353,15 @@ class Stroke {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.butt
+      ..strokeCap = hasSquareCaps ? StrokeCap.square : StrokeCap.round
       ..strokeJoin = StrokeJoin.miter;
-    canvas.drawLine(arrow.start, arrow.tip, shaftPaint);
+    canvas.drawLine(arrow.start, arrow.retractedShaftEnd, shaftPaint);
 
     final headPaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round
+      ..strokeCap = hasSquareCaps ? StrokeCap.square : StrokeCap.round
       ..strokeJoin = StrokeJoin.miter
       ..strokeMiterLimit = 4.0;
     final headPath = Path()
@@ -412,10 +417,10 @@ class Stroke {
     if (points.isEmpty) return path;
     final arrow = vectorArrowGeometry;
     if (arrow != null) {
-      // Shaft ending exactly at tip + single continuous V-head subpath
+      // Retracted shaft + single continuous V-head subpath
       path
         ..moveTo(arrow.start.dx, arrow.start.dy)
-        ..lineTo(arrow.tip.dx, arrow.tip.dy)
+        ..lineTo(arrow.retractedShaftEnd.dx, arrow.retractedShaftEnd.dy)
         ..moveTo(arrow.wing1.dx, arrow.wing1.dy)
         ..lineTo(arrow.tip.dx, arrow.tip.dy)
         ..lineTo(arrow.wing2.dx, arrow.wing2.dy);

@@ -42,12 +42,14 @@ FutureOr<void> initSentry(FutureOr<void> Function() appRunner) async {
     return appRunner();
   }
 
-  await SentryFlutter.init(populateSentryOptions, appRunner: appRunner);
+  // Upstream Saber Sentry DSN removed so no logs/notebook names leave device.
+  _isSentryEnabled = false;
+  return appRunner();
 }
 
 @visibleForTesting
 void populateSentryOptions(SentryFlutterOptions options) {
-  options.dsn = 'https://66937061678418b37c7b29cbfa1a0105@o4509780708229120.ingest.de.sentry.io/4509780710654032';
+  options.dsn = '';
   options.addIntegration(LoggingIntegration());
   options.environment = kDebugMode ? 'debug' : 'release';
   // Filter data before sending
