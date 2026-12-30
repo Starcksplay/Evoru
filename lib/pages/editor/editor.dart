@@ -38,6 +38,7 @@ import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/components/toolbar/color_bar.dart';
 import 'package:saber/components/toolbar/editor_bottom_sheet.dart';
 import 'package:saber/components/toolbar/editor_page_manager.dart';
+import 'package:saber/components/toolbar/export_pages_dialog.dart';
 import 'package:saber/components/toolbar/toolbar.dart';
 import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
@@ -341,19 +342,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     }
   }
 
-  void _triggerHoldToSnap(EditorPage page) {
-    if (!stows.evoruShapeAssistantEnabled.value ||
-        !mounted ||
-        _editingEditableShape ||
-        dragPageIndex == null) return;
-    final stroke = Pen.currentStroke;
-    if (stroke == null) return;
-
-    final detected = ShapeRecognizer.recognize(stroke.rawCenterPoints);
-    if (detected == null) return;
-
+  EditableShape _buildEditableShapeFromDetected(
+    DetectedShape detected,
+    Stroke stroke,
+  ) {
     final id = 'shape_${++_nextEditableShapeId}';
-    final EditableShape shape = switch (detected) {
+    return switch (detected) {
       DetectedLine(:final start, :final end) => EditableLine(
         id: id,
         start: start,
@@ -380,6 +374,20 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         strokeWidth: stroke.options.size,
       ),
     };
+  }
+
+  void _triggerHoldToSnap(EditorPage page) {
+    if (!stows.evoruShapeAssistantEnabled.value ||
+        !mounted ||
+        _editingEditableShape ||
+        dragPageIndex == null) return;
+    final stroke = Pen.currentStroke;
+    if (stroke == null) return;
+
+    final detected = ShapeRecognizer.recognize(stroke.rawCenterPoints);
+    if (detected == null) return;
+
+    final shape = _buildEditableShapeFromDetected(detected, stroke);
 
     stroke
       ..options.isComplete = true
@@ -1744,6 +1752,33 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           }
         }
 
+        // Auto-shapes on lift: runs ONLY when toggled ON in the toolbar.
+        // When OFF (default), zero extra recognition work runs on pen-up.
+        if (stows.evoruAutoShapeOnLift.value &&
+            currentTool is! Highlighter &&
+            currentTool is! ShapePen) {
+          final detected = ShapeRecognizer.recognizeOnLift(
+            newStroke.rawCenterPoints,
+            enabled: true,
+          );
+          if (detected != null) {
+            final shape = _buildEditableShapeFromDetected(detected, newStroke);
+            createPage(newStroke.pageIndex);
+            page.editableShapesController.addShape(shape);
+            page.redrawStrokes();
+            history.recordChange(HistoricAdd(strokes: [newStroke], images: []));
+            history.recordChange(
+              HistoricShapeConvert(
+                pageIndex: dragPageIndex!,
+                rawStroke: newStroke,
+                shape: shape.clone(),
+              ),
+            );
+            HapticFeedback.selectionClick();
+            return;
+          }
+        }
+
         createPage(newStroke.pageIndex);
         page.insertStroke(newStroke);
         page.redrawStrokes();
@@ -2413,91 +2448,21 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     return;
   }
 
-  List<int> _parsePageRange(String input, int maxPages) {
-    final result = <int>{};
-    for (final rawPart in input.split(',')) {
-      final part = rawPart.trim();
-      if (part.isEmpty) continue;
-      if (part.contains('-')) {
-        final bounds = part.split('-');
-        final start = int.tryParse(bounds[0].trim());
-        final end = bounds.length > 1 ? int.tryParse(bounds[1].trim()) : null;
-        if (start != null && end != null) {
-          final a = start.clamp(1, maxPages);
-          final b = end.clamp(1, maxPages);
-          for (int i = math.min(a, b); i <= math.max(a, b); i++) {
-            result.add(i - 1);
-          }
-        }
-      } else {
-        final single = int.tryParse(part);
-        if (single != null && single >= 1 && single <= maxPages) {
-          result.add(single - 1);
-        }
-      }
-    }
-    final list = result.toList()..sort();
-    return list.isEmpty ? List.generate(maxPages, (i) => i) : list;
-  }
-
   Future exportAsPdf(BuildContext context) async {
-    final nonEmptyCount =
-        (coreInfo.pages.length > 1 && coreInfo.pages.last.isEmpty)
-            ? coreInfo.pages.length - 1
-            : coreInfo.pages.length;
+    final totalPages = coreInfo.pages.length;
+    if (totalPages == 0) return;
 
-    List<int>? selectedIndices;
-    if (nonEmptyCount >= 1) {
-      final rangeController = TextEditingController(
-        text: '1-$nonEmptyCount',
-      );
-      final choice = await showDialog<List<int>?>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(t.evoru.exportPdf.title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(t.evoru.exportPdf.pageCount(n: nonEmptyCount)),
-              const SizedBox(height: 12),
-              TextField(
-                controller: rangeController,
-                decoration: InputDecoration(
-                  labelText: t.evoru.exportPdf.pagesHint,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(const <int>[]),
-              child: Text(t.common.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop([currentPageIndex]),
-              child: Text(
-                t.evoru.exportPdf.currentPageOnly(n: currentPageIndex + 1),
-              ),
-            ),
-            FilledButton(
-              onPressed: () {
-                final parsed = _parsePageRange(
-                  rangeController.text,
-                  nonEmptyCount,
-                );
-                Navigator.of(ctx).pop(parsed);
-              },
-              child: Text(t.evoru.exportPdf.exportButton),
-            ),
-          ],
-        ),
-      );
-      rangeController.dispose();
-      if (choice == null || choice.isEmpty) return;
-      selectedIndices = choice;
-    }
+    final selection = await showExportPagesDialog(
+      context: context,
+      totalPages: totalPages,
+      isPdfMode: true,
+    );
+    if (selection == null) return;
+    if (!selection.mergeAll && selection.selectedIndices.isEmpty) return;
+
+    final List<int>? selectedIndices = selection.mergeAll
+        ? null
+        : selection.selectedIndices;
 
     if (!context.mounted) return;
     final pdf = await EditorExporter.generatePdf(
@@ -2525,41 +2490,54 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     );
   }
 
-  /// Exports the current page as a PNG image file.
+  /// Exports the selected pages as PNG image files in ascending order.
   ///
   /// This captures the canvas natively via [EditorExporter.screenshotPage],
   /// which guarantees the correct background color and omits UI elements
   /// like selection bounds or the text cursor. It computes a dynamic [pixelRatio]
   /// to ensure high quality while averting Out-Of-Memory exceptions on large canvases.
   Future exportAsPng(BuildContext context) async {
-    final page = coreInfo.pages[currentPageIndex];
+    final totalPages = coreInfo.pages.length;
+    if (totalPages == 0) return;
+
+    final selection = await showExportPagesDialog(
+      context: context,
+      totalPages: totalPages,
+      isPdfMode: false,
+    );
+    if (selection == null || selection.selectedIndices.isEmpty) return;
 
     const maxRasterizableSize = 3000.0;
-    final targetPixelRatio = (maxRasterizableSize / page.size.longestSide)
-        .clamp(1.0, 2.5);
+    for (final pageIndex in selection.selectedIndices) {
+      if (!context.mounted) return;
+      if (pageIndex < 0 || pageIndex >= coreInfo.pages.length) continue;
+      final page = coreInfo.pages[pageIndex];
+      final targetPixelRatio = (maxRasterizableSize / page.size.longestSide)
+          .clamp(1.0, 2.5);
 
-    try {
-      final image = await EditorExporter.screenshotPage(
-        coreInfo: coreInfo,
-        pageIndex: currentPageIndex,
-        rasterizeAllStrokes: true,
-        pixelRatio: targetPixelRatio,
-      );
-      final ByteData? pngBytes;
       try {
-        pngBytes = await image.toByteData(format: .png);
-      } finally {
-        image.dispose();
+        final image = await EditorExporter.screenshotPage(
+          coreInfo: coreInfo,
+          pageIndex: pageIndex,
+          rasterizeAllStrokes: true,
+          pixelRatio: targetPixelRatio,
+        );
+        final ByteData? pngBytes;
+        try {
+          pngBytes = await image.toByteData(format: .png);
+        } finally {
+          image.dispose();
+        }
+        if (pngBytes == null || !context.mounted) return;
+        await FileManager.exportFile(
+          '${coreInfo.fileName}_page_${pageIndex + 1}.png',
+          pngBytes.buffer.asUint8List(),
+          isImage: true,
+          context: context,
+        );
+      } catch (e, st) {
+        log.severe('Failed to export PNG for page ${pageIndex + 1}', e, st);
       }
-      if (pngBytes == null || !context.mounted) return;
-      await FileManager.exportFile(
-        '${coreInfo.fileName}_page_${currentPageIndex + 1}.png',
-        pngBytes.buffer.asUint8List(),
-        isImage: true,
-        context: context,
-      );
-    } catch (e, st) {
-      log.severe('Failed to export PNG', e, st);
     }
   }
 

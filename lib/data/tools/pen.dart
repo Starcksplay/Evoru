@@ -122,8 +122,10 @@ class Pen extends Tool {
   /// whether `evoruExperimentalPenTuning` is currently enabled.
   ResolvedPenParams get effectiveParams {
     final kind = _tunableKind;
-    if (kind == null) {
-      return PenStrokeTuning.nativeDefaultsFor(TunablePenKind.ballpointPen);
+    if (!kEvoruBetaBuild || kind == null) {
+      return PenStrokeTuning.nativeDefaultsFor(
+        kind ?? TunablePenKind.ballpointPen,
+      );
     }
     return currentTuning.resolve(
       kind,

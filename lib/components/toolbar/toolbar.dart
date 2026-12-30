@@ -586,6 +586,21 @@ class _ToolbarState extends State<Toolbar> {
                 padding: buttonPadding,
                 child: const FaIcon(FontAwesomeIcons.eraser, size: 16),
               ),
+              ValueListenableBuilder<bool>(
+                valueListenable: stows.evoruAutoShapeOnLift,
+                builder: (context, enabled, _) {
+                  return ToolbarIconButton(
+                    tooltip: t.evoru.editor.autoShapeOnLiftTooltip,
+                    selected: enabled,
+                    enabled: !widget.readOnly,
+                    onPressed: () {
+                      stows.evoruAutoShapeOnLift.value = !enabled;
+                    },
+                    padding: buttonPadding,
+                    child: _AutoShapeToolbarIcon(selected: enabled),
+                  );
+                },
+              ),
               if (stows.toolbarShowPhoto.value)
                 ToolbarIconButton(
                   tooltip: t.editor.toolbar.photo,
@@ -727,3 +742,34 @@ class _ToolbarState extends State<Toolbar> {
 }
 
 enum ToolOptions { hide, pen, highlighter, pencil, shape, select, eraser }
+
+class _AutoShapeToolbarIcon extends StatelessWidget {
+  const _AutoShapeToolbarIcon({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 22,
+      height: 22,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Align(
+            alignment: Alignment.bottomLeft,
+            child: Icon(
+              selected ? Icons.category : Icons.category_outlined,
+              size: 18,
+            ),
+          ),
+          const Positioned(
+            top: -2,
+            right: -3,
+            child: Icon(Icons.auto_awesome, size: 11),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -30,6 +30,7 @@ class PenModal<T extends Pen> extends StatefulWidget {
 
 class _PenModalState<T extends Pen> extends State<PenModal<T>> {
   Future<void> _showPenTuningDialog(Pen pen) async {
+    if (!kEvoruBetaBuild) return;
     await showDialog<void>(
       context: context,
       builder: (ctx) => _PenTuningDialog(pen: pen),

@@ -77,7 +77,7 @@ class _HomePageState extends State<HomePage> {
     // Configure native Android WorkManager background notifier (non-blocking)
     await EvoruUpdater.configureUpdateNotifier(
       isBetaBuild: kEvoruBetaBuild,
-      receiveBetaUpdates: stows.evoruReceiveBetaUpdates.value,
+      receiveBetaUpdates: includeBeta,
       enabled: notificationsEnabled,
     );
 

@@ -1106,6 +1106,7 @@ class _Translations$evoru$editor$es extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Preciso';
 	@override String get resizeTooltip => 'Redimensionar';
 	@override String get hideToolbarTooltip => 'Ocultar barra';
+	@override String get autoShapeOnLiftTooltip => 'Auto-formas al soltar';
 }
 
 // Path: evoru.exportPdf
@@ -1116,7 +1117,10 @@ class _Translations$evoru$exportPdf$es extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'Exportar a PDF';
+	@override String get titleImages => 'Exportar como imágenes';
 	@override String pageCount({required Object n}) => 'Este documento tiene ${n} páginas.';
+	@override String get mergeAllInOnePdf => 'Unir todas las páginas en un PDF';
+	@override String get selectPagesHint => 'Tocá las páginas que querés exportar:';
 	@override String get pagesHint => 'Páginas (ej: 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Solo pág. ${n}';
 	@override String get exportButton => 'Exportar';

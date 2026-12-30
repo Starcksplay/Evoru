@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
@@ -6,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/theming/adaptive_circular_progress_indicator.dart';
+import 'package:saber/components/toolbar/export_pages_dialog.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/editor_exporter.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
@@ -38,59 +38,20 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
 
       if (exportPdf) {
         List<int>? selectedIndices;
-        if (selectedFiles.length == 1) {
-          final nonEmptyCount =
-              (coreInfo.pages.length > 1 && coreInfo.pages.last.isEmpty)
-                  ? coreInfo.pages.length - 1
-                  : coreInfo.pages.length;
-          if (nonEmptyCount >= 1) {
-            final rangeController = TextEditingController(
-              text: '1-$nonEmptyCount',
-            );
-            final choice = await showDialog<List<int>?>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: Text(t.evoru.exportPdf.title),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(t.evoru.exportPdf.pageCount(n: nonEmptyCount)),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: rangeController,
-                      decoration: InputDecoration(
-                        labelText: t.evoru.exportPdf.pagesHint,
-                        border: const OutlineInputBorder(),
-                      ),
-                    ),
-                  ],
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(const <int>[]),
-                    child: Text(t.common.cancel),
-                  ),
-                  FilledButton(
-                    onPressed: () {
-                      final parsed = _parsePageRange(
-                        rangeController.text,
-                        nonEmptyCount,
-                      );
-                      Navigator.of(ctx).pop(parsed);
-                    },
-                    child: Text(t.evoru.exportPdf.exportButton),
-                  ),
-                ],
-              ),
-            );
-            rangeController.dispose();
-            if (choice == null || choice.isEmpty) {
-              if (mounted) setState(() => _currentlyExporting = false);
-              return;
-            }
-            selectedIndices = choice;
+        if (selectedFiles.length == 1 && coreInfo.pages.isNotEmpty) {
+          final selection = await showExportPagesDialog(
+            context: context,
+            totalPages: coreInfo.pages.length,
+            isPdfMode: true,
+          );
+          if (selection == null ||
+              (!selection.mergeAll && selection.selectedIndices.isEmpty)) {
+            if (mounted) setState(() => _currentlyExporting = false);
+            return;
           }
+          selectedIndices = selection.mergeAll
+              ? null
+              : selection.selectedIndices;
         }
         if (!mounted) break;
         final pdfDoc = await EditorExporter.generatePdf(
@@ -134,33 +95,6 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
     }
 
     setState(() => _currentlyExporting = false);
-  }
-
-  List<int> _parsePageRange(String input, int maxPages) {
-    final result = <int>{};
-    for (final rawPart in input.split(',')) {
-      final part = rawPart.trim();
-      if (part.isEmpty) continue;
-      if (part.contains('-')) {
-        final bounds = part.split('-');
-        final start = int.tryParse(bounds[0].trim());
-        final end = bounds.length > 1 ? int.tryParse(bounds[1].trim()) : null;
-        if (start != null && end != null) {
-          final a = start.clamp(1, maxPages);
-          final b = end.clamp(1, maxPages);
-          for (int i = math.min(a, b); i <= math.max(a, b); i++) {
-            result.add(i - 1);
-          }
-        }
-      } else {
-        final single = int.tryParse(part);
-        if (single != null && single >= 1 && single <= maxPages) {
-          result.add(single - 1);
-        }
-      }
-    }
-    final list = result.toList()..sort();
-    return list.isEmpty ? List.generate(maxPages, (i) => i) : list;
   }
 
   @override

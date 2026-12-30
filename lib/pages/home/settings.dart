@@ -681,7 +681,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   pref: stows.evoruAutoUpdateNotifications,
                   afterChange: (enabled) => EvoruUpdater.configureUpdateNotifier(
                     isBetaBuild: kEvoruBetaBuild,
-                    receiveBetaUpdates: stows.evoruReceiveBetaUpdates.value,
+                    receiveBetaUpdates:
+                        kEvoruBetaBuild && stows.evoruReceiveBetaUpdates.value,
                     enabled: enabled,
                   ),
                 ),

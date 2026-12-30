@@ -93,6 +93,12 @@ class Stows {
     true,
     volatile: !_isOnMainIsolate,
   );
+  /// Automatically converts well-formed lines/shapes on pen lift (toolbar toggle, OFF by default).
+  final evoruAutoShapeOnLift = PlainStow(
+    'evoruAutoShapeOnLift',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
   final evoruMicroGesturesEnabled = PlainStow(
     'evoruMicroGesturesEnabled',
     true,

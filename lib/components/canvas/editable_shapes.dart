@@ -616,17 +616,31 @@ class EditableShapesController {
     return removed;
   }
 
-  List<EditableShape> findShapesInLasso(Path lassoPath) {
+  List<EditableShape> findShapesInLasso(
+    Path lassoPath, {
+    List<Offset> lassoPolygon = const [],
+  }) {
     final lassoBounds = lassoPath.getBounds();
     final matched = <EditableShape>[];
     for (final s in shapes) {
       if (!lassoBounds.overlaps(s.bounds.inflate(4))) continue;
       final pts = s.samplePerimeterPoints();
-      int inside = 0;
+      bool hit = false;
       for (final p in pts) {
-        if (lassoPath.contains(p)) inside++;
+        if (lassoPath.contains(p)) {
+          hit = true;
+          break;
+        }
       }
-      if (inside >= math.max(1, (pts.length * 0.35).ceil())) {
+      if (!hit && lassoPolygon.length >= 2) {
+        for (final p in lassoPolygon) {
+          if (s.hitTestBody(p, 6.0)) {
+            hit = true;
+            break;
+          }
+        }
+      }
+      if (hit) {
         matched.add(s);
       }
     }

@@ -1997,6 +1997,9 @@ class Translations$evoru$editor$en {
 
 	/// en: 'Hide toolbar'
 	String get hideToolbarTooltip => 'Hide toolbar';
+
+	/// en: 'Auto-shapes on lift'
+	String get autoShapeOnLiftTooltip => 'Auto-shapes on lift';
 }
 
 // Path: evoru.exportPdf
@@ -2010,8 +2013,17 @@ class Translations$evoru$exportPdf$en {
 	/// en: 'Export to PDF'
 	String get title => 'Export to PDF';
 
+	/// en: 'Export as images'
+	String get titleImages => 'Export as images';
+
 	/// en: 'This document has $n pages.'
 	String pageCount({required Object n}) => 'This document has ${n} pages.';
+
+	/// en: 'Merge all pages into one PDF'
+	String get mergeAllInOnePdf => 'Merge all pages into one PDF';
+
+	/// en: 'Tap the pages you want to export:'
+	String get selectPagesHint => 'Tap the pages you want to export:';
 
 	/// en: 'Pages (e.g. 1, 3, 5-8)'
 	String get pagesHint => 'Pages (e.g. 1, 3, 5-8)';

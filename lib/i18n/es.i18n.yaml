@@ -555,9 +555,13 @@ evoru:
     eraserPrecise: "Preciso"
     resizeTooltip: "Redimensionar"
     hideToolbarTooltip: "Ocultar barra"
+    autoShapeOnLiftTooltip: "Auto-formas al soltar"
   exportPdf:
     title: "Exportar a PDF"
+    titleImages: "Exportar como imágenes"
     pageCount: "Este documento tiene $n páginas."
+    mergeAllInOnePdf: "Unir todas las páginas en un PDF"
+    selectPagesHint: "Tocá las páginas que querés exportar:"
     pagesHint: "Páginas (ej: 1, 3, 5-8)"
     currentPageOnly: "Solo pág. $n"
     exportButton: "Exportar"

@@ -77,7 +77,7 @@ class Select extends Tool {
   }
 
   void onDragUpdate(Offset position) {
-    if (_dragPoints.isEmpty || (_dragPoints.last - position).distance >= 4.0) {
+    if (_dragPoints.isEmpty || (_dragPoints.last - position).distance >= 2.0) {
       _dragPoints.add(position);
     }
     selectResult.path.lineTo(position.dx, position.dy);
@@ -196,7 +196,8 @@ class Select extends Tool {
     return true;
   }
 
-  /// Adds the indices of any [strokes], [images], and editable shapes inside the selection area.
+  /// Adds any [strokes], [images], and editable shapes that intersect or
+  /// have at least one point inside the lasso selection polygon.
   void onDragEnd(
     List<Stroke> strokes,
     List<EditorImage> images, [
@@ -206,21 +207,29 @@ class Select extends Tool {
     doneSelecting = true;
     isResizeMode = false;
 
+    final lassoBounds = selectResult.path.getBounds();
+    final lassoPolygon = List<Offset>.unmodifiable(_dragPoints);
+
     for (int i = 0; i < strokes.length; i++) {
       final stroke = strokes[i];
-      final percentInside = polygonPercentInside(
+      if (strokeIntersectsLasso(
+        stroke,
         selectResult.path,
-        stroke.lowQualityPolygon,
-      );
-      if (percentInside > minPercentInside) {
+        lassoPolygon,
+        lassoBounds,
+      )) {
         selectResult.strokes.add(stroke);
       }
     }
 
     for (int i = 0; i < images.length; i++) {
       final image = images[i];
-      final percentInside = rectPercentInside(selectResult.path, image.dstRect);
-      if (percentInside >= minPercentInside) {
+      if (rectIntersectsLasso(
+        image.dstRect,
+        selectResult.path,
+        lassoPolygon,
+        lassoBounds,
+      )) {
         selectResult.images.add(image);
       }
     }
@@ -228,11 +237,12 @@ class Select extends Tool {
     if (shapesController != null) {
       final matchedShapes = shapesController.findShapesInLasso(
         selectResult.path,
+        lassoPolygon: lassoPolygon,
       );
       selectResult.shapes.addAll(matchedShapes);
     }
 
-    // Fallback: if lasso crossed/touched a line or shape without enclosing 70% of it, select it!
+    // Fallback: if lasso came very close to a line or shape without intersecting, select it.
     if (selectResult.strokes.isEmpty &&
         selectResult.images.isEmpty &&
         selectResult.shapes.isEmpty) {
@@ -240,8 +250,11 @@ class Select extends Tool {
       double bestDist = 26.0;
       final probePts = _dragPoints.isNotEmpty
           ? _dragPoints
-          : [selectResult.path.getBounds().center];
+          : [lassoBounds.center];
       for (final s in strokes.reversed) {
+        if (!boundsTouchOrOverlap(s.fastBounds.inflate(bestDist), lassoBounds)) {
+          continue;
+        }
         for (final pt in probePts) {
           final d = distanceToStroke(pt, s);
           if (d < bestDist) {
@@ -267,6 +280,148 @@ class Select extends Tool {
       final box = computeSelectionBounds(selectResult).inflate(24);
       selectResult.path = Path()..addRect(box);
     }
+  }
+
+  /// Inclusive bounding-box overlap test (handles zero-width/height lines).
+  static bool boundsTouchOrOverlap(Rect a, Rect b) {
+    return !(a.right < b.left ||
+        a.left > b.right ||
+        a.bottom < b.top ||
+        a.top > b.bottom);
+  }
+
+  static double _cross(Offset a, Offset b, Offset c) {
+    return (b.dx - a.dx) * (c.dy - a.dy) - (b.dy - a.dy) * (c.dx - a.dx);
+  }
+
+  static bool _onSegment(Offset a, Offset b, Offset p) {
+    const eps = 1e-6;
+    return p.dx >= (a.dx < b.dx ? a.dx : b.dx) - eps &&
+        p.dx <= (a.dx > b.dx ? a.dx : b.dx) + eps &&
+        p.dy >= (a.dy < b.dy ? a.dy : b.dy) - eps &&
+        p.dy <= (a.dy > b.dy ? a.dy : b.dy) + eps;
+  }
+
+  /// Returns true if line segment [a1]-[a2] intersects segment [b1]-[b2].
+  static bool segmentsIntersect(Offset a1, Offset a2, Offset b1, Offset b2) {
+    const eps = 1e-9;
+    final d1 = _cross(b1, b2, a1);
+    final d2 = _cross(b1, b2, a2);
+    final d3 = _cross(a1, a2, b1);
+    final d4 = _cross(a1, a2, b2);
+
+    if (((d1 > eps && d2 < -eps) || (d1 < -eps && d2 > eps)) &&
+        ((d3 > eps && d4 < -eps) || (d3 < -eps && d4 > eps))) {
+      return true;
+    }
+    if (d1.abs() <= eps && _onSegment(b1, b2, a1)) return true;
+    if (d2.abs() <= eps && _onSegment(b1, b2, a2)) return true;
+    if (d3.abs() <= eps && _onSegment(a1, a2, b1)) return true;
+    if (d4.abs() <= eps && _onSegment(a1, a2, b2)) return true;
+    return false;
+  }
+
+  /// Returns true if any point of [polyline] lies inside [lassoPath], OR
+  /// any segment of [polyline] crosses an edge of [lassoPolygon].
+  static bool polylineIntersectsLasso(
+    List<Offset> polyline,
+    Path lassoPath,
+    List<Offset> lassoPolygon, {
+    bool closed = false,
+  }) {
+    if (polyline.isEmpty) return false;
+
+    for (final pt in polyline) {
+      if (lassoPath.contains(pt)) return true;
+    }
+
+    final nLasso = lassoPolygon.length;
+    if (nLasso < 2 || polyline.length < 2) return false;
+
+    final segCount = closed ? polyline.length : polyline.length - 1;
+    final lassoEdgeCount = nLasso >= 3 ? nLasso : 1;
+
+    for (int i = 0; i < segCount; i++) {
+      final a1 = polyline[i];
+      final a2 = polyline[(i + 1) % polyline.length];
+      final segMinX = a1.dx < a2.dx ? a1.dx : a2.dx;
+      final segMaxX = a1.dx > a2.dx ? a1.dx : a2.dx;
+      final segMinY = a1.dy < a2.dy ? a1.dy : a2.dy;
+      final segMaxY = a1.dy > a2.dy ? a1.dy : a2.dy;
+
+      for (int j = 0; j < lassoEdgeCount; j++) {
+        final b1 = lassoPolygon[j];
+        final b2 = lassoPolygon[(j + 1) % nLasso];
+        final lMinX = b1.dx < b2.dx ? b1.dx : b2.dx;
+        final lMaxX = b1.dx > b2.dx ? b1.dx : b2.dx;
+        final lMinY = b1.dy < b2.dy ? b1.dy : b2.dy;
+        final lMaxY = b1.dy > b2.dy ? b1.dy : b2.dy;
+        if (segMaxX < lMinX ||
+            segMinX > lMaxX ||
+            segMaxY < lMinY ||
+            segMinY > lMaxY) {
+          continue;
+        }
+        if (segmentsIntersect(a1, a2, b1, b2)) return true;
+      }
+    }
+    return false;
+  }
+
+  /// Fast bounding-box pre-check followed by point-in-lasso or segment-crossing check.
+  static bool strokeIntersectsLasso(
+    Stroke stroke,
+    Path lassoPath,
+    List<Offset> lassoPolygon,
+    Rect lassoBounds,
+  ) {
+    if (!boundsTouchOrOverlap(stroke.fastBounds, lassoBounds)) return false;
+
+    if (stroke is CircleStroke || stroke is RectangleStroke) {
+      return polylineIntersectsLasso(
+        stroke.lowQualityPolygon,
+        lassoPath,
+        lassoPolygon,
+        closed: true,
+      );
+    }
+    return polylineIntersectsLasso(
+      stroke.rawCenterPoints,
+      lassoPath,
+      lassoPolygon,
+    );
+  }
+
+  /// Returns true if [rect] partially or fully intersects the lasso polygon.
+  static bool rectIntersectsLasso(
+    Rect rect,
+    Path lassoPath,
+    List<Offset> lassoPolygon,
+    Rect lassoBounds,
+  ) {
+    if (!boundsTouchOrOverlap(rect, lassoBounds)) return false;
+
+    final corners = [
+      rect.topLeft,
+      rect.topRight,
+      rect.bottomRight,
+      rect.bottomLeft,
+    ];
+    for (final c in corners) {
+      if (lassoPath.contains(c)) return true;
+    }
+    if (lassoPath.contains(rect.center)) return true;
+
+    for (final pt in lassoPolygon) {
+      if (rect.contains(pt)) return true;
+    }
+
+    return polylineIntersectsLasso(
+      corners,
+      lassoPath,
+      lassoPolygon,
+      closed: true,
+    );
   }
 
   static double rectPercentInside(Path selection, Rect rect) {

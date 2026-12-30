@@ -30,6 +30,145 @@ class ShapeRecognizer {
   static double _hypot(double x, double y) => math.sqrt(x * x + y * y);
 
   static const double minShapeSpanPx = 60.0;
+  static const double strictLiftMinSpanPx = 95.0;
+  static const double strictLiftMinClosedDimPx = 60.0;
+
+  /// Strict shape recognition executed on pen-up ONLY when the user enabled
+  /// the "Auto-shapes on lift" toolbar toggle (`evoruAutoShapeOnLift == true`).
+  ///
+  /// Returns `null` immediately without allocating or computing anything when
+  /// [enabled] is `false`. Uses stricter size, closure, and deviation thresholds
+  /// than Hold-to-Snap so regular handwriting (letters/numbers) is never altered.
+  static DetectedShape? recognizeOnLift(
+    List<Offset> rawPoints, {
+    required bool enabled,
+  }) {
+    if (!enabled) return null;
+    if (rawPoints.length < 6) return null;
+
+    final bounds = _computeBounds(rawPoints);
+    final diag = _hypot(bounds.width, bounds.height);
+    if (diag < strictLiftMinSpanPx) return null;
+
+    final pathLen = _pathLength(rawPoints);
+    if (pathLen < strictLiftMinSpanPx) return null;
+
+    final start = rawPoints.first;
+    final end = rawPoints.last;
+    final chord = (end - start).distance;
+
+    // 1. Strict geometric straight line check (long, very low deviation)
+    if (chord >= 100.0 && (chord / pathLen) >= 0.96) {
+      final maxAllowedPerp = math.max(5.5, chord * 0.035);
+      bool allClose = true;
+      for (int i = 1; i < rawPoints.length - 1; i++) {
+        if (distPointToSegment(rawPoints[i], start, end) > maxAllowedPerp) {
+          allClose = false;
+          break;
+        }
+      }
+      if (allClose) {
+        return DetectedLine(start, snapAngle(start, end));
+      }
+    }
+
+    // Closed shapes only from here on (prevents open letters like C, U, S, 2, 3, 5)
+    final isClosed = chord <= diag * 0.22;
+    if (!isClosed) return null;
+    if (bounds.width < strictLiftMinClosedDimPx ||
+        bounds.height < strictLiftMinClosedDimPx) {
+      return null;
+    }
+
+    // 2. Micro-AI classification with strict confidence
+    final pred = ShapeAI.predict(rawPoints, minConfidence: 0.78);
+    switch (pred.kind) {
+      case ShapeKind.oval:
+        return _tryFitOvalOrCircle(rawPoints, bounds);
+
+      case ShapeKind.rect:
+        final perim = 2.0 * (bounds.width + bounds.height);
+        final ratio = pathLen / math.max(1.0, perim);
+        if (ratio < 0.82 || ratio > 1.25) return null;
+        if (!_fitsRectEdgesStrictly(rawPoints, bounds, diag)) return null;
+        final w = bounds.width;
+        final h = bounds.height;
+        final aspect = w / math.max(1e-6, h);
+        if (aspect >= 0.85 && aspect <= 1.18) {
+          final side = (w + h) * 0.5;
+          return DetectedRect(
+            Rect.fromCenter(center: bounds.center, width: side, height: side),
+          );
+        }
+        return DetectedRect(bounds);
+
+      case ShapeKind.triangle:
+        return _tryFitStrictTriangle(rawPoints, diag);
+
+      case ShapeKind.line:
+      case ShapeKind.arrow:
+      case ShapeKind.none:
+        // Geometric fallback for very crisp closed triangles/circles if AI was borderline
+        final tri = _tryFitStrictTriangle(rawPoints, diag);
+        if (tri != null) return tri;
+        return _tryFitOvalOrCircle(rawPoints, bounds);
+    }
+  }
+
+  static bool _fitsRectEdgesStrictly(
+    List<Offset> pts,
+    Rect bounds,
+    double diag,
+  ) {
+    final maxAllowed = math.max(9.0, diag * 0.08);
+    double sumDist = 0.0;
+    for (final p in pts) {
+      final dTop = distPointToSegment(p, bounds.topLeft, bounds.topRight);
+      final dRight = distPointToSegment(p, bounds.topRight, bounds.bottomRight);
+      final dBottom = distPointToSegment(
+        p,
+        bounds.bottomRight,
+        bounds.bottomLeft,
+      );
+      final dLeft = distPointToSegment(p, bounds.bottomLeft, bounds.topLeft);
+      final d = math.min(math.min(dTop, dRight), math.min(dBottom, dLeft));
+      if (d > maxAllowed) return false;
+      sumDist += d;
+    }
+    return (sumDist / pts.length) <= math.max(4.5, diag * 0.04);
+  }
+
+  static DetectedPolygon? _tryFitStrictTriangle(
+    List<Offset> rawPoints,
+    double diag,
+  ) {
+    final sampled = _resample(rawPoints, 64);
+    final simplified = _rdp(sampled, math.max(6.0, diag * 0.06));
+    final verts = _extractCleanClosedVertices(simplified, diag);
+    if (verts.length < 3 || verts.length > 4) return null;
+    final triVerts = verts.length == 3 ? verts : _reduceToThreeVertices(verts);
+    if (triVerts.length != 3) return null;
+
+    // Every edge must be substantial (non-degenerate triangle)
+    final e0 = (triVerts[1] - triVerts[0]).distance;
+    final e1 = (triVerts[2] - triVerts[1]).distance;
+    final e2 = (triVerts[0] - triVerts[2]).distance;
+    final minEdge = diag * 0.30;
+    if (e0 < minEdge || e1 < minEdge || e2 < minEdge) return null;
+
+    final maxAllowed = math.max(10.0, diag * 0.08);
+    double sumDist = 0.0;
+    for (final p in rawPoints) {
+      final d0 = distPointToSegment(p, triVerts[0], triVerts[1]);
+      final d1 = distPointToSegment(p, triVerts[1], triVerts[2]);
+      final d2 = distPointToSegment(p, triVerts[2], triVerts[0]);
+      final d = math.min(d0, math.min(d1, d2));
+      if (d > maxAllowed) return null;
+      sumDist += d;
+    }
+    if ((sumDist / rawPoints.length) > math.max(5.0, diag * 0.04)) return null;
+    return DetectedPolygon(triVerts);
+  }
 
   static DetectedShape? recognize(List<Offset> rawPoints) {
     if (rawPoints.length < 5) return null;
