@@ -738,6 +738,7 @@ class _InteractiveCanvasViewerState extends State<InteractiveCanvasViewer>
 
     _gestureType = null;
     _currentAxis = null;
+    isCurrentGestureADrawGesture = false;
     _scaleStart = _transformer.value.getMaxScaleOnAxis();
     _referenceFocalPoint = _transformer.toScene(details.localFocalPoint);
     _rotationStart = _currentRotation;
@@ -1152,11 +1153,16 @@ class StylusPalmGuard {
   static const int cooldownMs = 1200;
   static const int palmFirstWindowMs = 350;
   static const double fingerPanDeadzone = 20.0;
+  static const int _staleHoverTimeoutMs = 2500;
+  static const int _staleStylusDownTimeoutMs = 15000;
 
   /// True while a drawing tool (pen, highlighter, shape pen, eraser) is active.
   static bool drawingToolActive = false;
   static int _stylusDownCount = 0;
+  static int _lastStylusDownMs = 0;
+  static final Set<int> _activeStylusPointers = {};
   static bool _hovering = false;
+  static int _lastHoverMs = 0;
   static int _lastActivityMs = 0;
 
   /// Called when a stylus arrives (hover or down) so recent touches get dropped.
@@ -1169,9 +1175,24 @@ class StylusPalmGuard {
 
   static bool get stylusBusy {
     if (!drawingToolActive) return false;
+    final now = _now;
+    if (_activeStylusPointers.isNotEmpty &&
+        now - _lastStylusDownMs > _staleStylusDownTimeoutMs) {
+      _activeStylusPointers.clear();
+      _stylusDownCount = 0;
+    }
+    if (_stylusDownCount > 0 &&
+        _activeStylusPointers.isEmpty &&
+        now - _lastStylusDownMs > _staleStylusDownTimeoutMs) {
+      _stylusDownCount = 0;
+    }
+    if (_hovering && now - _lastHoverMs > _staleHoverTimeoutMs) {
+      _hovering = false;
+    }
     return _stylusDownCount > 0 ||
+        _activeStylusPointers.isNotEmpty ||
         _hovering ||
-        _now - _lastActivityMs < cooldownMs;
+        now - _lastActivityMs < cooldownMs;
   }
 
   static void _arrived() {
@@ -1180,21 +1201,37 @@ class StylusPalmGuard {
     }
   }
 
-  static void stylusDown() {
-    _stylusDownCount++;
-    _lastActivityMs = _now;
+  static void stylusDown([int? pointerId]) {
+    final now = _now;
+    if (pointerId != null) {
+      _activeStylusPointers.add(pointerId);
+      _stylusDownCount = _activeStylusPointers.length;
+    } else {
+      _stylusDownCount++;
+    }
+    _lastStylusDownMs = now;
+    _lastActivityMs = now;
     _arrived();
   }
 
-  static void stylusUp() {
-    if (_stylusDownCount > 0) _stylusDownCount--;
+  static void stylusUp([int? pointerId]) {
+    if (pointerId != null) {
+      _activeStylusPointers.remove(pointerId);
+      _stylusDownCount = _activeStylusPointers.length;
+    } else if (_stylusDownCount > 0) {
+      _stylusDownCount--;
+    }
     _lastActivityMs = _now;
   }
 
   static void stylusHover(bool hovering) {
     final wasHovering = _hovering;
+    final now = _now;
     _hovering = hovering;
-    _lastActivityMs = _now;
+    if (hovering) {
+      _lastHoverMs = now;
+    }
+    _lastActivityMs = now;
     if (hovering && !wasHovering) _arrived();
   }
 }
@@ -1299,6 +1336,10 @@ class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
   @override
   void didStopTrackingLastPointer(int pointer) {
     _stylusDownPositions.clear();
+    _ignoredTouches.clear();
+    _touchDownPositions.clear();
+    _touchDownTimes.clear();
+    _deadzonePassed.clear();
     super.didStopTrackingLastPointer(pointer);
   }
 

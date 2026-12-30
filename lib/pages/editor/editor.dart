@@ -1984,10 +1984,15 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         if (stows.evoruAutoShapeOnLift.value &&
             currentTool is! Highlighter &&
             currentTool is! ShapePen) {
-          final detected = ShapeRecognizer.recognizeOnLift(
-            newStroke.rawCenterPoints,
-            enabled: true,
-          );
+          DetectedShape? detected;
+          try {
+            detected = ShapeRecognizer.recognizeOnLift(
+              newStroke.rawCenterPoints,
+              enabled: true,
+            );
+          } catch (_) {
+            detected = null;
+          }
           if (detected is DetectedParabola || detected is DetectedSine) {
             final curvePts = detected is DetectedParabola
                 ? detected.points

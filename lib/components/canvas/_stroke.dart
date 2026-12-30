@@ -303,16 +303,19 @@ class Stroke {
   ({Offset start, Offset tip, Offset wing1, Offset wing2, Offset retractedShaftEnd})?
   get vectorArrowGeometry {
     if (!isVectorShapeStroke) return null;
-    // Use tight tolerance (0.35) so short arrows and BSON-reloaded arrows
-    // never lose their shared tip vertex during collinear simplification.
-    final simplified = simplifyCollinearPoints(points, tolerance: 0.35);
-    if (simplified.length != 5) return null;
+    // Use tight tolerance (0.35) first so short arrows and BSON-reloaded arrows
+    // never lose their shared tip vertex; fall back to 0.6 for older saved arrows.
+    var simplified = simplifyCollinearPoints(points, tolerance: 0.35);
+    if (simplified.length != 5) {
+      simplified = simplifyCollinearPoints(points, tolerance: 0.6);
+      if (simplified.length != 5) return null;
+    }
     final start = Offset(simplified[0].x, simplified[0].y);
     final tipA = Offset(simplified[1].x, simplified[1].y);
     final wing1 = Offset(simplified[2].x, simplified[2].y);
     final tipB = Offset(simplified[3].x, simplified[3].y);
     final wing2 = Offset(simplified[4].x, simplified[4].y);
-    if ((tipA - tipB).distance > max(2.5, options.size * 0.6)) return null;
+    if ((tipA - tipB).distance > max(3.5, options.size * 0.8)) return null;
     return (
       start: start,
       tip: tipA,
@@ -633,7 +636,7 @@ class Stroke {
     // Compact them once at load to the same sampling new shapes use
     // today; the next save then persists the smaller file.
     if (toolId == .shapePen && stroke.points.length > 48) {
-      final vertices = simplifyCollinearPoints(stroke.points);
+      final vertices = simplifyCollinearPoints(stroke.points, tolerance: 0.35);
       if (vertices.length < stroke.points.length) {
         final pressure = stroke.points.first.pressure;
         final sampled = samplePolyline([

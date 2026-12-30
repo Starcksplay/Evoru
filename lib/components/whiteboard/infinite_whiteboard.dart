@@ -1473,11 +1473,16 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           if (_trySnapMultiStrokeCanonicalArrow(finished)) {
             return;
           }
-          final detected = ShapeRecognizer.recognizeOnLift(
-            finished.rawCenterPoints,
-            enabled: true,
-            scale: _camera.scale,
-          );
+          DetectedShape? detected;
+          try {
+            detected = ShapeRecognizer.recognizeOnLift(
+              finished.rawCenterPoints,
+              enabled: true,
+              scale: _camera.scale,
+            );
+          } catch (_) {
+            detected = null;
+          }
           if (detected is DetectedArrow) {
             final arrowStroke = Stroke.createCanonicalArrow(
               tail: detected.start,

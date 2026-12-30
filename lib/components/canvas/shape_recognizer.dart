@@ -125,19 +125,22 @@ class ShapeRecognizer {
     if (rawPoints.length < 6) return null;
     final bounds = _computeBounds(rawPoints);
     final diag = _hypot(bounds.width, bounds.height);
-    if (diag < strictLiftMinSpanPx || pathLen < strictLiftMinSpanPx) {
+    if (diag < 70.0 || pathLen < 70.0) {
       return null;
     }
 
     // Closed shapes only from here on (prevents open letters like C, U, S, 2, 3, 5)
     final isClosed = chord <= diag * 0.22;
     if (!isClosed) {
-      // Open math curves on lift ONLY when large (>= strictLiftMinSpanPx) so
-      // handwriting letters (u, v, n, m, S, W) are never converted.
-      final sine = tryFitSineWave(rawPoints);
+      // Open math curves on lift: allow compact parabolas (>= 70px) while
+      // keeping strict curve/V-rejection so letters (u, v, n, m, S, W) stay untouched.
+      final sine = diag >= strictLiftMinSpanPx ? tryFitSineWave(rawPoints) : null;
       if (sine != null) return sine;
       final parabola = tryFitParabola(rawPoints);
       if (parabola != null) return parabola;
+      return null;
+    }
+    if (diag < strictLiftMinSpanPx || pathLen < strictLiftMinSpanPx) {
       return null;
     }
     if (bounds.width < strictLiftMinClosedDimPx ||
@@ -812,159 +815,196 @@ class ShapeRecognizer {
     return [m[0][3], m[1][3], m[2][3]];
   }
 
-  /// Fits a quadratic curve `y = a*x^2 + b*x + c` via 3x3 least-squares
-  /// regression (vertical opening up `∪` or down `∩`), rejecting closed loops,
-  /// nearly straight lines, and sharp `V` corners.
-  static DetectedParabola? tryFitParabola(List<Offset> rawPoints) {
-    if (rawPoints.length < 10) return null;
-    final bounds = _computeBounds(rawPoints);
-    final w = bounds.width;
-    final h = bounds.height;
-    if (w < 30.0 || h < 20.0) return null;
-    final diag = _hypot(w, h);
-
-    // Must be finite coordinates
-    for (final p in rawPoints) {
-      if (!p.dx.isFinite || !p.dy.isFinite) return null;
-    }
-
-    // Reject closed shapes
-    if ((rawPoints.last - rawPoints.first).distance < diag * 0.25) return null;
-
-    // Soft monotonicity along X (allows minor inward hooks at tips while
-    // rejecting O, 6, closed loops, and scribbles)
-    final dirSign = rawPoints.last.dx >= rawPoints.first.dx ? 1.0 : -1.0;
-    int monoSteps = 0;
-    int totalSteps = 0;
-    final backTol = math.max(3.0, w * 0.06);
-    for (int i = 1; i < rawPoints.length; i++) {
-      final dx = (rawPoints[i].dx - rawPoints[i - 1].dx) * dirSign;
-      if (dx.abs() < 1e-4) continue;
-      totalSteps++;
-      if (dx >= -backTol) monoSteps++;
-    }
-    if (totalSteps < 5 || (monoSteps / totalSteps) < 0.78) return null;
-
-    // Normalize X to [-1, 1] for numerical stability
-    final xMin = bounds.left;
-    final xMax = bounds.right;
-    final xMid = (xMin + xMax) * 0.5;
-    final xHalf = (xMax - xMin) * 0.5;
-    if (xHalf < 1e-4) return null;
-
-    final n = rawPoints.length;
-    double s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0;
-    double sy = 0, sxy = 0, sx2y = 0;
-    for (final p in rawPoints) {
-      final x = (p.dx - xMid) / xHalf;
-      final x2 = x * x;
-      final y = p.dy;
-      s0 += 1.0;
-      s1 += x;
-      s2 += x2;
-      s3 += x2 * x;
-      s4 += x2 * x2;
-      sy += y;
-      sxy += x * y;
-      sx2y += x2 * y;
-    }
-
-    final quadCoeffs = _solve3x3(
-      [
-        [s4, s3, s2],
-        [s3, s2, s1],
-        [s2, s1, s0],
-      ],
-      [sx2y, sxy, sy],
-    );
-    if (quadCoeffs == null) return null;
-    final a = quadCoeffs[0];
-    final b = quadCoeffs[1];
-    final c = quadCoeffs[2];
-
-    // Must have real vertical curvature (opening up or down) with vertex inside x range
-    if (!a.isFinite || !b.isFinite || !c.isFinite) return null;
-    if (a.abs() < h * 0.22) return null;
-    final vxNorm = -b / (2.0 * a);
-    if (!vxNorm.isFinite || vxNorm < -0.88 || vxNorm > 0.88) return null;
-
-    // Linear baseline RMSE
-    final denomLin = s0 * s2 - s1 * s1;
-    if (denomLin.abs() < 1e-9) return null;
-    final lm = (s0 * sxy - s1 * sy) / denomLin;
-    final lb = (sy - lm * s1) / s0;
-
-    double quadSq = 0.0;
-    double linSq = 0.0;
-    for (final p in rawPoints) {
-      final x = (p.dx - xMid) / xHalf;
-      final qy = a * x * x + b * x + c;
-      final ly = lm * x + lb;
-      final dq = p.dy - qy;
-      final dl = p.dy - ly;
-      quadSq += dq * dq;
-      linSq += dl * dl;
-    }
-    final quadRmse = math.sqrt(quadSq / n);
-    final linRmse = math.sqrt(linSq / n);
-
-    if (!quadRmse.isFinite || !linRmse.isFinite || linRmse < 1e-4) return null;
-    if (quadRmse >= 0.45 * linRmse) return null;
-    if (quadRmse / diag >= 0.065) return null;
-
-    // Reject sharp 'V' corners: compare against piecewise-linear V anchored at extreme Y
-    int vIdx = 0;
-    double bestExtreme = a > 0 ? double.infinity : double.negativeInfinity;
-    for (int i = 0; i < n; i++) {
-      final y = rawPoints[i].dy;
-      if ((a > 0 && y < bestExtreme) || (a < 0 && y > bestExtreme)) {
-        bestExtreme = y;
-        vIdx = i;
-      }
-    }
-    final vPt = rawPoints[vIdx];
-    double vSq = 0.0;
-    for (int i = 0; i < n; i++) {
-      final p = rawPoints[i];
-      final d = i <= vIdx
-          ? distPointToSegment(p, rawPoints.first, vPt)
-          : distPointToSegment(p, vPt, rawPoints.last);
-      vSq += d * d;
-    }
-    final vRmse = math.sqrt(vSq / n);
-    if (vRmse < quadRmse * 0.90) return null;
-
-    // Also check fit residual specifically near the vertex
-    double nearVertSq = 0.0;
-    int nearCount = 0;
-    for (final p in rawPoints) {
-      final x = (p.dx - xMid) / xHalf;
-      if ((x - vxNorm).abs() <= 0.25) {
-        final qy = a * x * x + b * x + c;
-        final dq = p.dy - qy;
-        nearVertSq += dq * dq;
-        nearCount++;
-      }
-    }
-    if (nearCount >= 2) {
-      final nearRmse = math.sqrt(nearVertSq / nearCount);
-      if (!nearRmse.isFinite || nearRmse > diag * 0.068) return null;
-    }
-
-    // Resample 56 smooth points along the fitted parabola in world space
-    const sampleCount = 56;
-    final startX = rawPoints.first.dx;
-    final endX = rawPoints.last.dx;
+  /// Downsamples a raw point list to at most [maxPoints] evenly spaced samples
+  /// so curve fitting is always bounded in time and memory on high-Hz styluses.
+  static List<Offset> _downsamplePoints(List<Offset> pts, {int maxPoints = 160}) {
+    if (pts.length <= maxPoints) return pts;
     final out = <Offset>[];
-    for (int i = 0; i < sampleCount; i++) {
-      final t = i / (sampleCount - 1);
-      final wx = startX + (endX - startX) * t;
-      final xn = (wx - xMid) / xHalf;
-      final wy = a * xn * xn + b * xn + c;
-      if (!wx.isFinite || !wy.isFinite) return null;
-      out.add(Offset(wx, wy));
+    final step = (pts.length - 1) / (maxPoints - 1);
+    for (int i = 0; i < maxPoints; i++) {
+      out.add(pts[(i * step).round().clamp(0, pts.length - 1)]);
     }
-    return DetectedParabola(out);
+    return out;
+  }
+
+  /// Fits a quadratic curve `y = a*x^2 + b*x + c` via 3x3 least-squares
+  /// regression in a chord-aligned frame (supports slight tilt and opening up
+  /// `∪` or down `∩`), rejecting closed loops, nearly straight lines, and sharp
+  /// `V` corners.
+  static DetectedParabola? tryFitParabola(List<Offset> rawPoints) {
+    try {
+      if (rawPoints.length < 10) return null;
+      final pts = _downsamplePoints(rawPoints, maxPoints: 160);
+      for (final p in pts) {
+        if (!p.dx.isFinite || !p.dy.isFinite) return null;
+      }
+
+      final bounds = _computeBounds(pts);
+      final w = bounds.width;
+      final h = bounds.height;
+      final diag = _hypot(w, h);
+      if (!diag.isFinite || diag < 36.0) return null;
+
+      final start = pts.first;
+      final end = pts.last;
+      final axis = end - start;
+      final axisLen = axis.distance;
+      // Reject closed shapes
+      if (!axisLen.isFinite || axisLen < diag * 0.25) return null;
+
+      // Chord-aligned frame (s along u, v along perp) so slight hand tilt works
+      final u = Offset(axis.dx / axisLen, axis.dy / axisLen);
+      final perp = Offset(-u.dy, u.dx);
+      final n = pts.length;
+      final sArr = List<double>.filled(n, 0.0);
+      final vArr = List<double>.filled(n, 0.0);
+      double vMin = double.infinity;
+      double vMax = double.negativeInfinity;
+      for (int i = 0; i < n; i++) {
+        final rel = pts[i] - start;
+        final s = rel.dx * u.dx + rel.dy * u.dy;
+        final v = rel.dx * perp.dx + rel.dy * perp.dy;
+        if (!s.isFinite || !v.isFinite) return null;
+        sArr[i] = s;
+        vArr[i] = v;
+        if (v < vMin) vMin = v;
+        if (v > vMax) vMax = v;
+      }
+      final vSpan = vMax - vMin;
+      if (axisLen < 28.0 || vSpan < 18.0) return null;
+
+      // Soft monotonicity along u (allows minor inward hooks at tips while
+      // rejecting O, 6, closed loops, and scribbles)
+      int monoSteps = 0;
+      int totalSteps = 0;
+      final backTol = math.max(3.0, axisLen * 0.06);
+      for (int i = 1; i < n; i++) {
+        final ds = sArr[i] - sArr[i - 1];
+        if (ds.abs() < 1e-4) continue;
+        totalSteps++;
+        if (ds >= -backTol) monoSteps++;
+      }
+      if (totalSteps < 5 || (monoSteps / totalSteps) < 0.78) return null;
+
+      // Normalize s to [-1, 1] for numerical stability
+      final sMid = axisLen * 0.5;
+      final sHalf = axisLen * 0.5;
+      if (sHalf < 1e-4) return null;
+
+      double s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0;
+      double sy = 0, sxy = 0, sx2y = 0;
+      for (int i = 0; i < n; i++) {
+        final x = (sArr[i] - sMid) / sHalf;
+        final x2 = x * x;
+        final y = vArr[i];
+        s0 += 1.0;
+        s1 += x;
+        s2 += x2;
+        s3 += x2 * x;
+        s4 += x2 * x2;
+        sy += y;
+        sxy += x * y;
+        sx2y += x2 * y;
+      }
+
+      final quadCoeffs = _solve3x3(
+        [
+          [s4, s3, s2],
+          [s3, s2, s1],
+          [s2, s1, s0],
+        ],
+        [sx2y, sxy, sy],
+      );
+      if (quadCoeffs == null) return null;
+      final a = quadCoeffs[0];
+      final b = quadCoeffs[1];
+      final c = quadCoeffs[2];
+
+      if (!a.isFinite || !b.isFinite || !c.isFinite) return null;
+      if (a.abs() < vSpan * 0.22) return null;
+      final vxNorm = -b / (2.0 * a);
+      if (!vxNorm.isFinite || vxNorm < -0.88 || vxNorm > 0.88) return null;
+
+      // Linear baseline RMSE
+      final denomLin = s0 * s2 - s1 * s1;
+      if (denomLin.abs() < 1e-9) return null;
+      final lm = (s0 * sxy - s1 * sy) / denomLin;
+      final lb = (sy - lm * s1) / s0;
+
+      double quadSq = 0.0;
+      double linSq = 0.0;
+      for (int i = 0; i < n; i++) {
+        final x = (sArr[i] - sMid) / sHalf;
+        final qy = a * x * x + b * x + c;
+        final ly = lm * x + lb;
+        final dq = vArr[i] - qy;
+        final dl = vArr[i] - ly;
+        quadSq += dq * dq;
+        linSq += dl * dl;
+      }
+      final quadRmse = math.sqrt(quadSq / n);
+      final linRmse = math.sqrt(linSq / n);
+
+      if (!quadRmse.isFinite || !linRmse.isFinite || linRmse < 1e-4) return null;
+      if (quadRmse >= 0.45 * linRmse) return null;
+      if (quadRmse / diag >= 0.068) return null;
+
+      // Reject sharp 'V' corners: compare against piecewise-linear V anchored at extreme v
+      int vIdx = 0;
+      double bestExtreme = a > 0 ? double.infinity : double.negativeInfinity;
+      for (int i = 0; i < n; i++) {
+        final v = vArr[i];
+        if ((a > 0 && v < bestExtreme) || (a < 0 && v > bestExtreme)) {
+          bestExtreme = v;
+          vIdx = i;
+        }
+      }
+      final vPt = pts[vIdx];
+      double vSq = 0.0;
+      for (int i = 0; i < n; i++) {
+        final p = pts[i];
+        final d = i <= vIdx
+            ? distPointToSegment(p, start, vPt)
+            : distPointToSegment(p, vPt, end);
+        vSq += d * d;
+      }
+      final vRmse = math.sqrt(vSq / n);
+      if (vRmse < quadRmse * 0.90) return null;
+
+      // Also check fit residual specifically near the vertex
+      double nearVertSq = 0.0;
+      int nearCount = 0;
+      for (int i = 0; i < n; i++) {
+        final x = (sArr[i] - sMid) / sHalf;
+        if ((x - vxNorm).abs() <= 0.25) {
+          final qy = a * x * x + b * x + c;
+          final dq = vArr[i] - qy;
+          nearVertSq += dq * dq;
+          nearCount++;
+        }
+      }
+      if (nearCount >= 2) {
+        final nearRmse = math.sqrt(nearVertSq / nearCount);
+        if (!nearRmse.isFinite || nearRmse > diag * 0.072) return null;
+      }
+
+      // Resample 56 smooth points along the fitted parabola back into world space
+      const sampleCount = 56;
+      final out = <Offset>[];
+      for (int i = 0; i < sampleCount; i++) {
+        final t = i / (sampleCount - 1);
+        final s = axisLen * t;
+        final xn = (s - sMid) / sHalf;
+        final v = a * xn * xn + b * xn + c;
+        final wx = start.dx + u.dx * s + perp.dx * v;
+        final wy = start.dy + u.dy * s + perp.dy * v;
+        if (!wx.isFinite || !wy.isFinite) return null;
+        out.add(Offset(wx, wy));
+      }
+      return DetectedParabola(out);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Fits a sinusoid `y = y0 + c1*sin(ω*x) + c2*cos(ω*x)` in the frame aligned
@@ -974,10 +1014,12 @@ class ShapeRecognizer {
   /// extrema (≥ 2 zero crossings of the detrended signal) with consistent peak
   /// amplitudes, and tight normalized RMSE relative to wave amplitude (`< 0.12`).
   static DetectedSine? tryFitSineWave(List<Offset> rawPoints) {
-    if (rawPoints.length < 12) return null;
-    for (final p in rawPoints) {
-      if (!p.dx.isFinite || !p.dy.isFinite) return null;
-    }
+    try {
+      if (rawPoints.length < 12) return null;
+      rawPoints = _downsamplePoints(rawPoints, maxPoints: 160);
+      for (final p in rawPoints) {
+        if (!p.dx.isFinite || !p.dy.isFinite) return null;
+      }
     final start = rawPoints.first;
     final end = rawPoints.last;
     final axis = end - start;
@@ -1208,6 +1250,9 @@ class ShapeRecognizer {
       out.add(Offset(wx, wy));
     }
     return DetectedSine(out);
+    } catch (_) {
+      return null;
+    }
   }
 
   static List<Offset> _reduceToThreeVertices(List<Offset> verts) {

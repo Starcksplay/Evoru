@@ -381,6 +381,10 @@ abstract class EditorExporter {
                     );
                     if (shape is EditableLine) {
                       final shaftEnd = shape.computeShaftEnd();
+                      if (shape.isArrow) {
+                        pdfGraphics.setLineCap(PdfLineCap.butt);
+                        pdfGraphics.setLineJoin(PdfLineJoin.miter);
+                      }
                       pdfGraphics.drawLine(
                         shape.start.dx,
                         pageSize.height - shape.start.dy,
@@ -390,19 +394,9 @@ abstract class EditorExporter {
                       pdfGraphics.strokePath();
                       if (shape.isArrow) {
                         final (wing1, wing2) = shape.computeArrowWings();
-                        final join = EditableShape.resolveVertexJoin(
-                          wing1,
-                          shape.end,
-                          wing2,
-                          shape.squareCaps,
-                        );
-                        pdfGraphics.setLineJoin(
-                          join == StrokeJoin.bevel
-                              ? PdfLineJoin.bevel
-                              : (join == StrokeJoin.miter
-                                    ? PdfLineJoin.miter
-                                    : PdfLineJoin.round),
-                        );
+                        pdfGraphics.setLineCap(PdfLineCap.round);
+                        pdfGraphics.setLineJoin(PdfLineJoin.miter);
+                        pdfGraphics.setMiterLimit(4.0);
                         pdfGraphics.moveTo(
                           wing1.dx,
                           pageSize.height - wing1.dy,

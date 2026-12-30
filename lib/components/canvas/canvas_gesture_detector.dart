@@ -528,7 +528,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
 
     if (event is PointerDownEvent) {
       if (isStylus) {
-        StylusPalmGuard.stylusDown();
+        StylusPalmGuard.stylusDown(event.pointer);
         _rollbackPalmPan();
       } else if (event.kind == PointerDeviceKind.touch) {
         if (StylusPalmGuard.stylusBusy) {
@@ -668,7 +668,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     _touchEnded(event);
     if (event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus) {
-      StylusPalmGuard.stylusUp();
+      StylusPalmGuard.stylusUp(event.pointer);
     }
     final wasFingerLassoActive = _fingerLassoActive;
     if (stows.evoruFingerTapDragLassoEnabled.value) {
@@ -722,7 +722,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     _touchEnded(event);
     if (event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus) {
-      StylusPalmGuard.stylusUp();
+      StylusPalmGuard.stylusUp(event.pointer);
     }
     if (stows.evoruFingerTapDragLassoEnabled.value) {
       final action = _fingerLassoDetector.onPointerCancel(
