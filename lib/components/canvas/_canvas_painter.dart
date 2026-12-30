@@ -182,13 +182,20 @@ class CanvasPainter extends CustomPainter {
           );
         }
       } else if (stroke.isVectorShapeStroke) {
+        if (stroke.drawCanonicalArrowIfMatch(
+          canvas,
+          color,
+          stroke.options.size,
+        )) {
+          continue;
+        }
         final isSquare = stroke.hasSquareCaps;
         shapePaint
           ..color = paint.color
           ..strokeMiterLimit = 4.0
           ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
           ..strokeJoin = stroke.vectorPolylineJoin
-          ..strokeWidth = max(stroke.options.size, 1.5);
+          ..strokeWidth = stroke.options.size;
         canvas.drawPath(stroke.vectorPolylinePath, shapePaint);
       } else if (_isDotStroke(stroke)) {
         final first = stroke.points.first;
@@ -246,6 +253,13 @@ class CanvasPainter extends CustomPainter {
       }
       return;
     } else if (currentStroke!.isVectorShapeStroke) {
+      if (currentStroke!.drawCanonicalArrowIfMatch(
+        canvas,
+        color,
+        currentStroke!.options.size,
+      )) {
+        return;
+      }
       final isSquare = currentStroke!.hasSquareCaps;
       final shapePaint = Paint()
         ..color = color

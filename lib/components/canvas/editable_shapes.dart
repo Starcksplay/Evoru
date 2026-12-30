@@ -58,7 +58,7 @@ abstract class EditableShape {
 
   static const double defaultMiterLimit = 4.0;
   static const double acuteJoinFallbackRad = 30.0 * math.pi / 180.0;
-  static const double arrowWingAngleRad = 32.0 * math.pi / 180.0;
+  static const double arrowWingAngleRad = 30.0 * math.pi / 180.0;
 
   /// Computes the interior angle (radians) at vertex [v] between [a] and [b].
   static double vertexAngleRad(Offset a, Offset v, Offset b) {
@@ -85,32 +85,31 @@ abstract class EditableShape {
         : StrokeJoin.miter;
   }
 
-  /// Retracts an arrow shaft's tip along the shaft axis so the shaft terminates
-  /// cleanly inside the V-head vertex and never protrudes past the tip.
+  /// Returns the shaft endpoint; arrows end directly at [end] because the shaft
+  /// is painted with [StrokeCap.butt] underneath the mitered `±30°` V-head.
   static Offset computeRetractedShaftEnd(
     Offset start,
     Offset end, {
     required double strokeWidth,
     required bool squareCaps,
-  }) {
-    final delta = end - start;
-    final len = delta.distance;
-    if (len <= 1e-6) return end;
-    final factor = squareCaps ? 0.55 : 0.25;
-    final retract = math.min(strokeWidth * factor, len * 0.45);
-    return Offset(
-      end.dx - (delta.dx / len) * retract,
-      end.dy - (delta.dy / len) * retract,
-    );
-  }
+  }) => end;
 
-  /// Computes symmetric arrowhead wings with identical length and ±32° angle
-  /// relative to the reverse shaft vector.
-  static (Offset, Offset) computeSymmetricArrowWings(Offset start, Offset end) {
+  /// Computes symmetric arrowhead wings with identical length
+  /// (`clamp(L * 0.22, min(strokeWidth * 3.5, L * 0.42), L * 0.42)`) and exact
+  /// `±30°` angle relative to the reverse shaft vector.
+  static (Offset, Offset) computeSymmetricArrowWings(
+    Offset start,
+    Offset end, {
+    double strokeWidth = 4.0,
+  }) {
     final dx = end.dx - start.dx;
     final dy = end.dy - start.dy;
     final len = math.sqrt(dx * dx + dy * dy);
-    final headLen = math.min(28.0, math.max(12.0, len * 0.22));
+    if (len <= 1e-6) return (end, end);
+    final safeStroke = math.max(0.5, strokeWidth);
+    final maxWing = len * 0.42;
+    final minWing = math.min(safeStroke * 3.5, maxWing);
+    final headLen = (len * 0.22).clamp(minWing, maxWing);
     final ang = math.atan2(dy, dx);
     final wing1 = Offset(
       end.dx - headLen * math.cos(ang - arrowWingAngleRad),
@@ -228,9 +227,13 @@ class EditableLine extends EditableShape {
   });
 
   /// Computes the two arrowhead wing endpoints at [end] for arrow lines
-  /// with identical length and ±32° angle relative to the reverse shaft.
+  /// with identical length and ±30° angle relative to the reverse shaft.
   (Offset, Offset) computeArrowWings() =>
-      EditableShape.computeSymmetricArrowWings(start, end);
+      EditableShape.computeSymmetricArrowWings(
+        start,
+        end,
+        strokeWidth: strokeWidth,
+      );
 
   /// Returns the shaft endpoint retracted slightly behind [end] when [isArrow]
   /// is true so the shaft never protrudes past the V-head vertex.
@@ -289,7 +292,27 @@ class EditableLine extends EditableShape {
 
   @override
   void paint(Canvas canvas, Paint paint) {
-    final shaftEnd = computeShaftEnd();
+    if (isArrow) {
+      paint
+        ..color = color
+        ..strokeWidth = strokeWidth
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.butt
+        ..strokeJoin = StrokeJoin.miter;
+      canvas.drawLine(start, end, paint);
+
+      final (wing1, wing2) = computeArrowWings();
+      paint
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.miter
+        ..strokeMiterLimit = EditableShape.defaultMiterLimit;
+      final headPath = Path()
+        ..moveTo(wing1.dx, wing1.dy)
+        ..lineTo(end.dx, end.dy)
+        ..lineTo(wing2.dx, wing2.dy);
+      canvas.drawPath(headPath, paint);
+      return;
+    }
     paint
       ..color = color
       ..strokeWidth = strokeWidth
@@ -297,21 +320,7 @@ class EditableLine extends EditableShape {
       ..strokeMiterLimit = EditableShape.defaultMiterLimit
       ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
       ..strokeJoin = squareCaps ? StrokeJoin.miter : StrokeJoin.round;
-    canvas.drawLine(start, shaftEnd, paint);
-    if (isArrow) {
-      final (wing1, wing2) = computeArrowWings();
-      paint.strokeJoin = EditableShape.resolveVertexJoin(
-        wing1,
-        end,
-        wing2,
-        squareCaps,
-      );
-      final headPath = Path()
-        ..moveTo(wing1.dx, wing1.dy)
-        ..lineTo(end.dx, end.dy)
-        ..lineTo(wing2.dx, wing2.dy);
-      canvas.drawPath(headPath, paint);
-    }
+    canvas.drawLine(start, end, paint);
   }
 
   @override

@@ -524,6 +524,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         strokeWidth: stroke.options.size,
         squareCaps: squareCaps,
       ),
+      DetectedParabola() || DetectedSine() => throw StateError(
+        'Smooth curve shapes are stored as Stroke objects, not EditableShape',
+      ),
     };
   }
 
@@ -537,6 +540,26 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
     final detected = ShapeRecognizer.recognize(stroke.rawCenterPoints);
     if (detected == null) return;
+
+    if (detected is DetectedParabola || detected is DetectedSine) {
+      final curvePts = detected is DetectedParabola
+          ? detected.points
+          : (detected as DetectedSine).points;
+      final curveStroke = Stroke.createSmoothCurve(
+        curvePoints: curvePts,
+        color: stroke.color,
+        strokeWidth: stroke.options.size,
+        squareCaps: stows.evoruSquareLineCaps.value,
+        page: page,
+        pageIndex: dragPageIndex!,
+      );
+      Pen.currentStroke = null;
+      page.insertStroke(curveStroke);
+      page.redrawStrokes();
+      history.recordChange(HistoricAdd(strokes: [curveStroke], images: []));
+      HapticFeedback.selectionClick();
+      return;
+    }
 
     final shape = _buildEditableShapeFromDetected(detected, stroke);
 

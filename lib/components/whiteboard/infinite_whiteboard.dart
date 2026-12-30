@@ -507,6 +507,34 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       return;
     }
 
+    if (detected is DetectedParabola || detected is DetectedSine) {
+      final curvePts = detected is DetectedParabola
+          ? detected.points
+          : (detected as DetectedSine).points;
+      final curveStroke = Stroke.createSmoothCurve(
+        curvePoints: curvePts,
+        color: stroke.color,
+        strokeWidth: stroke.options.size,
+        squareCaps: stows.evoruSquareLineCaps.value,
+        page: _virtualPage,
+        pageIndex: 0,
+      );
+      _strokes.add(curveStroke);
+      final dirtyCell = _spatialGrid.add(curveStroke);
+      if (dirtyCell != null) {
+        _pictureCache.invalidateCell(dirtyCell);
+      }
+      _history.record(AddStrokesOp([curveStroke]));
+      _currentStroke = null;
+      Pen.currentStroke = null;
+      _isDrawingStroke = false;
+      HapticFeedback.selectionClick();
+      setState(() {});
+      _repaintAll();
+      _scheduleAutosave();
+      return;
+    }
+
     final shape = _buildEditableShapeFromDetected(detected, stroke);
     _shapesController.snapNewShapeToNeighbors(shape);
     _shapesController.addShape(shape);
@@ -575,6 +603,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         color: stroke.color,
         strokeWidth: stroke.options.size,
         squareCaps: squareCaps,
+      ),
+      DetectedParabola() || DetectedSine() => throw StateError(
+        'Smooth curve shapes are stored as Stroke objects, not EditableShape',
       ),
     };
   }

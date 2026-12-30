@@ -39,6 +39,16 @@ class DetectedPolygon extends DetectedShape {
   DetectedPolygon(this.vertices);
 }
 
+class DetectedParabola extends DetectedShape {
+  final List<Offset> points;
+  DetectedParabola(this.points);
+}
+
+class DetectedSine extends DetectedShape {
+  final List<Offset> points;
+  DetectedSine(this.points);
+}
+
 class MultiStrokeArrowMatch {
   final Offset tail;
   final Offset tip;
@@ -265,14 +275,21 @@ class ShapeRecognizer {
             final far2 = d2a <= d2b ? w2.$2 : w2.$1;
 
             if (near1Dist <= tipTol && near2Dist <= tipTol) {
+              final minW = math.min(w1Len, w2Len);
+              final maxW = math.max(w1Len, w2Len);
+              if (minW / maxW < 0.35) continue;
               final v1 = far1 - tip;
               final v2 = far2 - tip;
               final dot1 = v1.dx * back.dx + v1.dy * back.dy;
               final dot2 = v2.dx * back.dx + v2.dy * back.dy;
               final cross1 = u.dx * v1.dy - u.dy * v1.dx;
               final cross2 = u.dx * v2.dy - u.dy * v2.dx;
-              if (dot1 > w1Len * 0.12 &&
-                  dot2 > w2Len * 0.12 &&
+              final wingCos =
+                  (v1.dx * v2.dx + v1.dy * v2.dy) / (w1Len * w2Len);
+              // Reject T-bars / collinear wings (wingCos <= -0.82) and L/K/7 shapes
+              if (dot1 > w1Len * 0.30 &&
+                  dot2 > w2Len * 0.30 &&
+                  wingCos > -0.82 &&
                   cross1 * cross2 < 0) {
                 return MultiStrokeArrowMatch(
                   tail: tail,
@@ -333,11 +350,19 @@ class ShapeRecognizer {
     final back = Offset(-u.dx, -u.dy);
     final v1 = arm1 - vertex;
     final v2 = arm2 - vertex;
+    final minArm = math.min(arm1Len, arm2Len);
+    final maxArm = math.max(arm1Len, arm2Len);
+    if (minArm / maxArm < 0.35) return null;
     final dot1 = v1.dx * back.dx + v1.dy * back.dy;
     final dot2 = v2.dx * back.dx + v2.dy * back.dy;
     final cross1 = u.dx * v1.dy - u.dy * v1.dx;
     final cross2 = u.dx * v2.dy - u.dy * v2.dx;
-    if (dot1 > arm1Len * 0.10 && dot2 > arm2Len * 0.10 && cross1 * cross2 < 0) {
+    final wingCos = (v1.dx * v2.dx + v1.dy * v2.dy) / (arm1Len * arm2Len);
+    // Reject T-bars (nearly collinear wings), L/7 corners, and K stems
+    if (dot1 > arm1Len * 0.30 &&
+        dot2 > arm2Len * 0.30 &&
+        wingCos > -0.82 &&
+        cross1 * cross2 < 0) {
       return MultiStrokeArrowMatch(
         tail: tail,
         tip: snapAngle(tail, tip),
@@ -565,6 +590,12 @@ class ShapeRecognizer {
     return DetectedPolygon(triVerts);
   }
 
+  /// Priority order (Shape Pen / explicit Hold-to-Snap):
+  /// 1. Closed shapes (`circle`/`oval`, `rect`, `triangle`)
+  /// 2. Straight `line`
+  /// 3. `arrow`
+  /// 4. `sine` (≥ 3 alternating extrema)
+  /// 5. `parabola` (1 extremum)
   static DetectedShape? recognize(List<Offset> rawPoints) {
     if (rawPoints.length < 2) return null;
 
@@ -572,8 +603,63 @@ class ShapeRecognizer {
     final start = rawPoints.first;
     final end = rawPoints.last;
     final chord = (end - start).distance;
+    final bounds = rawPoints.length >= 5 ? _computeBounds(rawPoints) : null;
+    final diag = bounds != null ? _hypot(bounds.width, bounds.height) : 0.0;
 
-    // Explicit Hold-to-Snap on short or long straight lines (>= 18 px, discarding < 18 px taps)
+    // 1. Closed shapes first (circle/oval, rect, triangle)
+    if (bounds != null &&
+        diag >= minShapeSpanPx &&
+        pathLen >= minShapeSpanPx &&
+        chord <= diag * 0.25) {
+      final pred = ShapeAI.predict(rawPoints, minConfidence: 0.68);
+      switch (pred.kind) {
+        case ShapeKind.oval:
+          final w = bounds.width;
+          final h = bounds.height;
+          final ratio = w / math.max(1e-6, h);
+          if (ratio >= 0.84 && ratio <= 1.19) {
+            final r = (w + h) * 0.25;
+            return DetectedOval(
+              Rect.fromCircle(center: bounds.center, radius: r),
+            );
+          }
+          return DetectedOval(bounds);
+
+        case ShapeKind.rect:
+          final w = bounds.width;
+          final h = bounds.height;
+          final ratio = w / math.max(1e-6, h);
+          if (ratio >= 0.85 && ratio <= 1.18) {
+            final side = (w + h) * 0.5;
+            return DetectedRect(
+              Rect.fromCenter(center: bounds.center, width: side, height: side),
+            );
+          }
+          return DetectedRect(bounds);
+
+        case ShapeKind.triangle:
+          final sampled = _resample(rawPoints, 64);
+          final simplified = _rdp(sampled, math.max(6.0, diag * 0.06));
+          final verts = _extractCleanClosedVertices(simplified, diag);
+          if (verts.length >= 3) {
+            return DetectedPolygon(
+              verts.length == 3 ? verts : _reduceToThreeVertices(verts),
+            );
+          }
+          break;
+
+        case ShapeKind.line:
+        case ShapeKind.arrow:
+        case ShapeKind.none:
+          final oval = _tryFitOvalOrCircle(rawPoints, bounds);
+          if (oval != null) return oval;
+          final tri = _tryFitStrictTriangle(rawPoints, diag);
+          if (tri != null) return tri;
+          break;
+      }
+    }
+
+    // 2. Straight line (>= 18 px, discarding < 18 px taps)
     if (chord >= holdToSnapMinLineLenPx &&
         pathLen >= holdToSnapMinLineLenPx &&
         (chord / pathLen) >= 0.90) {
@@ -590,29 +676,34 @@ class ShapeRecognizer {
       }
     }
 
-    // Single-stroke arrow on Hold-to-Snap
+    // 3. Single-stroke arrow
     final geomArrow = _tryFitSingleStrokeArrow(
       rawPoints,
       minShaftLen: 40.0,
     );
     if (geomArrow != null) return geomArrow;
 
-    // Chevron (<, >, ^, v) on Hold-to-Snap
+    // 3b. Chevron (<, >, ^, v)
     final geomChevron = _tryFitChevron(
       rawPoints,
       minArmLen: 16.0,
     );
     if (geomChevron != null) return geomChevron;
 
-    if (rawPoints.length < 5) return null;
-
-    final bounds = _computeBounds(rawPoints);
-    final diag = _hypot(bounds.width, bounds.height);
-    if (diag < minShapeSpanPx) return null;
-
+    if (rawPoints.length < 5 || bounds == null || diag < minShapeSpanPx) {
+      return null;
+    }
     if (pathLen < minShapeSpanPx) return null;
 
-    // Micro-IA MLP (14 -> 24 -> 16 -> 6)
+    // 4. Sine wave (>= 3 alternating extrema)
+    final sine = tryFitSineWave(rawPoints);
+    if (sine != null) return sine;
+
+    // 5. Parabola (1 extremum, vertical opening up or down)
+    final parabola = tryFitParabola(rawPoints);
+    if (parabola != null) return parabola;
+
+    // Fallback Micro-IA classification for open-ish shapes
     final pred = ShapeAI.predict(rawPoints, minConfidence: 0.68);
     switch (pred.kind) {
       case ShapeKind.line:
@@ -667,12 +758,437 @@ class ShapeRecognizer {
         final verts = _extractCleanClosedVertices(simplified, diag);
         if (verts.length < 3) return null;
         if (verts.length == 3) return DetectedPolygon(verts);
-        // Si quedaron >3 vértices, nos quedamos con los 3 de mayor curvatura / separación
         return DetectedPolygon(_reduceToThreeVertices(verts));
 
       case ShapeKind.none:
         return null;
     }
+  }
+
+  /// Solves a 3x3 linear system `A * x = b` via Gaussian elimination with
+  /// partial pivoting. Returns `null` when singular/ill-conditioned.
+  static List<double>? _solve3x3(List<List<double>> a, List<double> b) {
+    final m = [
+      [a[0][0], a[0][1], a[0][2], b[0]],
+      [a[1][0], a[1][1], a[1][2], b[1]],
+      [a[2][0], a[2][1], a[2][2], b[2]],
+    ];
+    for (int col = 0; col < 3; col++) {
+      int pivot = col;
+      double maxVal = m[col][col].abs();
+      for (int row = col + 1; row < 3; row++) {
+        final v = m[row][col].abs();
+        if (v > maxVal) {
+          maxVal = v;
+          pivot = row;
+        }
+      }
+      if (maxVal < 1e-10) return null;
+      if (pivot != col) {
+        final tmp = m[col];
+        m[col] = m[pivot];
+        m[pivot] = tmp;
+      }
+      final div = m[col][col];
+      for (int j = col; j < 4; j++) {
+        m[col][j] /= div;
+      }
+      for (int row = 0; row < 3; row++) {
+        if (row == col) continue;
+        final factor = m[row][col];
+        for (int j = col; j < 4; j++) {
+          m[row][j] -= factor * m[col][j];
+        }
+      }
+    }
+    return [m[0][3], m[1][3], m[2][3]];
+  }
+
+  /// Fits a quadratic curve `y = a*x^2 + b*x + c` via 3x3 least-squares
+  /// regression (vertical opening up `∪` or down `∩`), rejecting closed loops,
+  /// nearly straight lines, and sharp `V` corners.
+  static DetectedParabola? tryFitParabola(List<Offset> rawPoints) {
+    if (rawPoints.length < 10) return null;
+    final bounds = _computeBounds(rawPoints);
+    final w = bounds.width;
+    final h = bounds.height;
+    if (w < 30.0 || h < 20.0) return null;
+    final diag = _hypot(w, h);
+
+    // Reject closed shapes
+    if ((rawPoints.last - rawPoints.first).distance < diag * 0.25) return null;
+
+    // Must be mostly monotonic along X (prevents O, 6, loops, scribbles)
+    final dirSign = rawPoints.last.dx >= rawPoints.first.dx ? 1.0 : -1.0;
+    int monoSteps = 0;
+    int totalSteps = 0;
+    final backTol = math.max(1.5, w * 0.025);
+    for (int i = 1; i < rawPoints.length; i++) {
+      final dx = (rawPoints[i].dx - rawPoints[i - 1].dx) * dirSign;
+      if (dx.abs() < 1e-4) continue;
+      totalSteps++;
+      if (dx >= -backTol) monoSteps++;
+    }
+    if (totalSteps < 5 || (monoSteps / totalSteps) < 0.85) return null;
+
+    // Normalize X to [-1, 1] for numerical stability
+    final xMin = bounds.left;
+    final xMax = bounds.right;
+    final xMid = (xMin + xMax) * 0.5;
+    final xHalf = (xMax - xMin) * 0.5;
+    if (xHalf < 1e-4) return null;
+
+    final n = rawPoints.length;
+    double s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0;
+    double sy = 0, sxy = 0, sx2y = 0;
+    for (final p in rawPoints) {
+      final x = (p.dx - xMid) / xHalf;
+      final x2 = x * x;
+      final y = p.dy;
+      s0 += 1.0;
+      s1 += x;
+      s2 += x2;
+      s3 += x2 * x;
+      s4 += x2 * x2;
+      sy += y;
+      sxy += x * y;
+      sx2y += x2 * y;
+    }
+
+    final quadCoeffs = _solve3x3(
+      [
+        [s4, s3, s2],
+        [s3, s2, s1],
+        [s2, s1, s0],
+      ],
+      [sx2y, sxy, sy],
+    );
+    if (quadCoeffs == null) return null;
+    final a = quadCoeffs[0];
+    final b = quadCoeffs[1];
+    final c = quadCoeffs[2];
+
+    // Must have real vertical curvature (opening up or down) with vertex inside x range
+    if (a.abs() < h * 0.25) return null;
+    final vxNorm = -b / (2.0 * a);
+    if (vxNorm < -0.82 || vxNorm > 0.82) return null;
+
+    // Linear baseline RMSE
+    final denomLin = s0 * s2 - s1 * s1;
+    if (denomLin.abs() < 1e-9) return null;
+    final lm = (s0 * sxy - s1 * sy) / denomLin;
+    final lb = (sy - lm * s1) / s0;
+
+    double quadSq = 0.0;
+    double linSq = 0.0;
+    for (final p in rawPoints) {
+      final x = (p.dx - xMid) / xHalf;
+      final qy = a * x * x + b * x + c;
+      final ly = lm * x + lb;
+      final dq = p.dy - qy;
+      final dl = p.dy - ly;
+      quadSq += dq * dq;
+      linSq += dl * dl;
+    }
+    final quadRmse = math.sqrt(quadSq / n);
+    final linRmse = math.sqrt(linSq / n);
+
+    if (linRmse < 1e-4) return null;
+    if (quadRmse >= 0.45 * linRmse) return null;
+    if (quadRmse / diag >= 0.05) return null;
+
+    // Reject sharp 'V' corners: compare against piecewise-linear V anchored at extreme Y
+    int vIdx = 0;
+    double bestExtreme = a > 0 ? double.infinity : double.negativeInfinity;
+    for (int i = 0; i < n; i++) {
+      final y = rawPoints[i].dy;
+      if ((a > 0 && y < bestExtreme) || (a < 0 && y > bestExtreme)) {
+        bestExtreme = y;
+        vIdx = i;
+      }
+    }
+    final vPt = rawPoints[vIdx];
+    double vSq = 0.0;
+    for (int i = 0; i < n; i++) {
+      final p = rawPoints[i];
+      final d = i <= vIdx
+          ? distPointToSegment(p, rawPoints.first, vPt)
+          : distPointToSegment(p, vPt, rawPoints.last);
+      vSq += d * d;
+    }
+    final vRmse = math.sqrt(vSq / n);
+    if (vRmse < quadRmse * 0.90) return null;
+
+    // Also check fit residual specifically near the vertex
+    double nearVertSq = 0.0;
+    int nearCount = 0;
+    for (final p in rawPoints) {
+      final x = (p.dx - xMid) / xHalf;
+      if ((x - vxNorm).abs() <= 0.25) {
+        final qy = a * x * x + b * x + c;
+        final dq = p.dy - qy;
+        nearVertSq += dq * dq;
+        nearCount++;
+      }
+    }
+    if (nearCount >= 2) {
+      final nearRmse = math.sqrt(nearVertSq / nearCount);
+      if (nearRmse > diag * 0.055) return null;
+    }
+
+    // Resample 56 smooth points along the fitted parabola in world space
+    const sampleCount = 56;
+    final startX = rawPoints.first.dx;
+    final endX = rawPoints.last.dx;
+    final out = <Offset>[];
+    for (int i = 0; i < sampleCount; i++) {
+      final t = i / (sampleCount - 1);
+      final wx = startX + (endX - startX) * t;
+      final xn = (wx - xMid) / xHalf;
+      final wy = a * xn * xn + b * xn + c;
+      out.add(Offset(wx, wy));
+    }
+    return DetectedParabola(out);
+  }
+
+  /// Fits a sinusoid `y = y0 + c1*sin(ω*x) + c2*cos(ω*x)` in the frame aligned
+  /// with `u = normalize(last - first)` (supports tilted waves naturally).
+  ///
+  /// Requires mostly monotonic progress along `u`, at least 3 alternating
+  /// extrema (≥ 2 zero crossings of the detrended signal) with consistent peak
+  /// amplitudes, and tight normalized RMSE relative to wave amplitude (`< 0.12`).
+  static DetectedSine? tryFitSineWave(List<Offset> rawPoints) {
+    if (rawPoints.length < 12) return null;
+    final start = rawPoints.first;
+    final end = rawPoints.last;
+    final axis = end - start;
+    final axisLen = axis.distance;
+    if (axisLen < 60.0) return null;
+
+    final u = Offset(axis.dx / axisLen, axis.dy / axisLen);
+    final perp = Offset(-u.dy, u.dx);
+
+    // Project points onto (s along u, v along perp)
+    final sArr = <double>[];
+    final vArr = <double>[];
+    for (final p in rawPoints) {
+      final rel = p - start;
+      sArr.add(rel.dx * u.dx + rel.dy * u.dy);
+      vArr.add(rel.dx * perp.dx + rel.dy * perp.dy);
+    }
+
+    // Must progress mostly monotonically along u (rejects loops, S-shapes)
+    int monoSteps = 0;
+    int totalSteps = 0;
+    final backTol = math.max(1.5, axisLen * 0.025);
+    for (int i = 1; i < sArr.length; i++) {
+      final ds = sArr[i] - sArr[i - 1];
+      if (ds.abs() < 1e-4) continue;
+      totalSteps++;
+      if (ds >= -backTol) monoSteps++;
+    }
+    if (totalSteps < 8 || (monoSteps / totalSteps) < 0.82) return null;
+
+    final n = sArr.length;
+    // Linear detrend: v(s) = m*s + b
+    double sumS = 0, sumV = 0, sumSS = 0, sumSV = 0;
+    for (int i = 0; i < n; i++) {
+      sumS += sArr[i];
+      sumV += vArr[i];
+      sumSS += sArr[i] * sArr[i];
+      sumSV += sArr[i] * vArr[i];
+    }
+    final denomLin = n * sumSS - sumS * sumS;
+    if (denomLin.abs() < 1e-9) return null;
+    final lm = (n * sumSV - sumS * sumV) / denomLin;
+    final lb = (sumV - lm * sumS) / n;
+
+    final dArr = <double>[];
+    double maxAbsD = 0.0;
+    double linSq = 0.0;
+    for (int i = 0; i < n; i++) {
+      final d = vArr[i] - (lm * sArr[i] + lb);
+      dArr.add(d);
+      linSq += d * d;
+      if (d.abs() > maxAbsD) maxAbsD = d.abs();
+    }
+    final linRmse = math.sqrt(linSq / n);
+    if (maxAbsD < math.max(8.0, axisLen * 0.04)) return null;
+
+    // Smooth detrended signal slightly (3-tap moving average) to avoid noise extrema
+    final sm = List<double>.filled(n, 0.0);
+    for (int i = 0; i < n; i++) {
+      final prev = dArr[math.max(0, i - 1)];
+      final curr = dArr[i];
+      final next = dArr[math.min(n - 1, i + 1)];
+      sm[i] = (prev + 2.0 * curr + next) * 0.25;
+    }
+
+    // Count zero crossings of detrended signal
+    int zeroCrossings = 0;
+    int lastSign = 0;
+    final zEps = maxAbsD * 0.10;
+    for (final y in sm) {
+      if (y.abs() < zEps) continue;
+      final sign = y > 0 ? 1 : -1;
+      if (lastSign != 0 && sign != lastSign) zeroCrossings++;
+      lastSign = sign;
+    }
+    if (zeroCrossings < 2) return null;
+
+    // Find alternating extrema with prominence >= 25% of maxAbsD
+    final extrema = <(int idx, double val, int kind)>[];
+    for (int i = 1; i < n - 1; i++) {
+      final isMax = sm[i] >= sm[i - 1] && sm[i] >= sm[i + 1] && sm[i] > maxAbsD * 0.25;
+      final isMin = sm[i] <= sm[i - 1] && sm[i] <= sm[i + 1] && sm[i] < -maxAbsD * 0.25;
+      if (!isMax && !isMin) continue;
+      final kind = isMax ? 1 : -1;
+      if (extrema.isEmpty) {
+        extrema.add((i, sm[i], kind));
+      } else if (extrema.last.$3 == kind) {
+        if ((kind == 1 && sm[i] > extrema.last.$2) ||
+            (kind == -1 && sm[i] < extrema.last.$2)) {
+          extrema[extrema.length - 1] = (i, sm[i], kind);
+        }
+      } else {
+        extrema.add((i, sm[i], kind));
+      }
+    }
+    if (extrema.length < 3) return null;
+
+    // Check consistent peak amplitudes
+    double minPeak = double.infinity;
+    double maxPeak = 0.0;
+    for (final ex in extrema) {
+      final a = ex.$2.abs();
+      if (a < minPeak) minPeak = a;
+      if (a > maxPeak) maxPeak = a;
+    }
+    if (maxPeak <= 1e-4 || (minPeak / maxPeak) < 0.40) return null;
+
+    // Estimate initial frequency omega from average spacing between alternating extrema (half-period)
+    double halfPeriodSum = 0.0;
+    for (int i = 1; i < extrema.length; i++) {
+      halfPeriodSum += (sArr[extrema[i].$1] - sArr[extrema[i - 1].$1]).abs();
+    }
+    final avgHalfPeriod = halfPeriodSum / (extrema.length - 1);
+    if (avgHalfPeriod < 5.0) return null;
+    final omega0 = math.pi / avgHalfPeriod;
+
+    // Linear least-squares solver for y = y0 + c1*sin(omega*s) + c2*cos(omega*s)
+    (double y0, double c1, double c2, double rmse)? fitAtOmega(double omega) {
+      double sSin = 0, sCos = 0, sSin2 = 0, sCos2 = 0, sSinCos = 0;
+      double sY = 0, sYSin = 0, sYCos = 0;
+      for (int i = 0; i < n; i++) {
+        final si = math.sin(omega * sArr[i]);
+        final ci = math.cos(omega * sArr[i]);
+        final yi = vArr[i];
+        sSin += si;
+        sCos += ci;
+        sSin2 += si * si;
+        sCos2 += ci * ci;
+        sSinCos += si * ci;
+        sY += yi;
+        sYSin += yi * si;
+        sYCos += yi * ci;
+      }
+      final coeffs = _solve3x3(
+        [
+          [n.toDouble(), sSin, sCos],
+          [sSin, sSin2, sSinCos],
+          [sCos, sSinCos, sCos2],
+        ],
+        [sY, sYSin, sYCos],
+      );
+      if (coeffs == null) return null;
+      double sq = 0.0;
+      for (int i = 0; i < n; i++) {
+        final pred = coeffs[0] +
+            coeffs[1] * math.sin(omega * sArr[i]) +
+            coeffs[2] * math.cos(omega * sArr[i]);
+        final err = vArr[i] - pred;
+        sq += err * err;
+      }
+      return (coeffs[0], coeffs[1], coeffs[2], math.sqrt(sq / n));
+    }
+
+    // Coarse search [0.65 * omega0, 1.35 * omega0], then fine search around best
+    double bestOmega = omega0;
+    var bestFit = fitAtOmega(omega0);
+    for (int k = 0; k <= 24; k++) {
+      final w = omega0 * (0.65 + 0.70 * (k / 24.0));
+      final fit = fitAtOmega(w);
+      if (fit != null && (bestFit == null || fit.$4 < bestFit.$4)) {
+        bestFit = fit;
+        bestOmega = w;
+      }
+    }
+    if (bestFit == null) return null;
+    final coarseBest = bestOmega;
+    for (int k = -5; k <= 5; k++) {
+      final w = coarseBest * (1.0 + 0.08 * (k / 5.0));
+      final fit = fitAtOmega(w);
+      if (fit != null && fit.$4 < bestFit!.$4) {
+        bestFit = fit;
+        bestOmega = w;
+      }
+    }
+
+    final (y0, c1, c2, sinRmse) = bestFit!;
+    final waveAmp = _hypot(c1, c2);
+    if (waveAmp < math.max(8.0, axisLen * 0.04)) return null;
+    if ((sinRmse / waveAmp) >= 0.12) return null;
+    if (linRmse > 1e-4 && sinRmse >= 0.40 * linRmse) return null;
+
+    // Ensure sine beats a simple parabola in the rotated (s, v) frame
+    double qs0 = 0, qs1 = 0, qs2 = 0, qs3 = 0, qs4 = 0;
+    double qsy = 0, qsxy = 0, qsx2y = 0;
+    final sHalf = math.max(1.0, axisLen * 0.5);
+    for (int i = 0; i < n; i++) {
+      final xn = (sArr[i] - sHalf) / sHalf;
+      final x2 = xn * xn;
+      final yi = vArr[i];
+      qs0 += 1.0;
+      qs1 += xn;
+      qs2 += x2;
+      qs3 += x2 * xn;
+      qs4 += x2 * x2;
+      qsy += yi;
+      qsxy += xn * yi;
+      qsx2y += x2 * yi;
+    }
+    final qCoeffs = _solve3x3(
+      [
+        [qs4, qs3, qs2],
+        [qs3, qs2, qs1],
+        [qs2, qs1, qs0],
+      ],
+      [qsx2y, qsxy, qsy],
+    );
+    if (qCoeffs != null) {
+      double qSq = 0.0;
+      for (int i = 0; i < n; i++) {
+        final xn = (sArr[i] - sHalf) / sHalf;
+        final qy = qCoeffs[0] * xn * xn + qCoeffs[1] * xn + qCoeffs[2];
+        final err = vArr[i] - qy;
+        qSq += err * err;
+      }
+      final quadRmse = math.sqrt(qSq / n);
+      if (quadRmse > 1e-4 && sinRmse >= 0.55 * quadRmse) return null;
+    }
+
+    // Resample 80 smooth points along fitted sinusoid back into world space
+    const sampleCount = 80;
+    final out = <Offset>[];
+    for (int i = 0; i < sampleCount; i++) {
+      final s = axisLen * (i / (sampleCount - 1));
+      final v = y0 + c1 * math.sin(bestOmega * s) + c2 * math.cos(bestOmega * s);
+      out.add(Offset(
+        start.dx + u.dx * s + perp.dx * v,
+        start.dy + u.dy * s + perp.dy * v,
+      ));
+    }
+    return DetectedSine(out);
   }
 
   static List<Offset> _reduceToThreeVertices(List<Offset> verts) {

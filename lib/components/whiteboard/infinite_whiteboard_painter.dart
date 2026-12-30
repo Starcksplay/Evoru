@@ -240,6 +240,10 @@ void _drawDryOpaqueStroke(
   }
 
   if (stroke.isVectorShapeStroke) {
+    final resolvedWidth = math.max(rawSize, minVisibleWidth);
+    if (stroke.drawCanonicalArrowIfMatch(canvas, color, resolvedWidth)) {
+      return;
+    }
     final isSquare = stroke.hasSquareCaps;
     final paint = Paint()
       ..color = color
@@ -247,7 +251,7 @@ void _drawDryOpaqueStroke(
       ..strokeMiterLimit = 4.0
       ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
       ..strokeJoin = stroke.vectorPolylineJoin
-      ..strokeWidth = math.max(rawSize, minVisibleWidth);
+      ..strokeWidth = resolvedWidth;
     canvas.drawPath(stroke.vectorPolylinePath, paint);
     return;
   }
@@ -629,6 +633,10 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
     }
 
     if (stroke.isVectorShapeStroke) {
+      final resolvedWidth = math.max(rawSize, minVisibleWidth);
+      if (stroke.drawCanonicalArrowIfMatch(canvas, color, resolvedWidth)) {
+        return;
+      }
       final isSquare = stroke.hasSquareCaps;
       final shapePaint = Paint()
         ..color = color
@@ -636,7 +644,7 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
         ..strokeMiterLimit = 4.0
         ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
         ..strokeJoin = stroke.vectorPolylineJoin
-        ..strokeWidth = math.max(rawSize, minVisibleWidth);
+        ..strokeWidth = resolvedWidth;
       canvas.drawPath(stroke.vectorPolylinePath, shapePaint);
       return;
     }

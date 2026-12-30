@@ -164,13 +164,13 @@ class Stroke {
       points.length >= 2 &&
       toolId == .shapePen;
 
-  /// Canonical symmetric arrowhead wing half-angle (`32°` from `-u`).
-  static const double canonicalArrowWingAngleRad = 32.0 * pi / 180.0;
+  /// Canonical symmetric arrowhead wing half-angle (`30°` from `-u`).
+  static const double canonicalArrowWingAngleRad = 30.0 * pi / 180.0;
 
   /// Computes ONE canonical symmetric default arrowhead from shaft endpoints
-  /// [tail] -> [tip] (`u = normalize(tip - tail)`): equal wing lengths `L`
-  /// (proportional to shaft length, reasonably clamped) at exact `±32°` from `-u`,
-  /// anchored strictly to the exact shared center [tip] vertex.
+  /// [tail] -> [tip] (`u = normalize(tip - tail)`): equal wing lengths
+  /// clamped to `[min(strokeWidth * 3.5, L * 0.42), L * 0.42]` at exact `±30°`
+  /// from `-u`, anchored strictly to the exact shared center [tip] vertex.
   static ({Offset wing1, Offset wing2, double wingLength})
   computeCanonicalArrowWings(
     Offset tail,
@@ -188,11 +188,9 @@ class Stroke {
     final by = -uy;
 
     final safeStroke = max(0.5, strokeWidth);
-    final minWing = max(safeStroke * 2.2, 4.0);
-    final maxWing = min(shaftLen * 0.40, max(32.0, safeStroke * 7.0));
-    final wingLen = maxWing <= minWing
-        ? shaftLen * 0.25
-        : (shaftLen * 0.22).clamp(minWing, maxWing);
+    final maxWing = shaftLen * 0.42;
+    final minWing = min(safeStroke * 3.5, maxWing);
+    final wingLen = (shaftLen * 0.22).clamp(minWing, maxWing);
 
     final cosT = cos(canonicalArrowWingAngleRad);
     final sinT = sin(canonicalArrowWingAngleRad);
@@ -260,8 +258,48 @@ class Stroke {
     return stroke;
   }
 
+  /// Builds a regular `.sbn2`-compatible smooth curve [Stroke]
+  /// (`toolId: ToolId.shapePen`) from world-space sampled points.
+  static Stroke createSmoothCurve({
+    required List<Offset> curvePoints,
+    required Color color,
+    required double strokeWidth,
+    required bool squareCaps,
+    required HasSize page,
+    int pageIndex = 0,
+  }) {
+    final opts = StrokeOptions(
+      size: strokeWidth,
+      thinning: 0,
+      smoothing: 0,
+      streamline: 0,
+      isComplete: true,
+      simulatePressure: false,
+      start: StrokeEndOptions.start(cap: !squareCaps, taperEnabled: false),
+      end: StrokeEndOptions.end(cap: !squareCaps, taperEnabled: false),
+    );
+    final stroke = Stroke(
+      color: color,
+      pressureEnabled: false,
+      options: opts,
+      pageIndex: pageIndex,
+      page: page,
+      toolId: .shapePen,
+    );
+    stroke.points.addAll([
+      for (final p in curvePoints) PointVector(p.dx, p.dy, 0.5),
+    ]);
+    stroke.markPolygonNeedsUpdating();
+    return stroke;
+  }
+
   /// Detects the 5-vertex ShapePen arrow pattern `[start, tip, wing1, tip, wing2]`
   /// and returns its separated shaft and symmetric V-head geometry.
+  ///
+  /// The shaft terminates exactly at [tip] (`retractedShaftEnd == tip`) so that
+  /// when drawn with [StrokeCap.butt] beneath the continuous `±30°` mitered
+  /// V-head (`StrokeCap.round`, `miterLimit: 4.0`), there is zero gap and zero
+  /// side/front protrusion.
   ({Offset start, Offset tip, Offset wing1, Offset wing2, Offset retractedShaftEnd})?
   get vectorArrowGeometry {
     if (!isVectorShapeStroke) return null;
@@ -273,23 +311,55 @@ class Stroke {
     final tipB = Offset(simplified[3].x, simplified[3].y);
     final wing2 = Offset(simplified[4].x, simplified[4].y);
     if ((tipA - tipB).distance > max(1.5, options.size * 0.25)) return null;
-    final delta = tipA - start;
-    final len = delta.distance;
-    final retractFactor = hasSquareCaps ? 0.55 : 0.35;
-    final retract = len > 1e-6 ? min(options.size * retractFactor, len * 0.45) : 0.0;
-    final retractedShaftEnd = len > 1e-6
-        ? Offset(
-            tipA.dx - (delta.dx / len) * retract,
-            tipA.dy - (delta.dy / len) * retract,
-          )
-        : tipA;
     return (
       start: start,
       tip: tipA,
       wing1: wing1,
       wing2: wing2,
-      retractedShaftEnd: retractedShaftEnd,
+      retractedShaftEnd: tipA,
     );
+  }
+
+  /// Paints a canonical symmetric arrow bypassing `perfect_freehand` and
+  /// `evoruSquareLineCaps`:
+  /// - Shaft `tail -> tip` with [StrokeCap.butt] ending exactly at `tip`.
+  /// - V-head as ONE continuous path `wing1 -> tip -> wing2` with
+  ///   [StrokeJoin.miter] (`strokeMiterLimit: 4.0`) and [StrokeCap.round].
+  ///
+  /// Returns `true` if this stroke matched the canonical arrow pattern and was painted.
+  bool drawCanonicalArrowIfMatch(
+    Canvas canvas,
+    Color color,
+    double strokeWidth,
+  ) {
+    final arrow = vectorArrowGeometry;
+    if (arrow == null) return false;
+    final head = computeCanonicalArrowWings(
+      arrow.start,
+      arrow.tip,
+      strokeWidth: strokeWidth,
+    );
+    final shaftPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.butt
+      ..strokeJoin = StrokeJoin.miter;
+    canvas.drawLine(arrow.start, arrow.tip, shaftPaint);
+
+    final headPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.miter
+      ..strokeMiterLimit = 4.0;
+    final headPath = Path()
+      ..moveTo(head.wing1.dx, head.wing1.dy)
+      ..lineTo(arrow.tip.dx, arrow.tip.dy)
+      ..lineTo(head.wing2.dx, head.wing2.dy);
+    canvas.drawPath(headPath, headPaint);
+    return true;
   }
 
   /// Resolves the cleanest [StrokeJoin] for a vector polyline stroke:

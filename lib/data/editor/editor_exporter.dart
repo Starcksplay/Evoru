@@ -304,26 +304,35 @@ abstract class EditorExporter {
                       );
                       final arrow = stroke.vectorArrowGeometry;
                       if (arrow != null) {
+                        final head = Stroke.computeCanonicalArrowWings(
+                          arrow.start,
+                          arrow.tip,
+                          strokeWidth: stroke.options.size,
+                        );
                         pdfGraphics.setStrokeColor(strokeColor);
                         pdfGraphics.setLineWidth(stroke.options.size);
+                        pdfGraphics.setLineCap(PdfLineCap.butt);
                         pdfGraphics.drawLine(
                           arrow.start.dx,
                           pageSize.height - arrow.start.dy,
-                          arrow.retractedShaftEnd.dx,
-                          pageSize.height - arrow.retractedShaftEnd.dy,
+                          arrow.tip.dx,
+                          pageSize.height - arrow.tip.dy,
                         );
                         pdfGraphics.strokePath();
+                        pdfGraphics.setLineCap(PdfLineCap.round);
+                        pdfGraphics.setLineJoin(PdfLineJoin.miter);
+                        pdfGraphics.setMiterLimit(4.0);
                         pdfGraphics.moveTo(
-                          arrow.wing1.dx,
-                          pageSize.height - arrow.wing1.dy,
+                          head.wing1.dx,
+                          pageSize.height - head.wing1.dy,
                         );
                         pdfGraphics.lineTo(
                           arrow.tip.dx,
                           pageSize.height - arrow.tip.dy,
                         );
                         pdfGraphics.lineTo(
-                          arrow.wing2.dx,
-                          pageSize.height - arrow.wing2.dy,
+                          head.wing2.dx,
+                          pageSize.height - head.wing2.dy,
                         );
                       } else {
                         final pts = stroke.rawCenterPoints;
