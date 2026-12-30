@@ -538,58 +538,73 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     final stroke = Pen.currentStroke;
     if (stroke == null) return;
 
-    final detected = ShapeRecognizer.recognize(stroke.rawCenterPoints);
-    if (detected == null) return;
+    try {
+      final detected = ShapeRecognizer.recognize(stroke.rawCenterPoints);
+      if (detected == null) return;
 
-    if (detected is DetectedParabola || detected is DetectedSine) {
-      final curvePts = detected is DetectedParabola
-          ? detected.points
-          : (detected as DetectedSine).points;
-      final curveStroke = Stroke.createSmoothCurve(
-        curvePoints: curvePts,
-        color: stroke.color,
-        strokeWidth: stroke.options.size,
-        squareCaps: stows.evoruSquareLineCaps.value,
-        page: page,
-        pageIndex: dragPageIndex!,
-      );
+      if (detected is DetectedParabola || detected is DetectedSine) {
+        final curvePts = detected is DetectedParabola
+            ? detected.points
+            : (detected as DetectedSine).points;
+        if (curvePts.any((p) => !p.dx.isFinite || !p.dy.isFinite)) return;
+        final curveStroke = Stroke.createSmoothCurve(
+          curvePoints: curvePts,
+          color: stroke.color,
+          strokeWidth: stroke.options.size,
+          squareCaps: stows.evoruSquareLineCaps.value,
+          page: page,
+          pageIndex: dragPageIndex!,
+        );
+        Pen.currentStroke = null;
+        _isDrawingStroke = false;
+        _cancelHoldToSnap();
+        page.insertStroke(curveStroke);
+        page.redrawStrokes();
+        history.recordChange(HistoricAdd(strokes: [curveStroke], images: []));
+        HapticFeedback.selectionClick();
+        setState(() {});
+        autosaveAfterDelay();
+        return;
+      }
+
+      final shape = _buildEditableShapeFromDetected(detected, stroke);
+
+      stroke
+        ..options.isComplete = true
+        ..markPolygonNeedsUpdating();
       Pen.currentStroke = null;
-      page.insertStroke(curveStroke);
-      page.redrawStrokes();
-      history.recordChange(HistoricAdd(strokes: [curveStroke], images: []));
+      final controller = page.editableShapesController;
+      controller.snapNewShapeToNeighbors(shape);
+      controller.addShape(shape);
+      controller.beginLiveAdjustAfterSnap(
+        shape,
+        handleIndex: shape is EditableLine ? 1 : null,
+      );
+      _editingEditableShape = true;
+      _editableShapePageIndex = dragPageIndex;
+      _cancelHoldToSnap();
+      // 2-step Undo: 1st = raw freehand stroke added, 2nd = converted to EditableShape
+      history.recordChange(HistoricAdd(strokes: [stroke], images: []));
+      history.recordChange(
+        HistoricShapeConvert(
+          pageIndex: dragPageIndex!,
+          rawStroke: stroke,
+          shape: shape.clone(),
+        ),
+      );
       HapticFeedback.selectionClick();
-      return;
+      page.redrawStrokes();
+      setState(() {});
+      autosaveAfterDelay();
+    } catch (_) {
+      // Never leave hold-to-snap or gesture/scroll state trapped on recognition error
+      _cancelHoldToSnap();
+      _isDrawingStroke = false;
+      _editingEditableShape = false;
+      _editableShapePageIndex = null;
+      Pen.currentStroke = null;
+      if (mounted) setState(() {});
     }
-
-    final shape = _buildEditableShapeFromDetected(detected, stroke);
-
-    stroke
-      ..options.isComplete = true
-      ..markPolygonNeedsUpdating();
-    Pen.currentStroke = null;
-    final controller = page.editableShapesController;
-    controller.snapNewShapeToNeighbors(shape);
-    controller.addShape(shape);
-    controller.beginLiveAdjustAfterSnap(
-      shape,
-      handleIndex: shape is EditableLine ? 1 : null,
-    );
-    _editingEditableShape = true;
-    _editableShapePageIndex = dragPageIndex;
-    _cancelHoldToSnap();
-    // 2-step Undo: 1st = raw freehand stroke added, 2nd = converted to EditableShape
-    history.recordChange(HistoricAdd(strokes: [stroke], images: []));
-    history.recordChange(
-      HistoricShapeConvert(
-        pageIndex: dragPageIndex!,
-        rawStroke: stroke,
-        shape: shape.clone(),
-      ),
-    );
-    HapticFeedback.selectionClick();
-    page.redrawStrokes();
-    setState(() {});
-    autosaveAfterDelay();
   }
 
   @override
@@ -1973,7 +1988,29 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             newStroke.rawCenterPoints,
             enabled: true,
           );
-          if (detected != null) {
+          if (detected is DetectedParabola || detected is DetectedSine) {
+            final curvePts = detected is DetectedParabola
+                ? detected.points
+                : (detected as DetectedSine).points;
+            if (!curvePts.any((p) => !p.dx.isFinite || !p.dy.isFinite)) {
+              final curveStroke = Stroke.createSmoothCurve(
+                curvePoints: curvePts,
+                color: newStroke.color,
+                strokeWidth: newStroke.options.size,
+                squareCaps: stows.evoruSquareLineCaps.value,
+                page: page,
+                pageIndex: newStroke.pageIndex,
+              );
+              createPage(newStroke.pageIndex);
+              page.insertStroke(curveStroke);
+              page.redrawStrokes();
+              history.recordChange(
+                HistoricAdd(strokes: [curveStroke], images: []),
+              );
+              HapticFeedback.selectionClick();
+              return;
+            }
+          } else if (detected != null) {
             final shape = _buildEditableShapeFromDetected(detected, newStroke);
             createPage(newStroke.pageIndex);
             page.editableShapesController.snapNewShapeToNeighbors(shape);

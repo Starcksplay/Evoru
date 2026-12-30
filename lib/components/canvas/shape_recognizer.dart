@@ -131,7 +131,15 @@ class ShapeRecognizer {
 
     // Closed shapes only from here on (prevents open letters like C, U, S, 2, 3, 5)
     final isClosed = chord <= diag * 0.22;
-    if (!isClosed) return null;
+    if (!isClosed) {
+      // Open math curves on lift ONLY when large (>= strictLiftMinSpanPx) so
+      // handwriting letters (u, v, n, m, S, W) are never converted.
+      final sine = tryFitSineWave(rawPoints);
+      if (sine != null) return sine;
+      final parabola = tryFitParabola(rawPoints);
+      if (parabola != null) return parabola;
+      return null;
+    }
     if (bounds.width < strictLiftMinClosedDimPx ||
         bounds.height < strictLiftMinClosedDimPx) {
       return null;
@@ -815,21 +823,27 @@ class ShapeRecognizer {
     if (w < 30.0 || h < 20.0) return null;
     final diag = _hypot(w, h);
 
+    // Must be finite coordinates
+    for (final p in rawPoints) {
+      if (!p.dx.isFinite || !p.dy.isFinite) return null;
+    }
+
     // Reject closed shapes
     if ((rawPoints.last - rawPoints.first).distance < diag * 0.25) return null;
 
-    // Must be mostly monotonic along X (prevents O, 6, loops, scribbles)
+    // Soft monotonicity along X (allows minor inward hooks at tips while
+    // rejecting O, 6, closed loops, and scribbles)
     final dirSign = rawPoints.last.dx >= rawPoints.first.dx ? 1.0 : -1.0;
     int monoSteps = 0;
     int totalSteps = 0;
-    final backTol = math.max(1.5, w * 0.025);
+    final backTol = math.max(3.0, w * 0.06);
     for (int i = 1; i < rawPoints.length; i++) {
       final dx = (rawPoints[i].dx - rawPoints[i - 1].dx) * dirSign;
       if (dx.abs() < 1e-4) continue;
       totalSteps++;
       if (dx >= -backTol) monoSteps++;
     }
-    if (totalSteps < 5 || (monoSteps / totalSteps) < 0.85) return null;
+    if (totalSteps < 5 || (monoSteps / totalSteps) < 0.78) return null;
 
     // Normalize X to [-1, 1] for numerical stability
     final xMin = bounds.left;
@@ -869,9 +883,10 @@ class ShapeRecognizer {
     final c = quadCoeffs[2];
 
     // Must have real vertical curvature (opening up or down) with vertex inside x range
-    if (a.abs() < h * 0.25) return null;
+    if (!a.isFinite || !b.isFinite || !c.isFinite) return null;
+    if (a.abs() < h * 0.22) return null;
     final vxNorm = -b / (2.0 * a);
-    if (vxNorm < -0.82 || vxNorm > 0.82) return null;
+    if (!vxNorm.isFinite || vxNorm < -0.88 || vxNorm > 0.88) return null;
 
     // Linear baseline RMSE
     final denomLin = s0 * s2 - s1 * s1;
@@ -893,9 +908,9 @@ class ShapeRecognizer {
     final quadRmse = math.sqrt(quadSq / n);
     final linRmse = math.sqrt(linSq / n);
 
-    if (linRmse < 1e-4) return null;
+    if (!quadRmse.isFinite || !linRmse.isFinite || linRmse < 1e-4) return null;
     if (quadRmse >= 0.45 * linRmse) return null;
-    if (quadRmse / diag >= 0.05) return null;
+    if (quadRmse / diag >= 0.065) return null;
 
     // Reject sharp 'V' corners: compare against piecewise-linear V anchored at extreme Y
     int vIdx = 0;
@@ -933,7 +948,7 @@ class ShapeRecognizer {
     }
     if (nearCount >= 2) {
       final nearRmse = math.sqrt(nearVertSq / nearCount);
-      if (nearRmse > diag * 0.055) return null;
+      if (!nearRmse.isFinite || nearRmse > diag * 0.068) return null;
     }
 
     // Resample 56 smooth points along the fitted parabola in world space
@@ -946,6 +961,7 @@ class ShapeRecognizer {
       final wx = startX + (endX - startX) * t;
       final xn = (wx - xMid) / xHalf;
       final wy = a * xn * xn + b * xn + c;
+      if (!wx.isFinite || !wy.isFinite) return null;
       out.add(Offset(wx, wy));
     }
     return DetectedParabola(out);
@@ -959,11 +975,14 @@ class ShapeRecognizer {
   /// amplitudes, and tight normalized RMSE relative to wave amplitude (`< 0.12`).
   static DetectedSine? tryFitSineWave(List<Offset> rawPoints) {
     if (rawPoints.length < 12) return null;
+    for (final p in rawPoints) {
+      if (!p.dx.isFinite || !p.dy.isFinite) return null;
+    }
     final start = rawPoints.first;
     final end = rawPoints.last;
     final axis = end - start;
     final axisLen = axis.distance;
-    if (axisLen < 60.0) return null;
+    if (!axisLen.isFinite || axisLen < 60.0) return null;
 
     final u = Offset(axis.dx / axisLen, axis.dy / axisLen);
     final perp = Offset(-u.dy, u.dx);
@@ -1183,10 +1202,10 @@ class ShapeRecognizer {
     for (int i = 0; i < sampleCount; i++) {
       final s = axisLen * (i / (sampleCount - 1));
       final v = y0 + c1 * math.sin(bestOmega * s) + c2 * math.cos(bestOmega * s);
-      out.add(Offset(
-        start.dx + u.dx * s + perp.dx * v,
-        start.dy + u.dy * s + perp.dy * v,
-      ));
+      final wx = start.dx + u.dx * s + perp.dx * v;
+      final wy = start.dy + u.dy * s + perp.dy * v;
+      if (!wx.isFinite || !wy.isFinite) return null;
+      out.add(Offset(wx, wy));
     }
     return DetectedSine(out);
   }

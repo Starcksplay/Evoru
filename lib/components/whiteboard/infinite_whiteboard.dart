@@ -478,75 +478,91 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   void _triggerHoldToSnap() {
     final stroke = _currentStroke;
     if (stroke == null || stroke.points.length < 2) return;
-    final detected = ShapeRecognizer.recognize(stroke.rawCenterPoints);
-    if (detected == null) return;
+    try {
+      final detected = ShapeRecognizer.recognize(stroke.rawCenterPoints);
+      if (detected == null) return;
 
-    if (detected is DetectedArrow) {
-      final arrowStroke = Stroke.createCanonicalArrow(
-        tail: detected.start,
-        tip: detected.end,
-        color: stroke.color,
-        strokeWidth: stroke.options.size,
-        squareCaps: stows.evoruSquareLineCaps.value,
-        page: _virtualPage,
-        pageIndex: 0,
-      );
-      _strokes.add(arrowStroke);
-      final dirtyCell = _spatialGrid.add(arrowStroke);
-      if (dirtyCell != null) {
-        _pictureCache.invalidateCell(dirtyCell);
+      if (detected is DetectedArrow) {
+        final arrowStroke = Stroke.createCanonicalArrow(
+          tail: detected.start,
+          tip: detected.end,
+          color: stroke.color,
+          strokeWidth: stroke.options.size,
+          squareCaps: stows.evoruSquareLineCaps.value,
+          page: _virtualPage,
+          pageIndex: 0,
+        );
+        _strokes.add(arrowStroke);
+        final dirtyCell = _spatialGrid.add(arrowStroke);
+        if (dirtyCell != null) {
+          _pictureCache.invalidateCell(dirtyCell);
+        }
+        _history.record(AddStrokesOp([arrowStroke]));
+        _currentStroke = null;
+        Pen.currentStroke = null;
+        _isDrawingStroke = false;
+        _cancelHoldToSnap();
+        HapticFeedback.selectionClick();
+        setState(() {});
+        _repaintAll();
+        _scheduleAutosave();
+        return;
       }
-      _history.record(AddStrokesOp([arrowStroke]));
+
+      if (detected is DetectedParabola || detected is DetectedSine) {
+        final curvePts = detected is DetectedParabola
+            ? detected.points
+            : (detected as DetectedSine).points;
+        if (curvePts.any((p) => !p.dx.isFinite || !p.dy.isFinite)) return;
+        final curveStroke = Stroke.createSmoothCurve(
+          curvePoints: curvePts,
+          color: stroke.color,
+          strokeWidth: stroke.options.size,
+          squareCaps: stows.evoruSquareLineCaps.value,
+          page: _virtualPage,
+          pageIndex: 0,
+        );
+        _strokes.add(curveStroke);
+        final dirtyCell = _spatialGrid.add(curveStroke);
+        if (dirtyCell != null) {
+          _pictureCache.invalidateCell(dirtyCell);
+        }
+        _history.record(AddStrokesOp([curveStroke]));
+        _currentStroke = null;
+        Pen.currentStroke = null;
+        _isDrawingStroke = false;
+        _cancelHoldToSnap();
+        HapticFeedback.selectionClick();
+        setState(() {});
+        _repaintAll();
+        _scheduleAutosave();
+        return;
+      }
+
+      final shape = _buildEditableShapeFromDetected(detected, stroke);
+      _shapesController.snapNewShapeToNeighbors(shape);
+      _shapesController.addShape(shape);
+      _shapesController.selectedShape = shape;
+      _history.record(AddShapeOp(shape));
       _currentStroke = null;
       Pen.currentStroke = null;
       _isDrawingStroke = false;
+      _cancelHoldToSnap();
       HapticFeedback.selectionClick();
       setState(() {});
       _repaintAll();
       _scheduleAutosave();
-      return;
-    }
-
-    if (detected is DetectedParabola || detected is DetectedSine) {
-      final curvePts = detected is DetectedParabola
-          ? detected.points
-          : (detected as DetectedSine).points;
-      final curveStroke = Stroke.createSmoothCurve(
-        curvePoints: curvePts,
-        color: stroke.color,
-        strokeWidth: stroke.options.size,
-        squareCaps: stows.evoruSquareLineCaps.value,
-        page: _virtualPage,
-        pageIndex: 0,
-      );
-      _strokes.add(curveStroke);
-      final dirtyCell = _spatialGrid.add(curveStroke);
-      if (dirtyCell != null) {
-        _pictureCache.invalidateCell(dirtyCell);
-      }
-      _history.record(AddStrokesOp([curveStroke]));
+    } catch (_) {
+      _cancelHoldToSnap();
+      _isDrawingStroke = false;
+      _editingEditableShape = false;
       _currentStroke = null;
       Pen.currentStroke = null;
-      _isDrawingStroke = false;
-      HapticFeedback.selectionClick();
-      setState(() {});
-      _repaintAll();
-      _scheduleAutosave();
-      return;
+      if (mounted) {
+        setState(() {});
+        _repaintAll();
+      }
     }
-
-    final shape = _buildEditableShapeFromDetected(detected, stroke);
-    _shapesController.snapNewShapeToNeighbors(shape);
-    _shapesController.addShape(shape);
-    _shapesController.selectedShape = shape;
-    _history.record(AddShapeOp(shape));
-    _currentStroke = null;
-    Pen.currentStroke = null;
-    _isDrawingStroke = false;
-    HapticFeedback.selectionClick();
-    setState(() {});
-    _repaintAll();
-    _scheduleAutosave();
   }
 
   EditableShape _buildEditableShapeFromDetected(
@@ -1487,7 +1503,38 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
             _scheduleAutosave();
             return;
           }
-          if (detected != null) {
+          if (detected is DetectedParabola || detected is DetectedSine) {
+            final curvePts = detected is DetectedParabola
+                ? detected.points
+                : (detected as DetectedSine).points;
+            if (!curvePts.any((p) => !p.dx.isFinite || !p.dy.isFinite)) {
+              final curveStroke = Stroke.createSmoothCurve(
+                curvePoints: curvePts,
+                color: finished.color,
+                strokeWidth: finished.options.size,
+                squareCaps: stows.evoruSquareLineCaps.value,
+                page: _virtualPage,
+                pageIndex: 0,
+              );
+              _strokes.add(curveStroke);
+              final dirtyCell = _spatialGrid.add(curveStroke);
+              if (dirtyCell != null) {
+                _pictureCache.invalidateCell(dirtyCell);
+              }
+              _history.record(AddStrokesOp([curveStroke]));
+              _dirty = true;
+              _repaintDry();
+              _currentStroke = null;
+              _repaintLive();
+              HapticFeedback.selectionClick();
+              setState(() {});
+              _scheduleAutosave();
+              return;
+            }
+          }
+          if (detected != null &&
+              detected is! DetectedParabola &&
+              detected is! DetectedSine) {
             final shape = _buildEditableShapeFromDetected(detected, finished);
             _shapesController.snapNewShapeToNeighbors(shape);
             _shapesController.addShape(shape);

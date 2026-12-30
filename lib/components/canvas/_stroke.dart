@@ -303,14 +303,16 @@ class Stroke {
   ({Offset start, Offset tip, Offset wing1, Offset wing2, Offset retractedShaftEnd})?
   get vectorArrowGeometry {
     if (!isVectorShapeStroke) return null;
-    final simplified = simplifyCollinearPoints(points, tolerance: 0.6);
+    // Use tight tolerance (0.35) so short arrows and BSON-reloaded arrows
+    // never lose their shared tip vertex during collinear simplification.
+    final simplified = simplifyCollinearPoints(points, tolerance: 0.35);
     if (simplified.length != 5) return null;
     final start = Offset(simplified[0].x, simplified[0].y);
     final tipA = Offset(simplified[1].x, simplified[1].y);
     final wing1 = Offset(simplified[2].x, simplified[2].y);
     final tipB = Offset(simplified[3].x, simplified[3].y);
     final wing2 = Offset(simplified[4].x, simplified[4].y);
-    if ((tipA - tipB).distance > max(1.5, options.size * 0.25)) return null;
+    if ((tipA - tipB).distance > max(2.5, options.size * 0.6)) return null;
     return (
       start: start,
       tip: tipA,
@@ -407,10 +409,10 @@ class Stroke {
     if (points.isEmpty) return path;
     final arrow = vectorArrowGeometry;
     if (arrow != null) {
-      // Shaft retracted slightly behind tip + single continuous V-head subpath
+      // Shaft ending exactly at tip + single continuous V-head subpath
       path
         ..moveTo(arrow.start.dx, arrow.start.dy)
-        ..lineTo(arrow.retractedShaftEnd.dx, arrow.retractedShaftEnd.dy)
+        ..lineTo(arrow.tip.dx, arrow.tip.dy)
         ..moveTo(arrow.wing1.dx, arrow.wing1.dy)
         ..lineTo(arrow.tip.dx, arrow.tip.dy)
         ..lineTo(arrow.wing2.dx, arrow.wing2.dy);
