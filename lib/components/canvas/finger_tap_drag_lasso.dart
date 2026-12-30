@@ -54,10 +54,10 @@ enum _FingerLassoState { idle, firstDown, secondDownWaitingForDrag, activeLasso 
 class FingerTapDragLassoDetector {
   static const double edgeDeadZonePx = 24.0;
   static const int stylusCooldownMs = 400;
-  static const int firstTapMaxDurationMs = 250;
-  static const double firstTapMaxMovePx = 14.0;
-  static const int secondTapMaxDelayMs = 320;
-  static const double secondTapMaxDistancePx = 36.0;
+  static const int firstTapMaxDurationMs = 280;
+  static const double firstTapMaxMovePx = 16.0;
+  static const int secondTapMaxDelayMs = 380;
+  static const double secondTapMaxDistancePx = 44.0;
   static const double dragActivationThresholdPx = 10.0;
 
   _FingerLassoState _state = _FingerLassoState.idle;
@@ -73,7 +73,6 @@ class FingerTapDragLassoDetector {
 
   Offset? _secondDownPos;
 
-  bool _isStylusHovering = false;
   int _lastStylusActivityMs = -1000000;
 
   bool get isLassoActive => _state == _FingerLassoState.activeLasso;
@@ -81,7 +80,9 @@ class FingerTapDragLassoDetector {
       _state == _FingerLassoState.secondDownWaitingForDrag;
 
   void setStylusHovering(bool hovering, int timestampMs) {
-    _isStylusHovering = hovering;
+    // Only refresh the stylus activity timestamp while actively hovering;
+    // never hold a sticky boolean because Android does not fire a synthesized
+    // hover event when the stylus leaves hover range (only PointerExitEvent).
     if (hovering) {
       _lastStylusActivityMs = timestampMs;
     }
@@ -157,9 +158,8 @@ class FingerTapDragLassoDetector {
       return wasActive ? FingerLassoAction.cancel : FingerLassoAction.none;
     }
 
-    // Palm / stylus cooldown guard
-    if (_isStylusHovering ||
-        (timestampMs - _lastStylusActivityMs) < stylusCooldownMs) {
+    // Palm / stylus cooldown guard (covers both active hover and recent writing)
+    if ((timestampMs - _lastStylusActivityMs) < stylusCooldownMs) {
       _state = _FingerLassoState.idle;
       _trackedPointerId = null;
       _firstTapUpMs = null;

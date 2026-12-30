@@ -129,6 +129,16 @@ abstract class EditableShape {
           strokeWidth: strokeWidth,
           squareCaps: squareCaps,
         );
+      case 'chevron':
+        return EditableChevron(
+          id: id,
+          arm1: Offset(_parseDouble(json['ax1']), _parseDouble(json['ay1'])),
+          tip: Offset(_parseDouble(json['tx']), _parseDouble(json['ty'])),
+          arm2: Offset(_parseDouble(json['ax2']), _parseDouble(json['ay2'])),
+          color: color,
+          strokeWidth: strokeWidth,
+          squareCaps: squareCaps,
+        );
       default:
         return null;
     }
@@ -556,6 +566,108 @@ class EditablePolygon extends EditableShape {
       };
 }
 
+/// Open chevron / arrowhead (`<`, `>`, `^`, `v`) with 3 editable handles
+/// (`arm1`, `tip`, `arm2`) that snaps magnetically to line endpoints to form arrows.
+class EditableChevron extends EditableShape {
+  Offset arm1;
+  Offset tip;
+  Offset arm2;
+
+  EditableChevron({
+    required super.id,
+    required this.arm1,
+    required this.tip,
+    required this.arm2,
+    required super.color,
+    required super.strokeWidth,
+    super.squareCaps,
+  });
+
+  @override
+  List<Offset> get handles => [arm1, tip, arm2];
+
+  @override
+  List<Offset> get snapVertices => [tip, arm1, arm2];
+
+  @override
+  List<(Offset, Offset)> get snapSegments => [(arm1, tip), (tip, arm2)];
+
+  @override
+  void moveHandle(int handleIndex, Offset newPos) {
+    if (handleIndex == 0) arm1 = newPos;
+    if (handleIndex == 1) tip = newPos;
+    if (handleIndex == 2) arm2 = newPos;
+  }
+
+  @override
+  void translate(Offset delta) {
+    arm1 += delta;
+    tip += delta;
+    arm2 += delta;
+  }
+
+  @override
+  Rect get bounds {
+    final minX = math.min(arm1.dx, math.min(tip.dx, arm2.dx));
+    final minY = math.min(arm1.dy, math.min(tip.dy, arm2.dy));
+    final maxX = math.max(arm1.dx, math.max(tip.dx, arm2.dx));
+    final maxY = math.max(arm1.dy, math.max(tip.dy, arm2.dy));
+    return Rect.fromLTRB(minX, minY, maxX, maxY);
+  }
+
+  @override
+  List<Offset> samplePerimeterPoints() => [
+        arm1,
+        Offset.lerp(arm1, tip, 0.5)!,
+        tip,
+        Offset.lerp(tip, arm2, 0.5)!,
+        arm2,
+      ];
+
+  @override
+  void scaleAround(Offset pivot, double sx, double sy) {
+    arm1 = EditableShape.scalePoint(arm1, pivot, sx, sy);
+    tip = EditableShape.scalePoint(tip, pivot, sx, sy);
+    arm2 = EditableShape.scalePoint(arm2, pivot, sx, sy);
+  }
+
+  @override
+  bool hitTestBody(Offset pt, double tolerance) {
+    return ShapeRecognizer.distPointToSegment(pt, arm1, tip) <= tolerance ||
+        ShapeRecognizer.distPointToSegment(pt, tip, arm2) <= tolerance;
+  }
+
+  @override
+  void paint(Canvas canvas, Paint paint) {
+    paint
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = squareCaps ? StrokeJoin.miter : StrokeJoin.round;
+    final path = Path()
+      ..moveTo(arm1.dx, arm1.dy)
+      ..lineTo(tip.dx, tip.dy)
+      ..lineTo(arm2.dx, arm2.dy);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'type': 'chevron',
+        'id': id,
+        'color': color.value,
+        'strokeWidth': strokeWidth,
+        if (squareCaps) 'squareCaps': true,
+        'ax1': arm1.dx,
+        'ay1': arm1.dy,
+        'tx': tip.dx,
+        'ty': tip.dy,
+        'ax2': arm2.dx,
+        'ay2': arm2.dy,
+      };
+}
+
 class EditableShapesController {
   final List<EditableShape> shapes = [];
   EditableShape? selectedShape;
@@ -596,6 +708,50 @@ class EditableShapesController {
     if (!shapes.any((s) => s.id == shape.id)) {
       shapes.add(shape);
     }
+  }
+
+  /// Magnetically snaps a newly created [EditableChevron] (`<` / `>`) onto a
+  /// nearby [EditableLine] endpoint (or snaps a newly created [EditableLine]'s
+  /// endpoint onto a nearby [EditableChevron.tip]) to seamlessly form an arrow.
+  bool snapNewShapeToNeighbors(EditableShape shape, {double snapRadius = 28.0}) {
+    if (shape is EditableChevron) {
+      Offset? bestTarget;
+      double bestDist = snapRadius;
+      for (final other in shapes) {
+        if (other.id == shape.id) continue;
+        if (other is EditableLine) {
+          for (final endPt in [other.start, other.end]) {
+            final d = (shape.tip - endPt).distance;
+            if (d < bestDist) {
+              bestDist = d;
+              bestTarget = endPt;
+            }
+          }
+        }
+      }
+      if (bestTarget != null) {
+        shape.translate(bestTarget - shape.tip);
+        return true;
+      }
+    } else if (shape is EditableLine) {
+      bool snapped = false;
+      for (final other in shapes) {
+        if (other.id == shape.id) continue;
+        if (other is EditableChevron) {
+          final dStart = (shape.start - other.tip).distance;
+          final dEnd = (shape.end - other.tip).distance;
+          if (dEnd <= snapRadius && dEnd <= dStart) {
+            shape.end = other.tip;
+            snapped = true;
+          } else if (dStart <= snapRadius) {
+            shape.start = other.tip;
+            snapped = true;
+          }
+        }
+      }
+      return snapped;
+    }
+    return false;
   }
 
   bool removeById(String id) {
@@ -789,6 +945,17 @@ class EditableShapesController {
             lastSnap = snap;
             break;
           }
+        }
+      } else if (shape is EditableChevron) {
+        final snap = findSnapPoint(
+          rawPos: shape.tip,
+          excludeId: shape.id,
+          zoom: zoom,
+          allowEdgeSnap: false,
+        );
+        if (snap.kind == SnapKind.vertex) {
+          shape.translate(snap.point - shape.tip);
+          lastSnap = snap;
         }
       }
       return true;

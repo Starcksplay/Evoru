@@ -16,6 +16,13 @@ class DetectedArrow extends DetectedShape {
   DetectedArrow(this.start, this.end);
 }
 
+class DetectedChevron extends DetectedShape {
+  final Offset arm1;
+  final Offset tip;
+  final Offset arm2;
+  DetectedChevron(this.arm1, this.tip, this.arm2);
+}
+
 /// Sirve tanto para círculos perfectos (width == height) como para óvalos estirados.
 class DetectedOval extends DetectedShape {
   final Rect rect;
@@ -82,6 +89,10 @@ class ShapeRecognizer {
       minShaftLen: liftMinLineLenPx,
     );
     if (arrow != null) return arrow;
+
+    // 2b. Chevron / arrowhead (<, >, ^, v) check
+    final chevron = _tryFitChevron(rawPoints, minArmLen: 22.0);
+    if (chevron != null) return chevron;
 
     if (rawPoints.length < 6) return null;
     final bounds = _computeBounds(rawPoints);
@@ -195,6 +206,68 @@ class ShapeRecognizer {
     return DetectedArrow(start, snapAngle(start, tip));
   }
 
+  /// Detects an open chevron / arrowhead (`<`, `>`, `^`, `v`, or rotated)
+  /// formed by two straight arms meeting at a corner vertex [tip].
+  static DetectedChevron? _tryFitChevron(
+    List<Offset> rawPoints, {
+    required double minArmLen,
+  }) {
+    if (rawPoints.length < 5) return null;
+
+    final start = rawPoints.first;
+    final end = rawPoints.last;
+    final openGap = (end - start).distance;
+    // Must be open (not a closed triangle/circle)
+    if (openGap < minArmLen * 0.45) return null;
+
+    // Find vertex with maximum perpendicular distance from chord start->end
+    int tipIdx = -1;
+    double maxPerp = 0.0;
+    for (int i = 1; i < rawPoints.length - 1; i++) {
+      final d = distPointToSegment(rawPoints[i], start, end);
+      if (d > maxPerp) {
+        maxPerp = d;
+        tipIdx = i;
+      }
+    }
+    if (tipIdx <= 1 || tipIdx >= rawPoints.length - 2) return null;
+
+    final tip = rawPoints[tipIdx];
+    final arm1Len = (tip - start).distance;
+    final arm2Len = (end - tip).distance;
+    if (arm1Len < minArmLen || arm2Len < minArmLen) return null;
+
+    // Arms should be reasonably balanced (prevents long shafts with tiny hooks)
+    final minArm = math.min(arm1Len, arm2Len);
+    final maxArm = math.max(arm1Len, arm2Len);
+    if (minArm / maxArm < 0.45) return null;
+
+    // Corner angle between ~25° and ~130°
+    final u1 = _normalize(start - tip);
+    final u2 = _normalize(end - tip);
+    final dot = u1.dx * u2.dx + u1.dy * u2.dy;
+    if (dot < -0.65 || dot > 0.90) return null;
+
+    // Both arms must be straight
+    final arm1Pts = rawPoints.sublist(0, tipIdx + 1);
+    final arm2Pts = rawPoints.sublist(tipIdx);
+    final arm1Path = _pathLength(arm1Pts);
+    final arm2Path = _pathLength(arm2Pts);
+    if (arm1Path <= 0.0 || arm2Path <= 0.0) return null;
+    if (arm1Len / arm1Path < 0.90 || arm2Len / arm2Path < 0.90) return null;
+
+    final maxDev1 = math.max(6.0, arm1Len * 0.12);
+    for (int i = 1; i < tipIdx; i++) {
+      if (distPointToSegment(rawPoints[i], start, tip) > maxDev1) return null;
+    }
+    final maxDev2 = math.max(6.0, arm2Len * 0.12);
+    for (int i = tipIdx + 1; i < rawPoints.length - 1; i++) {
+      if (distPointToSegment(rawPoints[i], tip, end) > maxDev2) return null;
+    }
+
+    return DetectedChevron(start, tip, end);
+  }
+
   static bool _fitsRectEdgesStrictly(
     List<Offset> pts,
     Rect bounds,
@@ -281,6 +354,13 @@ class ShapeRecognizer {
       minShaftLen: 40.0,
     );
     if (geomArrow != null) return geomArrow;
+
+    // Chevron (<, >, ^, v) on Hold-to-Snap
+    final geomChevron = _tryFitChevron(
+      rawPoints,
+      minArmLen: 16.0,
+    );
+    if (geomChevron != null) return geomChevron;
 
     if (rawPoints.length < 5) return null;
 

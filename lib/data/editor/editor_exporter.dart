@@ -381,6 +381,20 @@ abstract class EditorExporter {
                         clockwise: false,
                       );
                       pdfGraphics.strokePath();
+                    } else if (shape is EditableChevron) {
+                      pdfGraphics.moveTo(
+                        shape.arm1.dx,
+                        pageSize.height - shape.arm1.dy,
+                      );
+                      pdfGraphics.lineTo(
+                        shape.tip.dx,
+                        pageSize.height - shape.tip.dy,
+                      );
+                      pdfGraphics.lineTo(
+                        shape.arm2.dx,
+                        pageSize.height - shape.arm2.dy,
+                      );
+                      pdfGraphics.strokePath();
                     } else if (shape is EditablePolygon &&
                         shape.vertices.length >= 2) {
                       pdfGraphics.moveTo(

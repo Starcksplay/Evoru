@@ -258,5 +258,50 @@ void main() {
       expect(moveAction.type, FingerLassoActionType.none);
       expect(det.isLassoActive, isFalse);
     });
+
+    test('after stylus hovers and moves away (no exit event), tap + drag after >=400ms DOES activate lasso', () {
+      final det = FingerTapDragLassoDetector();
+      // Stylus hovered at t=1000, then moved away without sending a synthesized hover event
+      det.setStylusHovering(true, 1000);
+
+      // At t=1500 (>= 400ms later), user performs tap + drag with 1 finger
+      det.onPointerDown(
+        pointerId: 10,
+        kind: PointerDeviceKind.touch,
+        position: const Offset(400, 400),
+        timestampMs: 1500,
+        screenSize: screen,
+        enabled: true,
+        isTextEditing: false,
+      );
+      det.onPointerUp(
+        pointerId: 10,
+        kind: PointerDeviceKind.touch,
+        position: const Offset(401, 401),
+        timestampMs: 1580,
+        enabled: true,
+        isTextEditing: false,
+      );
+      det.onPointerDown(
+        pointerId: 11,
+        kind: PointerDeviceKind.touch,
+        position: const Offset(404, 402),
+        timestampMs: 1700,
+        screenSize: screen,
+        enabled: true,
+        isTextEditing: false,
+      );
+      final startAction = det.onPointerMove(
+        pointerId: 11,
+        kind: PointerDeviceKind.touch,
+        position: const Offset(430, 402),
+        timestampMs: 1730,
+        enabled: true,
+        isTextEditing: false,
+      );
+
+      expect(startAction.type, FingerLassoActionType.start);
+      expect(det.isLassoActive, isTrue);
+    });
   });
 }

@@ -261,6 +261,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     if (page.renderBox == null) return;
 
     HapticFeedback.selectionClick();
+    if (Pen.currentStroke != null) {
+      Pen.currentStroke = null;
+    }
     if (currentTool is! Select) {
       _toolBeforeFingerLasso ??= currentTool;
       currentTool = Select.currentSelect;
@@ -481,6 +484,15 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         squareCaps: squareCaps,
         isArrow: true,
       ),
+      DetectedChevron(:final arm1, :final tip, :final arm2) => EditableChevron(
+        id: id,
+        arm1: arm1,
+        tip: tip,
+        arm2: arm2,
+        color: stroke.color,
+        strokeWidth: stroke.options.size,
+        squareCaps: squareCaps,
+      ),
       DetectedOval(:final rect) => EditableOval(
         id: id,
         rect: rect,
@@ -523,6 +535,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       ..markPolygonNeedsUpdating();
     Pen.currentStroke = null;
     final controller = page.editableShapesController;
+    controller.snapNewShapeToNeighbors(shape);
     controller.addShape(shape);
     controller.beginLiveAdjustAfterSnap(
       shape,
@@ -1061,6 +1074,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   double? currentPressure;
   bool isDrawGesture(ScaleStartDetails details) {
     if (coreInfo.readOnly) return false;
+    if (_canvasGestureDetectorKey.currentState?.isFingerLassoActive ?? false) {
+      return false;
+    }
 
     CanvasImage.activeListener
         .notifyListenersPlease(); // un-select active image
@@ -1926,6 +1942,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           if (detected != null) {
             final shape = _buildEditableShapeFromDetected(detected, newStroke);
             createPage(newStroke.pageIndex);
+            page.editableShapesController.snapNewShapeToNeighbors(shape);
             page.editableShapesController.addShape(shape);
             page.redrawStrokes();
             history.recordChange(HistoricAdd(strokes: [newStroke], images: []));

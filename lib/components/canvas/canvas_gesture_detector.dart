@@ -454,6 +454,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   // 1-finger Tap + Drag -> Instant Lasso detector
   final _fingerLassoDetector = FingerTapDragLassoDetector();
   bool _fingerLassoActive = false;
+  bool get isFingerLassoActive => _fingerLassoActive;
   Matrix4? _preSecondTapTransform;
 
   void _handleFingerLassoAction(FingerLassoAction action) {

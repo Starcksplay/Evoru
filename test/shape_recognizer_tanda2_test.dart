@@ -111,4 +111,85 @@ void main() {
       expect(ShapeRecognizer.recognize(tapPts), isNull);
     });
   });
+
+  group('Chevron (< / >) recognition & magnetic arrow snapping', () {
+    test('recognizes ">" chevron on lift and Hold-to-Snap with 3 editable handles', () {
+      final chevronPts = <Offset>[
+        ..._sampleLine(const Offset(150, 80), const Offset(180, 100), steps: 6),
+        ..._sampleLine(const Offset(180, 100), const Offset(150, 120), steps: 6)
+            .skip(1),
+      ];
+
+      final onLift = ShapeRecognizer.recognizeOnLift(chevronPts, enabled: true);
+      expect(onLift, isA<DetectedChevron>());
+      final holdSnap = ShapeRecognizer.recognize(chevronPts);
+      expect(holdSnap, isA<DetectedChevron>());
+
+      final c = onLift as DetectedChevron;
+      final editable = EditableChevron(
+        id: 'chev_1',
+        arm1: c.arm1,
+        tip: c.tip,
+        arm2: c.arm2,
+        color: const Color(0xFF000000),
+        strokeWidth: 3.0,
+        squareCaps: true,
+      );
+      expect(editable.handles, hasLength(3));
+
+      // JSON roundtrip preserves chevron and squareCaps
+      final restored = EditableShape.fromJson(editable.toJson());
+      expect(restored, isA<EditableChevron>());
+      expect((restored as EditableChevron).tip, editable.tip);
+      expect(restored.squareCaps, isTrue);
+    });
+
+    test('line drawn next to ">" chevron snaps to chevron tip to form an arrow (and vice versa)', () {
+      final controller = EditableShapesController();
+      final chevron = EditableChevron(
+        id: 'chev_snap',
+        arm1: const Offset(175, 85),
+        tip: const Offset(200, 100),
+        arm2: const Offset(175, 115),
+        color: const Color(0xFF000000),
+        strokeWidth: 3.0,
+      );
+      controller.addShape(chevron);
+
+      // Line ending 12px away from chevron tip -> snaps right onto tip (200, 100)
+      final line = EditableLine(
+        id: 'line_snap',
+        start: const Offset(80, 100),
+        end: const Offset(188, 102),
+        color: const Color(0xFF000000),
+        strokeWidth: 3.0,
+      );
+      final snappedLine = controller.snapNewShapeToNeighbors(line);
+      expect(snappedLine, isTrue);
+      expect(line.end, const Offset(200, 100));
+
+      // Reverse case: chevron drawn 10px from a line's endpoint snaps onto the line's endpoint
+      final controller2 = EditableShapesController();
+      final existingLine = EditableLine(
+        id: 'line_base',
+        start: const Offset(50, 200),
+        end: const Offset(180, 200),
+        color: const Color(0xFF000000),
+        strokeWidth: 3.0,
+      );
+      controller2.addShape(existingLine);
+
+      final nearChevron = EditableChevron(
+        id: 'chev_near',
+        arm1: const Offset(165, 185),
+        tip: const Offset(190, 202), // 10.2px from (180, 200)
+        arm2: const Offset(165, 215),
+        color: const Color(0xFF000000),
+        strokeWidth: 3.0,
+      );
+      final snappedChev = controller2.snapNewShapeToNeighbors(nearChevron);
+      expect(snappedChev, isTrue);
+      expect(nearChevron.tip, const Offset(180, 200));
+    });
+  });
 }
