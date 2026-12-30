@@ -249,6 +249,7 @@ class _Translations$evoru$es extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$es patterns = _Translations$evoru$patterns$es._(_root);
 	@override late final _Translations$evoru$shapes$es shapes = _Translations$evoru$shapes$es._(_root);
 	@override late final _Translations$evoru$editor$es editor = _Translations$evoru$editor$es._(_root);
+	@override late final _Translations$evoru$whiteboard$es whiteboard = _Translations$evoru$whiteboard$es._(_root);
 	@override late final _Translations$evoru$exportPdf$es exportPdf = _Translations$evoru$exportPdf$es._(_root);
 	@override late final _Translations$evoru$cover$es cover = _Translations$evoru$cover$es._(_root);
 	@override late final _Translations$evoru$penTuning$es penTuning = _Translations$evoru$penTuning$es._(_root);
@@ -1116,9 +1117,32 @@ class _Translations$evoru$editor$es extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Preciso';
 	@override String get resizeTooltip => 'Redimensionar';
 	@override String get hideToolbarTooltip => 'Ocultar barra';
+	@override String get showToolbarLabel => 'Herramientas';
 	@override String get autoShapeOnLiftTooltip => 'Auto-formas al soltar';
 	@override String get recolorPenTooltip => 'Cambiar color de tinta';
 	@override String get recolorPenSize => 'Tamaño';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$es extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$es._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Infinita';
+	@override String get modeA4 => 'Hoja A4';
+	@override String get resetCenterTooltip => 'Volver al centro';
+	@override String get clearBoardTitle => 'Limpiar pizarra';
+	@override String get clearBoardConfirm => '¿Seguro que querés borrar todos los trazos de la pizarra infinita?';
+	@override String get clearBoardAction => 'Limpiar';
+	@override String get saveAsNoteTitle => 'Guardar como nota';
+	@override String get nothingToSave => 'No hay nada para guardar';
+	@override String get noteNameLabel => 'Nombre de la nota';
+	@override String get clearAfterSave => 'Limpiar pizarra después de guardar';
+	@override String get saveAction => 'Guardar';
+	@override String savedAsSnack({required Object name}) => 'Guardada como "${name}"';
+	@override String get defaultNotePrefix => 'Pizarra';
 }
 
 // Path: evoru.exportPdf

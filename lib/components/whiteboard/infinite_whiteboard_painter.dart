@@ -45,10 +45,14 @@ class InfiniteCellPictureCache {
   }
 
   /// Called ONLY on pinch/zoom END (never mid-pinch). Invalidates cached
-  /// cell Pictures only if [scale] crossed a `0.15 / 0.45 / 1.0` LOD threshold.
+  /// cell Pictures when [scale] crosses a LOD tier or changes by >18% from
+  /// the last recorded scale so stroke LOD (`shouldUseHighQualityPath`) stays exact.
   bool maybeInvalidateOnZoomEnd(double scale) {
     final nextTier = InfiniteAdaptiveInk.lodTierForScale(scale);
-    if (nextTier != _lodTier) {
+    final ratio = _recordScale > 0
+        ? (scale > _recordScale ? scale / _recordScale : _recordScale / scale)
+        : 2.0;
+    if (nextTier != _lodTier || ratio >= 1.18) {
       _lodTier = nextTier;
       _recordScale = scale;
       invalidateAll();
@@ -158,7 +162,11 @@ void _drawDryHighlighterStroke(
     return;
   }
 
-  if (size * scale < 1.0) {
+  final useHighQuality = InfiniteAdaptiveInk.shouldUseHighQualityPath(
+    stroke,
+    scale,
+  );
+  if (!useHighQuality && size * scale < 1.0) {
     final linePaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
@@ -170,7 +178,7 @@ void _drawDryHighlighterStroke(
   }
 
   canvas.drawPath(
-    scale >= 0.45 ? stroke.highQualityPath : stroke.lowQualityPath,
+    useHighQuality ? stroke.highQualityPath : stroke.lowQualityPath,
     fillPaint,
   );
 }
@@ -243,8 +251,13 @@ void _drawDryOpaqueStroke(
     return;
   }
 
-  // Prevent zoomed-out disappearance when strokeSize * z < 1.0
-  if (rawSize * scale < 1.0) {
+  final useHighQuality = InfiniteAdaptiveInk.shouldUseHighQualityPath(
+    stroke,
+    scale,
+  );
+
+  // Prevent zoomed-out disappearance for genuinely tiny strokes on screen
+  if (!useHighQuality && rawSize * scale < 1.0) {
     final fallbackPaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
@@ -258,7 +271,7 @@ void _drawDryOpaqueStroke(
   final fillPaint = Paint()
     ..color = color
     ..style = PaintingStyle.fill;
-  final polygon = scale >= 0.45
+  final polygon = useHighQuality
       ? stroke.highQualityPolygon
       : stroke.lowQualityPolygon;
   if (polygon.length < 3) {
@@ -271,7 +284,7 @@ void _drawDryOpaqueStroke(
     canvas.drawPath(stroke.livePreviewPath, fallbackPaint);
     return;
   }
-  final path = scale >= 0.45 ? stroke.highQualityPath : stroke.lowQualityPath;
+  final path = useHighQuality ? stroke.highQualityPath : stroke.lowQualityPath;
   canvas.drawPath(path, fillPaint);
 }
 
@@ -539,6 +552,80 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
     if (stroke.toolId == .highlighter) {
       color = color.withAlpha(Highlighter.alpha);
     }
+
+    if (stroke is CircleStroke) {
+      final shapePaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = math.max(stroke.options.size, 1.0 / scale);
+      canvas.drawCircle(stroke.center, stroke.radius, shapePaint);
+      return;
+    }
+
+    if (stroke is RectangleStroke) {
+      final strokeSize = math.max(stroke.options.size, 1.0 / scale);
+      final isSquare = stroke.hasSquareCaps;
+      final shapePaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeMiterLimit = 4.0
+        ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+        ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
+        ..strokeWidth = strokeSize;
+      if (isSquare) {
+        canvas.drawRect(stroke.rect, shapePaint);
+      } else {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            stroke.rect,
+            Radius.circular(strokeSize / 4),
+          ),
+          shapePaint,
+        );
+      }
+      return;
+    }
+
+    if (stroke.isVectorShapeStroke) {
+      final isSquare = stroke.hasSquareCaps;
+      final shapePaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeMiterLimit = 4.0
+        ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+        ..strokeJoin = stroke.vectorPolylineJoin
+        ..strokeWidth = math.max(stroke.options.size, 1.0 / scale);
+      canvas.drawPath(stroke.vectorPolylinePath, shapePaint);
+      return;
+    }
+
+    if (_isDotStroke(stroke)) {
+      final first = stroke.points.first;
+      final fillPaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.fill;
+      final r = math.max(stroke.options.size * 0.5, 0.5 / scale);
+      canvas.drawCircle(Offset(first.x, first.y), r, fillPaint);
+      return;
+    }
+
+    final useHighQuality = InfiniteAdaptiveInk.shouldUseHighQualityPath(
+      stroke,
+      scale,
+    );
+    if (useHighQuality) {
+      final poly = stroke.highQualityPolygon;
+      if (poly.length >= 3) {
+        final fillPaint = Paint()
+          ..color = color
+          ..style = PaintingStyle.fill;
+        canvas.drawPath(stroke.highQualityPath, fillPaint);
+        return;
+      }
+    }
+
     final livePaint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke

@@ -7,6 +7,7 @@ home:
     home: Domov
     browse: Brskaj
     whiteboard: Tabla
+    trash: "Koš"
     settings: Nastavitve
   titles:
     home: Nedavni zapiski
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: Običajen
     intensityBold: Izrazit
     lineThicknessTitle: Privzeta debelina črt
+    receiveBetaUpdatesTitle: "Prejemaj različice Beta (Razvijalci)"
+    receiveBetaUpdatesSubtitle: "Omogoča prenos predizdajnih testnih različic pred stabilno izdajo"
+    checkForUpdatesTitle: "Preveri posodobitve"
+    checkForUpdatesSubtitle: "Različica v$version • Kanal: $channel"
+    updateChannelStable: "Stabilni"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "Preverjanje posodobitev..."
+    upToDate: "Že imate najnovejšo različico (v$version)"
+    updateCheckError: "Posodobitev ni bilo mogoče preveriti. Preverite internetno povezavo."
+    updateAvailableTitle: "Na voljo je posodobitev"
+    updateSizeLabel: "Velikost: $size MB"
+    updateDownloadAndInstall: "Prenesi in namesti"
+    updateDownloading: "Prenašanje posodobitve..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Prenos preklican"
+    updateDownloadError: "Prenos ni uspel: $error"
+    updatePermissionNeeded: "V nastavitvah sistema Android omogočite »Dovoli iz tega vira« in znova tapnite Namesti."
+    updateOpenSettings: "Odpri nastavitve"
+    updateInstallNow: "Namesti"
+    updateCancel: "Prekliči"
+    updateClose: "Zapri"
+    updateLater: "Pozneje"
+    notifyUpdatesTitle: "Obveščaj o novih posodobitvah"
+    notifyUpdatesSubtitle: "Redno preverjaj v ozadju in opozori, ko je na voljo nova različica"
+    updateMissingBetaApkWarning: "Opozorilo: ta izdaja ne vključuje datoteke Beta APK. Namestitev stabilne različice bo odstranila razdelek Eksperimentalno, dokler znova ne namestite različice Beta."
+    lenovoStylusButtonTitle: "Gumb pisala Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Držite za začasno radirko, dvokliknite za laso"
+    fingerTapDragLassoTitle: "Poteza lasa s prstom: tap + vlečenje"
+    fingerTapDragLassoSubtitle: "Tapnite enkrat, nato tapnite in povlecite z enim prstom za takojšen laso"
+    squareLineCapsTitle: "Kvadratni zaključki črt in oblik"
+    squareLineCapsSubtitle: "Uporabi ostre 90° kvadratne zaključke in vogale pri novih črtah, oblikah in tabelah"
+    recolorPenAutoOpenColorBarTitle: "Samodejno odpri barve ob uporabi čopiča za prebarvanje"
+    recolorPenAutoOpenColorBarSubtitle: "Če je izklopljeno, aktivira čopič brez odpiranja palete in barvo izberete prek gumba za barve"
+    whiteboardScreenConstantInkTitle: "Prilagodljiva debelina črnila na neskončni tabli"
+    whiteboardScreenConstantInkSubtitle: "Ohranja vidno enakomerno debelino novih potez na zaslonu ne glede na povečavo"
   patterns:
     graph: Milimetrski papir
     isometric: Izometrična mreža
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "Natančno"
     resizeTooltip: "Spremeni velikost"
     hideToolbarTooltip: "Skrij orodno vrstico"
+    showToolbarLabel: "Orodja"
+    autoShapeOnLiftTooltip: "Samodejne oblike ob dvigu"
+    recolorPenTooltip: "Prebarvaj črnilo"
+    recolorPenSize: "Velikost konice"
+  whiteboard:
+    modeInfinite: "Neskončna"
+    modeA4: "List A4"
+    resetCenterTooltip: "Nazaj na sredino"
+    clearBoardTitle: "Počisti tablo"
+    clearBoardConfirm: "Ali res želite izbrisati vse poteze z neskončne table?"
+    clearBoardAction: "Počisti"
+    saveAsNoteTitle: "Shrani kot beležko"
+    nothingToSave: "Ni vsebine za shranjevanje"
+    noteNameLabel: "Ime beležke"
+    clearAfterSave: "Počisti tablo po shranjevanju"
+    saveAction: "Shrani"
+    savedAsSnack: "Shranjeno kot \"$name\""
+    defaultNotePrefix: "Tabla"
   exportPdf:
     title: "Izvozi v PDF"
+    titleImages: "Izvozi kot slike"
     pageCount: "Ta dokument ima $n strani."
+    mergeAllInOnePdf: "Združi vse strani v en PDF"
+    mergeSelectedInOnePdf: "Združi izbrane strani v en PDF"
+    fileNameLabel: "Ime datoteke"
+    selectPagesHint: "Tapnite strani, ki jih želite izvoziti:"
     pagesHint: "Strani (npr. 1, 3, 5-8)"
     currentPageOnly: "Samo str. $n"
     exportButton: "Izvozi"

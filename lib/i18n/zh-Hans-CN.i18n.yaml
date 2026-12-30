@@ -7,6 +7,7 @@ home:
     home: 首页
     browse: 全部笔记
     whiteboard: 白板
+    trash: "回收站"
     settings: 设置
   titles:
     home: 最近笔记
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: 正常
     intensityBold: 清晰
     lineThicknessTitle: 默认线条粗细
+    receiveBetaUpdatesTitle: "接收 Beta 版本（开发者）"
+    receiveBetaUpdatesSubtitle: "允许在稳定版发布前下载预发布测试版"
+    checkForUpdatesTitle: "检查更新"
+    checkForUpdatesSubtitle: "版本 v$version • 渠道：$channel"
+    updateChannelStable: "稳定版"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "正在检查更新..."
+    upToDate: "当前已是最新版本 (v$version)"
+    updateCheckError: "无法检查更新，请检查网络连接。"
+    updateAvailableTitle: "发现新版本"
+    updateSizeLabel: "大小：$size MB"
+    updateDownloadAndInstall: "下载并安装"
+    updateDownloading: "正在下载更新..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "已取消下载"
+    updateDownloadError: "下载失败：$error"
+    updatePermissionNeeded: "请在 Android 设置中开启“允许来自此来源的应用”，然后重新点击安装。"
+    updateOpenSettings: "打开设置"
+    updateInstallNow: "安装"
+    updateCancel: "取消"
+    updateClose: "关闭"
+    updateLater: "稍后"
+    notifyUpdatesTitle: "新版本更新通知"
+    notifyUpdatesSubtitle: "在后台定期检查并在有新版本时提醒"
+    updateMissingBetaApkWarning: "注意：此版本不包含 Beta APK。安装稳定版后将隐藏“实验性功能”区域，直到再次安装 Beta 版本。"
+    lenovoStylusButtonTitle: "Lenovo Tab Pen Plus 按键"
+    lenovoStylusButtonSubtitle: "长按切换临时橡皮擦，双击切换套索"
+    fingerTapDragLassoTitle: "单指套索手势：轻点 + 拖动"
+    fingerTapDragLassoSubtitle: "轻点一次后立即单指按住拖动即可触发临时套索"
+    squareLineCapsTitle: "线条与图形使用直角端点"
+    squareLineCapsSubtitle: "在新绘制的线条、图形和表格上使用利落的 90° 方形端点和拐角"
+    recolorPenAutoOpenColorBarTitle: "使用改色笔刷时自动展开颜色栏"
+    recolorPenAutoOpenColorBarSubtitle: "关闭后仅激活笔刷而不弹出调色板，可通过颜色按钮选色"
+    whiteboardScreenConstantInkTitle: "无限白板自适应笔迹粗细"
+    whiteboardScreenConstantInkSubtitle: "无论缩放比例如何，使新笔画在屏幕上保持恒定的视觉粗细"
   patterns:
     graph: 工程网格
     isometric: 等距网格
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "精确"
     resizeTooltip: "调整大小"
     hideToolbarTooltip: "隐藏工具栏"
+    showToolbarLabel: "工具"
+    autoShapeOnLiftTooltip: "抬笔自动成图"
+    recolorPenTooltip: "更改墨水颜色"
+    recolorPenSize: "笔尖大小"
+  whiteboard:
+    modeInfinite: "无限画布"
+    modeA4: "A4 纸张"
+    resetCenterTooltip: "回到中心"
+    clearBoardTitle: "清空白板"
+    clearBoardConfirm: "确定要清除无限白板上的所有笔画吗？"
+    clearBoardAction: "清空"
+    saveAsNoteTitle: "另存为笔记"
+    nothingToSave: "没有可保存的内容"
+    noteNameLabel: "笔记名称"
+    clearAfterSave: "保存后清空白板"
+    saveAction: "保存"
+    savedAsSnack: "已保存为“$name”"
+    defaultNotePrefix: "白板"
   exportPdf:
     title: "导出为 PDF"
+    titleImages: "导出为图片"
     pageCount: "此文档共有 $n 页。"
+    mergeAllInOnePdf: "将所有页面合并为一个 PDF"
+    mergeSelectedInOnePdf: "将所选页面合并为一个 PDF"
+    fileNameLabel: "文件名"
+    selectPagesHint: "点击要导出的页面："
     pagesHint: "页码（例如：1, 3, 5-8）"
     currentPageOnly: "仅第 $n 页"
     exportButton: "导出"

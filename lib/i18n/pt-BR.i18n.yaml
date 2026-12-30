@@ -7,6 +7,7 @@ home:
     home: Início
     browse: Explorar
     whiteboard: Quadro branco
+    trash: "Lixeira"
     settings: Configurações
   titles:
     home: Notas recentes
@@ -505,6 +506,41 @@ evoru:
     intensityNormal: Normal
     intensityBold: Forte
     lineThicknessTitle: Espessura de linha padrão
+    receiveBetaUpdatesTitle: "Receber versões Beta (Desenvolvedores)"
+    receiveBetaUpdatesSubtitle: "Permite baixar versões preliminares de teste antes do lançamento estável"
+    checkForUpdatesTitle: "Verificar atualizações"
+    checkForUpdatesSubtitle: "Versão v$version • Canal: $channel"
+    updateChannelStable: "Estável"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "Verificando atualizações..."
+    upToDate: "Você já tem a versão mais recente (v$version)"
+    updateCheckError: "Não foi possível verificar atualizações. Confira sua conexão com a internet."
+    updateAvailableTitle: "Atualização disponível"
+    updateSizeLabel: "Tamanho: $size MB"
+    updateDownloadAndInstall: "Baixar e instalar"
+    updateDownloading: "Baixando atualização..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Download cancelado"
+    updateDownloadError: "Falha no download: $error"
+    updatePermissionNeeded: "Ative «Permitir desta fonte» nas configurações do Android e toque em Instalar novamente."
+    updateOpenSettings: "Abrir configurações"
+    updateInstallNow: "Instalar"
+    updateCancel: "Cancelar"
+    updateClose: "Fechar"
+    updateLater: "Mais tarde"
+    notifyUpdatesTitle: "Notificar novas atualizações"
+    notifyUpdatesSubtitle: "Verificar periodicamente em segundo plano e avisar quando houver uma nova versão"
+    updateMissingBetaApkWarning: "Aviso: esta versão não inclui um APK Beta. Instalar a versão Estável removerá a seção Experimental até você instalar uma versão Beta novamente."
+    lenovoStylusButtonTitle: "Botão da Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Segure para borracha temporária, clique duplo para laço"
+    fingerTapDragLassoTitle: "Gesto de laço com o dedo: tocar + arrastar"
+    fingerTapDragLassoSubtitle: "Toque uma vez e em seguida toque e arraste com um dedo para ativar o laço instantâneo"
+    squareLineCapsTitle: "Pontas quadradas em linhas e formas"
+    squareLineCapsSubtitle: "Usar pontas e cantos retos de 90° em novas linhas, formas e tabelas"
+    recolorPenAutoOpenColorBarTitle: "Abrir cores automaticamente ao usar o pincel de recolorir"
+    recolorPenAutoOpenColorBarSubtitle: "Quando desativado, ativa o pincel sem abrir a paleta para escolher a cor pelo botão de cores"
+    whiteboardScreenConstantInkTitle: "Espessura adaptativa ao zoom no quadro infinito"
+    whiteboardScreenConstantInkSubtitle: "Mantém os novos traços com espessura visual constante na tela independentemente do zoom"
   patterns:
     graph: Papel milimetrado
     isometric: Isométrico
@@ -529,9 +565,32 @@ evoru:
     eraserPrecise: "Preciso"
     resizeTooltip: "Redimensionar"
     hideToolbarTooltip: "Ocultar barra"
+    showToolbarLabel: "Ferramentas"
+    autoShapeOnLiftTooltip: "Auto-formas ao soltar"
+    recolorPenTooltip: "Mudar cor da tinta"
+    recolorPenSize: "Tamanho da ponta"
+  whiteboard:
+    modeInfinite: "Infinito"
+    modeA4: "Folha A4"
+    resetCenterTooltip: "Voltar ao centro"
+    clearBoardTitle: "Limpar quadro"
+    clearBoardConfirm: "Tem certeza de que deseja apagar todos os traços do quadro infinito?"
+    clearBoardAction: "Limpar"
+    saveAsNoteTitle: "Salvar como nota"
+    nothingToSave: "Não há nada para salvar"
+    noteNameLabel: "Nome da nota"
+    clearAfterSave: "Limpar quadro após salvar"
+    saveAction: "Salvar"
+    savedAsSnack: "Salva como \"$name\""
+    defaultNotePrefix: "Quadro"
   exportPdf:
     title: "Exportar para PDF"
+    titleImages: "Exportar como imagens"
     pageCount: "Este documento tem $n páginas."
+    mergeAllInOnePdf: "Unir todas as páginas em um único PDF"
+    mergeSelectedInOnePdf: "Unir páginas selecionadas em um único PDF"
+    fileNameLabel: "Nome do arquivo"
+    selectPagesHint: "Toque nas páginas que deseja exportar:"
     pagesHint: "Páginas (ex: 1, 3, 5-8)"
     currentPageOnly: "Apenas pág. $n"
     exportButton: "Exportar"

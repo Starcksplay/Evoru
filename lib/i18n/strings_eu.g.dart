@@ -250,6 +250,7 @@ class _Translations$evoru$eu extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$eu patterns = _Translations$evoru$patterns$eu._(_root);
 	@override late final _Translations$evoru$shapes$eu shapes = _Translations$evoru$shapes$eu._(_root);
 	@override late final _Translations$evoru$editor$eu editor = _Translations$evoru$editor$eu._(_root);
+	@override late final _Translations$evoru$whiteboard$eu whiteboard = _Translations$evoru$whiteboard$eu._(_root);
 	@override late final _Translations$evoru$exportPdf$eu exportPdf = _Translations$evoru$exportPdf$eu._(_root);
 	@override late final _Translations$evoru$cover$eu cover = _Translations$evoru$cover$eu._(_root);
 	@override late final _Translations$evoru$penTuning$eu penTuning = _Translations$evoru$penTuning$eu._(_root);
@@ -265,6 +266,7 @@ class _Translations$home$tabs$eu extends Translations$home$tabs$en {
 	@override String get home => 'Eroslana';
 	@override String get browse => 'Sartu';
 	@override String get whiteboard => 'Tablero zenbatzaileak';
+	@override String get trash => 'Zakarrontzia';
 	@override String get settings => 'Itazkiak';
 }
 
@@ -1033,6 +1035,41 @@ class _Translations$evoru$settings$eu extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Normala';
 	@override String get intensityBold => 'Lodia';
 	@override String get lineThicknessTitle => 'Lerro-lodiera lehenetsia';
+	@override String get receiveBetaUpdatesTitle => 'Jaso Beta bertsioak (Garatzaileak)';
+	@override String get receiveBetaUpdatesSubtitle => 'Bertsio egonkorra baino lehen probako aurre-bertsioak deskargatzea ahalbidetzen du';
+	@override String get checkForUpdatesTitle => 'Bilatu eguneratzeak';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'v${version} bertsioa • Kanala: ${channel}';
+	@override String get updateChannelStable => 'Egonkorra';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => 'Eguneratzeak bilatzen...';
+	@override String upToDate({required Object version}) => 'Dagoeneko azken bertsioa duzu (v${version})';
+	@override String get updateCheckError => 'Ezin izan dira eguneratzeak egiaztatu. Begiratu zure Interneteko konexioa.';
+	@override String get updateAvailableTitle => 'Eguneratzea eskuragarri';
+	@override String updateSizeLabel({required Object size}) => 'Tamaina: ${size} MB';
+	@override String get updateDownloadAndInstall => 'Deskargatu eta instalatu';
+	@override String get updateDownloading => 'Eguneratzea deskargatzen...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (%${percent})';
+	@override String get updateDownloadCancelled => 'Deskarga bertan behera utzita';
+	@override String updateDownloadError({required Object error}) => 'Deskargak huts egin du: ${error}';
+	@override String get updatePermissionNeeded => 'Gaitu «Baimendu iturri honetatik» Android-eko ezarpenetan eta sakatu berriro Instalatu.';
+	@override String get updateOpenSettings => 'Ireki ezarpenak';
+	@override String get updateInstallNow => 'Instalatu';
+	@override String get updateCancel => 'Utzi';
+	@override String get updateClose => 'Itxi';
+	@override String get updateLater => 'Geroago';
+	@override String get notifyUpdatesTitle => 'Jakinarazi eguneratze berriak';
+	@override String get notifyUpdatesSubtitle => 'Aldian-aldian bigarren planoan egiaztatu eta abisatu bertsio berri bat dagoenean';
+	@override String get updateMissingBetaApkWarning => 'Abisua: bertsio honek ez dakar Beta APKrik. Bertsio egonkorra instalatzeak Esperimentala atala kenduko du berriro Beta bat instalatu arte.';
+	@override String get lenovoStylusButtonTitle => 'Lenovo Tab Pen Plus botoia';
+	@override String get lenovoStylusButtonSubtitle => 'Eduki sakatuta aldi baterako borragomarako, klik bikoitza lazorako';
+	@override String get fingerTapDragLassoTitle => 'Hatz-lazo keinua: ukitu + arrastatu';
+	@override String get fingerTapDragLassoSubtitle => 'Ukitu behin, gero ukitu eta arrastatu hatz batekin berehalako lazorako';
+	@override String get squareLineCapsTitle => 'Mutur karratuak lerro eta formetan';
+	@override String get squareLineCapsSubtitle => 'Erabili 90°-ko mutur eta izkina karratu garbiak lerro, forma eta taula berrietan';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Ireki koloreak automatikoki kolorez aldatzeko pintzelarekin';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Desgaituta dagoenean, pintzela paleta ireki gabe aktibatzen du kolore-botoitik aukeratzeko';
+	@override String get whiteboardScreenConstantInkTitle => 'Tinta-tamaina moldakorra arbel infinituan';
+	@override String get whiteboardScreenConstantInkSubtitle => 'Trazu berrien lodiera pantailan konstante mantentzen du zoom-maila edozein dela ere';
 }
 
 // Path: evoru.patterns
@@ -1081,6 +1118,32 @@ class _Translations$evoru$editor$eu extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Zehatza';
 	@override String get resizeTooltip => 'Aldatu tamaina';
 	@override String get hideToolbarTooltip => 'Ezkutatu barra';
+	@override String get showToolbarLabel => 'Tresnak';
+	@override String get autoShapeOnLiftTooltip => 'Auto-formak altxatzean';
+	@override String get recolorPenTooltip => 'Aldatu tintaren kolorea';
+	@override String get recolorPenSize => 'Puntaren tamaina';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$eu extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Infinitua';
+	@override String get modeA4 => 'A4 orria';
+	@override String get resetCenterTooltip => 'Itzuli erdira';
+	@override String get clearBoardTitle => 'Garbitu arbela';
+	@override String get clearBoardConfirm => 'Ziur zaude arbel infinituko trazu guztiak ezabatu nahi dituzula?';
+	@override String get clearBoardAction => 'Garbitu';
+	@override String get saveAsNoteTitle => 'Gorde ohar gisa';
+	@override String get nothingToSave => 'Ez dago ezer gordetzeko';
+	@override String get noteNameLabel => 'Oharraren izena';
+	@override String get clearAfterSave => 'Garbitu arbela gorde ondoren';
+	@override String get saveAction => 'Gorde';
+	@override String savedAsSnack({required Object name}) => '"${name}" gisa gordeta';
+	@override String get defaultNotePrefix => 'Arbela';
 }
 
 // Path: evoru.exportPdf
@@ -1091,7 +1154,12 @@ class _Translations$evoru$exportPdf$eu extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'Esportatu PDFra';
+	@override String get titleImages => 'Esportatu irudi gisa';
 	@override String pageCount({required Object n}) => 'Dokumentu honek ${n} orri ditu.';
+	@override String get mergeAllInOnePdf => 'Batu orri guztiak PDF bakar batean';
+	@override String get mergeSelectedInOnePdf => 'Batu hautatutako orriak PDF bakar batean';
+	@override String get fileNameLabel => 'Fitxategiaren izena';
+	@override String get selectPagesHint => 'Ukitu esportatu nahi dituzun orriak:';
 	@override String get pagesHint => 'Orriak (adib. 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => '${n}. orria bakarrik';
 	@override String get exportButton => 'Esportatu';

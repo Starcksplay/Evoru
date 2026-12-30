@@ -7,6 +7,7 @@ home:
     home: Główna
     browse: Przeglądaj
     whiteboard: Tablica
+    trash: "Kosz"
     settings: Ustawienia
   titles:
     home: Ostatnie notatki
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: Normalny
     intensityBold: Wyrazisty
     lineThicknessTitle: Domyślna grubość linii
+    receiveBetaUpdatesTitle: "Otrzymuj wersje Beta (Programiści)"
+    receiveBetaUpdatesSubtitle: "Pozwala pobierać przedpremierowe wersje testowe przed wydaniem stabilnym"
+    checkForUpdatesTitle: "Sprawdź aktualizacje"
+    checkForUpdatesSubtitle: "Wersja v$version • Kanał: $channel"
+    updateChannelStable: "Stabilny"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "Sprawdzanie aktualizacji..."
+    upToDate: "Masz już najnowszą wersję (v$version)"
+    updateCheckError: "Nie udało się sprawdzić aktualizacji. Sprawdź połączenie z internetem."
+    updateAvailableTitle: "Dostępna aktualizacja"
+    updateSizeLabel: "Rozmiar: $size MB"
+    updateDownloadAndInstall: "Pobierz i zainstaluj"
+    updateDownloading: "Pobieranie aktualizacji..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Pobieranie anulowane"
+    updateDownloadError: "Błąd pobierania: $error"
+    updatePermissionNeeded: "Włącz „Zezwalaj z tego źródła” w ustawieniach Androida i ponownie dotknij Zainstaluj."
+    updateOpenSettings: "Otwórz ustawienia"
+    updateInstallNow: "Zainstaluj"
+    updateCancel: "Anuluj"
+    updateClose: "Zamknij"
+    updateLater: "Później"
+    notifyUpdatesTitle: "Powiadamiaj o nowych aktualizacjach"
+    notifyUpdatesSubtitle: "Sprawdzaj okresowo w tle i powiadamiaj, gdy dostępna jest nowa wersja"
+    updateMissingBetaApkWarning: "Uwaga: to wydanie nie zawiera pliku APK Beta. Instalacja wersji Stabilnej usunie sekcję Eksperymentalne do czasu ponownej instalacji wersji Beta."
+    lenovoStylusButtonTitle: "Przycisk rysika Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Przytrzymaj, aby włączyć tymczasową gumkę; kliknij dwukrotnie, aby włączyć lasso"
+    fingerTapDragLassoTitle: "Gest lassa palcem: dotknij + przeciągnij"
+    fingerTapDragLassoSubtitle: "Dotknij raz, a następnie dotknij i przeciągnij jednym palcem, aby włączyć szybkie lasso"
+    squareLineCapsTitle: "Kwadratowe zakończenia linii i kształtów"
+    squareLineCapsSubtitle: "Używaj ostrych zakończeń i narożników 90° dla nowych linii, kształtów i tabel"
+    recolorPenAutoOpenColorBarTitle: "Automatycznie otwieraj kolory przy pędzlu zmiany koloru"
+    recolorPenAutoOpenColorBarSubtitle: "Gdy wyłączone, aktywuje pędzel bez otwierania palety, a kolor wybierzesz przyciskiem kolorów"
+    whiteboardScreenConstantInkTitle: "Adaptacyjna grubość tuszu na nieskończonej tablicy"
+    whiteboardScreenConstantInkSubtitle: "Utrzymuje stałą widoczną grubość nowych kresek na ekranie niezależnie od powiększenia"
   patterns:
     graph: Papier milimetrowy
     isometric: Izometryczny
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "Precyzyjny"
     resizeTooltip: "Zmień rozmiar"
     hideToolbarTooltip: "Ukryj pasek"
+    showToolbarLabel: "Narzędzia"
+    autoShapeOnLiftTooltip: "Auto-kształty po oderwaniu rysika"
+    recolorPenTooltip: "Zmień kolor tuszu"
+    recolorPenSize: "Rozmiar końcówki"
+  whiteboard:
+    modeInfinite: "Nieskończona"
+    modeA4: "Arkusz A4"
+    resetCenterTooltip: "Wróć na środek"
+    clearBoardTitle: "Wyczyść tablicę"
+    clearBoardConfirm: "Czy na pewno chcesz usunąć wszystkie kreski z nieskończonej tablicy?"
+    clearBoardAction: "Wyczyść"
+    saveAsNoteTitle: "Zapisz jako notatkę"
+    nothingToSave: "Brak zawartości do zapisania"
+    noteNameLabel: "Nazwa notatki"
+    clearAfterSave: "Wyczyść tablicę po zapisaniu"
+    saveAction: "Zapisz"
+    savedAsSnack: "Zapisano jako \"$name\""
+    defaultNotePrefix: "Tablica"
   exportPdf:
     title: "Eksportuj do PDF"
+    titleImages: "Eksportuj jako obrazy"
     pageCount: "Ten dokument ma $n stron."
+    mergeAllInOnePdf: "Połącz wszystkie strony w jeden plik PDF"
+    mergeSelectedInOnePdf: "Połącz wybrane strony w jeden plik PDF"
+    fileNameLabel: "Nazwa pliku"
+    selectPagesHint: "Dotknij stron, które chcesz wyeksportować:"
     pagesHint: "Strony (np. 1, 3, 5-8)"
     currentPageOnly: "Tylko str. $n"
     exportButton: "Eksportuj"

@@ -251,6 +251,7 @@ class _Translations$evoru$tr extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$tr patterns = _Translations$evoru$patterns$tr._(_root);
 	@override late final _Translations$evoru$shapes$tr shapes = _Translations$evoru$shapes$tr._(_root);
 	@override late final _Translations$evoru$editor$tr editor = _Translations$evoru$editor$tr._(_root);
+	@override late final _Translations$evoru$whiteboard$tr whiteboard = _Translations$evoru$whiteboard$tr._(_root);
 	@override late final _Translations$evoru$exportPdf$tr exportPdf = _Translations$evoru$exportPdf$tr._(_root);
 	@override late final _Translations$evoru$cover$tr cover = _Translations$evoru$cover$tr._(_root);
 	@override late final _Translations$evoru$penTuning$tr penTuning = _Translations$evoru$penTuning$tr._(_root);
@@ -266,6 +267,7 @@ class _Translations$home$tabs$tr extends Translations$home$tabs$en {
 	@override String get home => 'Giriş';
 	@override String get browse => 'Göz at';
 	@override String get whiteboard => 'Beyaz tahta';
+	@override String get trash => 'Çöp Kutusu';
 	@override String get settings => 'Ayarlar';
 }
 
@@ -1034,6 +1036,41 @@ class _Translations$evoru$settings$tr extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Normal';
 	@override String get intensityBold => 'Belirgin';
 	@override String get lineThicknessTitle => 'Varsayılan çizgi kalınlığı';
+	@override String get receiveBetaUpdatesTitle => 'Beta sürümlerini al (Geliştiriciler)';
+	@override String get receiveBetaUpdatesSubtitle => 'Kararlı sürümden önce ön izleme test sürümlerini indirmeye izin verir';
+	@override String get checkForUpdatesTitle => 'Güncellemeleri denetle';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'Sürüm v${version} • Kanal: ${channel}';
+	@override String get updateChannelStable => 'Kararlı';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => 'Güncellemeler denetleniyor...';
+	@override String upToDate({required Object version}) => 'Zaten en son sürüme sahipsiniz (v${version})';
+	@override String get updateCheckError => 'Güncellemeler denetlenemedi. İnternet bağlantınızı kontrol edin.';
+	@override String get updateAvailableTitle => 'Güncelleme mevcut';
+	@override String updateSizeLabel({required Object size}) => 'Boyut: ${size} MB';
+	@override String get updateDownloadAndInstall => 'İndir ve yükle';
+	@override String get updateDownloading => 'Güncelleme indiriliyor...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (%${percent})';
+	@override String get updateDownloadCancelled => 'İndirme iptal edildi';
+	@override String updateDownloadError({required Object error}) => 'İndirme başarısız: ${error}';
+	@override String get updatePermissionNeeded => 'Android ayarlarında \'Bu kaynaktan izin ver\' seçeneğini açın ve tekrar Yükle\'ye dokunun.';
+	@override String get updateOpenSettings => 'Ayarları aç';
+	@override String get updateInstallNow => 'Yükle';
+	@override String get updateCancel => 'İptal';
+	@override String get updateClose => 'Kapat';
+	@override String get updateLater => 'Daha sonra';
+	@override String get notifyUpdatesTitle => 'Yeni güncellemeleri bildir';
+	@override String get notifyUpdatesSubtitle => 'Arka planda düzenli olarak kontrol et ve yeni sürüm çıktığında uyar';
+	@override String get updateMissingBetaApkWarning => 'Uyarı: Bu sürümde Beta APK bulunmuyor. Kararlı sürümü yüklemek, tekrar Beta yükleyene kadar Deneysel bölümünü kaldırır.';
+	@override String get lenovoStylusButtonTitle => 'Lenovo Tab Pen Plus düğmesi';
+	@override String get lenovoStylusButtonSubtitle => 'Geçici silgi için basılı tutun, kement için çift tıklayın';
+	@override String get fingerTapDragLassoTitle => 'Parmakla kement hareketi: dokun + sürükle';
+	@override String get fingerTapDragLassoSubtitle => 'Anında kement için bir kez dokunun, ardından tek parmakla dokunup sürükleyin';
+	@override String get squareLineCapsTitle => 'Çizgi ve şekillerde kare uçlar';
+	@override String get squareLineCapsSubtitle => 'Yeni çizilen çizgi, şekil ve tablolarda keskin 90° kare uçlar ve köşeler kullan';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Renk değiştirme fırçasında renkleri otomatik aç';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Kapalıyken paleti açmadan fırçayı etkinleştirir; rengi renk düğmesinden seçebilirsiniz';
+	@override String get whiteboardScreenConstantInkTitle => 'Sonsuz tahtada yakınlaştırmaya uyumlu mürekkep kalınlığı';
+	@override String get whiteboardScreenConstantInkSubtitle => 'Yakınlaştırma düzeyinden bağımsız olarak yeni çizgilerin ekrandaki kalınlığını sabit tutar';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class _Translations$evoru$editor$tr extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Hassas';
 	@override String get resizeTooltip => 'Yeniden boyutlandır';
 	@override String get hideToolbarTooltip => 'Çubuğu gizle';
+	@override String get showToolbarLabel => 'Araçlar';
+	@override String get autoShapeOnLiftTooltip => 'Kalemi kaldırınca otomatik şekil';
+	@override String get recolorPenTooltip => 'Mürekkep rengini değiştir';
+	@override String get recolorPenSize => 'Uç boyutu';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$tr extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Sonsuz';
+	@override String get modeA4 => 'A4 Sayfa';
+	@override String get resetCenterTooltip => 'Merkeze dön';
+	@override String get clearBoardTitle => 'Tahtayı temizle';
+	@override String get clearBoardConfirm => 'Sonsuz beyaz tahtadaki tüm çizimleri silmek istediğinize emin misiniz?';
+	@override String get clearBoardAction => 'Temizle';
+	@override String get saveAsNoteTitle => 'Not olarak kaydet';
+	@override String get nothingToSave => 'Kaydedilecek bir şey yok';
+	@override String get noteNameLabel => 'Not adı';
+	@override String get clearAfterSave => 'Kaydettikten sonra tahtayı temizle';
+	@override String get saveAction => 'Kaydet';
+	@override String savedAsSnack({required Object name}) => '"${name}" olarak kaydedildi';
+	@override String get defaultNotePrefix => 'Beyaz Tahta';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class _Translations$evoru$exportPdf$tr extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'PDF olarak dışa aktar';
+	@override String get titleImages => 'Görsel olarak dışa aktar';
 	@override String pageCount({required Object n}) => 'Bu belgede ${n} sayfa var.';
+	@override String get mergeAllInOnePdf => 'Tüm sayfaları tek bir PDF\'te birleştir';
+	@override String get mergeSelectedInOnePdf => 'Seçilen sayfaları tek bir PDF\'te birleştir';
+	@override String get fileNameLabel => 'Dosya adı';
+	@override String get selectPagesHint => 'Dışa aktarmak istediğiniz sayfalara dokunun:';
 	@override String get pagesHint => 'Sayfalar (örn. 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Yalnızca sayfa ${n}';
 	@override String get exportButton => 'Dışa aktar';

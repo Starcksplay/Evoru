@@ -7,6 +7,7 @@ home:
     home: Startseite
     browse: Durchsuchen
     whiteboard: Whiteboard
+    trash: "Papierkorb"
     settings: Einstellungen
   titles:
     home: Letzte Notizen
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: Normal
     intensityBold: Kräftig
     lineThicknessTitle: Standard-Linienstärke
+    receiveBetaUpdatesTitle: "Beta-Versionen erhalten (Entwickler)"
+    receiveBetaUpdatesSubtitle: "Ermöglicht das Herunterladen von Vorab-Testversionen vor dem stabilen Release"
+    checkForUpdatesTitle: "Nach Updates suchen"
+    checkForUpdatesSubtitle: "Version v$version • Kanal: $channel"
+    updateChannelStable: "Stabil"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "Suche nach Updates..."
+    upToDate: "Du hast bereits die neueste Version (v$version)"
+    updateCheckError: "Updates konnten nicht geprüft werden. Überprüfe deine Internetverbindung."
+    updateAvailableTitle: "Update verfügbar"
+    updateSizeLabel: "Größe: $size MB"
+    updateDownloadAndInstall: "Herunterladen & installieren"
+    updateDownloading: "Update wird heruntergeladen..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Download abgebrochen"
+    updateDownloadError: "Download fehlgeschlagen: $error"
+    updatePermissionNeeded: "Aktiviere „Aus dieser Quelle zulassen“ in den Android-Einstellungen und tippe erneut auf Installieren."
+    updateOpenSettings: "Einstellungen öffnen"
+    updateInstallNow: "Installieren"
+    updateCancel: "Abbrechen"
+    updateClose: "Schließen"
+    updateLater: "Später"
+    notifyUpdatesTitle: "Über neue Updates benachrichtigen"
+    notifyUpdatesSubtitle: "Regelmäßig im Hintergrund prüfen und benachrichtigen, wenn eine neue Version verfügbar ist"
+    updateMissingBetaApkWarning: "Hinweis: Dieses Release enthält keine Beta-APK. Die Installation der stabilen Version entfernt den Bereich Experimentell, bis wieder eine Beta installiert wird."
+    lenovoStylusButtonTitle: "Lenovo Tab Pen Plus-Taste"
+    lenovoStylusButtonSubtitle: "Gedrückt halten für temporären Radierer, Doppelklick für Lasso"
+    fingerTapDragLassoTitle: "Finger-Lasso-Geste: Tippen + Ziehen"
+    fingerTapDragLassoSubtitle: "Einmal tippen, dann mit einem Finger tippen und ziehen für sofortiges Lasso"
+    squareLineCapsTitle: "Eckige Enden bei Linien und Formen"
+    squareLineCapsSubtitle: "Scharfe 90°-Enden und -Ecken für neu gezeichnete Linien, Formen und Tabellen verwenden"
+    recolorPenAutoOpenColorBarTitle: "Farben beim Umfärbepinsel automatisch öffnen"
+    recolorPenAutoOpenColorBarSubtitle: "Wenn deaktiviert, wird der Pinsel ohne Öffnen der Palette aktiviert und die Farbe über den Farbbutton gewählt"
+    whiteboardScreenConstantInkTitle: "Adaptive Strichstärke auf unendlichem Whiteboard"
+    whiteboardScreenConstantInkSubtitle: "Hält neue Striche unabhängig von der Zoomstufe optisch gleich dick auf dem Bildschirm"
   patterns:
     graph: Millimeterpapier
     isometric: Isometrisch
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "Präzise"
     resizeTooltip: "Größe ändern"
     hideToolbarTooltip: "Leiste ausblenden"
+    showToolbarLabel: "Werkzeuge"
+    autoShapeOnLiftTooltip: "Auto-Formen beim Absetzen"
+    recolorPenTooltip: "Tinte umfärben"
+    recolorPenSize: "Spitzengröße"
+  whiteboard:
+    modeInfinite: "Unendlich"
+    modeA4: "A4-Blatt"
+    resetCenterTooltip: "Zurück zur Mitte"
+    clearBoardTitle: "Whiteboard leeren"
+    clearBoardConfirm: "Möchtest du wirklich alle Striche vom unendlichen Whiteboard löschen?"
+    clearBoardAction: "Leeren"
+    saveAsNoteTitle: "Als Notiz speichern"
+    nothingToSave: "Nichts zum Speichern vorhanden"
+    noteNameLabel: "Notizname"
+    clearAfterSave: "Whiteboard nach dem Speichern leeren"
+    saveAction: "Speichern"
+    savedAsSnack: "Gespeichert als \"$name\""
+    defaultNotePrefix: "Whiteboard"
   exportPdf:
     title: "Als PDF exportieren"
+    titleImages: "Als Bilder exportieren"
     pageCount: "Dieses Dokument hat $n Seiten."
+    mergeAllInOnePdf: "Alle Seiten in einem PDF zusammenführen"
+    mergeSelectedInOnePdf: "Ausgewählte Seiten in einem PDF zusammenführen"
+    fileNameLabel: "Dateiname"
+    selectPagesHint: "Tippe auf die Seiten, die du exportieren möchtest:"
     pagesHint: "Seiten (z. B. 1, 3, 5-8)"
     currentPageOnly: "Nur Seite $n"
     exportButton: "Exportieren"

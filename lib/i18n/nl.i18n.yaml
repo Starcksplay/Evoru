@@ -7,6 +7,7 @@ home:
     home: Thuis
     browse: Bladeren
     whiteboard: Whiteboard
+    trash: "Prullenbak"
     settings: Instellingen
   titles:
     home: Recente notities
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: Normaal
     intensityBold: Sterk
     lineThicknessTitle: Standaard lijndikte
+    receiveBetaUpdatesTitle: "Bètaversies ontvangen (Ontwikkelaars)"
+    receiveBetaUpdatesSubtitle: "Maakt het downloaden van pre-release testversies vóór de stabiele release mogelijk"
+    checkForUpdatesTitle: "Controleren op updates"
+    checkForUpdatesSubtitle: "Versie v$version • Kanaal: $channel"
+    updateChannelStable: "Stabiel"
+    updateChannelBeta: "Bèta"
+    checkingForUpdates: "Controleren op updates..."
+    upToDate: "Je hebt al de nieuwste versie (v$version)"
+    updateCheckError: "Kon niet op updates controleren. Controleer je internetverbinding."
+    updateAvailableTitle: "Update beschikbaar"
+    updateSizeLabel: "Grootte: $size MB"
+    updateDownloadAndInstall: "Downloaden & installeren"
+    updateDownloading: "Update downloaden..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Download geannuleerd"
+    updateDownloadError: "Download mislukt: $error"
+    updatePermissionNeeded: "Schakel 'Toestaan uit deze bron' in bij de Android-instellingen en tik opnieuw op Installeren."
+    updateOpenSettings: "Instellingen openen"
+    updateInstallNow: "Installeren"
+    updateCancel: "Annuleren"
+    updateClose: "Sluiten"
+    updateLater: "Later"
+    notifyUpdatesTitle: "Melding bij nieuwe updates"
+    notifyUpdatesSubtitle: "Controleer periodiek op de achtergrond en meld wanneer er een nieuwe versie is"
+    updateMissingBetaApkWarning: "Waarschuwing: deze release bevat geen Bèta-APK. Installatie van de Stabiele versie verwijdert de sectie Experimenteel totdat je opnieuw een Bèta installeert."
+    lenovoStylusButtonTitle: "Lenovo Tab Pen Plus-knop"
+    lenovoStylusButtonSubtitle: "Ingedrukt houden voor tijdelijke gum, dubbelklikken voor lasso"
+    fingerTapDragLassoTitle: "Vinger-lassogebaar: tikken + slepen"
+    fingerTapDragLassoSubtitle: "Tik eenmaal en tik en sleep direct met één vinger voor directe lasso"
+    squareLineCapsTitle: "Rechte uiteinden op lijnen en vormen"
+    squareLineCapsSubtitle: "Gebruik strakke 90°-uiteinden en -hoeken op nieuwe lijnen, vormen en tabellen"
+    recolorPenAutoOpenColorBarTitle: "Kleuren automatisch openen bij omkleurpenselen"
+    recolorPenAutoOpenColorBarSubtitle: "Indien uitgeschakeld wordt het penseel geactiveerd zonder het palet te openen en kies je kleuren via de kleurknop"
+    whiteboardScreenConstantInkTitle: "Adaptieve inktdikte op oneindig whiteboard"
+    whiteboardScreenConstantInkSubtitle: "Houdt nieuwe lijnen visueel even dik op het scherm ongeacht het zoomniveau"
   patterns:
     graph: Technisch raster
     isometric: Isometrisch
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "Precies"
     resizeTooltip: "Formaat wijzigen"
     hideToolbarTooltip: "Werkbalk verbergen"
+    showToolbarLabel: "Gereedschap"
+    autoShapeOnLiftTooltip: "Auto-vormen bij loslaten"
+    recolorPenTooltip: "Inkt omkleuren"
+    recolorPenSize: "Puntgrootte"
+  whiteboard:
+    modeInfinite: "Oneindig"
+    modeA4: "A4-vel"
+    resetCenterTooltip: "Terug naar midden"
+    clearBoardTitle: "Whiteboard wissen"
+    clearBoardConfirm: "Weet je zeker dat je alle lijnen van het oneindige whiteboard wilt wissen?"
+    clearBoardAction: "Wissen"
+    saveAsNoteTitle: "Opslaan als notitie"
+    nothingToSave: "Niets om op te slaan"
+    noteNameLabel: "Naam van notitie"
+    clearAfterSave: "Whiteboard wissen na opslaan"
+    saveAction: "Opslaan"
+    savedAsSnack: "Opgeslagen als \"$name\""
+    defaultNotePrefix: "Whiteboard"
   exportPdf:
     title: "Exporteren naar PDF"
+    titleImages: "Exporteren als afbeeldingen"
     pageCount: "Dit document heeft $n pagina's."
+    mergeAllInOnePdf: "Alle pagina's samenvoegen in één PDF"
+    mergeSelectedInOnePdf: "Geselecteerde pagina's samenvoegen in één PDF"
+    fileNameLabel: "Bestandsnaam"
+    selectPagesHint: "Tik op de pagina's die je wilt exporteren:"
     pagesHint: "Pagina's (bijv. 1, 3, 5-8)"
     currentPageOnly: "Alleen pag. $n"
     exportButton: "Exporteren"

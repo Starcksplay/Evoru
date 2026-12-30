@@ -686,12 +686,20 @@ class Stroke {
     if (polygon.isEmpty) return Path();
     final path = Path();
     path.moveTo(polygon.first.dx, polygon.first.dy);
+    if (polygon.length == 2) {
+      path.lineTo(polygon.last.dx, polygon.last.dy);
+      return path..close();
+    }
     for (int i = 1; i < polygon.length - 1; i++) {
       final p1 = polygon[i];
       final p2 = polygon[i + 1];
       final mid = (p1 + p2) / 2;
       path.quadraticBezierTo(p1.dx, p1.dy, mid.dx, mid.dy);
     }
+    final pLast = polygon.last;
+    final pFirst = polygon.first;
+    final endMid = (pLast + pFirst) / 2;
+    path.quadraticBezierTo(pLast.dx, pLast.dy, endMid.dx, endMid.dy);
     return path..close();
   }
 

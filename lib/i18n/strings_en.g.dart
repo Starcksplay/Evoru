@@ -346,6 +346,7 @@ class Translations$evoru$en {
 	late final Translations$evoru$patterns$en patterns = Translations$evoru$patterns$en.internal(_root);
 	late final Translations$evoru$shapes$en shapes = Translations$evoru$shapes$en.internal(_root);
 	late final Translations$evoru$editor$en editor = Translations$evoru$editor$en.internal(_root);
+	late final Translations$evoru$whiteboard$en whiteboard = Translations$evoru$whiteboard$en.internal(_root);
 	late final Translations$evoru$exportPdf$en exportPdf = Translations$evoru$exportPdf$en.internal(_root);
 	late final Translations$evoru$cover$en cover = Translations$evoru$cover$en.internal(_root);
 	late final Translations$evoru$penTuning$en penTuning = Translations$evoru$penTuning$en.internal(_root);
@@ -2028,6 +2029,9 @@ class Translations$evoru$editor$en {
 	/// en: 'Hide toolbar'
 	String get hideToolbarTooltip => 'Hide toolbar';
 
+	/// en: 'Tools'
+	String get showToolbarLabel => 'Tools';
+
 	/// en: 'Auto-shapes on lift'
 	String get autoShapeOnLiftTooltip => 'Auto-shapes on lift';
 
@@ -2036,6 +2040,54 @@ class Translations$evoru$editor$en {
 
 	/// en: 'Tip size'
 	String get recolorPenSize => 'Tip size';
+}
+
+// Path: evoru.whiteboard
+class Translations$evoru$whiteboard$en {
+	Translations$evoru$whiteboard$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Infinite'
+	String get modeInfinite => 'Infinite';
+
+	/// en: 'A4 Sheet'
+	String get modeA4 => 'A4 Sheet';
+
+	/// en: 'Return to center'
+	String get resetCenterTooltip => 'Return to center';
+
+	/// en: 'Clear whiteboard'
+	String get clearBoardTitle => 'Clear whiteboard';
+
+	/// en: 'Are you sure you want to clear all strokes from the infinite whiteboard?'
+	String get clearBoardConfirm => 'Are you sure you want to clear all strokes from the infinite whiteboard?';
+
+	/// en: 'Clear'
+	String get clearBoardAction => 'Clear';
+
+	/// en: 'Save as note'
+	String get saveAsNoteTitle => 'Save as note';
+
+	/// en: 'Nothing to save'
+	String get nothingToSave => 'Nothing to save';
+
+	/// en: 'Note name'
+	String get noteNameLabel => 'Note name';
+
+	/// en: 'Clear whiteboard after saving'
+	String get clearAfterSave => 'Clear whiteboard after saving';
+
+	/// en: 'Save'
+	String get saveAction => 'Save';
+
+	/// en: 'Saved as "$name"'
+	String savedAsSnack({required Object name}) => 'Saved as "${name}"';
+
+	/// en: 'Whiteboard'
+	String get defaultNotePrefix => 'Whiteboard';
 }
 
 // Path: evoru.exportPdf

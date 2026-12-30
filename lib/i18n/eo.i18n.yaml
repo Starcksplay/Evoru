@@ -7,6 +7,7 @@ home:
     home: Hejmo
     browse: Foliumu
     whiteboard: Tabulo
+    trash: "Rubujo"
     settings: Agordoj
   titles:
     home: Lastaj notoj
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: Normala
     intensityBold: Forta
     lineThicknessTitle: Defaŭlta linia dikeco
+    receiveBetaUpdatesTitle: "Ricevi Beta-versiojn (Programistoj)"
+    receiveBetaUpdatesSubtitle: "Permesas elŝuti antaŭeldonajn testajn versiojn antaŭ la stabila eldono"
+    checkForUpdatesTitle: "Kontroli ĝisdatigojn"
+    checkForUpdatesSubtitle: "Versio v$version • Kanalo: $channel"
+    updateChannelStable: "Stabila"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "Kontrolante ĝisdatigojn..."
+    upToDate: "Vi jam havas la plej novan version (v$version)"
+    updateCheckError: "Ne eblis kontroli ĝisdatigojn. Kontrolu vian retkonekton."
+    updateAvailableTitle: "Ĝisdatigo disponebla"
+    updateSizeLabel: "Grando: $size MB"
+    updateDownloadAndInstall: "Elŝuti kaj instali"
+    updateDownloading: "Elŝutante ĝisdatigon..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Elŝuto nuligita"
+    updateDownloadError: "Elŝuto malsukcesis: $error"
+    updatePermissionNeeded: "Ŝaltu «Permesi el ĉi tiu fonto» en la agordoj de Android kaj denove frapetu Instali."
+    updateOpenSettings: "Malfermi agordojn"
+    updateInstallNow: "Instali"
+    updateCancel: "Nuligi"
+    updateClose: "Fermi"
+    updateLater: "Poste"
+    notifyUpdatesTitle: "Sciigi pri novaj ĝisdatigoj"
+    notifyUpdatesSubtitle: "Periode kontroli fone kaj averti kiam nova versio disponeblas"
+    updateMissingBetaApkWarning: "Averto: ĉi tiu eldono ne inkluzivas Beta-APK. Instali la stabilan version forigos la sekcion Eksperimenta ĝis vi denove instalos Beta-version."
+    lenovoStylusButtonTitle: "Butono de Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Tenu premita por provizora skrapgumo, duoble alklaku por lazo"
+    fingerTapDragLassoTitle: "Fingra laza gesto: frapeti + treni"
+    fingerTapDragLassoSubtitle: "Frapetu unufoje, poste frapetu kaj trenu per unu fingro por tuja lazo"
+    squareLineCapsTitle: "Kvadratitaj finoj ĉe linioj kaj formoj"
+    squareLineCapsSubtitle: "Uzi netajn 90°-kvadratitajn finojn kaj angulojn ĉe novaj linioj, formoj kaj tabeloj"
+    recolorPenAutoOpenColorBarTitle: "Aŭtomate malfermi kolorojn dum uzo de rekoloriga peniko"
+    recolorPenAutoOpenColorBarSubtitle: "Kiam malŝaltita, aktivigas la penikon sen malfermi la paletron por elekti kolorojn per la kolorbutono"
+    whiteboardScreenConstantInkTitle: "Adapta inkdikeco en senfina tabulo"
+    whiteboardScreenConstantInkSubtitle: "Tenas novajn strekojn videble konstantaj sur la ekrano sendepende de la zomo"
   patterns:
     graph: Inĝeniera krado
     isometric: Izometria
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "Preciza"
     resizeTooltip: "Regrandigi"
     hideToolbarTooltip: "Kaŝi ilbreton"
+    showToolbarLabel: "Iloj"
+    autoShapeOnLiftTooltip: "Aŭtomataj formoj post levo"
+    recolorPenTooltip: "Rekolorigi inkon"
+    recolorPenSize: "Grando de pinto"
+  whiteboard:
+    modeInfinite: "Senfina"
+    modeA4: "A4-folio"
+    resetCenterTooltip: "Reiri al centro"
+    clearBoardTitle: "Viŝi tabulon"
+    clearBoardConfirm: "Ĉu vi certe volas forviŝi ĉiujn strekojn el la senfina tabulo?"
+    clearBoardAction: "Viŝi"
+    saveAsNoteTitle: "Konservi kiel noton"
+    nothingToSave: "Nenio por konservi"
+    noteNameLabel: "Nomo de noto"
+    clearAfterSave: "Viŝi tabulon post konservo"
+    saveAction: "Konservi"
+    savedAsSnack: "Konservita kiel \"$name\""
+    defaultNotePrefix: "Tabulo"
   exportPdf:
     title: "Eksporti al PDF"
+    titleImages: "Eksporti kiel bildojn"
     pageCount: "Ĉi tiu dokumento havas $n paĝojn."
+    mergeAllInOnePdf: "Kunfandi ĉiujn paĝojn en unu PDF"
+    mergeSelectedInOnePdf: "Kunfandi elektitajn paĝojn en unu PDF"
+    fileNameLabel: "Dosiernomo"
+    selectPagesHint: "Frapetu la paĝojn kiujn vi volas eksporti:"
     pagesHint: "Paĝoj (ekz. 1, 3, 5-8)"
     currentPageOnly: "Nur paĝo $n"
     exportButton: "Eksporti"

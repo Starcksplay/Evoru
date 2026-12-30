@@ -7,6 +7,7 @@ home:
     home: Домашняя
     browse: Обзор
     whiteboard: Чистый лист
+    trash: "Корзина"
     settings: Настройки
   titles:
     home: Недавние заметки
@@ -507,6 +508,41 @@ evoru:
     intensityNormal: Обычная
     intensityBold: Яркая
     lineThicknessTitle: Толщина линий по умолчанию
+    receiveBetaUpdatesTitle: "Получать бета-версии (для разработчиков)"
+    receiveBetaUpdatesSubtitle: "Позволяет скачивать предварительные тестовые сборки до выхода стабильной версии"
+    checkForUpdatesTitle: "Проверить обновления"
+    checkForUpdatesSubtitle: "Версия v$version • Канал: $channel"
+    updateChannelStable: "Стабильный"
+    updateChannelBeta: "Бета"
+    checkingForUpdates: "Проверка обновлений..."
+    upToDate: "У вас уже установлена последняя версия (v$version)"
+    updateCheckError: "Не удалось проверить обновления. Проверьте подключение к интернету."
+    updateAvailableTitle: "Доступно обновление"
+    updateSizeLabel: "Размер: $size МБ"
+    updateDownloadAndInstall: "Скачать и установить"
+    updateDownloading: "Загрузка обновления..."
+    updateDownloadProgress: "$downloaded / $total МБ ($percent%)"
+    updateDownloadCancelled: "Загрузка отменена"
+    updateDownloadError: "Ошибка загрузки: $error"
+    updatePermissionNeeded: "Включите «Разрешить из этого источника» в настройках Android и снова нажмите Установить."
+    updateOpenSettings: "Открыть настройки"
+    updateInstallNow: "Установить"
+    updateCancel: "Отмена"
+    updateClose: "Закрыть"
+    updateLater: "Позже"
+    notifyUpdatesTitle: "Уведомлять о новых обновлениях"
+    notifyUpdatesSubtitle: "Периодически проверять в фоне и сообщать о выходе новой версии"
+    updateMissingBetaApkWarning: "Внимание: этот релиз не содержит бета-APK. Установка стабильной сборки скроет раздел «Экспериментальные» до повторной установки бета-версии."
+    lenovoStylusButtonTitle: "Кнопка стилуса Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Удерживайте для временного ластика, двойное нажатие — лассо"
+    fingerTapDragLassoTitle: "Жест лассо пальцем: касание + перетаскивание"
+    fingerTapDragLassoSubtitle: "Коснитесь один раз, затем коснитесь и потяните одним пальцем для мгновенного лассо"
+    squareLineCapsTitle: "Квадратные концы линий и фигур"
+    squareLineCapsSubtitle: "Использовать чёткие прямоугольные концы и углы 90° для новых линий, фигур и таблиц"
+    recolorPenAutoOpenColorBarTitle: "Автооткрытие цветов для кисти перекрашивания"
+    recolorPenAutoOpenColorBarSubtitle: "Если выключено, кисть активируется без открытия палитры, а цвет выбирается кнопкой цветов"
+    whiteboardScreenConstantInkTitle: "Адаптивная толщина линий на бесконечной доске"
+    whiteboardScreenConstantInkSubtitle: "Сохраняет визуально постоянную толщину новых штрихов на экране независимо от масштаба"
   patterns:
     graph: Миллиметровка
     isometric: Изометрическая сетка
@@ -531,9 +567,32 @@ evoru:
     eraserPrecise: "Точный"
     resizeTooltip: "Изменить размер"
     hideToolbarTooltip: "Скрыть панель"
+    showToolbarLabel: "Инструменты"
+    autoShapeOnLiftTooltip: "Автофигуры при отрыве пера"
+    recolorPenTooltip: "Перекрасить чернила"
+    recolorPenSize: "Размер кончика"
+  whiteboard:
+    modeInfinite: "Бесконечная"
+    modeA4: "Лист A4"
+    resetCenterTooltip: "Вернуться в центр"
+    clearBoardTitle: "Очистить доску"
+    clearBoardConfirm: "Вы уверены, что хотите удалить все штрихи с бесконечной доски?"
+    clearBoardAction: "Очистить"
+    saveAsNoteTitle: "Сохранить как заметку"
+    nothingToSave: "Нечего сохранять"
+    noteNameLabel: "Название заметки"
+    clearAfterSave: "Очистить доску после сохранения"
+    saveAction: "Сохранить"
+    savedAsSnack: "Сохранено как \"$name\""
+    defaultNotePrefix: "Доска"
   exportPdf:
     title: "Экспорт в PDF"
+    titleImages: "Экспорт в изображения"
     pageCount: "В этом документе $n стр."
+    mergeAllInOnePdf: "Объединить все страницы в один PDF"
+    mergeSelectedInOnePdf: "Объединить выбранные страницы в один PDF"
+    fileNameLabel: "Имя файла"
+    selectPagesHint: "Выберите страницы для экспорта:"
     pagesHint: "Страницы (напр. 1, 3, 5-8)"
     currentPageOnly: "Только стр. $n"
     exportButton: "Экспорт"

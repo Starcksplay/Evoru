@@ -251,6 +251,7 @@ class _Translations$evoru$id extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$id patterns = _Translations$evoru$patterns$id._(_root);
 	@override late final _Translations$evoru$shapes$id shapes = _Translations$evoru$shapes$id._(_root);
 	@override late final _Translations$evoru$editor$id editor = _Translations$evoru$editor$id._(_root);
+	@override late final _Translations$evoru$whiteboard$id whiteboard = _Translations$evoru$whiteboard$id._(_root);
 	@override late final _Translations$evoru$exportPdf$id exportPdf = _Translations$evoru$exportPdf$id._(_root);
 	@override late final _Translations$evoru$cover$id cover = _Translations$evoru$cover$id._(_root);
 	@override late final _Translations$evoru$penTuning$id penTuning = _Translations$evoru$penTuning$id._(_root);
@@ -266,6 +267,7 @@ class _Translations$home$tabs$id extends Translations$home$tabs$en {
 	@override String get home => 'Beranda';
 	@override String get browse => 'Jelajahi';
 	@override String get whiteboard => 'Papan tulis';
+	@override String get trash => 'Sampah';
 	@override String get settings => 'Pengaturan';
 }
 
@@ -1034,6 +1036,41 @@ class _Translations$evoru$settings$id extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Normal';
 	@override String get intensityBold => 'Tebal';
 	@override String get lineThicknessTitle => 'Ketebalan garis bawaan';
+	@override String get receiveBetaUpdatesTitle => 'Terima versi Beta (Pengembang)';
+	@override String get receiveBetaUpdatesSubtitle => 'Mengizinkan pengunduhan versi uji coba pra-rilis sebelum rilis stabil';
+	@override String get checkForUpdatesTitle => 'Periksa pembaruan';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'Versi v${version} • Saluran: ${channel}';
+	@override String get updateChannelStable => 'Stabil';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => 'Memeriksa pembaruan...';
+	@override String upToDate({required Object version}) => 'Anda sudah menggunakan versi terbaru (v${version})';
+	@override String get updateCheckError => 'Tidak dapat memeriksa pembaruan. Periksa koneksi internet Anda.';
+	@override String get updateAvailableTitle => 'Pembaruan tersedia';
+	@override String updateSizeLabel({required Object size}) => 'Ukuran: ${size} MB';
+	@override String get updateDownloadAndInstall => 'Unduh & pasang';
+	@override String get updateDownloading => 'Mengunduh pembaruan...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => 'Unduhan dibatalkan';
+	@override String updateDownloadError({required Object error}) => 'Unduhan gagal: ${error}';
+	@override String get updatePermissionNeeded => 'Aktifkan \'Izinkan dari sumber ini\' di pengaturan Android, lalu ketuk Pasang lagi.';
+	@override String get updateOpenSettings => 'Buka pengaturan';
+	@override String get updateInstallNow => 'Pasang';
+	@override String get updateCancel => 'Batal';
+	@override String get updateClose => 'Tutup';
+	@override String get updateLater => 'Nanti';
+	@override String get notifyUpdatesTitle => 'Beri tahu pembaruan baru';
+	@override String get notifyUpdatesSubtitle => 'Periksa secara berkala di latar belakang dan beri tahu saat versi baru tersedia';
+	@override String get updateMissingBetaApkWarning => 'Peringatan: rilis ini tidak menyertakan APK Beta. Memasang versi Stabil akan menghapus bagian Eksperimental hingga Anda memasang versi Beta lagi.';
+	@override String get lenovoStylusButtonTitle => 'Tombol Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'Tahan tombol untuk penghapus sementara, klik dua kali untuk laso';
+	@override String get fingerTapDragLassoTitle => 'Gestur laso jari: ketuk + seret';
+	@override String get fingerTapDragLassoSubtitle => 'Ketuk sekali, lalu ketuk dan seret dengan satu jari untuk laso instan';
+	@override String get squareLineCapsTitle => 'Ujung persegi pada garis dan bentuk';
+	@override String get squareLineCapsSubtitle => 'Gunakan ujung dan sudut persegi 90° yang tegas pada garis, bentuk, dan tabel baru';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Buka warna otomatis saat memakai kuas ganti warna';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Jika dinonaktifkan, mengaktifkan kuas tanpa membuka palet sehingga Anda dapat memilih warna dari tombol warna';
+	@override String get whiteboardScreenConstantInkTitle => 'Ukuran tinta adaptif di papan tulis tanpa batas';
+	@override String get whiteboardScreenConstantInkSubtitle => 'Menjaga ketebalan goresan baru tetap konsisten di layar terlepas dari tingkat zoom';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class _Translations$evoru$editor$id extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Presisi';
 	@override String get resizeTooltip => 'Ubah ukuran';
 	@override String get hideToolbarTooltip => 'Sembunyikan bilah';
+	@override String get showToolbarLabel => 'Alat';
+	@override String get autoShapeOnLiftTooltip => 'Bentuk otomatis saat pena diangkat';
+	@override String get recolorPenTooltip => 'Ubah warna tinta';
+	@override String get recolorPenSize => 'Ukuran ujung';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$id extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Tanpa batas';
+	@override String get modeA4 => 'Lembar A4';
+	@override String get resetCenterTooltip => 'Kembali ke tengah';
+	@override String get clearBoardTitle => 'Bersihkan papan tulis';
+	@override String get clearBoardConfirm => 'Yakin ingin menghapus semua goresan dari papan tulis tanpa batas?';
+	@override String get clearBoardAction => 'Bersihkan';
+	@override String get saveAsNoteTitle => 'Simpan sebagai catatan';
+	@override String get nothingToSave => 'Tidak ada yang bisa disimpan';
+	@override String get noteNameLabel => 'Nama catatan';
+	@override String get clearAfterSave => 'Bersihkan papan tulis setelah menyimpan';
+	@override String get saveAction => 'Simpan';
+	@override String savedAsSnack({required Object name}) => 'Disimpan sebagai "${name}"';
+	@override String get defaultNotePrefix => 'Papan tulis';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class _Translations$evoru$exportPdf$id extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'Ekspor ke PDF';
+	@override String get titleImages => 'Ekspor sebagai gambar';
 	@override String pageCount({required Object n}) => 'Dokumen ini memiliki ${n} halaman.';
+	@override String get mergeAllInOnePdf => 'Gabungkan semua halaman ke satu PDF';
+	@override String get mergeSelectedInOnePdf => 'Gabungkan halaman terpilih ke satu PDF';
+	@override String get fileNameLabel => 'Nama file';
+	@override String get selectPagesHint => 'Ketuk halaman yang ingin diekspor:';
 	@override String get pagesHint => 'Halaman (mis. 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Hanya hal. ${n}';
 	@override String get exportButton => 'Ekspor';

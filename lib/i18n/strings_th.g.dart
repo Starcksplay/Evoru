@@ -250,6 +250,7 @@ class _Translations$evoru$th extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$th patterns = _Translations$evoru$patterns$th._(_root);
 	@override late final _Translations$evoru$shapes$th shapes = _Translations$evoru$shapes$th._(_root);
 	@override late final _Translations$evoru$editor$th editor = _Translations$evoru$editor$th._(_root);
+	@override late final _Translations$evoru$whiteboard$th whiteboard = _Translations$evoru$whiteboard$th._(_root);
 	@override late final _Translations$evoru$exportPdf$th exportPdf = _Translations$evoru$exportPdf$th._(_root);
 	@override late final _Translations$evoru$cover$th cover = _Translations$evoru$cover$th._(_root);
 	@override late final _Translations$evoru$penTuning$th penTuning = _Translations$evoru$penTuning$th._(_root);
@@ -265,6 +266,7 @@ class _Translations$home$tabs$th extends Translations$home$tabs$en {
 	@override String get home => 'หน้าแรก';
 	@override String get browse => 'เรียกดู';
 	@override String get whiteboard => 'ไวท์บอร์ด';
+	@override String get trash => 'ถังขยะ';
 	@override String get settings => 'ตั้งค่า';
 }
 
@@ -1033,6 +1035,41 @@ class _Translations$evoru$settings$th extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'ปกติ';
 	@override String get intensityBold => 'เข้ม';
 	@override String get lineThicknessTitle => 'ความหนาเส้นเริ่มต้น';
+	@override String get receiveBetaUpdatesTitle => 'รับเวอร์ชัน Beta (นักพัฒนา)';
+	@override String get receiveBetaUpdatesSubtitle => 'อนุญาตให้ดาวน์โหลดบิลด์ทดสอบก่อนเปิดตัวเวอร์ชันเสถียร';
+	@override String get checkForUpdatesTitle => 'ตรวจสอบการอัปเดต';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'เวอร์ชัน v${version} • ช่องทาง: ${channel}';
+	@override String get updateChannelStable => 'เสถียร';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => 'กำลังตรวจสอบการอัปเดต...';
+	@override String upToDate({required Object version}) => 'คุณใช้เวอร์ชันล่าสุดอยู่แล้ว (v${version})';
+	@override String get updateCheckError => 'ไม่สามารถตรวจสอบการอัปเดตได้ โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต';
+	@override String get updateAvailableTitle => 'มีอัปเดตใหม่';
+	@override String updateSizeLabel({required Object size}) => 'ขนาด: ${size} MB';
+	@override String get updateDownloadAndInstall => 'ดาวน์โหลดและติดตั้ง';
+	@override String get updateDownloading => 'กำลังดาวน์โหลดอัปเดต...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => 'ยกเลิกการดาวน์โหลดแล้ว';
+	@override String updateDownloadError({required Object error}) => 'ดาวน์โหลดล้มเหลว: ${error}';
+	@override String get updatePermissionNeeded => 'เปิดใช้ \'อนุญาตจากแหล่งที่มานี้\' ในการตั้งค่า Android แล้วแตะติดตั้งอีกครั้ง';
+	@override String get updateOpenSettings => 'เปิดการตั้งค่า';
+	@override String get updateInstallNow => 'ติดตั้ง';
+	@override String get updateCancel => 'ยกเลิก';
+	@override String get updateClose => 'ปิด';
+	@override String get updateLater => 'ภายหลัง';
+	@override String get notifyUpdatesTitle => 'แจ้งเตือนอัปเดตใหม่';
+	@override String get notifyUpdatesSubtitle => 'ตรวจสอบเป็นระยะในพื้นหลังและแจ้งเตือนเมื่อมีเวอร์ชันใหม่';
+	@override String get updateMissingBetaApkWarning => 'คำเตือน: รีลีสนี้ไม่มีไฟล์ APK รุ่น Beta การติดตั้งรุ่นเสถียรจะลบหมวดทดลองออกจนกว่าจะติดตั้งรุ่น Beta อีกครั้ง';
+	@override String get lenovoStylusButtonTitle => 'ปุ่มปากกา Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'กดค้างเพื่อใช้ยางลบชั่วคราว กดสองครั้งเพื่อใช้บ่วงบาศ';
+	@override String get fingerTapDragLassoTitle => 'ท่าทางบ่วงบาศด้วยนิ้ว: แตะ + ลาก';
+	@override String get fingerTapDragLassoSubtitle => 'แตะหนึ่งครั้ง แล้วแตะค้างพร้อมลากด้วยนิ้วเดียวเพื่อใช้บ่วงบาศทันที';
+	@override String get squareLineCapsTitle => 'ปลายเหลี่ยมบนเส้นและรูปทรง';
+	@override String get squareLineCapsSubtitle => 'ใช้ปลายและมุมฉาก 90° ที่คมชัดสำหรับเส้น รูปทรง และตารางที่วาดใหม่';
+	@override String get recolorPenAutoOpenColorBarTitle => 'เปิดแถบสีอัตโนมัติเมื่อใช้แปรงเปลี่ยนสี';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'เมื่อปิดไว้ จะเปิดใช้แปรงโดยไม่เปิดจานสี และเลือกสีได้จากปุ่มสี';
+	@override String get whiteboardScreenConstantInkTitle => 'ขนาดหมึกปรับตามซูมในไวท์บอร์ดไร้ขีดจำกัด';
+	@override String get whiteboardScreenConstantInkSubtitle => 'รักษาความหนาของเส้นใหม่บนหน้าจอให้คงที่ไม่ว่าจะซูมระดับใด';
 }
 
 // Path: evoru.patterns
@@ -1081,6 +1118,32 @@ class _Translations$evoru$editor$th extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'แม่นยำ';
 	@override String get resizeTooltip => 'ปรับขนาด';
 	@override String get hideToolbarTooltip => 'ซ่อนแถบเครื่องมือ';
+	@override String get showToolbarLabel => 'เครื่องมือ';
+	@override String get autoShapeOnLiftTooltip => 'แปลงรูปทรงอัตโนมัติเมื่อยกปากกา';
+	@override String get recolorPenTooltip => 'เปลี่ยนสีหมึก';
+	@override String get recolorPenSize => 'ขนาดหัวปากกา';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$th extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'ไร้ขีดจำกัด';
+	@override String get modeA4 => 'กระดาษ A4';
+	@override String get resetCenterTooltip => 'กลับสู่กึ่งกลาง';
+	@override String get clearBoardTitle => 'ล้างไวท์บอร์ด';
+	@override String get clearBoardConfirm => 'คุณแน่ใจหรือไม่ว่าต้องการลบเส้นทั้งหมดในไวท์บอร์ดไร้ขีดจำกัด?';
+	@override String get clearBoardAction => 'ล้าง';
+	@override String get saveAsNoteTitle => 'บันทึกเป็นโน้ต';
+	@override String get nothingToSave => 'ไม่มีเนื้อหาให้บันทึก';
+	@override String get noteNameLabel => 'ชื่อโน้ต';
+	@override String get clearAfterSave => 'ล้างไวท์บอร์ดหลังบันทึก';
+	@override String get saveAction => 'บันทึก';
+	@override String savedAsSnack({required Object name}) => 'บันทึกเป็น "${name}" แล้ว';
+	@override String get defaultNotePrefix => 'ไวท์บอร์ด';
 }
 
 // Path: evoru.exportPdf
@@ -1091,7 +1154,12 @@ class _Translations$evoru$exportPdf$th extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'ส่งออกเป็น PDF';
+	@override String get titleImages => 'ส่งออกเป็นรูปภาพ';
 	@override String pageCount({required Object n}) => 'เอกสารนี้มี ${n} หน้า';
+	@override String get mergeAllInOnePdf => 'รวมทุกหน้าเป็นไฟล์ PDF เดียว';
+	@override String get mergeSelectedInOnePdf => 'รวมหน้าที่เลือกเป็นไฟล์ PDF เดียว';
+	@override String get fileNameLabel => 'ชื่อไฟล์';
+	@override String get selectPagesHint => 'แตะหน้าที่ต้องการส่งออก:';
 	@override String get pagesHint => 'หน้า (เช่น 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'เฉพาะหน้า ${n}';
 	@override String get exportButton => 'ส่งออก';

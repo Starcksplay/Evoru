@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:collapsible/collapsible.dart';
 import 'package:flutter/gestures.dart';
@@ -7,8 +8,12 @@ import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:saber/components/canvas/_circle_stroke.dart';
+import 'package:saber/components/canvas/_rectangle_stroke.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/components/canvas/editable_shapes.dart';
+import 'package:saber/components/canvas/finger_tap_drag_lasso.dart';
+import 'package:saber/components/canvas/gesture_eraser.dart';
 import 'package:saber/components/canvas/shape_recognizer.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/components/toolbar/toolbar.dart';
@@ -102,10 +107,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
   final List<EditableShape> _gestureErasedShapes = [];
 
   // Finger Tap+Drag temporary lasso state
-  DateTime? _lastFingerTapUpTime;
-  Offset? _lastFingerTapUpPos;
-  DateTime? _fingerDownTime;
-  Offset? _fingerDownPos;
+  final FingerTapDragLassoDetector _fingerLassoDetector =
+      FingerTapDragLassoDetector();
+  InfiniteCamera? _cameraBeforeFingerLasso;
   Tool? _toolBeforeFingerLasso;
   bool _isTempFingerLassoActive = false;
 
@@ -141,6 +145,10 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
   InfiniteCellPictureCache get pictureCache => _pictureCache;
   @visibleForTesting
   WhiteboardHistory get history => _history;
+  @visibleForTesting
+  Tool get currentTool => _currentTool;
+  @visibleForTesting
+  EditableShapesController get shapesController => _shapesController;
   @visibleForTesting
   Offset? get eraserCursorWorld => _eraserCursorWorld;
   @visibleForTesting
@@ -470,28 +478,86 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
       kind == PointerDeviceKind.stylus ||
       kind == PointerDeviceKind.invertedStylus;
 
-  bool get _isStylusActivelyDrawing =>
-      _activeDrawPointer != null &&
-      _isStylus(_pointerKinds[_activeDrawPointer!]);
+  bool get _isStylusActivelyDown =>
+      _pointerKinds.values.any(_isStylus) ||
+      (_activeDrawPointer != null &&
+          _activePointers.containsKey(_activeDrawPointer!) &&
+          _isStylus(_pointerKinds[_activeDrawPointer!]));
+
+  bool _hitActiveSelection(Select select, Offset worldPos) {
+    if (!select.doneSelecting || select.selectResult.isEmpty) return false;
+    if (select.selectResult.path.contains(worldPos)) return true;
+    final tol = (32.0 / _camera.scale).clamp(3.0, 320.0);
+    for (final s in select.selectResult.strokes) {
+      if (Select.distanceToStroke(worldPos, s) <= tol) return true;
+    }
+    for (final sh in select.selectResult.shapes) {
+      if (sh.hitTestBody(worldPos, tol)) return true;
+    }
+    return false;
+  }
+
+  void _restoreToolAfterTempFingerLasso() {
+    if (_isTempFingerLassoActive && _toolBeforeFingerLasso != null) {
+      _currentTool = _toolBeforeFingerLasso!;
+      _toolBeforeFingerLasso = null;
+      _isTempFingerLassoActive = false;
+    }
+  }
 
   void _onPointerDown(PointerDownEvent event) {
-    // Palm rejection: ignore touch pointers while a stylus pointer is drawing
-    if (event.kind == PointerDeviceKind.touch && _isStylusActivelyDrawing) {
+    // Clean up any stale pointer lock if _activeDrawPointer is no longer in _activePointers
+    if (_activeDrawPointer != null &&
+        !_activePointers.containsKey(_activeDrawPointer!)) {
+      _activeDrawPointer = null;
+      _isDrawingStroke = false;
+      _isPanningWithFinger = false;
+      _isMovingSelection = false;
+      _editingEditableShape = false;
+    }
+
+    // Palm rejection: ignore touch pointers ONLY while a stylus pointer is actively down
+    if (event.kind == PointerDeviceKind.touch && _isStylusActivelyDown) {
       return;
     }
 
-    // Stylus wins over active finger pan / two-finger gesture
-    if (_isStylus(event.kind) && (_isPanningWithFinger || _isTwoFingerGesture)) {
-      _isPanningWithFinger = false;
-      _lastPanPos = null;
-      _isTwoFingerGesture = false;
-      _lastTwoFingerFocal = null;
-      _lastTwoFingerSpan = null;
-      _activePointers.removeWhere(
-        (id, _) => _pointerKinds[id] == PointerDeviceKind.touch,
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+
+    // Stylus wins over active finger pan / two-finger gesture / temp finger lasso
+    if (_isStylus(event.kind)) {
+      _fingerLassoDetector.onPointerDown(
+        pointerId: event.pointer,
+        kind: event.kind,
+        position: event.localPosition,
+        timestampMs: nowMs,
+        screenSize: _lastViewportSize,
+        enabled: stows.evoruFingerTapDragLassoEnabled.value,
+        isTextEditing: false,
       );
-      _pointerKinds.removeWhere((_, kind) => kind == PointerDeviceKind.touch);
-      _activeDrawPointer = null;
+      _cameraBeforeFingerLasso = null;
+      if (_isPanningWithFinger || _isTwoFingerGesture) {
+        _isPanningWithFinger = false;
+        _lastPanPos = null;
+        _isTwoFingerGesture = false;
+        _lastTwoFingerFocal = null;
+        _lastTwoFingerSpan = null;
+        _activePointers.removeWhere(
+          (id, _) => _pointerKinds[id] == PointerDeviceKind.touch,
+        );
+        _pointerKinds.removeWhere((_, kind) => kind == PointerDeviceKind.touch);
+        _activeDrawPointer = null;
+      }
+      if (stows.autoDisableFingerDrawingWhenStylusDetected.value &&
+          !stows.hideFingerDrawingToggle.value) {
+        stows.editorFingerDrawing.value = false;
+      }
+      if (_isTempFingerLassoActive &&
+          Select.currentSelect.doneSelecting &&
+          _toolBeforeFingerLasso != null) {
+        // Stylus touching down with a non-Select tool closes temporary finger selection and writes immediately
+        Select.currentSelect.unselect();
+        _restoreToolAfterTempFingerLasso();
+      }
     }
 
     _activePointers[event.pointer] = event.localPosition;
@@ -503,6 +569,22 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
         .length;
     if (touchCount >= 2 ||
         (_activePointers.length >= 2 && !_isStylus(event.kind))) {
+      if (event.kind == PointerDeviceKind.touch) {
+        _fingerLassoDetector.onPointerDown(
+          pointerId: event.pointer,
+          kind: event.kind,
+          position: event.localPosition,
+          timestampMs: nowMs,
+          screenSize: _lastViewportSize,
+          enabled: stows.evoruFingerTapDragLassoEnabled.value,
+          isTextEditing: false,
+        );
+      }
+      _cameraBeforeFingerLasso = null;
+      if (_isTempFingerLassoActive) {
+        Select.currentSelect.unselect();
+        _restoreToolAfterTempFingerLasso();
+      }
       _cancelActiveSinglePointerStroke();
       _isTwoFingerGesture = true;
       _updateTwoFingerBaseline();
@@ -515,30 +597,89 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
     final fingerDrawing = stows.editorFingerDrawing.value;
     final worldPos = _camera.screenToWorld(event.localPosition);
 
-    // 1-finger in stylus-only mode: check Tap+Drag Lasso or Pan
+    // 1-finger in stylus-only mode:
+    // 1) Move an active selection box / selected strokes directly with finger
+    // 2) Grab/move an EditableShape handle/body directly with finger
+    // 3) Select tool explicitly chosen in toolbar -> lasso / move selection with finger
+    // 4) Tap + Drag instant temporary lasso (via FingerTapDragLassoDetector)
+    // 5) Otherwise normal 1-finger camera pan
     if (isTouch && !fingerDrawing) {
       _activeDrawPointer = event.pointer;
-      final now = DateTime.now();
-      final isQuickSecondTap =
-          stows.evoruFingerTapDragLassoEnabled.value &&
-          _lastFingerTapUpTime != null &&
-          _lastFingerTapUpPos != null &&
-          now.difference(_lastFingerTapUpTime!) <=
-              const Duration(milliseconds: 340) &&
-          (event.localPosition - _lastFingerTapUpPos!).distance <= 48.0;
+      final activeSelect = _currentTool is Select
+          ? (_currentTool as Select)
+          : Select.currentSelect;
 
-      if (isQuickSecondTap) {
-        _lastFingerTapUpTime = null;
-        _toolBeforeFingerLasso = _currentTool;
-        _isTempFingerLassoActive = true;
-        _currentTool = Select.currentSelect;
-        _startToolPointerDown(worldPos, event.pressure, event.kind);
-        setState(() {});
+      // (1) Finger drags an active selection directly (even when current tool is Pen or temp lasso)
+      if (_hitActiveSelection(activeSelect, worldPos)) {
+        _fingerLassoDetector.reset();
+        _cameraBeforeFingerLasso = null;
+        if (_currentTool is! Select) {
+          _toolBeforeFingerLasso ??= _currentTool;
+          _isTempFingerLassoActive = true;
+          _currentTool = activeSelect;
+        }
+        _modifiedDuringGesture = false;
+        _isMovingSelection = true;
+        _lastSelectionDragWorld = worldPos;
+        _selectionMoveTotalDelta = Offset.zero;
         return;
       }
 
-      _fingerDownTime = now;
-      _fingerDownPos = event.localPosition;
+      // If a temporary finger selection was open and user touches outside it, dismiss it cleanly
+      if (_isTempFingerLassoActive && activeSelect.doneSelecting) {
+        activeSelect.unselect();
+        _restoreToolAfterTempFingerLasso();
+        _repaintLive();
+        setState(() {});
+      }
+
+      // (2) Finger can always grab & adjust EditableShapes in stylus-only mode (when not in Eraser/RecolorPen)
+      if (_currentTool is! Eraser &&
+          _currentTool is! RecolorPen &&
+          (_currentTool is! Select || !(_currentTool as Select).doneSelecting)) {
+        if (_shapesController.onPointerDown(worldPos, _camera.scale, event.kind)) {
+          _fingerLassoDetector.reset();
+          _cameraBeforeFingerLasso = null;
+          final sel = _shapesController.selectedShape;
+          _modifiedDuringGesture = false;
+          _editingEditableShape = true;
+          _editingShapeId = sel?.id;
+          _editingShapeBeforeJson = sel?.toJson();
+          _repaintAll();
+          return;
+        } else if (_shapesController.selectedShape != null) {
+          _shapesController.selectedShape = null;
+          _repaintLive();
+        }
+      }
+
+      // (3) If user explicitly selected the Lasso (Select) tool in the toolbar, allow 1-finger lasso directly
+      if (_currentTool is Select && !_isTempFingerLassoActive) {
+        _fingerLassoDetector.reset();
+        _cameraBeforeFingerLasso = null;
+        _startToolPointerDown(worldPos, null, event.kind);
+        return;
+      }
+
+      // (4) Track Tap + Drag instant temporary lasso (awaits >10px drag on 2nd tap before activating)
+      if (stows.evoruFingerTapDragLassoEnabled.value) {
+        _fingerLassoDetector.onPointerDown(
+          pointerId: event.pointer,
+          kind: event.kind,
+          position: event.localPosition,
+          timestampMs: nowMs,
+          screenSize: _lastViewportSize,
+          enabled: true,
+          isTextEditing: false,
+        );
+        if (_fingerLassoDetector.isAwaitingSecondDrag) {
+          _cameraBeforeFingerLasso = _camera;
+        } else {
+          _cameraBeforeFingerLasso = null;
+        }
+      }
+
+      // (5) Default to immediate 1-finger camera pan (restored seamlessly if 2nd-tap drag activates lasso)
       _isPanningWithFinger = true;
       _lastPanPos = event.localPosition;
       return;
@@ -586,7 +727,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
     // 2. Select (lasso)
     if (_currentTool is Select) {
       final select = _currentTool as Select;
-      if (select.doneSelecting && select.selectResult.path.contains(worldPos)) {
+      if (_hitActiveSelection(select, worldPos)) {
         _isMovingSelection = true;
         _lastSelectionDragWorld = worldPos;
         _selectionMoveTotalDelta = Offset.zero;
@@ -655,6 +796,40 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
     if (event.pointer != _activeDrawPointer) return;
 
     if (_isPanningWithFinger) {
+      if (event.kind == PointerDeviceKind.touch &&
+          stows.evoruFingerTapDragLassoEnabled.value) {
+        final action = _fingerLassoDetector.onPointerMove(
+          pointerId: event.pointer,
+          kind: event.kind,
+          position: event.localPosition,
+          timestampMs: DateTime.now().millisecondsSinceEpoch,
+          enabled: true,
+          isTextEditing: false,
+        );
+        if (action.type == FingerLassoActionType.start) {
+          if (_cameraBeforeFingerLasso != null) {
+            _camera = _cameraBeforeFingerLasso!;
+            _cameraBeforeFingerLasso = null;
+          }
+          _isPanningWithFinger = false;
+          _lastPanPos = null;
+          _toolBeforeFingerLasso ??= _currentTool;
+          _isTempFingerLassoActive = true;
+          _currentTool = Select.currentSelect;
+          final startWorld = _camera.screenToWorld(
+            action.startPosition ?? event.localPosition,
+          );
+          final curWorld = _camera.screenToWorld(
+            action.currentPosition ?? event.localPosition,
+          );
+          Select.currentSelect.onDragStart(startWorld, 0);
+          Select.currentSelect.onDragUpdate(curWorld);
+          _isDrawingStroke = true;
+          _repaintAll();
+          setState(() {});
+          return;
+        }
+      }
       final prev = _lastPanPos ?? event.localPosition;
       final delta = event.localPosition - prev;
       _lastPanPos = event.localPosition;
@@ -756,23 +931,59 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
       return;
     }
 
-    if (event.pointer != _activeDrawPointer) return;
+    if (event.pointer != _activeDrawPointer) {
+      if (event.kind == PointerDeviceKind.touch &&
+          stows.evoruFingerTapDragLassoEnabled.value) {
+        if (event is PointerCancelEvent) {
+          _fingerLassoDetector.onPointerCancel(
+            pointerId: event.pointer,
+            kind: event.kind,
+            timestampMs: DateTime.now().millisecondsSinceEpoch,
+          );
+        } else {
+          _fingerLassoDetector.onPointerUp(
+            pointerId: event.pointer,
+            kind: event.kind,
+            position: event.localPosition,
+            timestampMs: DateTime.now().millisecondsSinceEpoch,
+            enabled: true,
+            isTextEditing: false,
+          );
+        }
+      }
+      return;
+    }
     _activeDrawPointer = null;
     _lastCapturedWorldPos = null;
     _cancelHoldToSnap();
 
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (_isStylus(event.kind)) {
+      _fingerLassoDetector.recordStylusActivity(nowMs);
+    } else if (event.kind == PointerDeviceKind.touch &&
+        stows.evoruFingerTapDragLassoEnabled.value) {
+      if (event is PointerCancelEvent) {
+        _fingerLassoDetector.onPointerCancel(
+          pointerId: event.pointer,
+          kind: event.kind,
+          timestampMs: nowMs,
+        );
+      } else {
+        _fingerLassoDetector.onPointerUp(
+          pointerId: event.pointer,
+          kind: event.kind,
+          position: event.localPosition,
+          timestampMs: nowMs,
+          enabled: true,
+          isTextEditing: false,
+        );
+      }
+    }
+    _cameraBeforeFingerLasso = null;
+
     if (_isPanningWithFinger) {
       _isPanningWithFinger = false;
       _lastPanPos = null;
-      // Record short tap for 1-finger Tap+Drag Lasso
-      if (_fingerDownTime != null && _fingerDownPos != null) {
-        final dur = DateTime.now().difference(_fingerDownTime!);
-        final dist = (event.localPosition - _fingerDownPos!).distance;
-        if (dur <= const Duration(milliseconds: 260) && dist <= 18.0) {
-          _lastFingerTapUpTime = DateTime.now();
-          _lastFingerTapUpPos = event.localPosition;
-        }
-      }
       _scheduleAutosave();
       return;
     }
@@ -829,16 +1040,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
 
     if (_currentTool is Select) {
       final select = _currentTool as Select;
-      final lassoBounds = select.selectResult.path.getBounds().inflate(64.0);
+      final pad = 64.0 / _camera.scale;
+      final lassoBounds = select.selectResult.path.getBounds().inflate(pad);
       final candidates = _spatialGrid.queryRect(lassoBounds);
       select.onDragEnd(candidates, const [], _shapesController);
       if (select.selectResult.isEmpty) {
         select.unselect();
-        if (_isTempFingerLassoActive && _toolBeforeFingerLasso != null) {
-          _currentTool = _toolBeforeFingerLasso!;
-          _toolBeforeFingerLasso = null;
-          _isTempFingerLassoActive = false;
-        }
+        _restoreToolAfterTempFingerLasso();
       }
       _repaintLive();
       setState(() {});
@@ -908,7 +1116,23 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
       final pen = _currentTool as Pen;
       final finished = pen.onDragEnd();
       if (finished != null && !finished.isEmpty) {
-        InfiniteAdaptiveInk.safeOptimiseStrokePoints(finished);
+        // Geometric Scribble-to-Erase ("tachar para borrar") on pen-up before committing
+        if (stows.evoruMicroGesturesEnabled.value &&
+            pen is! Highlighter &&
+            pen is! ShapePen &&
+            (_strokes.isNotEmpty || _shapesController.shapes.isNotEmpty)) {
+          final rawWorldPts = pen.lastRawGesturePoints.length >= 4
+              ? List<Offset>.from(pen.lastRawGesturePoints)
+              : finished.rawCenterPoints;
+          if (_tryApplyScribbleToErase(finished, rawWorldPts)) {
+            return;
+          }
+        }
+
+        InfiniteAdaptiveInk.safeOptimiseStrokePoints(
+          finished,
+          zoom: _camera.scale,
+        );
         finished.markPolygonNeedsUpdating();
 
         // Auto-shapes on lift
@@ -954,6 +1178,120 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
         _repaintLive();
       }
     }
+  }
+
+  /// Evaluates [finished] against overlapping spatial-grid cells (+ overflow strokes
+  /// and culled editable shapes) in screen-normalized coordinates so thresholds
+  /// (`diag >= 6`, `pathLen >= 12`, `contactTol`, `hyst`) behave identically from
+  /// `10%` to `1000%` zoom (both `evoruWhiteboardScreenConstantInk` ON and OFF).
+  bool _tryApplyScribbleToErase(Stroke finished, List<Offset> rawWorldPts) {
+    if (rawWorldPts.length < 4) return false;
+    final scale = _camera.scale.clamp(
+      InfiniteCamera.minScale,
+      InfiniteCamera.maxScale,
+    );
+    final queryMarginWorld = math.max(finished.options.size * 1.5, 24.0 / scale);
+    final queryRect = finished.fastBounds.inflate(queryMarginWorld);
+    final candidateStrokes = _spatialGrid.queryRect(queryRect);
+    final candidateShapes = InfiniteWhiteboardCulling.cullShapes(
+      _shapesController.shapes,
+      queryRect,
+    );
+    if (candidateStrokes.isEmpty && candidateShapes.isEmpty) return false;
+
+    final origin = queryRect.topLeft;
+    Offset toScreenNorm(Offset w) => Offset(
+      (w.dx - origin.dx) * scale,
+      (w.dy - origin.dy) * scale,
+    );
+    Rect rectToScreenNorm(Rect r) => Rect.fromLTRB(
+      (r.left - origin.dx) * scale,
+      (r.top - origin.dy) * scale,
+      (r.right - origin.dx) * scale,
+      (r.bottom - origin.dy) * scale,
+    );
+
+    final scratchScreenPts = [
+      for (final p in rawWorldPts) toScreenNorm(p),
+    ];
+    final existingPolylines = <List<Offset>>[
+      for (final s in candidateStrokes)
+        [
+          for (final p in ((s is CircleStroke || s is RectangleStroke)
+              ? s.lowQualityPolygon
+              : s.rawCenterPoints))
+            toScreenNorm(p),
+        ],
+    ];
+    final existingBounds = <Rect>[
+      for (final s in candidateStrokes)
+        rectToScreenNorm(InfiniteSpatialGrid.strokeWorldBounds(s)),
+    ];
+    final existingWidths = <double>[
+      for (final s in candidateStrokes)
+        (s.options.size * scale).clamp(1.0, 40.0),
+    ];
+
+    final scaledShapes = <EditableShape>[];
+    final scaledToOriginalShape = <String, EditableShape>{};
+    for (final sh in candidateShapes) {
+      final copy = sh.clone();
+      copy.translate(-origin);
+      copy.scaleAround(Offset.zero, scale, scale);
+      copy.strokeWidth = (sh.strokeWidth * scale).clamp(1.0, 40.0);
+      scaledShapes.add(copy);
+      scaledToOriginalShape[copy.id] = sh;
+    }
+
+    final res = GestureEraser.evaluate(
+      scratchRawPoints: scratchScreenPts,
+      existingStrokePolylines: existingPolylines,
+      existingStrokeBounds: existingBounds,
+      existingShapes: scaledShapes,
+      scratchStrokeWidth: (finished.options.size * scale).clamp(1.0, 40.0),
+      existingStrokeWidths: existingWidths,
+      sensitivity: stows.evoruScribbleSensitivity.value,
+    );
+
+    if (!res.isScratch) return false;
+
+    final erasedStrokes = <Stroke>[
+      for (final idx in res.hitStrokeIndices) candidateStrokes[idx],
+    ];
+    final erasedShapes = <EditableShape>[];
+    for (final hitScaled in res.hitShapes) {
+      final orig = scaledToOriginalShape[hitScaled.id];
+      if (orig != null && _shapesController.removeById(orig.id)) {
+        erasedShapes.add(orig);
+      }
+    }
+
+    if (erasedStrokes.isEmpty && erasedShapes.isEmpty) return false;
+
+    final dirtyCells = <(int, int)>{};
+    for (final s in erasedStrokes) {
+      _strokes.remove(s);
+      final cell = _spatialGrid.remove(s);
+      if (cell != null) dirtyCells.add(cell);
+    }
+    if (dirtyCells.isNotEmpty) {
+      _pictureCache.invalidateCells(dirtyCells);
+    }
+
+    final ops = <WhiteboardOp>[
+      if (erasedStrokes.isNotEmpty) RemoveStrokesOp(erasedStrokes),
+      if (erasedShapes.isNotEmpty) RemoveShapesOp(erasedShapes),
+    ];
+    _history.record(ops.length == 1 ? ops.first : CompositeOp(ops));
+
+    _dirty = true;
+    _repaintDry();
+    _currentStroke = null;
+    _repaintLive();
+    HapticFeedback.lightImpact();
+    setState(() {});
+    _scheduleAutosave();
+    return true;
   }
 
   double _currentEraserWorldRadius() {
@@ -1067,6 +1405,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
     _lastCapturedWorldPos = null;
     _isDrawingStroke = false;
     _isPanningWithFinger = false;
+    _isMovingSelection = false;
+    _editingEditableShape = false;
+    _cameraBeforeFingerLasso = null;
     _eraserCursorWorld = null;
     _repaintLive();
   }
@@ -1171,6 +1512,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
     }
 
     select.unselect();
+    _restoreToolAfterTempFingerLasso();
     _repaintAll();
     setState(() {});
     _scheduleAutosave();
@@ -1351,6 +1693,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
               onPointerUp: _onPointerUpOrCancel,
               onPointerCancel: _onPointerUpOrCancel,
               onPointerHover: (event) {
+                if (_isStylus(event.kind) &&
+                    stows.evoruFingerTapDragLassoEnabled.value) {
+                  _fingerLassoDetector.setStylusHovering(
+                    !event.synthesized,
+                    DateTime.now().millisecondsSinceEpoch,
+                  );
+                }
                 if (_currentTool is Eraser) {
                   _eraserCursorWorld = _camera.screenToWorld(
                     event.localPosition,
@@ -1438,7 +1787,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard> {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  'Herramientas',
+                                  t.evoru.editor.showToolbarLabel,
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: theme.colorScheme.onSurface,

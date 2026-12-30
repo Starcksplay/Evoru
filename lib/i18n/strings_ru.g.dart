@@ -251,6 +251,7 @@ class _Translations$evoru$ru extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$ru patterns = _Translations$evoru$patterns$ru._(_root);
 	@override late final _Translations$evoru$shapes$ru shapes = _Translations$evoru$shapes$ru._(_root);
 	@override late final _Translations$evoru$editor$ru editor = _Translations$evoru$editor$ru._(_root);
+	@override late final _Translations$evoru$whiteboard$ru whiteboard = _Translations$evoru$whiteboard$ru._(_root);
 	@override late final _Translations$evoru$exportPdf$ru exportPdf = _Translations$evoru$exportPdf$ru._(_root);
 	@override late final _Translations$evoru$cover$ru cover = _Translations$evoru$cover$ru._(_root);
 	@override late final _Translations$evoru$penTuning$ru penTuning = _Translations$evoru$penTuning$ru._(_root);
@@ -266,6 +267,7 @@ class _Translations$home$tabs$ru extends Translations$home$tabs$en {
 	@override String get home => 'Домашняя';
 	@override String get browse => 'Обзор';
 	@override String get whiteboard => 'Чистый лист';
+	@override String get trash => 'Корзина';
 	@override String get settings => 'Настройки';
 }
 
@@ -1034,6 +1036,41 @@ class _Translations$evoru$settings$ru extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Обычная';
 	@override String get intensityBold => 'Яркая';
 	@override String get lineThicknessTitle => 'Толщина линий по умолчанию';
+	@override String get receiveBetaUpdatesTitle => 'Получать бета-версии (для разработчиков)';
+	@override String get receiveBetaUpdatesSubtitle => 'Позволяет скачивать предварительные тестовые сборки до выхода стабильной версии';
+	@override String get checkForUpdatesTitle => 'Проверить обновления';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'Версия v${version} • Канал: ${channel}';
+	@override String get updateChannelStable => 'Стабильный';
+	@override String get updateChannelBeta => 'Бета';
+	@override String get checkingForUpdates => 'Проверка обновлений...';
+	@override String upToDate({required Object version}) => 'У вас уже установлена последняя версия (v${version})';
+	@override String get updateCheckError => 'Не удалось проверить обновления. Проверьте подключение к интернету.';
+	@override String get updateAvailableTitle => 'Доступно обновление';
+	@override String updateSizeLabel({required Object size}) => 'Размер: ${size} МБ';
+	@override String get updateDownloadAndInstall => 'Скачать и установить';
+	@override String get updateDownloading => 'Загрузка обновления...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} МБ (${percent}%)';
+	@override String get updateDownloadCancelled => 'Загрузка отменена';
+	@override String updateDownloadError({required Object error}) => 'Ошибка загрузки: ${error}';
+	@override String get updatePermissionNeeded => 'Включите «Разрешить из этого источника» в настройках Android и снова нажмите Установить.';
+	@override String get updateOpenSettings => 'Открыть настройки';
+	@override String get updateInstallNow => 'Установить';
+	@override String get updateCancel => 'Отмена';
+	@override String get updateClose => 'Закрыть';
+	@override String get updateLater => 'Позже';
+	@override String get notifyUpdatesTitle => 'Уведомлять о новых обновлениях';
+	@override String get notifyUpdatesSubtitle => 'Периодически проверять в фоне и сообщать о выходе новой версии';
+	@override String get updateMissingBetaApkWarning => 'Внимание: этот релиз не содержит бета-APK. Установка стабильной сборки скроет раздел «Экспериментальные» до повторной установки бета-версии.';
+	@override String get lenovoStylusButtonTitle => 'Кнопка стилуса Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'Удерживайте для временного ластика, двойное нажатие — лассо';
+	@override String get fingerTapDragLassoTitle => 'Жест лассо пальцем: касание + перетаскивание';
+	@override String get fingerTapDragLassoSubtitle => 'Коснитесь один раз, затем коснитесь и потяните одним пальцем для мгновенного лассо';
+	@override String get squareLineCapsTitle => 'Квадратные концы линий и фигур';
+	@override String get squareLineCapsSubtitle => 'Использовать чёткие прямоугольные концы и углы 90° для новых линий, фигур и таблиц';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Автооткрытие цветов для кисти перекрашивания';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Если выключено, кисть активируется без открытия палитры, а цвет выбирается кнопкой цветов';
+	@override String get whiteboardScreenConstantInkTitle => 'Адаптивная толщина линий на бесконечной доске';
+	@override String get whiteboardScreenConstantInkSubtitle => 'Сохраняет визуально постоянную толщину новых штрихов на экране независимо от масштаба';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class _Translations$evoru$editor$ru extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Точный';
 	@override String get resizeTooltip => 'Изменить размер';
 	@override String get hideToolbarTooltip => 'Скрыть панель';
+	@override String get showToolbarLabel => 'Инструменты';
+	@override String get autoShapeOnLiftTooltip => 'Автофигуры при отрыве пера';
+	@override String get recolorPenTooltip => 'Перекрасить чернила';
+	@override String get recolorPenSize => 'Размер кончика';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$ru extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Бесконечная';
+	@override String get modeA4 => 'Лист A4';
+	@override String get resetCenterTooltip => 'Вернуться в центр';
+	@override String get clearBoardTitle => 'Очистить доску';
+	@override String get clearBoardConfirm => 'Вы уверены, что хотите удалить все штрихи с бесконечной доски?';
+	@override String get clearBoardAction => 'Очистить';
+	@override String get saveAsNoteTitle => 'Сохранить как заметку';
+	@override String get nothingToSave => 'Нечего сохранять';
+	@override String get noteNameLabel => 'Название заметки';
+	@override String get clearAfterSave => 'Очистить доску после сохранения';
+	@override String get saveAction => 'Сохранить';
+	@override String savedAsSnack({required Object name}) => 'Сохранено как "${name}"';
+	@override String get defaultNotePrefix => 'Доска';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class _Translations$evoru$exportPdf$ru extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'Экспорт в PDF';
+	@override String get titleImages => 'Экспорт в изображения';
 	@override String pageCount({required Object n}) => 'В этом документе ${n} стр.';
+	@override String get mergeAllInOnePdf => 'Объединить все страницы в один PDF';
+	@override String get mergeSelectedInOnePdf => 'Объединить выбранные страницы в один PDF';
+	@override String get fileNameLabel => 'Имя файла';
+	@override String get selectPagesHint => 'Выберите страницы для экспорта:';
 	@override String get pagesHint => 'Страницы (напр. 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Только стр. ${n}';
 	@override String get exportButton => 'Экспорт';

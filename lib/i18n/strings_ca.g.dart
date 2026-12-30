@@ -248,6 +248,7 @@ class _Translations$evoru$ca extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$ca patterns = _Translations$evoru$patterns$ca._(_root);
 	@override late final _Translations$evoru$shapes$ca shapes = _Translations$evoru$shapes$ca._(_root);
 	@override late final _Translations$evoru$editor$ca editor = _Translations$evoru$editor$ca._(_root);
+	@override late final _Translations$evoru$whiteboard$ca whiteboard = _Translations$evoru$whiteboard$ca._(_root);
 	@override late final _Translations$evoru$exportPdf$ca exportPdf = _Translations$evoru$exportPdf$ca._(_root);
 	@override late final _Translations$evoru$cover$ca cover = _Translations$evoru$cover$ca._(_root);
 	@override late final _Translations$evoru$penTuning$ca penTuning = _Translations$evoru$penTuning$ca._(_root);
@@ -263,6 +264,7 @@ class _Translations$home$tabs$ca extends Translations$home$tabs$en {
 	@override String get home => 'Inici';
 	@override String get browse => 'Cerca';
 	@override String get whiteboard => 'Document en Blanc';
+	@override String get trash => 'Paperera';
 	@override String get settings => 'Configuració';
 }
 
@@ -997,6 +999,41 @@ class _Translations$evoru$settings$ca extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Normal';
 	@override String get intensityBold => 'Marcat';
 	@override String get lineThicknessTitle => 'Gruix de línia predeterminat';
+	@override String get receiveBetaUpdatesTitle => 'Rebre versions Beta (Desenvolupadors)';
+	@override String get receiveBetaUpdatesSubtitle => 'Permet baixar versions preliminars de prova abans del llançament estable';
+	@override String get checkForUpdatesTitle => 'Cerca actualitzacions';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'Versió v${version} • Canal: ${channel}';
+	@override String get updateChannelStable => 'Estable';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => 'S\'estan cercant actualitzacions...';
+	@override String upToDate({required Object version}) => 'Ja tens l\'última versió (v${version})';
+	@override String get updateCheckError => 'No s\'han pogut cercar actualitzacions. Comprova la connexió a internet.';
+	@override String get updateAvailableTitle => 'Actualització disponible';
+	@override String updateSizeLabel({required Object size}) => 'Mida: ${size} MB';
+	@override String get updateDownloadAndInstall => 'Baixa i instal·la';
+	@override String get updateDownloading => 'S\'està baixant l\'actualització...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => 'Baixada cancel·lada';
+	@override String updateDownloadError({required Object error}) => 'Error en la baixada: ${error}';
+	@override String get updatePermissionNeeded => 'Activa «Permet des d\'aquesta font» a la configuració d\'Android i torna a tocar Instal·la.';
+	@override String get updateOpenSettings => 'Obre la configuració';
+	@override String get updateInstallNow => 'Instal·la';
+	@override String get updateCancel => 'Cancel·la';
+	@override String get updateClose => 'Tanca';
+	@override String get updateLater => 'Més tard';
+	@override String get notifyUpdatesTitle => 'Notifica noves actualitzacions';
+	@override String get notifyUpdatesSubtitle => 'Comprova periòdicament en segon pla i avisa quan hi hagi una nova versió';
+	@override String get updateMissingBetaApkWarning => 'Avís: aquesta versió no inclou un APK Beta. Si instal·les la versió Estable, desapareixerà la secció Experimental fins que tornis a instal·lar una Beta.';
+	@override String get lenovoStylusButtonTitle => 'Botó del Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'Mantingues premut per a la goma temporal, doble clic per al llaç';
+	@override String get fingerTapDragLassoTitle => 'Gest de llaç amb el dit: toca + arrossega';
+	@override String get fingerTapDragLassoSubtitle => 'Toca un cop i tot seguit toca i arrossega amb un dit per al llaç instantani';
+	@override String get squareLineCapsTitle => 'Puntes quadrades en línies i formes';
+	@override String get squareLineCapsSubtitle => 'Utilitza extrems i cantonades quadrades de 90° en noves línies, formes i taules';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Obre els colors automàticament amb el pinzell de canvi de color';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Si està desactivat, activa el pinzell sense obrir la paleta per triar el color des del botó de colors';
+	@override String get whiteboardScreenConstantInkTitle => 'Mida de tinta adaptativa a la pissarra infinita';
+	@override String get whiteboardScreenConstantInkSubtitle => 'Manté els nous traços amb un gruix visualment constant a la pantalla independentment del zoom';
 }
 
 // Path: evoru.patterns
@@ -1045,6 +1082,32 @@ class _Translations$evoru$editor$ca extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Precís';
 	@override String get resizeTooltip => 'Redimensiona';
 	@override String get hideToolbarTooltip => 'Amaga la barra';
+	@override String get showToolbarLabel => 'Eines';
+	@override String get autoShapeOnLiftTooltip => 'Autoformes en aixecar';
+	@override String get recolorPenTooltip => 'Canvia el color de la tinta';
+	@override String get recolorPenSize => 'Mida de la punta';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$ca extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+	final TranslationsCa _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Infinita';
+	@override String get modeA4 => 'Full A4';
+	@override String get resetCenterTooltip => 'Torna al centre';
+	@override String get clearBoardTitle => 'Neteja la pissarra';
+	@override String get clearBoardConfirm => 'Segur que vols esborrar tots els traços de la pissarra infinita?';
+	@override String get clearBoardAction => 'Neteja';
+	@override String get saveAsNoteTitle => 'Desa com a nota';
+	@override String get nothingToSave => 'No hi ha res per desar';
+	@override String get noteNameLabel => 'Nom de la nota';
+	@override String get clearAfterSave => 'Neteja la pissarra després de desar';
+	@override String get saveAction => 'Desa';
+	@override String savedAsSnack({required Object name}) => 'Desada com a "${name}"';
+	@override String get defaultNotePrefix => 'Pissarra';
 }
 
 // Path: evoru.exportPdf
@@ -1055,7 +1118,12 @@ class _Translations$evoru$exportPdf$ca extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'Exporta a PDF';
+	@override String get titleImages => 'Exporta com a imatges';
 	@override String pageCount({required Object n}) => 'Aquest document té ${n} pàgines.';
+	@override String get mergeAllInOnePdf => 'Uneix totes les pàgines en un sol PDF';
+	@override String get mergeSelectedInOnePdf => 'Uneix les pàgines seleccionades en un sol PDF';
+	@override String get fileNameLabel => 'Nom del fitxer';
+	@override String get selectPagesHint => 'Toca les pàgines que vols exportar:';
 	@override String get pagesHint => 'Pàgines (ex: 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Només pàg. ${n}';
 	@override String get exportButton => 'Exporta';

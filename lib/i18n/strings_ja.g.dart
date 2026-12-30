@@ -251,6 +251,7 @@ class _Translations$evoru$ja extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$ja patterns = _Translations$evoru$patterns$ja._(_root);
 	@override late final _Translations$evoru$shapes$ja shapes = _Translations$evoru$shapes$ja._(_root);
 	@override late final _Translations$evoru$editor$ja editor = _Translations$evoru$editor$ja._(_root);
+	@override late final _Translations$evoru$whiteboard$ja whiteboard = _Translations$evoru$whiteboard$ja._(_root);
 	@override late final _Translations$evoru$exportPdf$ja exportPdf = _Translations$evoru$exportPdf$ja._(_root);
 	@override late final _Translations$evoru$cover$ja cover = _Translations$evoru$cover$ja._(_root);
 	@override late final _Translations$evoru$penTuning$ja penTuning = _Translations$evoru$penTuning$ja._(_root);
@@ -266,6 +267,7 @@ class _Translations$home$tabs$ja extends Translations$home$tabs$en {
 	@override String get home => 'ホーム';
 	@override String get browse => '閲覧';
 	@override String get whiteboard => 'ホワイトボード';
+	@override String get trash => 'ゴミ箱';
 	@override String get settings => '設定';
 }
 
@@ -1034,6 +1036,41 @@ class _Translations$evoru$settings$ja extends Translations$evoru$settings$en {
 	@override String get intensityNormal => '標準';
 	@override String get intensityBold => '濃い';
 	@override String get lineThicknessTitle => 'デフォルトの線の太さ';
+	@override String get receiveBetaUpdatesTitle => 'Beta版を受け取る（開発者向け）';
+	@override String get receiveBetaUpdatesSubtitle => '安定版リリース前にプレリリースのテストビルドをダウンロードできます';
+	@override String get checkForUpdatesTitle => 'アップデートを確認';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'バージョン v${version} • チャンネル: ${channel}';
+	@override String get updateChannelStable => '安定版';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => 'アップデートを確認中...';
+	@override String upToDate({required Object version}) => 'すでに最新バージョンです (v${version})';
+	@override String get updateCheckError => 'アップデートを確認できませんでした。インターネット接続を確認してください。';
+	@override String get updateAvailableTitle => 'アップデートがあります';
+	@override String updateSizeLabel({required Object size}) => 'サイズ: ${size} MB';
+	@override String get updateDownloadAndInstall => 'ダウンロードしてインストール';
+	@override String get updateDownloading => 'アップデートをダウンロード中...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => 'ダウンロードをキャンセルしました';
+	@override String updateDownloadError({required Object error}) => 'ダウンロード失敗: ${error}';
+	@override String get updatePermissionNeeded => 'Androidの設定で「この提供元のアプリを許可」を有効にしてから、もう一度インストールをタップしてください。';
+	@override String get updateOpenSettings => '設定を開く';
+	@override String get updateInstallNow => 'インストール';
+	@override String get updateCancel => 'キャンセル';
+	@override String get updateClose => '閉じる';
+	@override String get updateLater => '後で';
+	@override String get notifyUpdatesTitle => '新しいアップデートを通知';
+	@override String get notifyUpdatesSubtitle => 'バックグラウンドで定期的に確認し、新バージョンがあれば通知します';
+	@override String get updateMissingBetaApkWarning => '注意: このリリースにはBeta APKが含まれていません。安定版をインストールすると、再びBeta版を入れるまで実験的機能セクションは非表示になります。';
+	@override String get lenovoStylusButtonTitle => 'Lenovo Tab Pen Plus ボタン';
+	@override String get lenovoStylusButtonSubtitle => '長押しで一時消しゴム、ダブルクリックで投げ縄選択';
+	@override String get fingerTapDragLassoTitle => '指での投げ縄ジェスチャー：タップ＋ドラッグ';
+	@override String get fingerTapDragLassoSubtitle => '1回タップし、すぐ1本指でタップ＆ドラッグすると一時的な投げ縄になります';
+	@override String get squareLineCapsTitle => '線と図形の角ばった端';
+	@override String get squareLineCapsSubtitle => '新しく描く線・図形・表でシャープな90°の端と角を使用します';
+	@override String get recolorPenAutoOpenColorBarTitle => '色変更ブラシ使用時にカラーバーを自動で開く';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'オフにするとパレットを開かずにブラシを有効化し、カラーボタンから色を選べます';
+	@override String get whiteboardScreenConstantInkTitle => '無限ホワイトボードのズーム連動インク太さ';
+	@override String get whiteboardScreenConstantInkSubtitle => 'ズーム倍率に関係なく新しい線の画面上の太さを一定に保ちます';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class _Translations$evoru$editor$ja extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => '精密';
 	@override String get resizeTooltip => 'サイズ変更';
 	@override String get hideToolbarTooltip => 'ツールバーを隠す';
+	@override String get showToolbarLabel => 'ツール';
+	@override String get autoShapeOnLiftTooltip => 'ペンを離して自動図形化';
+	@override String get recolorPenTooltip => 'インクの色を変更';
+	@override String get recolorPenSize => 'ペン先サイズ';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$ja extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => '無限';
+	@override String get modeA4 => 'A4シート';
+	@override String get resetCenterTooltip => '中央に戻る';
+	@override String get clearBoardTitle => 'ボードを消去';
+	@override String get clearBoardConfirm => '無限ホワイトボードのすべての線を消去してもよろしいですか？';
+	@override String get clearBoardAction => '消去';
+	@override String get saveAsNoteTitle => 'ノートとして保存';
+	@override String get nothingToSave => '保存する内容がありません';
+	@override String get noteNameLabel => 'ノート名';
+	@override String get clearAfterSave => '保存後にホワイトボードを消去する';
+	@override String get saveAction => '保存';
+	@override String savedAsSnack({required Object name}) => '「${name}」として保存しました';
+	@override String get defaultNotePrefix => 'ホワイトボード';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class _Translations$evoru$exportPdf$ja extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'PDFにエクスポート';
+	@override String get titleImages => '画像として書き出し';
 	@override String pageCount({required Object n}) => 'このドキュメントは ${n} ページです。';
+	@override String get mergeAllInOnePdf => 'すべてのページを1つのPDFに結合';
+	@override String get mergeSelectedInOnePdf => '選択したページを1つのPDFに結合';
+	@override String get fileNameLabel => 'ファイル名';
+	@override String get selectPagesHint => '書き出すページをタップしてください:';
 	@override String get pagesHint => 'ページ（例: 1, 3, 5-8）';
 	@override String currentPageOnly({required Object n}) => '${n} ページのみ';
 	@override String get exportButton => 'エクスポート';

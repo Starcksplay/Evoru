@@ -249,6 +249,7 @@ class _Translations$evoru$fa extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$fa patterns = _Translations$evoru$patterns$fa._(_root);
 	@override late final _Translations$evoru$shapes$fa shapes = _Translations$evoru$shapes$fa._(_root);
 	@override late final _Translations$evoru$editor$fa editor = _Translations$evoru$editor$fa._(_root);
+	@override late final _Translations$evoru$whiteboard$fa whiteboard = _Translations$evoru$whiteboard$fa._(_root);
 	@override late final _Translations$evoru$exportPdf$fa exportPdf = _Translations$evoru$exportPdf$fa._(_root);
 	@override late final _Translations$evoru$cover$fa cover = _Translations$evoru$cover$fa._(_root);
 	@override late final _Translations$evoru$penTuning$fa penTuning = _Translations$evoru$penTuning$fa._(_root);
@@ -264,6 +265,7 @@ class _Translations$home$tabs$fa extends Translations$home$tabs$en {
 	@override String get home => 'خانه';
 	@override String get browse => 'مرور کردن';
 	@override String get whiteboard => 'وایت برد';
+	@override String get trash => 'سطل زباله';
 	@override String get settings => 'تنظیمات';
 }
 
@@ -1032,6 +1034,41 @@ class _Translations$evoru$settings$fa extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'عادی';
 	@override String get intensityBold => 'پررنگ';
 	@override String get lineThicknessTitle => 'ضخامت خط پیش‌فرض';
+	@override String get receiveBetaUpdatesTitle => 'دریافت نسخه‌های آزمایشی Beta (توسعه‌دهندگان)';
+	@override String get receiveBetaUpdatesSubtitle => 'امکان دانلود نسخه‌های پیش‌انتشار آزمایشی پیش از انتشار پایدار';
+	@override String get checkForUpdatesTitle => 'بررسی به‌روزرسانی‌ها';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'نسخه v${version} • کانال: ${channel}';
+	@override String get updateChannelStable => 'پایدار';
+	@override String get updateChannelBeta => 'آزمایشی (Beta)';
+	@override String get checkingForUpdates => 'در حال بررسی به‌روزرسانی‌ها...';
+	@override String upToDate({required Object version}) => 'شما هم‌اکنون آخرین نسخه را دارید (v${version})';
+	@override String get updateCheckError => 'بررسی به‌روزرسانی ممکن نشد. اتصال اینترنت خود را بررسی کنید.';
+	@override String get updateAvailableTitle => 'به‌روزرسانی موجود است';
+	@override String updateSizeLabel({required Object size}) => 'حجم: ${size} مگابایت';
+	@override String get updateDownloadAndInstall => 'دانلود و نصب';
+	@override String get updateDownloading => 'در حال دانلود به‌روزرسانی...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} مگابایت (${percent}%)';
+	@override String get updateDownloadCancelled => 'دانلود لغو شد';
+	@override String updateDownloadError({required Object error}) => 'خطا در دانلود: ${error}';
+	@override String get updatePermissionNeeded => 'گزینه «اجازه از این منبع» را در تنظیمات اندروید فعال کنید و دوباره روی نصب بزنید.';
+	@override String get updateOpenSettings => 'باز کردن تنظیمات';
+	@override String get updateInstallNow => 'نصب';
+	@override String get updateCancel => 'لغو';
+	@override String get updateClose => 'بستن';
+	@override String get updateLater => 'بعداً';
+	@override String get notifyUpdatesTitle => 'اطلاع‌رسانی به‌روزرسانی‌های جدید';
+	@override String get notifyUpdatesSubtitle => 'بررسی دوره‌ای در پس‌زمینه و اعلان هنگام انتشار نسخه جدید';
+	@override String get updateMissingBetaApkWarning => 'هشدار: این انتشار شامل فایل APK نسخه Beta نیست. نصب نسخه پایدار بخش آزمایشی را تا نصب مجدد نسخه Beta حذف می‌کند.';
+	@override String get lenovoStylusButtonTitle => 'دکمه قلم Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'نگه‌داشتن برای پاک‌کن موقت، دوبار کلیک برای کمند';
+	@override String get fingerTapDragLassoTitle => 'ژست کمند با انگشت: ضربه + کشیدن';
+	@override String get fingerTapDragLassoSubtitle => 'یک بار ضربه بزنید، سپس با یک انگشت ضربه بزنید و بکشید تا کمند فوری فعال شود';
+	@override String get squareLineCapsTitle => 'انتهای مربعی در خطوط و اشکال';
+	@override String get squareLineCapsSubtitle => 'استفاده از لبه‌ها و گوشه‌های تیز ۹۰ درجه در خطوط، اشکال و جدول‌های جدید';
+	@override String get recolorPenAutoOpenColorBarTitle => 'باز شدن خودکار رنگ‌ها هنگام انتخاب قلم تغییر رنگ';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'در صورت غیرفعال بودن، قلم بدون باز کردن پالت فعال می‌شود و رنگ را از دکمه رنگ انتخاب می‌کنید';
+	@override String get whiteboardScreenConstantInkTitle => 'اندازه جوهر تطبیقی در تخته سفید بی‌نهایت';
+	@override String get whiteboardScreenConstantInkSubtitle => 'ضخامت خطوط جدید را بدون توجه به بزرگ‌نمایی روی صفحه ثابت نگه می‌دارد';
 }
 
 // Path: evoru.patterns
@@ -1080,6 +1117,32 @@ class _Translations$evoru$editor$fa extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'دقیق';
 	@override String get resizeTooltip => 'تغییر اندازه';
 	@override String get hideToolbarTooltip => 'پنهان کردن نوار';
+	@override String get showToolbarLabel => 'ابزارها';
+	@override String get autoShapeOnLiftTooltip => 'اشکال خودکار هنگام برداشتن قلم';
+	@override String get recolorPenTooltip => 'تغییر رنگ جوهر';
+	@override String get recolorPenSize => 'اندازه نوک';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$fa extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'بی‌نهایت';
+	@override String get modeA4 => 'برگه A4';
+	@override String get resetCenterTooltip => 'بازگشت به مرکز';
+	@override String get clearBoardTitle => 'پاک کردن تخته';
+	@override String get clearBoardConfirm => 'آیا مطمئن هستید که می‌خواهید همه خطوط تخته بی‌نهایت را پاک کنید؟';
+	@override String get clearBoardAction => 'پاک کردن';
+	@override String get saveAsNoteTitle => 'ذخیره به‌عنوان یادداشت';
+	@override String get nothingToSave => 'چیزی برای ذخیره وجود ندارد';
+	@override String get noteNameLabel => 'نام یادداشت';
+	@override String get clearAfterSave => 'پاک کردن تخته پس از ذخیره';
+	@override String get saveAction => 'ذخیره';
+	@override String savedAsSnack({required Object name}) => 'ذخیره شد با نام "${name}"';
+	@override String get defaultNotePrefix => 'تخته سفید';
 }
 
 // Path: evoru.exportPdf
@@ -1090,7 +1153,12 @@ class _Translations$evoru$exportPdf$fa extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'خروجی PDF';
+	@override String get titleImages => 'خروجی به‌صورت تصاویر';
 	@override String pageCount({required Object n}) => 'این سند ${n} صفحه دارد.';
+	@override String get mergeAllInOnePdf => 'ادغام همه صفحات در یک فایل PDF';
+	@override String get mergeSelectedInOnePdf => 'ادغام صفحات انتخاب‌شده در یک فایل PDF';
+	@override String get fileNameLabel => 'نام فایل';
+	@override String get selectPagesHint => 'صفحاتی را که می‌خواهید خروجی بگیرید لمس کنید:';
 	@override String get pagesHint => 'صفحات (مثلاً 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'فقط صفحه ${n}';
 	@override String get exportButton => 'خروجی';

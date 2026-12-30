@@ -7,6 +7,7 @@ home:
     home: Inici
     browse: Cerca
     whiteboard: Document en Blanc
+    trash: "Paperera"
     settings: Configuració
   titles:
     home: Notes recents
@@ -495,6 +496,41 @@ evoru:
     intensityNormal: Normal
     intensityBold: Marcat
     lineThicknessTitle: Gruix de línia predeterminat
+    receiveBetaUpdatesTitle: "Rebre versions Beta (Desenvolupadors)"
+    receiveBetaUpdatesSubtitle: "Permet baixar versions preliminars de prova abans del llançament estable"
+    checkForUpdatesTitle: "Cerca actualitzacions"
+    checkForUpdatesSubtitle: "Versió v$version • Canal: $channel"
+    updateChannelStable: "Estable"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "S'estan cercant actualitzacions..."
+    upToDate: "Ja tens l'última versió (v$version)"
+    updateCheckError: "No s'han pogut cercar actualitzacions. Comprova la connexió a internet."
+    updateAvailableTitle: "Actualització disponible"
+    updateSizeLabel: "Mida: $size MB"
+    updateDownloadAndInstall: "Baixa i instal·la"
+    updateDownloading: "S'està baixant l'actualització..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Baixada cancel·lada"
+    updateDownloadError: "Error en la baixada: $error"
+    updatePermissionNeeded: "Activa «Permet des d'aquesta font» a la configuració d'Android i torna a tocar Instal·la."
+    updateOpenSettings: "Obre la configuració"
+    updateInstallNow: "Instal·la"
+    updateCancel: "Cancel·la"
+    updateClose: "Tanca"
+    updateLater: "Més tard"
+    notifyUpdatesTitle: "Notifica noves actualitzacions"
+    notifyUpdatesSubtitle: "Comprova periòdicament en segon pla i avisa quan hi hagi una nova versió"
+    updateMissingBetaApkWarning: "Avís: aquesta versió no inclou un APK Beta. Si instal·les la versió Estable, desapareixerà la secció Experimental fins que tornis a instal·lar una Beta."
+    lenovoStylusButtonTitle: "Botó del Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Mantingues premut per a la goma temporal, doble clic per al llaç"
+    fingerTapDragLassoTitle: "Gest de llaç amb el dit: toca + arrossega"
+    fingerTapDragLassoSubtitle: "Toca un cop i tot seguit toca i arrossega amb un dit per al llaç instantani"
+    squareLineCapsTitle: "Puntes quadrades en línies i formes"
+    squareLineCapsSubtitle: "Utilitza extrems i cantonades quadrades de 90° en noves línies, formes i taules"
+    recolorPenAutoOpenColorBarTitle: "Obre els colors automàticament amb el pinzell de canvi de color"
+    recolorPenAutoOpenColorBarSubtitle: "Si està desactivat, activa el pinzell sense obrir la paleta per triar el color des del botó de colors"
+    whiteboardScreenConstantInkTitle: "Mida de tinta adaptativa a la pissarra infinita"
+    whiteboardScreenConstantInkSubtitle: "Manté els nous traços amb un gruix visualment constant a la pantalla independentment del zoom"
   patterns:
     graph: Graella tècnica
     isometric: Isomètric
@@ -519,9 +555,32 @@ evoru:
     eraserPrecise: "Precís"
     resizeTooltip: "Redimensiona"
     hideToolbarTooltip: "Amaga la barra"
+    showToolbarLabel: "Eines"
+    autoShapeOnLiftTooltip: "Autoformes en aixecar"
+    recolorPenTooltip: "Canvia el color de la tinta"
+    recolorPenSize: "Mida de la punta"
+  whiteboard:
+    modeInfinite: "Infinita"
+    modeA4: "Full A4"
+    resetCenterTooltip: "Torna al centre"
+    clearBoardTitle: "Neteja la pissarra"
+    clearBoardConfirm: "Segur que vols esborrar tots els traços de la pissarra infinita?"
+    clearBoardAction: "Neteja"
+    saveAsNoteTitle: "Desa com a nota"
+    nothingToSave: "No hi ha res per desar"
+    noteNameLabel: "Nom de la nota"
+    clearAfterSave: "Neteja la pissarra després de desar"
+    saveAction: "Desa"
+    savedAsSnack: "Desada com a \"$name\""
+    defaultNotePrefix: "Pissarra"
   exportPdf:
     title: "Exporta a PDF"
+    titleImages: "Exporta com a imatges"
     pageCount: "Aquest document té $n pàgines."
+    mergeAllInOnePdf: "Uneix totes les pàgines en un sol PDF"
+    mergeSelectedInOnePdf: "Uneix les pàgines seleccionades en un sol PDF"
+    fileNameLabel: "Nom del fitxer"
+    selectPagesHint: "Toca les pàgines que vols exportar:"
     pagesHint: "Pàgines (ex: 1, 3, 5-8)"
     currentPageOnly: "Només pàg. $n"
     exportButton: "Exporta"

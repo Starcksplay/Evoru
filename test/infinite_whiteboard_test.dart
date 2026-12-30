@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +20,7 @@ import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/eraser.dart';
 import 'package:saber/data/tools/pen.dart';
+import 'package:saber/data/tools/select.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:saber/pages/home/whiteboard.dart';
@@ -112,18 +114,18 @@ void main() {
           4.0,
         );
 
-        // Capture point min distance: (1.5 / z).clamp(0.15, 10.0)
+        // Capture point min distance: (0.75 / z).clamp(0.05, 7.5)
         expect(
           InfiniteAdaptiveInk.minCaptureDistanceWorld(1.0),
-          closeTo(1.5, 1e-6),
+          closeTo(0.75, 1e-6),
         );
         expect(
           InfiniteAdaptiveInk.minCaptureDistanceWorld(10.0),
-          closeTo(0.15, 1e-6),
+          closeTo(0.075, 1e-6),
         );
         expect(
           InfiniteAdaptiveInk.minCaptureDistanceWorld(0.10),
-          closeTo(10.0, 1e-6),
+          closeTo(7.5, 1e-6),
         );
       },
     );
@@ -561,7 +563,7 @@ void main() {
         expect(wbState.strokes, hasLength(1));
 
         // Top mode bar & LeftNavbar visible before fullscreen
-        expect(find.text('Infinita'), findsOneWidget);
+        expect(find.text(t.evoru.whiteboard.modeInfinite), findsOneWidget);
         expect(find.byType(LeftNavbar), findsOneWidget);
 
         // Toggle fullscreen ON via toolbar button
@@ -570,7 +572,7 @@ void main() {
 
         expect(DynamicMaterialApp.isFullscreen, isTrue);
         // Top header bar hidden in fullscreen
-        expect(find.text('Infinita'), findsNothing);
+        expect(find.text(t.evoru.whiteboard.modeInfinite), findsNothing);
         // Strokes & zoom preserved without errors
         expect(wbState.strokes, hasLength(1));
         expect(wbState.camera.scale, closeTo(1.0, 1e-6));
@@ -580,7 +582,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(DynamicMaterialApp.isFullscreen, isFalse);
-        expect(find.text('Infinita'), findsOneWidget);
+        expect(find.text(t.evoru.whiteboard.modeInfinite), findsOneWidget);
         expect(wbState.strokes, hasLength(1));
         expect(tester.takeException(), isNull);
 
@@ -607,7 +609,10 @@ void main() {
           // Embedded A4 Whiteboard omits the AppBar row entirely
           expect(find.byType(AppBar), findsNothing);
           // Merged icons live in the top row next to Save-as-Note
-          expect(find.byTooltip('Guardar como nota'), findsOneWidget);
+          expect(
+            find.byTooltip(t.evoru.whiteboard.saveAsNoteTitle),
+            findsOneWidget,
+          );
           expect(find.byTooltip(t.editor.menu.insertPage), findsOneWidget);
           expect(find.byTooltip(t.editor.pages), findsOneWidget);
           expect(find.byIcon(Icons.more_vert), findsOneWidget);
@@ -618,7 +623,10 @@ void main() {
           await tester.pump(const Duration(milliseconds: 200));
           expect(find.byTooltip(t.editor.menu.insertPage), findsNothing);
           expect(find.byTooltip(t.editor.pages), findsNothing);
-          expect(find.byTooltip('Volver al centro'), findsOneWidget);
+          expect(
+            find.byTooltip(t.evoru.whiteboard.resetCenterTooltip),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull);
         }
 
@@ -821,18 +829,498 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(key.currentState!.isToolbarCollapsed, isTrue);
-          expect(find.text('Herramientas'), findsOneWidget);
+          expect(find.text(t.evoru.editor.showToolbarLabel), findsOneWidget);
           expect(tester.takeException(), isNull);
 
           // Restore toolbar via floating pill
-          await tester.tap(find.text('Herramientas'));
+          await tester.tap(find.text(t.evoru.editor.showToolbarLabel));
           await tester.pumpAndSettle();
 
           expect(key.currentState!.isToolbarCollapsed, isFalse);
-          expect(find.text('Herramientas'), findsNothing);
+          expect(find.text(t.evoru.editor.showToolbarLabel), findsNothing);
           expect(tester.takeException(), isNull);
         }
         await tester.binding.setSurfaceSize(null);
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+
+    test(
+      'Curved/zig-zag stroke smoothness after safeOptimiseStrokePoints & highQualityPath LOD pick across 0.10, 1.0, 4.0 zoom (adaptive ink ON and OFF)',
+      () {
+        for (final adaptiveInk in [true, false]) {
+          for (final zoom in [0.10, 1.0, 4.0]) {
+            final worldSize = InfiniteAdaptiveInk.resolveWorldStrokeSize(
+              chosenSize: 4.5,
+              zoom: zoom,
+              screenConstantInk: adaptiveInk,
+            );
+            // Build a sine-wave curved / zig-zag stroke whose screen span is ~120px
+            final screenSpan = 120.0;
+            final screenAmp = 24.0;
+            final worldSpan = screenSpan / zoom;
+            final worldAmp = screenAmp / zoom;
+            final rawPts = <Offset>[
+              for (int i = 0; i <= 32; i++)
+                Offset(
+                  (i / 32.0) * worldSpan,
+                  math.sin((i / 32.0) * math.pi * 3.0) * worldAmp,
+                ),
+            ];
+            final stroke = _makeStroke(rawPts, size: worldSize);
+
+            InfiniteAdaptiveInk.safeOptimiseStrokePoints(stroke, zoom: zoom);
+
+            // Curve peaks at t = 1/6, 1/2, 5/6 must be preserved (never collapsed to straight line)
+            double maxPosY = 0.0;
+            double minNegY = 0.0;
+            for (final p in stroke.points) {
+              if (p.y > maxPosY) maxPosY = p.y;
+              if (p.y < minNegY) minNegY = p.y;
+            }
+            expect(
+              maxPosY,
+              greaterThan(worldAmp * 0.90),
+              reason: 'Peak lost at zoom=$zoom adaptive=$adaptiveInk',
+            );
+            expect(
+              minNegY,
+              lessThan(-worldAmp * 0.90),
+              reason: 'Trough lost at zoom=$zoom adaptive=$adaptiveInk',
+            );
+            expect(
+              stroke.points.length,
+              greaterThanOrEqualTo(18),
+              reason: 'Too many curve samples stripped at zoom=$zoom adaptive=$adaptiveInk',
+            );
+
+            // Because screen bbox max side is 120px (>= 40px), LOD must pick highQualityPath even at 0.10x zoom!
+            expect(
+              InfiniteAdaptiveInk.shouldUseHighQualityPath(stroke, zoom),
+              isTrue,
+              reason: 'highQualityPath not picked at zoom=$zoom adaptive=$adaptiveInk',
+            );
+            expect(stroke.highQualityPolygon.length, greaterThanOrEqualTo(20));
+
+            // Tiny screen stroke (< 1.5px thick AND < 40px bbox on screen) falls back to low-quality/centerline
+            if (!adaptiveInk && zoom == 0.10) {
+              final tinyWorldStroke = _makeStroke(
+                const [Offset(0, 0), Offset(40, 10), Offset(80, 0)],
+                size: 4.0, // 4.0 * 0.10 = 0.4px thick, 80 * 0.10 = 8px bbox
+              );
+              expect(
+                InfiniteAdaptiveInk.shouldUseHighQualityPath(
+                  tinyWorldStroke,
+                  0.10,
+                ),
+                isFalse,
+              );
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'Scribble-to-erase deletes crossed strokes (incl. across 1024 cell border) at 0.10, 1.0, 4.0 zoom without adding scribble, invalidates caches, sets dirty, and Undo restores',
+      (tester) async {
+        final f = await storageFile();
+        if (f.existsSync()) f.deleteSync();
+        stows.evoruMicroGesturesEnabled.value = true;
+        stows.evoruAutoShapeOnLift.value = false;
+        addTearDown(() {
+          stows.evoruMicroGesturesEnabled.value = true;
+          stows.evoruWhiteboardScreenConstantInk.value = true;
+        });
+
+        for (final zoom in [0.10, 1.0, 4.0]) {
+          final key = GlobalKey<InfiniteWhiteboardState>();
+          final zoomNotifier = ValueNotifier<double>(1.0);
+          addTearDown(zoomNotifier.dispose);
+
+          await tester.pumpWidget(
+            TranslationProvider(
+              child: MaterialApp(
+                home: Scaffold(
+                  body: SizedBox(
+                    width: 800,
+                    height: 600,
+                    child: InfiniteWhiteboard(
+                      key: key,
+                      zoomNotifier: zoomNotifier,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final state = key.currentState!;
+
+          // Zoom camera centered around x=1024 (cell border between (0,0) and (1,0)), y=200
+          if (zoom != 1.0) {
+            final p1 = await tester.startGesture(
+              const Offset(350, 300),
+              kind: PointerDeviceKind.touch,
+            );
+            final p2 = await tester.startGesture(
+              const Offset(450, 300),
+              kind: PointerDeviceKind.touch,
+            );
+            // Span 100 -> 100 * zoom
+            final halfSpan = 50.0 * zoom;
+            await p1.moveTo(Offset(400.0 - halfSpan, 300));
+            await p2.moveTo(Offset(400.0 + halfSpan, 300));
+            await p1.up();
+            await p2.up();
+            await tester.pump();
+          }
+          expect(state.camera.scale, closeTo(zoom, 1e-3));
+
+          // Pan so world (1024, 200) sits right at screen center (400, 300)
+          final curScreenOfBorder = state.camera.worldToScreen(
+            const Offset(1024, 200),
+          );
+          final panDelta = const Offset(400, 300) - curScreenOfBorder;
+          if (panDelta.distance > 1.0) {
+            final pan = await tester.startGesture(
+              const Offset(200, 200),
+              kind: PointerDeviceKind.touch,
+            );
+            await pan.moveBy(panDelta);
+            await pan.up();
+            await tester.pump();
+          }
+
+          // 1) Draw a target horizontal stroke crossing the x=1024 cell border (+ a second short stroke inside cell (0,0))
+          const screenCenter = Offset(400, 300);
+          final s1 = await tester.startGesture(
+            screenCenter - const Offset(50, 0),
+            kind: PointerDeviceKind.stylus,
+          );
+          for (int i = 1; i <= 10; i++) {
+            await s1.moveTo(
+              Offset.lerp(
+                screenCenter - const Offset(50, 0),
+                screenCenter + const Offset(50, 0),
+                i / 10.0,
+              )!,
+            );
+          }
+          await s1.up();
+          await tester.pump();
+
+          // Second stroke completely inside cell (0,0) just left of x=1024
+          final leftCenter = state.camera.worldToScreen(
+            Offset(1024.0 - 22.0 / zoom, 200.0),
+          );
+          final s2 = await tester.startGesture(
+            leftCenter - const Offset(0, 18),
+            kind: PointerDeviceKind.stylus,
+          );
+          for (int i = 1; i <= 6; i++) {
+            await s2.moveTo(
+              Offset.lerp(
+                leftCenter - const Offset(0, 18),
+                leftCenter + const Offset(0, 18),
+                i / 6.0,
+              )!,
+            );
+          }
+          await s2.up();
+          await tester.pump();
+
+          expect(state.strokes, hasLength(2), reason: 'Setup strokes at zoom=$zoom');
+          final cellStroke = state.strokes.last;
+          final cellKey = state.spatialGrid.cellOf(cellStroke);
+          expect(cellKey, (0, 0));
+          // Ensure cell picture is recorded before scribble
+          expect(state.pictureCache.pictureForCell((0, 0)), isNotNull);
+
+          // 2) Draw a dense back-and-forth zig-zag scribble across both strokes
+          final scribble = await tester.startGesture(
+            screenCenter + const Offset(-60, -22),
+            kind: PointerDeviceKind.stylus,
+          );
+          final zigWaypoints = <Offset>[
+            screenCenter + const Offset(60, -14),
+            screenCenter + const Offset(-58, -6),
+            screenCenter + const Offset(58, 2),
+            screenCenter + const Offset(-58, 10),
+            screenCenter + const Offset(60, 18),
+            screenCenter + const Offset(-55, 24),
+          ];
+          Offset prevPt = screenCenter + const Offset(-60, -22);
+          for (final wp in zigWaypoints) {
+            for (int step = 1; step <= 6; step++) {
+              await scribble.moveTo(Offset.lerp(prevPt, wp, step / 6.0)!);
+            }
+            prevPt = wp;
+          }
+          await scribble.up();
+          await tester.pump();
+
+          // Both strokes erased, scribble NOT added, dirty = true
+          expect(
+            state.strokes,
+            isEmpty,
+            reason: 'Scribble failed to erase crossed strokes at zoom=$zoom',
+          );
+          expect(state.isDirty, isTrue);
+
+          // Single Undo restores both erased strokes at once!
+          await tester.tap(find.byTooltip(t.editor.toolbar.undo));
+          await tester.pump();
+          expect(state.strokes, hasLength(2), reason: 'Undo failed at zoom=$zoom');
+
+          await tester.runAsync(() => state.clearBoard());
+          await tester.pump(const Duration(seconds: 3));
+        }
+
+        // Verify respecting evoruMicroGesturesEnabled = false (scribble kept as normal stroke)
+        stows.evoruMicroGesturesEnabled.value = false;
+        final keyOff = GlobalKey<InfiniteWhiteboardState>();
+        final znOff = ValueNotifier<double>(1.0);
+        addTearDown(znOff.dispose);
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: 800,
+                  height: 600,
+                  child: InfiniteWhiteboard(key: keyOff, zoomNotifier: znOff),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        const c = Offset(400, 300);
+        final baseG = await tester.startGesture(
+          c - const Offset(40, 0),
+          kind: PointerDeviceKind.stylus,
+        );
+        await baseG.moveTo(c + const Offset(40, 0));
+        await baseG.up();
+        await tester.pump();
+
+        final zigOff = await tester.startGesture(
+          c + const Offset(-50, -18),
+          kind: PointerDeviceKind.stylus,
+        );
+        for (final wp in [
+          c + const Offset(50, -10),
+          c + const Offset(-50, 0),
+          c + const Offset(50, 10),
+          c + const Offset(-50, 18),
+        ]) {
+          await zigOff.moveTo(wp);
+        }
+        await zigOff.up();
+        await tester.pump();
+        expect(keyOff.currentState!.strokes, hasLength(2));
+        stows.evoruMicroGesturesEnabled.value = true;
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+
+    testWidgets(
+      'Finger PointerDeviceKind.touch activates tap+drag lasso and drags active selection when no stylus is down, while touch stays ignored during active stylus drawing',
+      (tester) async {
+        final f = await storageFile();
+        if (f.existsSync()) f.deleteSync();
+        stows.editorFingerDrawing.value = false;
+        stows.evoruFingerTapDragLassoEnabled.value = true;
+        Select.currentSelect.unselect();
+
+        final key = GlobalKey<InfiniteWhiteboardState>();
+        final zoomNotifier = ValueNotifier<double>(1.0);
+        addTearDown(zoomNotifier.dispose);
+
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: 800,
+                  height: 600,
+                  child: InfiniteWhiteboard(
+                    key: key,
+                    zoomNotifier: zoomNotifier,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final state = key.currentState!;
+        const center = Offset(400, 300);
+
+        // 1) Draw a stroke with stylus while touch palm lands mid-stroke (palm ignored)
+        final stylus = await tester.startGesture(
+          center - const Offset(30, 0),
+          kind: PointerDeviceKind.stylus,
+        );
+        await stylus.moveTo(center);
+        final palm = await tester.startGesture(
+          center + const Offset(120, 80),
+          kind: PointerDeviceKind.touch,
+        );
+        await palm.moveBy(const Offset(-50, -30));
+        await palm.up();
+        await stylus.moveTo(center + const Offset(30, 0));
+        await stylus.up();
+        await tester.pump();
+
+        expect(state.strokes, hasLength(1));
+        final origFirstX = state.strokes.first.points.first.x;
+        final origFirstY = state.strokes.first.points.first.y;
+
+        // Wait past 400ms stylus cooldown (wall-clock used by detector)
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 450)),
+        );
+
+        // 2) 1-finger Tap + Drag temporary lasso around the stroke!
+        final lassoStart = center + const Offset(-60, -45);
+        final tap1 = await tester.startGesture(
+          lassoStart,
+          kind: PointerDeviceKind.touch,
+        );
+        await tap1.up();
+        await tester.pump();
+
+        final tap2Drag = await tester.startGesture(
+          lassoStart + const Offset(4, 4),
+          kind: PointerDeviceKind.touch,
+        );
+        for (final pt in [
+          center + const Offset(65, -45),
+          center + const Offset(65, 45),
+          center + const Offset(-60, 45),
+          lassoStart,
+        ]) {
+          await tap2Drag.moveTo(pt);
+        }
+        await tap2Drag.up();
+        await tester.pump();
+
+        expect(Select.currentSelect.doneSelecting, isTrue);
+        expect(Select.currentSelect.selectResult.strokes, hasLength(1));
+
+        // 3) Drag the active selection with 1 finger (PointerDeviceKind.touch) — moves stroke instead of panning camera!
+        final camOffsetBeforeDrag = state.camera.offset;
+        final moveFinger = await tester.startGesture(
+          center,
+          kind: PointerDeviceKind.touch,
+        );
+        await moveFinger.moveBy(const Offset(50, 35));
+        await moveFinger.moveBy(const Offset(50, 25)); // total +100, +60 screen == world at 1.0x
+        await moveFinger.up();
+        await tester.pump();
+
+        expect(state.camera.offset, camOffsetBeforeDrag);
+        expect(
+          state.strokes.first.points.first.x,
+          closeTo(origFirstX + 100.0, 1e-3),
+        );
+        expect(
+          state.strokes.first.points.first.y,
+          closeTo(origFirstY + 60.0, 1e-3),
+        );
+
+        // 4) Also verify selecting Lasso tool in toolbar and dragging selection with finger works directly
+        await tester.tap(find.byTooltip(t.editor.toolbar.select));
+        await tester.pump();
+        final newCenter = center + const Offset(100, 60);
+        final fingerDragInSelectTool = await tester.startGesture(
+          newCenter,
+          kind: PointerDeviceKind.touch,
+        );
+        await fingerDragInSelectTool.moveBy(const Offset(-40, -20));
+        await fingerDragInSelectTool.up();
+        await tester.pump();
+
+        expect(
+          state.strokes.first.points.first.x,
+          closeTo(origFirstX + 60.0, 1e-3),
+        );
+        expect(
+          state.strokes.first.points.first.y,
+          closeTo(origFirstY + 40.0, 1e-3),
+        );
+
+        // 5) Touching outside active selection pans normally when back on Pen tool
+        await tester.tap(find.byTooltip(Pen.currentPen.name));
+        await tester.pump();
+        final panFinger = await tester.startGesture(
+          const Offset(100, 100),
+          kind: PointerDeviceKind.touch,
+        );
+        await panFinger.moveBy(const Offset(30, 20));
+        await panFinger.up();
+        await tester.pump();
+        expect(
+          state.camera.offset,
+          camOffsetBeforeDrag + const Offset(30, 20),
+        );
+
+        await tester.pump(const Duration(seconds: 3));
+      },
+    );
+
+    testWidgets(
+      'Auto-disable eraser after use collapses the eraser options bar automatically',
+      (tester) async {
+        final f = await storageFile();
+        if (f.existsSync()) f.deleteSync();
+        final prevDisable = stows.disableEraserAfterUse.value;
+        stows.disableEraserAfterUse.value = true;
+        addTearDown(() => stows.disableEraserAfterUse.value = prevDisable);
+
+        final key = GlobalKey<InfiniteWhiteboardState>();
+        final zoomNotifier = ValueNotifier<double>(1.0);
+        addTearDown(zoomNotifier.dispose);
+
+        await tester.pumpWidget(
+          TranslationProvider(
+            child: MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: 800,
+                  height: 600,
+                  child: InfiniteWhiteboard(
+                    key: key,
+                    zoomNotifier: zoomNotifier,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Tap eraser -> tool becomes Eraser and eraser options bar (Stroke/Precise) opens
+        await tester.tap(find.byTooltip(t.editor.toolbar.toggleEraser));
+        await tester.pumpAndSettle();
+        expect(key.currentState!.currentTool, isA<Eraser>());
+        expect(find.text(t.evoru.editor.eraserPrecise), findsOneWidget);
+
+        // Perform an eraser stroke and lift -> tool reverts to Pen and eraser options bar collapses
+        final center = tester.getCenter(find.byType(InfiniteWhiteboard));
+        final g = await tester.startGesture(
+          center,
+          kind: PointerDeviceKind.stylus,
+        );
+        await g.moveBy(const Offset(40, 0));
+        await g.up();
+        await tester.pumpAndSettle();
+
+        expect(key.currentState!.currentTool, isNot(isA<Eraser>()));
+        expect(find.text(t.evoru.editor.eraserPrecise), findsNothing);
+
         await tester.pump(const Duration(seconds: 3));
       },
     );

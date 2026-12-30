@@ -7,6 +7,7 @@ home:
     home: Home
     browse: Sfoglia
     whiteboard: Lavagna
+    trash: "Cestino"
     settings: Impostazioni
   titles:
     home: Note recenti
@@ -380,7 +381,7 @@ editor:
   needsToSaveBeforeExiting: Salvataggio delle modifiche… Puoi tranquillamente uscire dall'editor una volta completato
 
 evoru:
-  basedOnSaber: Based on Saber (GPLv3)
+  basedOnSaber: Basato su Saber (GPLv3)
   notebook:
     addNotebook: "+ Quaderno"
     addFolder: "+ Cartella"
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: Normale
     intensityBold: Intenso
     lineThicknessTitle: Spessore linea predefinito
+    receiveBetaUpdatesTitle: "Ricevi versioni Beta (Sviluppatori)"
+    receiveBetaUpdatesSubtitle: "Consente di scaricare versioni preliminari di prova prima del rilascio stabile"
+    checkForUpdatesTitle: "Controlla aggiornamenti"
+    checkForUpdatesSubtitle: "Versione v$version • Canale: $channel"
+    updateChannelStable: "Stabile"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "Ricerca aggiornamenti..."
+    upToDate: "Hai già l'ultima versione (v$version)"
+    updateCheckError: "Impossibile controllare gli aggiornamenti. Verifica la connessione internet."
+    updateAvailableTitle: "Aggiornamento disponibile"
+    updateSizeLabel: "Dimensione: $size MB"
+    updateDownloadAndInstall: "Scarica e installa"
+    updateDownloading: "Download aggiornamento..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Download annullato"
+    updateDownloadError: "Download non riuscito: $error"
+    updatePermissionNeeded: "Attiva «Consenti da questa origine» nelle impostazioni Android e tocca di nuovo Installa."
+    updateOpenSettings: "Apri impostazioni"
+    updateInstallNow: "Installa"
+    updateCancel: "Annulla"
+    updateClose: "Chiudi"
+    updateLater: "Più tardi"
+    notifyUpdatesTitle: "Notifica nuovi aggiornamenti"
+    notifyUpdatesSubtitle: "Controlla periodicamente in background e avvisa quando è disponibile una nuova versione"
+    updateMissingBetaApkWarning: "Avviso: questa versione non include un APK Beta. L'installazione della versione Stabile rimuoverà la sezione Sperimentale finché non installerai di nuovo una Beta."
+    lenovoStylusButtonTitle: "Pulsante Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Tieni premuto per gomma temporanea, doppio clic per lazo"
+    fingerTapDragLassoTitle: "Gesto lazo con dito: tocca + trascina"
+    fingerTapDragLassoSubtitle: "Tocca una volta, poi tocca e trascina con un dito per il lazo istantaneo"
+    squareLineCapsTitle: "Estremità quadrate su linee e forme"
+    squareLineCapsSubtitle: "Usa estremità e angoli netti a 90° su nuove linee, forme e tabelle"
+    recolorPenAutoOpenColorBarTitle: "Apri automaticamente i colori con il pennello ricolora"
+    recolorPenAutoOpenColorBarSubtitle: "Se disattivato, attiva il pennello senza aprire la tavolozza per scegliere i colori dal pulsante colori"
+    whiteboardScreenConstantInkTitle: "Spessore inchiostro adattivo sulla lavagna infinita"
+    whiteboardScreenConstantInkSubtitle: "Mantiene i nuovi tratti visivamente costanti sullo schermo indipendentemente dallo zoom"
   patterns:
     graph: Carta millimetrata
     isometric: Isometrico
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "Preciso"
     resizeTooltip: "Ridimensiona"
     hideToolbarTooltip: "Nascondi barra"
+    showToolbarLabel: "Strumenti"
+    autoShapeOnLiftTooltip: "Forme auto al rilascio"
+    recolorPenTooltip: "Ricolora inchiostro"
+    recolorPenSize: "Dimensione punta"
+  whiteboard:
+    modeInfinite: "Infinita"
+    modeA4: "Foglio A4"
+    resetCenterTooltip: "Torna al centro"
+    clearBoardTitle: "Pulisci lavagna"
+    clearBoardConfirm: "Vuoi davvero cancellare tutti i tratti dalla lavagna infinita?"
+    clearBoardAction: "Pulisci"
+    saveAsNoteTitle: "Salva come nota"
+    nothingToSave: "Nulla da salvare"
+    noteNameLabel: "Nome della nota"
+    clearAfterSave: "Pulisci lavagna dopo il salvataggio"
+    saveAction: "Salva"
+    savedAsSnack: "Salvata come \"$name\""
+    defaultNotePrefix: "Lavagna"
   exportPdf:
     title: "Esporta in PDF"
+    titleImages: "Esporta come immagini"
     pageCount: "Questo documento ha $n pagine."
+    mergeAllInOnePdf: "Unisci tutte le pagine in un unico PDF"
+    mergeSelectedInOnePdf: "Unisci le pagine selezionate in un unico PDF"
+    fileNameLabel: "Nome file"
+    selectPagesHint: "Tocca le pagine che vuoi esportare:"
     pagesHint: "Pagine (es. 1, 3, 5-8)"
     currentPageOnly: "Solo pag. $n"
     exportButton: "Esporta"

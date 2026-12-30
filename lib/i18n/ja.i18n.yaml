@@ -7,6 +7,7 @@ home:
     home: ホーム
     browse: 閲覧
     whiteboard: ホワイトボード
+    trash: "ゴミ箱"
     settings: 設定
   titles:
     home: 最近のメモ
@@ -499,6 +500,41 @@ evoru:
     intensityNormal: 標準
     intensityBold: 濃い
     lineThicknessTitle: デフォルトの線の太さ
+    receiveBetaUpdatesTitle: "Beta版を受け取る（開発者向け）"
+    receiveBetaUpdatesSubtitle: "安定版リリース前にプレリリースのテストビルドをダウンロードできます"
+    checkForUpdatesTitle: "アップデートを確認"
+    checkForUpdatesSubtitle: "バージョン v$version • チャンネル: $channel"
+    updateChannelStable: "安定版"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "アップデートを確認中..."
+    upToDate: "すでに最新バージョンです (v$version)"
+    updateCheckError: "アップデートを確認できませんでした。インターネット接続を確認してください。"
+    updateAvailableTitle: "アップデートがあります"
+    updateSizeLabel: "サイズ: $size MB"
+    updateDownloadAndInstall: "ダウンロードしてインストール"
+    updateDownloading: "アップデートをダウンロード中..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "ダウンロードをキャンセルしました"
+    updateDownloadError: "ダウンロード失敗: $error"
+    updatePermissionNeeded: "Androidの設定で「この提供元のアプリを許可」を有効にしてから、もう一度インストールをタップしてください。"
+    updateOpenSettings: "設定を開く"
+    updateInstallNow: "インストール"
+    updateCancel: "キャンセル"
+    updateClose: "閉じる"
+    updateLater: "後で"
+    notifyUpdatesTitle: "新しいアップデートを通知"
+    notifyUpdatesSubtitle: "バックグラウンドで定期的に確認し、新バージョンがあれば通知します"
+    updateMissingBetaApkWarning: "注意: このリリースにはBeta APKが含まれていません。安定版をインストールすると、再びBeta版を入れるまで実験的機能セクションは非表示になります。"
+    lenovoStylusButtonTitle: "Lenovo Tab Pen Plus ボタン"
+    lenovoStylusButtonSubtitle: "長押しで一時消しゴム、ダブルクリックで投げ縄選択"
+    fingerTapDragLassoTitle: "指での投げ縄ジェスチャー：タップ＋ドラッグ"
+    fingerTapDragLassoSubtitle: "1回タップし、すぐ1本指でタップ＆ドラッグすると一時的な投げ縄になります"
+    squareLineCapsTitle: "線と図形の角ばった端"
+    squareLineCapsSubtitle: "新しく描く線・図形・表でシャープな90°の端と角を使用します"
+    recolorPenAutoOpenColorBarTitle: "色変更ブラシ使用時にカラーバーを自動で開く"
+    recolorPenAutoOpenColorBarSubtitle: "オフにするとパレットを開かずにブラシを有効化し、カラーボタンから色を選べます"
+    whiteboardScreenConstantInkTitle: "無限ホワイトボードのズーム連動インク太さ"
+    whiteboardScreenConstantInkSubtitle: "ズーム倍率に関係なく新しい線の画面上の太さを一定に保ちます"
   patterns:
     graph: グラフ方眼
     isometric: 等角投影
@@ -523,9 +559,32 @@ evoru:
     eraserPrecise: "精密"
     resizeTooltip: "サイズ変更"
     hideToolbarTooltip: "ツールバーを隠す"
+    showToolbarLabel: "ツール"
+    autoShapeOnLiftTooltip: "ペンを離して自動図形化"
+    recolorPenTooltip: "インクの色を変更"
+    recolorPenSize: "ペン先サイズ"
+  whiteboard:
+    modeInfinite: "無限"
+    modeA4: "A4シート"
+    resetCenterTooltip: "中央に戻る"
+    clearBoardTitle: "ボードを消去"
+    clearBoardConfirm: "無限ホワイトボードのすべての線を消去してもよろしいですか？"
+    clearBoardAction: "消去"
+    saveAsNoteTitle: "ノートとして保存"
+    nothingToSave: "保存する内容がありません"
+    noteNameLabel: "ノート名"
+    clearAfterSave: "保存後にホワイトボードを消去する"
+    saveAction: "保存"
+    savedAsSnack: "「$name」として保存しました"
+    defaultNotePrefix: "ホワイトボード"
   exportPdf:
     title: "PDFにエクスポート"
+    titleImages: "画像として書き出し"
     pageCount: "このドキュメントは $n ページです。"
+    mergeAllInOnePdf: "すべてのページを1つのPDFに結合"
+    mergeSelectedInOnePdf: "選択したページを1つのPDFに結合"
+    fileNameLabel: "ファイル名"
+    selectPagesHint: "書き出すページをタップしてください:"
     pagesHint: "ページ（例: 1, 3, 5-8）"
     currentPageOnly: "$n ページのみ"
     exportButton: "エクスポート"

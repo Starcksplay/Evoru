@@ -84,11 +84,11 @@ ca:
       autosave(OUTDATED): Auto-save
       shapeRecognitionDelay(OUTDATED): Shape recognition delay
       autoStraightenLines(OUTDATED): Auto straighten lines
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Evoru folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       hyperlegibleFont(OUTDATED): Increases legibility for users with low vision
-      allowInsecureConnections(OUTDATED): (Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates
+      allowInsecureConnections(OUTDATED): (Not recommended) Allow Evoru to connect to servers with self-signed/untrusted certificates
       preferGreyscale(OUTDATED): For e-ink displays
       autoClearWhiteboardOnExit(OUTDATED): Clears the whiteboard after you exit the app
       disableEraserAfterUse(OUTDATED): Automatically switches back to the pen after using the eraser
@@ -129,7 +129,7 @@ ca:
       title(OUTDATED): Reset this setting?
       button(OUTDATED): Reset
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Evoru folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -291,7 +291,7 @@ es:
       sentry:
         inactiveUntilRestart(OUTDATED): Inactive until you restart the app
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Evoru folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -385,7 +385,7 @@ eu:
     create:
       newNote(OUTDATED): New note
       importNote(OUTDATED): Import note
-    welcome(OUTDATED): Welcome to Saber
+    welcome(OUTDATED): Welcome to Evoru
     invalidFormat(OUTDATED): The file you selected is not supported. Please select an sbn, sbn2, sba, or pdf file.
     noFiles(OUTDATED): No files found
     noPreviewAvailable(OUTDATED): No preview available
@@ -443,7 +443,7 @@ eu:
       simpleGrid(OUTDATED): Simple grid
   sentry:
     consent:
-      title(OUTDATED): Help improve Saber?
+      title(OUTDATED): Help improve Evoru?
       description:
         question(OUTDATED): Would you like to automatically report unexpected errors? This helps me identify and fix issues faster.
         scope(OUTDATED): The reports may contain information about the error and your device. I've made every effort to filter out personal data but some may remain.
@@ -468,7 +468,7 @@ eu:
       layoutSize(OUTDATED): Layout type
       customAccentColor(OUTDATED): Custom accent color
       hyperlegibleFont(OUTDATED): Atkinson Hyperlegible font
-      shouldCheckForUpdates(OUTDATED): Check for Saber updates
+      shouldCheckForUpdates(OUTDATED): Check for Evoru updates
       shouldAlwaysAlertForUpdates(OUTDATED): Faster updates
       allowInsecureConnections(OUTDATED): Allow insecure connections
       editorToolbarAlignment(OUTDATED): Toolbar position
@@ -487,11 +487,11 @@ eu:
       autosave(OUTDATED): Auto-save
       shapeRecognitionDelay(OUTDATED): Shape recognition delay
       autoStraightenLines(OUTDATED): Auto straighten lines
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Evoru folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       hyperlegibleFont(OUTDATED): Increases legibility for users with low vision
-      allowInsecureConnections(OUTDATED): (Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates
+      allowInsecureConnections(OUTDATED): (Not recommended) Allow Evoru to connect to servers with self-signed/untrusted certificates
       preferGreyscale(OUTDATED): For e-ink displays
       autoClearWhiteboardOnExit(OUTDATED): Clears the whiteboard after you exit the app
       disableEraserAfterUse(OUTDATED): Automatically switches back to the pen after using the eraser
@@ -532,7 +532,7 @@ eu:
       title(OUTDATED): Reset this setting?
       button(OUTDATED): Reset
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Evoru folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -589,7 +589,7 @@ eu:
     faqTitle(OUTDATED): Frequently asked questions
   appInfo:
     licenseNotice(OUTDATED): |-
-      Saber  Copyright © 2022-$buildYear  Adil Hanney
+      Evoru — Based on Saber (GPLv3) • Copyright © 2022-$buildYear Adil Hanney
       This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.
     debug(OUTDATED): DEBUG
     sponsorButton(OUTDATED): Tap here to sponsor me or buy more storage
@@ -696,7 +696,7 @@ eu:
       watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
     versionTooNew:
-      title(OUTDATED): This note was edited using a newer version of Saber
+      title(OUTDATED): This note was edited using a newer version of Evoru
       subtitle(OUTDATED): Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?
       allowEditing(OUTDATED): Allow editing
     quill:
@@ -739,7 +739,7 @@ fa:
       simpleGrid(OUTDATED): Simple grid
   sentry:
     consent:
-      title(OUTDATED): Help improve Saber?
+      title(OUTDATED): Help improve Evoru?
       description:
         question(OUTDATED): Would you like to automatically report unexpected errors? This helps me identify and fix issues faster.
         scope(OUTDATED): The reports may contain information about the error and your device. I've made every effort to filter out personal data but some may remain.
@@ -754,7 +754,7 @@ fa:
       autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Auto-disable finger drawing
       autosave(OUTDATED): Auto-save
       autoStraightenLines(OUTDATED): Auto straighten lines
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Evoru folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Turn off finger drawing when a stylus is detected
@@ -766,7 +766,7 @@ fa:
         activeUntilRestart(OUTDATED): Active until you restart the app
         inactiveUntilRestart(OUTDATED): Inactive until you restart the app
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Evoru folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -886,7 +886,7 @@ ja:
     prefLabels:
       hideFingerDrawingToggle(OUTDATED): Hide the finger drawing toggle
       autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Auto-disable finger drawing
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Evoru folder
     prefDescriptions:
       hideFingerDrawing:
         fixedOn(OUTDATED): Finger drawing is fixed as enabled
@@ -946,7 +946,7 @@ ko:
       simpleGrid(OUTDATED): Simple grid
   sentry:
     consent:
-      title(OUTDATED): Help improve Saber?
+      title(OUTDATED): Help improve Evoru?
       description:
         question(OUTDATED): Would you like to automatically report unexpected errors? This helps me identify and fix issues faster.
         scope(OUTDATED): The reports may contain information about the error and your device. I've made every effort to filter out personal data but some may remain.
@@ -971,7 +971,7 @@ ko:
       layoutSize(OUTDATED): Layout type
       customAccentColor(OUTDATED): Custom accent color
       hyperlegibleFont(OUTDATED): Atkinson Hyperlegible font
-      shouldCheckForUpdates(OUTDATED): Check for Saber updates
+      shouldCheckForUpdates(OUTDATED): Check for Evoru updates
       shouldAlwaysAlertForUpdates(OUTDATED): Faster updates
       allowInsecureConnections(OUTDATED): Allow insecure connections
       editorToolbarAlignment(OUTDATED): Toolbar position
@@ -990,11 +990,11 @@ ko:
       autosave(OUTDATED): Auto-save
       shapeRecognitionDelay(OUTDATED): Shape recognition delay
       autoStraightenLines(OUTDATED): Auto straighten lines
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Evoru folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       hyperlegibleFont(OUTDATED): Increases legibility for users with low vision
-      allowInsecureConnections(OUTDATED): (Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates
+      allowInsecureConnections(OUTDATED): (Not recommended) Allow Evoru to connect to servers with self-signed/untrusted certificates
       preferGreyscale(OUTDATED): For e-ink displays
       autoClearWhiteboardOnExit(OUTDATED): Clears the whiteboard after you exit the app
       disableEraserAfterUse(OUTDATED): Automatically switches back to the pen after using the eraser
@@ -1035,7 +1035,7 @@ ko:
       title(OUTDATED): Reset this setting?
       button(OUTDATED): Reset
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Evoru folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -1092,7 +1092,7 @@ ko:
     faqTitle(OUTDATED): Frequently asked questions
   appInfo:
     licenseNotice(OUTDATED): |-
-      Saber  Copyright © 2022-$buildYear  Adil Hanney
+      Evoru — Based on Saber (GPLv3) • Copyright © 2022-$buildYear Adil Hanney
       This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.
     debug(OUTDATED): DEBUG
     sponsorButton(OUTDATED): Tap here to sponsor me or buy more storage
@@ -1199,7 +1199,7 @@ ko:
       watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
     versionTooNew:
-      title(OUTDATED): This note was edited using a newer version of Saber
+      title(OUTDATED): This note was edited using a newer version of Evoru
       subtitle(OUTDATED): Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?
       allowEditing(OUTDATED): Allow editing
     quill:
@@ -1339,7 +1339,7 @@ uk:
       lastModifiedOldToNew(OUTDATED): Edited (Oldest first)
   sentry:
     consent:
-      title(OUTDATED): Help improve Saber?
+      title(OUTDATED): Help improve Evoru?
       description:
         question(OUTDATED): Would you like to automatically report unexpected errors? This helps me identify and fix issues faster.
         scope(OUTDATED): The reports may contain information about the error and your device. I've made every effort to filter out personal data but some may remain.
@@ -1364,7 +1364,7 @@ uk:
       layoutSize(OUTDATED): Layout type
       customAccentColor(OUTDATED): Custom accent color
       hyperlegibleFont(OUTDATED): Atkinson Hyperlegible font
-      shouldCheckForUpdates(OUTDATED): Check for Saber updates
+      shouldCheckForUpdates(OUTDATED): Check for Evoru updates
       shouldAlwaysAlertForUpdates(OUTDATED): Faster updates
       allowInsecureConnections(OUTDATED): Allow insecure connections
       editorToolbarAlignment(OUTDATED): Toolbar position
@@ -1383,11 +1383,11 @@ uk:
       autosave(OUTDATED): Auto-save
       shapeRecognitionDelay(OUTDATED): Shape recognition delay
       autoStraightenLines(OUTDATED): Auto straighten lines
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Evoru folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       hyperlegibleFont(OUTDATED): Increases legibility for users with low vision
-      allowInsecureConnections(OUTDATED): (Not recommended) Allow Saber to connect to servers with self-signed/untrusted certificates
+      allowInsecureConnections(OUTDATED): (Not recommended) Allow Evoru to connect to servers with self-signed/untrusted certificates
       preferGreyscale(OUTDATED): For e-ink displays
       autoClearWhiteboardOnExit(OUTDATED): Clears the whiteboard after you exit the app
       disableEraserAfterUse(OUTDATED): Automatically switches back to the pen after using the eraser
@@ -1428,7 +1428,7 @@ uk:
       title(OUTDATED): Reset this setting?
       button(OUTDATED): Reset
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Evoru folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select
@@ -1485,7 +1485,7 @@ uk:
     faqTitle(OUTDATED): Frequently asked questions
   appInfo:
     licenseNotice(OUTDATED): |-
-      Saber  Copyright © 2022-$buildYear  Adil Hanney
+      Evoru — Based on Saber (GPLv3) • Copyright © 2022-$buildYear Adil Hanney
       This program comes with absolutely no warranty. This is free software, and you are welcome to redistribute it under certain conditions.
     debug(OUTDATED): DEBUG
     sponsorButton(OUTDATED): Tap here to sponsor me or buy more storage
@@ -1592,7 +1592,7 @@ uk:
       watchingServer(OUTDATED): You are currently watching for updates on the server. Editing is disabled in this mode.
       corrupted(OUTDATED): Failed to load note. It may be corrupted or still being downloaded.
     versionTooNew:
-      title(OUTDATED): This note was edited using a newer version of Saber
+      title(OUTDATED): This note was edited using a newer version of Evoru
       subtitle(OUTDATED): Editing this note may result in some information being lost. Do you want to ignore this and edit it anyway?
       allowEditing(OUTDATED): Allow editing
     quill:
@@ -1638,7 +1638,7 @@ pt-BR:
       masonryGrid(OUTDATED): Masonry grid
   settings:
     prefLabels:
-      customDataDir(OUTDATED): Custom Saber folder
+      customDataDir(OUTDATED): Custom Evoru folder
       sentry(OUTDATED): Error reporting
     prefDescriptions:
       autoDisableFingerDrawingWhenStylusDetected(OUTDATED): Turn off finger drawing when a stylus is detected
@@ -1653,7 +1653,7 @@ pt-BR:
     layoutSizes:
       tablet(OUTDATED): Tablet
     resyncEverything(OUTDATED): Resync everything
-    openDataDir(OUTDATED): Open Saber folder
+    openDataDir(OUTDATED): Open Evoru folder
     customDataDir:
       cancel(OUTDATED): Cancel
       select(OUTDATED): Select

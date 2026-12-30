@@ -161,34 +161,62 @@ abstract final class InfiniteAdaptiveInk {
   }
 
   /// Minimum capture distance between consecutive pointer samples in world units.
+  /// Kept sub-pixel (`<= 0.75` screen px) across `10%..1000%` zoom so curve peaks
+  /// and fast turns are never stripped into chords before `perfect_freehand`.
   static double minCaptureDistanceWorld(double zoom) {
     final safeZoom = zoom.clamp(InfiniteCamera.minScale, InfiniteCamera.maxScale);
-    return (1.5 / safeZoom).clamp(0.15, 10.0);
+    return (0.75 / safeZoom).clamp(0.05, 7.5);
   }
 
-  /// Discrete LOD tier whose boundaries are `0.15`, `0.45`, and `1.0`.
+  /// Whether [stroke] should render with [Stroke.highQualityPath] at [scale].
+  ///
+  /// Never degrades to [Stroke.lowQualityPath] merely because `scale < 0.45`:
+  /// uses `highQualityPath` whenever effective screen stroke thickness is
+  /// `>= 1.5 px` OR screen-space bounding-box max side is `>= 40 px`, reserving
+  /// `lowQualityPath`/centerline strictly for genuinely tiny strokes on screen.
+  static bool shouldUseHighQualityPath(Stroke stroke, double scale) {
+    final safeScale = scale.clamp(InfiniteCamera.minScale, InfiniteCamera.maxScale);
+    if (stroke.options.size * safeScale >= 1.5) return true;
+    final bounds = InfiniteSpatialGrid.strokeWorldBounds(stroke);
+    final maxScreenSide = math.max(bounds.width, bounds.height) * safeScale;
+    return maxScreenSide >= 40.0;
+  }
+
+  /// Discrete LOD tier whose boundaries are `0.15`, `0.25`, `0.45`, `0.75`, `1.0`, `2.0`, `4.0`.
   /// Dry-layer cached Pictures are invalidated only when crossing a boundary on pinch end.
   static int lodTierForScale(double scale) {
     if (scale < 0.15) return 0;
-    if (scale < 0.45) return 1;
-    if (scale < 1.0) return 2;
-    return 3;
+    if (scale < 0.25) return 1;
+    if (scale < 0.45) return 2;
+    if (scale < 0.75) return 3;
+    if (scale < 1.0) return 4;
+    if (scale < 2.0) return 5;
+    if (scale < 4.0) return 6;
+    return 7;
   }
 
   /// Safe point deduplication for Infinite Whiteboard strokes.
   ///
   /// Unlike [Stroke.optimisePoints], this NEVER drops points whose `pressure`
-  /// is `null` (ballpoint pen, highlighter, mouse, or finger strokes) and always
-  /// preserves at least the endpoints and invalidates cached bounds/paths when
-  /// points change.
-  static void safeOptimiseStrokePoints(Stroke stroke) {
+  /// is `null` (ballpoint pen, highlighter, mouse, or finger strokes), scales
+  /// its sub-pixel threshold with [zoom] (rather than inflating with large
+  /// low-zoom world `options.size`), and preserves curve peaks/turns whenever
+  /// the turning angle exceeds ~10° or chord deviation exceeds threshold.
+  static void safeOptimiseStrokePoints(Stroke stroke, {double zoom = 1.0}) {
     final pts = stroke.points;
     if (pts.length <= 3) {
       stroke.markPolygonNeedsUpdating();
       return;
     }
-    final minDist = (stroke.options.size * 0.1).clamp(0.05, 1.5);
+    final safeZoom = zoom.clamp(InfiniteCamera.minScale, InfiniteCamera.maxScale);
+    final sizeBased = stroke.options.size * 0.04;
+    final screenBased = 0.45 / safeZoom;
+    final minDist = math.min(sizeBased, screenBased).clamp(0.02, 2.5);
     final minDistSq = minDist * minDist;
+    final maxChordDevSq = (minDist * 0.25) * (minDist * 0.25);
+    // cos(10°) ≈ 0.9848: never drop a point where direction bends >= 10°
+    const minCollinearCos = 0.9848;
+
     bool removedAny = false;
     for (int i = 1; i < pts.length - 1; i++) {
       final prev = pts[i - 1];
@@ -198,8 +226,36 @@ abstract final class InfiniteAdaptiveInk {
       final dy1 = cur.y - prev.y;
       final dx2 = next.x - cur.x;
       final dy2 = next.y - cur.y;
-      if (dx1 * dx1 + dy1 * dy1 < minDistSq &&
-          dx2 * dx2 + dy2 * dy2 < minDistSq) {
+      final d1Sq = dx1 * dx1 + dy1 * dy1;
+      final d2Sq = dx2 * dx2 + dy2 * dy2;
+
+      // Exact/near-exact duplicate sample (< 1e-6 world units)
+      if (d1Sq < 1e-8 || d2Sq < 1e-8) {
+        pts.removeAt(i);
+        i--;
+        removedAny = true;
+        continue;
+      }
+
+      if (d1Sq < minDistSq && d2Sq < minDistSq) {
+        final d1 = math.sqrt(d1Sq);
+        final d2 = math.sqrt(d2Sq);
+        final cosAngle = (dx1 * dx2 + dy1 * dy2) / (d1 * d2);
+        if (cosAngle < minCollinearCos) {
+          // Turning peak / curve apex -> keep!
+          continue;
+        }
+        final cdx = next.x - prev.x;
+        final cdy = next.y - prev.y;
+        final cLenSq = cdx * cdx + cdy * cdy;
+        if (cLenSq > 1e-8) {
+          final t = ((dx1 * cdx + dy1 * cdy) / cLenSq).clamp(0.0, 1.0);
+          final px = prev.x + t * cdx - cur.x;
+          final py = prev.y + t * cdy - cur.y;
+          if (px * px + py * py > maxChordDevSq) {
+            continue;
+          }
+        }
         pts.removeAt(i);
         i--;
         removedAny = true;
@@ -1031,17 +1087,21 @@ abstract final class WhiteboardNoteNaming {
   static final RegExp _invalidChars = RegExp(r'[/\\:*?"<>|]');
   static final RegExp _multiSpace = RegExp(r'\s+');
 
-  /// Default timestamped note name: `Pizarra YYYY-MM-DD HH-mm`.
-  static String defaultNoteName({DateTime? now}) {
+  /// Default timestamped note name: `<prefix> YYYY-MM-DD HH-mm`.
+  static String defaultNoteName({DateTime? now, String prefix = 'Pizarra'}) {
     final dt = now ?? DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
-    return 'Pizarra ${dt.year}-${two(dt.month)}-${two(dt.day)} ${two(dt.hour)}-${two(dt.minute)}';
+    return '$prefix ${dt.year}-${two(dt.month)}-${two(dt.day)} ${two(dt.hour)}-${two(dt.minute)}';
   }
 
   /// Strips invalid filesystem characters (`/ \ : * ? " < > |`), trims
   /// leading/trailing spaces and dots, and falls back to [defaultNoteName]
   /// when empty.
-  static String sanitizeNoteName(String raw, {DateTime? now}) {
+  static String sanitizeNoteName(
+    String raw, {
+    DateTime? now,
+    String prefix = 'Pizarra',
+  }) {
     var cleaned = raw
         .replaceAll(_invalidChars, ' ')
         .replaceAll(_multiSpace, ' ')
@@ -1052,7 +1112,7 @@ abstract final class WhiteboardNoteNaming {
     while (cleaned.endsWith('.')) {
       cleaned = cleaned.substring(0, cleaned.length - 1).trim();
     }
-    if (cleaned.isEmpty) return defaultNoteName(now: now);
+    if (cleaned.isEmpty) return defaultNoteName(now: now, prefix: prefix);
     return cleaned;
   }
 }

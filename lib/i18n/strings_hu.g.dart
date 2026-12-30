@@ -251,6 +251,7 @@ class _Translations$evoru$hu extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$hu patterns = _Translations$evoru$patterns$hu._(_root);
 	@override late final _Translations$evoru$shapes$hu shapes = _Translations$evoru$shapes$hu._(_root);
 	@override late final _Translations$evoru$editor$hu editor = _Translations$evoru$editor$hu._(_root);
+	@override late final _Translations$evoru$whiteboard$hu whiteboard = _Translations$evoru$whiteboard$hu._(_root);
 	@override late final _Translations$evoru$exportPdf$hu exportPdf = _Translations$evoru$exportPdf$hu._(_root);
 	@override late final _Translations$evoru$cover$hu cover = _Translations$evoru$cover$hu._(_root);
 	@override late final _Translations$evoru$penTuning$hu penTuning = _Translations$evoru$penTuning$hu._(_root);
@@ -266,6 +267,7 @@ class _Translations$home$tabs$hu extends Translations$home$tabs$en {
 	@override String get home => 'Kezdőlap';
 	@override String get browse => 'Böngészés';
 	@override String get whiteboard => 'Tábla';
+	@override String get trash => 'Kuka';
 	@override String get settings => 'Beállítások';
 }
 
@@ -1034,6 +1036,41 @@ class _Translations$evoru$settings$hu extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Normál';
 	@override String get intensityBold => 'Erős';
 	@override String get lineThicknessTitle => 'Alapértelmezett vonalvastagság';
+	@override String get receiveBetaUpdatesTitle => 'Béta verziók fogadása (Fejlesztőknek)';
+	@override String get receiveBetaUpdatesSubtitle => 'Lehetővé teszi az előzetes tesztverziók letöltését a stabil kiadás előtt';
+	@override String get checkForUpdatesTitle => 'Frissítések keresése';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'Verzió: v${version} • Csatorna: ${channel}';
+	@override String get updateChannelStable => 'Stabil';
+	@override String get updateChannelBeta => 'Béta';
+	@override String get checkingForUpdates => 'Frissítések keresése...';
+	@override String upToDate({required Object version}) => 'Már a legújabb verziót használod (v${version})';
+	@override String get updateCheckError => 'Nem sikerült ellenőrizni a frissítéseket. Ellenőrizd az internetkapcsolatot.';
+	@override String get updateAvailableTitle => 'Frissítés érhető el';
+	@override String updateSizeLabel({required Object size}) => 'Méret: ${size} MB';
+	@override String get updateDownloadAndInstall => 'Letöltés és telepítés';
+	@override String get updateDownloading => 'Frissítés letöltése...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => 'Letöltés megszakítva';
+	@override String updateDownloadError({required Object error}) => 'Sikertelen letöltés: ${error}';
+	@override String get updatePermissionNeeded => 'Engedélyezd az „Engedélyezés ebből a forrásból” opciót az Android beállításokban, majd koppints újra a Telepítésre.';
+	@override String get updateOpenSettings => 'Beállítások megnyitása';
+	@override String get updateInstallNow => 'Telepítés';
+	@override String get updateCancel => 'Mégse';
+	@override String get updateClose => 'Bezárás';
+	@override String get updateLater => 'Később';
+	@override String get notifyUpdatesTitle => 'Értesítés új frissítésekről';
+	@override String get notifyUpdatesSubtitle => 'Rendszeres ellenőrzés a háttérben és értesítés, ha új verzió érhető el';
+	@override String get updateMissingBetaApkWarning => 'Figyelem: ez a kiadás nem tartalmaz Béta APK-t. A Stabil verzió telepítése eltávolítja a Kísérleti részt, amíg újra nem telepítesz egy Béta verziót.';
+	@override String get lenovoStylusButtonTitle => 'Lenovo Tab Pen Plus gomb';
+	@override String get lenovoStylusButtonSubtitle => 'Tartsd nyomva az ideiglenes radírhoz, dupla kattintás a lasszóhoz';
+	@override String get fingerTapDragLassoTitle => 'Ujj-lasszó gesztus: koppintás + húzás';
+	@override String get fingerTapDragLassoSubtitle => 'Koppints egyszer, majd koppints és húzd egy ujjal az azonnali lasszóhoz';
+	@override String get squareLineCapsTitle => 'Szögletes végek vonalakon és alakzatokon';
+	@override String get squareLineCapsSubtitle => 'Éles, 90°-os szögletes végek és sarkok használata új vonalaknál, alakzatoknál és táblázatoknál';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Színek automatikus megnyitása az átszínező ecsetnél';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Kikapcsolva a paletta megnyitása nélkül aktiválja az ecsetet, a színt pedig a színgombbal választhatod ki';
+	@override String get whiteboardScreenConstantInkTitle => 'Adaptív tintaméret a végtelen táblán';
+	@override String get whiteboardScreenConstantInkSubtitle => 'Az új vonások látható vastagságát állandóan tartja a képernyőn a nagyítástól függetlenül';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class _Translations$evoru$editor$hu extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Pontos';
 	@override String get resizeTooltip => 'Átméretezés';
 	@override String get hideToolbarTooltip => 'Eszköztár elrejtése';
+	@override String get showToolbarLabel => 'Eszközök';
+	@override String get autoShapeOnLiftTooltip => 'Automatikus alakzatok felemeléskor';
+	@override String get recolorPenTooltip => 'Tinta átszínezése';
+	@override String get recolorPenSize => 'Hegyméret';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$hu extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Végtelen';
+	@override String get modeA4 => 'A4-es lap';
+	@override String get resetCenterTooltip => 'Vissza a középpontba';
+	@override String get clearBoardTitle => 'Tábla törlése';
+	@override String get clearBoardConfirm => 'Biztosan törölni szeretnéd az összes vonást a végtelen tábláról?';
+	@override String get clearBoardAction => 'Törlés';
+	@override String get saveAsNoteTitle => 'Mentés jegyzetként';
+	@override String get nothingToSave => 'Nincs mit menteni';
+	@override String get noteNameLabel => 'Jegyzet neve';
+	@override String get clearAfterSave => 'Tábla törlése mentés után';
+	@override String get saveAction => 'Mentés';
+	@override String savedAsSnack({required Object name}) => 'Mentve mint "${name}"';
+	@override String get defaultNotePrefix => 'Tábla';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class _Translations$evoru$exportPdf$hu extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'Exportálás PDF-be';
+	@override String get titleImages => 'Exportálás képekként';
 	@override String pageCount({required Object n}) => 'Ez a dokumentum ${n} oldalas.';
+	@override String get mergeAllInOnePdf => 'Összes oldal egyesítése egy PDF-be';
+	@override String get mergeSelectedInOnePdf => 'Kijelölt oldalak egyesítése egy PDF-be';
+	@override String get fileNameLabel => 'Fájlnév';
+	@override String get selectPagesHint => 'Koppints az exportálni kívánt oldalakra:';
 	@override String get pagesHint => 'Oldalak (pl. 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Csak a(z) ${n}. oldal';
 	@override String get exportButton => 'Exportálás';

@@ -251,6 +251,7 @@ class _Translations$evoru$sl extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$sl patterns = _Translations$evoru$patterns$sl._(_root);
 	@override late final _Translations$evoru$shapes$sl shapes = _Translations$evoru$shapes$sl._(_root);
 	@override late final _Translations$evoru$editor$sl editor = _Translations$evoru$editor$sl._(_root);
+	@override late final _Translations$evoru$whiteboard$sl whiteboard = _Translations$evoru$whiteboard$sl._(_root);
 	@override late final _Translations$evoru$exportPdf$sl exportPdf = _Translations$evoru$exportPdf$sl._(_root);
 	@override late final _Translations$evoru$cover$sl cover = _Translations$evoru$cover$sl._(_root);
 	@override late final _Translations$evoru$penTuning$sl penTuning = _Translations$evoru$penTuning$sl._(_root);
@@ -266,6 +267,7 @@ class _Translations$home$tabs$sl extends Translations$home$tabs$en {
 	@override String get home => 'Domov';
 	@override String get browse => 'Brskaj';
 	@override String get whiteboard => 'Tabla';
+	@override String get trash => 'Koš';
 	@override String get settings => 'Nastavitve';
 }
 
@@ -1034,6 +1036,41 @@ class _Translations$evoru$settings$sl extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Običajen';
 	@override String get intensityBold => 'Izrazit';
 	@override String get lineThicknessTitle => 'Privzeta debelina črt';
+	@override String get receiveBetaUpdatesTitle => 'Prejemaj različice Beta (Razvijalci)';
+	@override String get receiveBetaUpdatesSubtitle => 'Omogoča prenos predizdajnih testnih različic pred stabilno izdajo';
+	@override String get checkForUpdatesTitle => 'Preveri posodobitve';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'Različica v${version} • Kanal: ${channel}';
+	@override String get updateChannelStable => 'Stabilni';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => 'Preverjanje posodobitev...';
+	@override String upToDate({required Object version}) => 'Že imate najnovejšo različico (v${version})';
+	@override String get updateCheckError => 'Posodobitev ni bilo mogoče preveriti. Preverite internetno povezavo.';
+	@override String get updateAvailableTitle => 'Na voljo je posodobitev';
+	@override String updateSizeLabel({required Object size}) => 'Velikost: ${size} MB';
+	@override String get updateDownloadAndInstall => 'Prenesi in namesti';
+	@override String get updateDownloading => 'Prenašanje posodobitve...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => 'Prenos preklican';
+	@override String updateDownloadError({required Object error}) => 'Prenos ni uspel: ${error}';
+	@override String get updatePermissionNeeded => 'V nastavitvah sistema Android omogočite »Dovoli iz tega vira« in znova tapnite Namesti.';
+	@override String get updateOpenSettings => 'Odpri nastavitve';
+	@override String get updateInstallNow => 'Namesti';
+	@override String get updateCancel => 'Prekliči';
+	@override String get updateClose => 'Zapri';
+	@override String get updateLater => 'Pozneje';
+	@override String get notifyUpdatesTitle => 'Obveščaj o novih posodobitvah';
+	@override String get notifyUpdatesSubtitle => 'Redno preverjaj v ozadju in opozori, ko je na voljo nova različica';
+	@override String get updateMissingBetaApkWarning => 'Opozorilo: ta izdaja ne vključuje datoteke Beta APK. Namestitev stabilne različice bo odstranila razdelek Eksperimentalno, dokler znova ne namestite različice Beta.';
+	@override String get lenovoStylusButtonTitle => 'Gumb pisala Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'Držite za začasno radirko, dvokliknite za laso';
+	@override String get fingerTapDragLassoTitle => 'Poteza lasa s prstom: tap + vlečenje';
+	@override String get fingerTapDragLassoSubtitle => 'Tapnite enkrat, nato tapnite in povlecite z enim prstom za takojšen laso';
+	@override String get squareLineCapsTitle => 'Kvadratni zaključki črt in oblik';
+	@override String get squareLineCapsSubtitle => 'Uporabi ostre 90° kvadratne zaključke in vogale pri novih črtah, oblikah in tabelah';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Samodejno odpri barve ob uporabi čopiča za prebarvanje';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Če je izklopljeno, aktivira čopič brez odpiranja palete in barvo izberete prek gumba za barve';
+	@override String get whiteboardScreenConstantInkTitle => 'Prilagodljiva debelina črnila na neskončni tabli';
+	@override String get whiteboardScreenConstantInkSubtitle => 'Ohranja vidno enakomerno debelino novih potez na zaslonu ne glede na povečavo';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class _Translations$evoru$editor$sl extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Natančno';
 	@override String get resizeTooltip => 'Spremeni velikost';
 	@override String get hideToolbarTooltip => 'Skrij orodno vrstico';
+	@override String get showToolbarLabel => 'Orodja';
+	@override String get autoShapeOnLiftTooltip => 'Samodejne oblike ob dvigu';
+	@override String get recolorPenTooltip => 'Prebarvaj črnilo';
+	@override String get recolorPenSize => 'Velikost konice';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$sl extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Neskončna';
+	@override String get modeA4 => 'List A4';
+	@override String get resetCenterTooltip => 'Nazaj na sredino';
+	@override String get clearBoardTitle => 'Počisti tablo';
+	@override String get clearBoardConfirm => 'Ali res želite izbrisati vse poteze z neskončne table?';
+	@override String get clearBoardAction => 'Počisti';
+	@override String get saveAsNoteTitle => 'Shrani kot beležko';
+	@override String get nothingToSave => 'Ni vsebine za shranjevanje';
+	@override String get noteNameLabel => 'Ime beležke';
+	@override String get clearAfterSave => 'Počisti tablo po shranjevanju';
+	@override String get saveAction => 'Shrani';
+	@override String savedAsSnack({required Object name}) => 'Shranjeno kot "${name}"';
+	@override String get defaultNotePrefix => 'Tabla';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class _Translations$evoru$exportPdf$sl extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'Izvozi v PDF';
+	@override String get titleImages => 'Izvozi kot slike';
 	@override String pageCount({required Object n}) => 'Ta dokument ima ${n} strani.';
+	@override String get mergeAllInOnePdf => 'Združi vse strani v en PDF';
+	@override String get mergeSelectedInOnePdf => 'Združi izbrane strani v en PDF';
+	@override String get fileNameLabel => 'Ime datoteke';
+	@override String get selectPagesHint => 'Tapnite strani, ki jih želite izvoziti:';
 	@override String get pagesHint => 'Strani (npr. 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Samo str. ${n}';
 	@override String get exportButton => 'Izvozi';

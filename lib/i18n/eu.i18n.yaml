@@ -7,6 +7,7 @@ home:
     home(OUTDATED): Eroslana
     browse(OUTDATED): Sartu
     whiteboard(OUTDATED): Tablero zenbatzaileak
+    trash: "Zakarrontzia"
     settings(OUTDATED): Itazkiak
   titles:
     home(OUTDATED): Oharrak berriak
@@ -529,6 +530,41 @@ evoru:
     intensityNormal: Normala
     intensityBold: Lodia
     lineThicknessTitle: Lerro-lodiera lehenetsia
+    receiveBetaUpdatesTitle: "Jaso Beta bertsioak (Garatzaileak)"
+    receiveBetaUpdatesSubtitle: "Bertsio egonkorra baino lehen probako aurre-bertsioak deskargatzea ahalbidetzen du"
+    checkForUpdatesTitle: "Bilatu eguneratzeak"
+    checkForUpdatesSubtitle: "v$version bertsioa • Kanala: $channel"
+    updateChannelStable: "Egonkorra"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "Eguneratzeak bilatzen..."
+    upToDate: "Dagoeneko azken bertsioa duzu (v$version)"
+    updateCheckError: "Ezin izan dira eguneratzeak egiaztatu. Begiratu zure Interneteko konexioa."
+    updateAvailableTitle: "Eguneratzea eskuragarri"
+    updateSizeLabel: "Tamaina: $size MB"
+    updateDownloadAndInstall: "Deskargatu eta instalatu"
+    updateDownloading: "Eguneratzea deskargatzen..."
+    updateDownloadProgress: "$downloaded / $total MB (%$percent)"
+    updateDownloadCancelled: "Deskarga bertan behera utzita"
+    updateDownloadError: "Deskargak huts egin du: $error"
+    updatePermissionNeeded: "Gaitu «Baimendu iturri honetatik» Android-eko ezarpenetan eta sakatu berriro Instalatu."
+    updateOpenSettings: "Ireki ezarpenak"
+    updateInstallNow: "Instalatu"
+    updateCancel: "Utzi"
+    updateClose: "Itxi"
+    updateLater: "Geroago"
+    notifyUpdatesTitle: "Jakinarazi eguneratze berriak"
+    notifyUpdatesSubtitle: "Aldian-aldian bigarren planoan egiaztatu eta abisatu bertsio berri bat dagoenean"
+    updateMissingBetaApkWarning: "Abisua: bertsio honek ez dakar Beta APKrik. Bertsio egonkorra instalatzeak Esperimentala atala kenduko du berriro Beta bat instalatu arte."
+    lenovoStylusButtonTitle: "Lenovo Tab Pen Plus botoia"
+    lenovoStylusButtonSubtitle: "Eduki sakatuta aldi baterako borragomarako, klik bikoitza lazorako"
+    fingerTapDragLassoTitle: "Hatz-lazo keinua: ukitu + arrastatu"
+    fingerTapDragLassoSubtitle: "Ukitu behin, gero ukitu eta arrastatu hatz batekin berehalako lazorako"
+    squareLineCapsTitle: "Mutur karratuak lerro eta formetan"
+    squareLineCapsSubtitle: "Erabili 90°-ko mutur eta izkina karratu garbiak lerro, forma eta taula berrietan"
+    recolorPenAutoOpenColorBarTitle: "Ireki koloreak automatikoki kolorez aldatzeko pintzelarekin"
+    recolorPenAutoOpenColorBarSubtitle: "Desgaituta dagoenean, pintzela paleta ireki gabe aktibatzen du kolore-botoitik aukeratzeko"
+    whiteboardScreenConstantInkTitle: "Tinta-tamaina moldakorra arbel infinituan"
+    whiteboardScreenConstantInkSubtitle: "Trazu berrien lodiera pantailan konstante mantentzen du zoom-maila edozein dela ere"
   patterns:
     graph: Ingeniaritza-sareta
     isometric: Isometrikoa
@@ -553,9 +589,32 @@ evoru:
     eraserPrecise: "Zehatza"
     resizeTooltip: "Aldatu tamaina"
     hideToolbarTooltip: "Ezkutatu barra"
+    showToolbarLabel: "Tresnak"
+    autoShapeOnLiftTooltip: "Auto-formak altxatzean"
+    recolorPenTooltip: "Aldatu tintaren kolorea"
+    recolorPenSize: "Puntaren tamaina"
+  whiteboard:
+    modeInfinite: "Infinitua"
+    modeA4: "A4 orria"
+    resetCenterTooltip: "Itzuli erdira"
+    clearBoardTitle: "Garbitu arbela"
+    clearBoardConfirm: "Ziur zaude arbel infinituko trazu guztiak ezabatu nahi dituzula?"
+    clearBoardAction: "Garbitu"
+    saveAsNoteTitle: "Gorde ohar gisa"
+    nothingToSave: "Ez dago ezer gordetzeko"
+    noteNameLabel: "Oharraren izena"
+    clearAfterSave: "Garbitu arbela gorde ondoren"
+    saveAction: "Gorde"
+    savedAsSnack: "\"$name\" gisa gordeta"
+    defaultNotePrefix: "Arbela"
   exportPdf:
     title: "Esportatu PDFra"
+    titleImages: "Esportatu irudi gisa"
     pageCount: "Dokumentu honek $n orri ditu."
+    mergeAllInOnePdf: "Batu orri guztiak PDF bakar batean"
+    mergeSelectedInOnePdf: "Batu hautatutako orriak PDF bakar batean"
+    fileNameLabel: "Fitxategiaren izena"
+    selectPagesHint: "Ukitu esportatu nahi dituzun orriak:"
     pagesHint: "Orriak (adib. 1, 3, 5-8)"
     currentPageOnly: "$n. orria bakarrik"
     exportButton: "Esportatu"

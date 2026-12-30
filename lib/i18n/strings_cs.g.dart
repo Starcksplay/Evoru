@@ -251,6 +251,7 @@ class _Translations$evoru$cs extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$cs patterns = _Translations$evoru$patterns$cs._(_root);
 	@override late final _Translations$evoru$shapes$cs shapes = _Translations$evoru$shapes$cs._(_root);
 	@override late final _Translations$evoru$editor$cs editor = _Translations$evoru$editor$cs._(_root);
+	@override late final _Translations$evoru$whiteboard$cs whiteboard = _Translations$evoru$whiteboard$cs._(_root);
 	@override late final _Translations$evoru$exportPdf$cs exportPdf = _Translations$evoru$exportPdf$cs._(_root);
 	@override late final _Translations$evoru$cover$cs cover = _Translations$evoru$cover$cs._(_root);
 	@override late final _Translations$evoru$penTuning$cs penTuning = _Translations$evoru$penTuning$cs._(_root);
@@ -266,6 +267,7 @@ class _Translations$home$tabs$cs extends Translations$home$tabs$en {
 	@override String get home => 'Domů';
 	@override String get browse => 'Poznámky';
 	@override String get whiteboard => 'Tabule';
+	@override String get trash => 'Koš';
 	@override String get settings => 'Nastavení';
 }
 
@@ -1034,6 +1036,41 @@ class _Translations$evoru$settings$cs extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Normální';
 	@override String get intensityBold => 'Výrazný';
 	@override String get lineThicknessTitle => 'Výchozí tloušťka čáry';
+	@override String get receiveBetaUpdatesTitle => 'Přijímat Beta verze (Vývojáři)';
+	@override String get receiveBetaUpdatesSubtitle => 'Umožňuje stahovat předběžné testovací verze před stabilním vydáním';
+	@override String get checkForUpdatesTitle => 'Zkontrolovat aktualizace';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'Verze v${version} • Kanál: ${channel}';
+	@override String get updateChannelStable => 'Stabilní';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => 'Kontrola aktualizací...';
+	@override String upToDate({required Object version}) => 'Již máte nejnovější verzi (v${version})';
+	@override String get updateCheckError => 'Nepodařilo se zkontrolovat aktualizace. Zkontrolujte připojení k internetu.';
+	@override String get updateAvailableTitle => 'Dostupná aktualizace';
+	@override String updateSizeLabel({required Object size}) => 'Velikost: ${size} MB';
+	@override String get updateDownloadAndInstall => 'Stáhnout a nainstalovat';
+	@override String get updateDownloading => 'Stahování aktualizace...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => 'Stahování zrušeno';
+	@override String updateDownloadError({required Object error}) => 'Chyba stahování: ${error}';
+	@override String get updatePermissionNeeded => 'Povolte „Povolit z tohoto zdroje“ v nastavení Androidu a znovu klepněte na Instalovat.';
+	@override String get updateOpenSettings => 'Otevřít nastavení';
+	@override String get updateInstallNow => 'Instalovat';
+	@override String get updateCancel => 'Zrušit';
+	@override String get updateClose => 'Zavřít';
+	@override String get updateLater => 'Později';
+	@override String get notifyUpdatesTitle => 'Upozorňovat na nové aktualizace';
+	@override String get notifyUpdatesSubtitle => 'Pravidelně kontrolovat na pozadí a upozornit, když je k dispozici nová verze';
+	@override String get updateMissingBetaApkWarning => 'Upozornění: toto vydání neobsahuje Beta APK. Instalací stabilní verze zmizí sekce Experimentální, dokud znovu nenainstalujete Beta verzi.';
+	@override String get lenovoStylusButtonTitle => 'Tlačítko pera Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'Podržením aktivujete dočasnou gumu, dvojklikem laso';
+	@override String get fingerTapDragLassoTitle => 'Gesto lasa prstem: klepnout + táhnout';
+	@override String get fingerTapDragLassoSubtitle => 'Klepněte jednou a ihned klepněte a táhněte jedním prstem pro okamžité laso';
+	@override String get squareLineCapsTitle => 'Hranaté konce čar a tvarů';
+	@override String get squareLineCapsSubtitle => 'Použít ostré 90° konce a rohy u nově nakreslených čar, tvarů a tabulek';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Automaticky otevřít barvy při použití štětce přebarvení';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Při vypnutí aktivuje štětec bez otevření palety a barvu vyberete tlačítkem barev';
+	@override String get whiteboardScreenConstantInkTitle => 'Adaptivní tloušťka inkoustu na nekonečné tabuli';
+	@override String get whiteboardScreenConstantInkSubtitle => 'Udržuje nové tahy vizuálně stejně silné na obrazovce bez ohledu na přiblížení';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class _Translations$evoru$editor$cs extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Přesný';
 	@override String get resizeTooltip => 'Změnit velikost';
 	@override String get hideToolbarTooltip => 'Skrýt lištu';
+	@override String get showToolbarLabel => 'Nástroje';
+	@override String get autoShapeOnLiftTooltip => 'Automatické tvary po zvednutí pera';
+	@override String get recolorPenTooltip => 'Přebarvit inkoust';
+	@override String get recolorPenSize => 'Velikost hrotu';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$cs extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Nekonečná';
+	@override String get modeA4 => 'List A4';
+	@override String get resetCenterTooltip => 'Zpět na střed';
+	@override String get clearBoardTitle => 'Vymazat tabuli';
+	@override String get clearBoardConfirm => 'Opravdu chcete vymazat všechny tahy z nekonečné tabule?';
+	@override String get clearBoardAction => 'Vymazat';
+	@override String get saveAsNoteTitle => 'Uložit jako poznámku';
+	@override String get nothingToSave => 'Není co uložit';
+	@override String get noteNameLabel => 'Název poznámky';
+	@override String get clearAfterSave => 'Vymazat tabuli po uložení';
+	@override String get saveAction => 'Uložit';
+	@override String savedAsSnack({required Object name}) => 'Uloženo jako "${name}"';
+	@override String get defaultNotePrefix => 'Tabule';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class _Translations$evoru$exportPdf$cs extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'Exportovat do PDF';
+	@override String get titleImages => 'Exportovat jako obrázky';
 	@override String pageCount({required Object n}) => 'Tento dokument má ${n} stran.';
+	@override String get mergeAllInOnePdf => 'Sloučit všechny stránky do jednoho PDF';
+	@override String get mergeSelectedInOnePdf => 'Sloučit vybrané stránky do jednoho PDF';
+	@override String get fileNameLabel => 'Název souboru';
+	@override String get selectPagesHint => 'Klepněte na stránky, které chcete exportovat:';
 	@override String get pagesHint => 'Strany (např. 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Pouze str. ${n}';
 	@override String get exportButton => 'Exportovat';

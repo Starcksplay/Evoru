@@ -7,6 +7,7 @@ home:
     home: الصفحة الرئيسة
     browse: التصفح
     whiteboard: السبّورة
+    trash: "سلة المهملات"
     settings: الإعدادات
   titles:
     home: الملاحظات الأخيرة
@@ -507,6 +508,41 @@ evoru:
     intensityNormal: عادي
     intensityBold: واضح
     lineThicknessTitle: سُمك الخط الافتراضي
+    receiveBetaUpdatesTitle: "تلقي إصدارات Beta (للمطورين)"
+    receiveBetaUpdatesSubtitle: "يسمح بتنزيل الإصدارات التجريبية قبل الإصدار المستقر"
+    checkForUpdatesTitle: "التحقق من وجود تحديثات"
+    checkForUpdatesSubtitle: "الإصدار v$version • القناة: $channel"
+    updateChannelStable: "مستقر"
+    updateChannelBeta: "تجريبي (Beta)"
+    checkingForUpdates: "جارٍ التحقق من وجود تحديثات..."
+    upToDate: "لديك أحدث إصدار بالفعل (v$version)"
+    updateCheckError: "تعذر التحقق من التحديثات. تحقق من اتصالك بالإنترنت."
+    updateAvailableTitle: "تحديث متاح"
+    updateSizeLabel: "الحجم: $size ميجابايت"
+    updateDownloadAndInstall: "تنزيل وتثبيت"
+    updateDownloading: "جارٍ تنزيل التحديث..."
+    updateDownloadProgress: "$downloaded / $total ميجابايت ($percent%)"
+    updateDownloadCancelled: "تم إلغاء التنزيل"
+    updateDownloadError: "فشل التنزيل: $error"
+    updatePermissionNeeded: "فعّل «السماح من هذا المصدر» في إعدادات أندرويد ثم اضغط على تثبيت مجددًا."
+    updateOpenSettings: "فتح الإعدادات"
+    updateInstallNow: "تثبيت"
+    updateCancel: "إلغاء"
+    updateClose: "إغلاق"
+    updateLater: "لاحقًا"
+    notifyUpdatesTitle: "الإشعار بالتحديثات الجديدة"
+    notifyUpdatesSubtitle: "التحقق دوريًا في الخلفية والتنبيه عند توفر إصدار جديد"
+    updateMissingBetaApkWarning: "تنبيه: هذا الإصدار لا يتضمن ملف APK تجريبي (Beta). سيؤدي تثبيت الإصدار المستقر إلى إزالة القسم التجريبي حتى تقوم بتثبيت إصدار Beta مرة أخرى."
+    lenovoStylusButtonTitle: "زر قلم Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "اضغط مطولاً للممحاة المؤقتة، وانقر مرتين لأداة التحديد الحر"
+    fingerTapDragLassoTitle: "إيماءة التحديد بالإصبع: لمس + سحب"
+    fingerTapDragLassoSubtitle: "المس مرة واحدة، ثم المس واسحب بإصبع واحد للتحديد الحر الفوري"
+    squareLineCapsTitle: "أطراف مربعة للخطوط والأشكال"
+    squareLineCapsSubtitle: "استخدام أطراف وزوايا مربعة بزاوية 90° في الخطوط والأشكال والجداول الجديدة"
+    recolorPenAutoOpenColorBarTitle: "فتح شريط الألوان تلقائيًا عند استخدام فرشاة تغيير اللون"
+    recolorPenAutoOpenColorBarSubtitle: "عند التعطيل، يتم تفعيل الفرشاة دون فتح اللوحة لاختيار اللون من زر الألوان"
+    whiteboardScreenConstantInkTitle: "حجم حبر متكيف مع التكبير في السبورة اللانهائية"
+    whiteboardScreenConstantInkSubtitle: "يحافظ على سُمك ثابت للخطوط الجديدة على الشاشة بغض النظر عن مستوى التكبير"
   patterns:
     graph: شبكة هندسية
     isometric: متساوي القياس
@@ -531,9 +567,32 @@ evoru:
     eraserPrecise: "دقيق"
     resizeTooltip: "تغيير الحجم"
     hideToolbarTooltip: "إخفاء الشريط"
+    showToolbarLabel: "الأدوات"
+    autoShapeOnLiftTooltip: "أشكال تلقائية عند رفع القلم"
+    recolorPenTooltip: "تغيير لون الحبر"
+    recolorPenSize: "حجم الرأس"
+  whiteboard:
+    modeInfinite: "لانهائية"
+    modeA4: "ورقة A4"
+    resetCenterTooltip: "العودة إلى المركز"
+    clearBoardTitle: "مسح السبورة"
+    clearBoardConfirm: "هل أنت متأكد من مسح جميع الخطوط من السبورة اللانهائية؟"
+    clearBoardAction: "مسح"
+    saveAsNoteTitle: "حفظ كملاحظة"
+    nothingToSave: "لا يوجد شيء لحفظه"
+    noteNameLabel: "اسم الملاحظة"
+    clearAfterSave: "مسح السبورة بعد الحفظ"
+    saveAction: "حفظ"
+    savedAsSnack: "تم الحفظ باسم \"$name\""
+    defaultNotePrefix: "سبورة"
   exportPdf:
     title: "تصدير إلى PDF"
+    titleImages: "تصدير كصور"
     pageCount: "يحتوي هذا المستند على $n صفحات."
+    mergeAllInOnePdf: "دمج جميع الصفحات في ملف PDF واحد"
+    mergeSelectedInOnePdf: "دمج الصفحات المحددة في ملف PDF واحد"
+    fileNameLabel: "اسم الملف"
+    selectPagesHint: "المس الصفحات التي تريد تصديرها:"
     pagesHint: "الصفحات (مثال: 1, 3, 5-8)"
     currentPageOnly: "الصفحة $n فقط"
     exportButton: "تصدير"

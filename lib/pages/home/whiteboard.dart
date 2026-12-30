@@ -91,10 +91,8 @@ class _WhiteboardState extends State<Whiteboard> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Limpiar pizarra'),
-        content: const Text(
-          '¿Seguro que querés borrar todos los trazos de la pizarra infinita?',
-        ),
+        title: Text(t.evoru.whiteboard.clearBoardTitle),
+        content: Text(t.evoru.whiteboard.clearBoardConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -102,7 +100,7 @@ class _WhiteboardState extends State<Whiteboard> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Limpiar'),
+            child: Text(t.evoru.whiteboard.clearBoardAction),
           ),
         ],
       ),
@@ -117,16 +115,17 @@ class _WhiteboardState extends State<Whiteboard> {
     if (editorState == null || !editorState.hasWhiteboardContent) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No hay nada para guardar'),
-          duration: Duration(seconds: 2),
+        SnackBar(
+          content: Text(t.evoru.whiteboard.nothingToSave),
+          duration: const Duration(seconds: 2),
         ),
       );
       return;
     }
 
+    final prefix = t.evoru.whiteboard.defaultNotePrefix;
     final controller = TextEditingController(
-      text: WhiteboardNoteNaming.defaultNoteName(),
+      text: WhiteboardNoteNaming.defaultNoteName(prefix: prefix),
     );
     bool clearAfterSave = false;
 
@@ -134,16 +133,16 @@ class _WhiteboardState extends State<Whiteboard> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Guardar como nota'),
+          title: Text(t.evoru.whiteboard.saveAsNoteTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: controller,
                 autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre de la nota',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: t.evoru.whiteboard.noteNameLabel,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 8),
@@ -152,7 +151,7 @@ class _WhiteboardState extends State<Whiteboard> {
                 value: clearAfterSave,
                 onChanged: (v) =>
                     setDialogState(() => clearAfterSave = v ?? false),
-                title: const Text('Limpiar pizarra después de guardar'),
+                title: Text(t.evoru.whiteboard.clearAfterSave),
                 controlAffinity: ListTileControlAffinity.leading,
               ),
             ],
@@ -164,7 +163,7 @@ class _WhiteboardState extends State<Whiteboard> {
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Guardar'),
+              child: Text(t.evoru.whiteboard.saveAction),
             ),
           ],
         ),
@@ -176,7 +175,10 @@ class _WhiteboardState extends State<Whiteboard> {
 
     if (confirmed != true || !mounted) return;
 
-    final sanitized = WhiteboardNoteNaming.sanitizeNoteName(rawName);
+    final sanitized = WhiteboardNoteNaming.sanitizeNoteName(
+      rawName,
+      prefix: prefix,
+    );
     final savedPath = await editorState.saveCopyAsNote(
       sanitized,
       clearAfterSave: clearAfterSave,
@@ -189,7 +191,7 @@ class _WhiteboardState extends State<Whiteboard> {
           : savedPath;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Guardada como "$displayName"'),
+          content: Text(t.evoru.whiteboard.savedAsSnack(name: displayName)),
           duration: const Duration(seconds: 2),
         ),
       );
@@ -219,16 +221,16 @@ class _WhiteboardState extends State<Whiteboard> {
           ),
           child: Row(
             children: [
-              // Compact 1-tap mode selector: Infinita | Hoja A4
+              // Compact 1-tap mode selector: Infinite | A4 Sheet
               SegmentedButton<String>(
-                segments: const [
+                segments: [
                   ButtonSegment<String>(
                     value: 'infinite',
-                    label: Text('Infinita'),
+                    label: Text(t.evoru.whiteboard.modeInfinite),
                   ),
                   ButtonSegment<String>(
                     value: 'a4',
-                    label: Text('Hoja A4'),
+                    label: Text(t.evoru.whiteboard.modeA4),
                   ),
                 ],
                 selected: {isInfinite ? 'infinite' : 'a4'},
@@ -304,7 +306,7 @@ class _WhiteboardState extends State<Whiteboard> {
                             ),
                           ),
                           IconButton(
-                            tooltip: 'Volver al centro',
+                            tooltip: t.evoru.whiteboard.resetCenterTooltip,
                             visualDensity: compactDensity,
                             constraints: compactConstraints,
                             padding: EdgeInsets.zero,
@@ -314,7 +316,7 @@ class _WhiteboardState extends State<Whiteboard> {
                                 _infiniteKey.currentState?.resetView(),
                           ),
                           IconButton(
-                            tooltip: 'Limpiar pizarra',
+                            tooltip: t.evoru.whiteboard.clearBoardTitle,
                             visualDensity: compactDensity,
                             constraints: compactConstraints,
                             padding: EdgeInsets.zero,
@@ -324,7 +326,7 @@ class _WhiteboardState extends State<Whiteboard> {
                           ),
                         ] else ...[
                           IconButton(
-                            tooltip: 'Guardar como nota',
+                            tooltip: t.evoru.whiteboard.saveAsNoteTitle,
                             visualDensity: compactDensity,
                             constraints: compactConstraints,
                             padding: EdgeInsets.zero,

@@ -7,6 +7,7 @@ home:
     home: Головна
     browse: Переглянути
     whiteboard: Дошка
+    trash: "Кошик"
     settings: Налаштування
   titles:
     home: Останні нотатки
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: Звичайний
     intensityBold: Насичений
     lineThicknessTitle: Товщина ліній за замовчуванням
+    receiveBetaUpdatesTitle: "Отримувати бета-версії (для розробників)"
+    receiveBetaUpdatesSubtitle: "Дозволяє завантажувати попередні тестові збірки до стабільного релізу"
+    checkForUpdatesTitle: "Перевірити оновлення"
+    checkForUpdatesSubtitle: "Версія v$version • Канал: $channel"
+    updateChannelStable: "Стабільний"
+    updateChannelBeta: "Бета"
+    checkingForUpdates: "Перевірка оновлень..."
+    upToDate: "У вас уже встановлено найновішу версію (v$version)"
+    updateCheckError: "Не вдалося перевірити оновлення. Перевірте підключення до інтернету."
+    updateAvailableTitle: "Доступне оновлення"
+    updateSizeLabel: "Розмір: $size МБ"
+    updateDownloadAndInstall: "Завантажити й установити"
+    updateDownloading: "Завантаження оновлення..."
+    updateDownloadProgress: "$downloaded / $total МБ ($percent%)"
+    updateDownloadCancelled: "Завантаження скасовано"
+    updateDownloadError: "Помилка завантаження: $error"
+    updatePermissionNeeded: "Увімкніть «Дозволити з цього джерела» в налаштуваннях Android і знову натисніть Установити."
+    updateOpenSettings: "Відкрити налаштування"
+    updateInstallNow: "Установити"
+    updateCancel: "Скасувати"
+    updateClose: "Закрити"
+    updateLater: "Пізніше"
+    notifyUpdatesTitle: "Сповіщати про нові оновлення"
+    notifyUpdatesSubtitle: "Періодично перевіряти у фоні та сповіщати про появу нової версії"
+    updateMissingBetaApkWarning: "Увага: цей реліз не містить бета-APK. Установлення стабільної збірки приховає розділ «Експериментальні», доки ви знову не встановите бета-версію."
+    lenovoStylusButtonTitle: "Кнопка стилуса Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Утримуйте для тимчасової гумки, подвійне натискання — ласо"
+    fingerTapDragLassoTitle: "Жест ласо пальцем: дотик + перетягування"
+    fingerTapDragLassoSubtitle: "Торкніться один раз, а потім торкніться й потягніть одним пальцем для миттєвого ласо"
+    squareLineCapsTitle: "Квадратні кінці ліній і фігур"
+    squareLineCapsSubtitle: "Використовувати чіткі прямокутні кінці та кути 90° для нових ліній, фігур і таблиць"
+    recolorPenAutoOpenColorBarTitle: "Автовідкриття кольорів для пензля перефарбування"
+    recolorPenAutoOpenColorBarSubtitle: "Якщо вимкнено, пензель активується без відкриття палітри, а колір вибирається кнопкою кольорів"
+    whiteboardScreenConstantInkTitle: "Адаптивна товщина ліній на нескінченній дошці"
+    whiteboardScreenConstantInkSubtitle: "Зберігає візуально сталу товщину нових штрихів на екрані незалежно від масштабу"
   patterns:
     graph: Інженерна сітка
     isometric: Ізометрична сітка
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "Точний"
     resizeTooltip: "Змінити розмір"
     hideToolbarTooltip: "Сховати панель"
+    showToolbarLabel: "Інструменти"
+    autoShapeOnLiftTooltip: "Автофігури після відриву пера"
+    recolorPenTooltip: "Змінити колір чорнила"
+    recolorPenSize: "Розмір кінчика"
+  whiteboard:
+    modeInfinite: "Нескінченна"
+    modeA4: "Аркуш A4"
+    resetCenterTooltip: "Повернутися в центр"
+    clearBoardTitle: "Очистити дошку"
+    clearBoardConfirm: "Ви впевнені, що хочете видалити всі штрихи з нескінченної дошки?"
+    clearBoardAction: "Очистити"
+    saveAsNoteTitle: "Зберегти як нотатку"
+    nothingToSave: "Немає чого зберігати"
+    noteNameLabel: "Назва нотатки"
+    clearAfterSave: "Очистити дошку після збереження"
+    saveAction: "Зберегти"
+    savedAsSnack: "Збережено як \"$name\""
+    defaultNotePrefix: "Дошка"
   exportPdf:
     title: "Експорт у PDF"
+    titleImages: "Експортувати як зображення"
     pageCount: "У цьому документі $n стор."
+    mergeAllInOnePdf: "Об'єднати всі сторінки в один PDF"
+    mergeSelectedInOnePdf: "Об'єднати вибрані сторінки в один PDF"
+    fileNameLabel: "Ім'я файлу"
+    selectPagesHint: "Торкніться сторінок, які потрібно експортувати:"
     pagesHint: "Сторінки (напр. 1, 3, 5-8)"
     currentPageOnly: "Лише стор. $n"
     exportButton: "Експорт"

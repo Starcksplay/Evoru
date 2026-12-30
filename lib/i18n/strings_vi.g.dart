@@ -251,6 +251,7 @@ class _Translations$evoru$vi extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$vi patterns = _Translations$evoru$patterns$vi._(_root);
 	@override late final _Translations$evoru$shapes$vi shapes = _Translations$evoru$shapes$vi._(_root);
 	@override late final _Translations$evoru$editor$vi editor = _Translations$evoru$editor$vi._(_root);
+	@override late final _Translations$evoru$whiteboard$vi whiteboard = _Translations$evoru$whiteboard$vi._(_root);
 	@override late final _Translations$evoru$exportPdf$vi exportPdf = _Translations$evoru$exportPdf$vi._(_root);
 	@override late final _Translations$evoru$cover$vi cover = _Translations$evoru$cover$vi._(_root);
 	@override late final _Translations$evoru$penTuning$vi penTuning = _Translations$evoru$penTuning$vi._(_root);
@@ -266,6 +267,7 @@ class _Translations$home$tabs$vi extends Translations$home$tabs$en {
 	@override String get home => 'Trang chủ';
 	@override String get browse => 'Duyệt tệp';
 	@override String get whiteboard => 'Bảng vẽ tự do';
+	@override String get trash => 'Thùng rác';
 	@override String get settings => 'Cài đặt';
 }
 
@@ -1034,6 +1036,41 @@ class _Translations$evoru$settings$vi extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Bình thường';
 	@override String get intensityBold => 'Đậm';
 	@override String get lineThicknessTitle => 'Độ dày nét mặc định';
+	@override String get receiveBetaUpdatesTitle => 'Nhận phiên bản Beta (Nhà phát triển)';
+	@override String get receiveBetaUpdatesSubtitle => 'Cho phép tải xuống các bản thử nghiệm trước khi phát hành bản ổn định';
+	@override String get checkForUpdatesTitle => 'Kiểm tra cập nhật';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'Phiên bản v${version} • Kênh: ${channel}';
+	@override String get updateChannelStable => 'Ổn định';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => 'Đang kiểm tra cập nhật...';
+	@override String upToDate({required Object version}) => 'Bạn đang dùng phiên bản mới nhất (v${version})';
+	@override String get updateCheckError => 'Không thể kiểm tra cập nhật. Vui lòng kiểm tra kết nối internet.';
+	@override String get updateAvailableTitle => 'Có bản cập nhật mới';
+	@override String updateSizeLabel({required Object size}) => 'Kích thước: ${size} MB';
+	@override String get updateDownloadAndInstall => 'Tải xuống & cài đặt';
+	@override String get updateDownloading => 'Đang tải bản cập nhật...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => 'Đã hủy tải xuống';
+	@override String updateDownloadError({required Object error}) => 'Tải xuống thất bại: ${error}';
+	@override String get updatePermissionNeeded => 'Bật \'Cho phép từ nguồn này\' trong cài đặt Android rồi nhấn Cài đặt lại.';
+	@override String get updateOpenSettings => 'Mở cài đặt';
+	@override String get updateInstallNow => 'Cài đặt';
+	@override String get updateCancel => 'Hủy';
+	@override String get updateClose => 'Đóng';
+	@override String get updateLater => 'Để sau';
+	@override String get notifyUpdatesTitle => 'Thông báo bản cập nhật mới';
+	@override String get notifyUpdatesSubtitle => 'Kiểm tra định kỳ trong nền và thông báo khi có phiên bản mới';
+	@override String get updateMissingBetaApkWarning => 'Lưu ý: bản phát hành này không kèm APK Beta. Cài đặt bản Ổn định sẽ ẩn mục Thử nghiệm cho đến khi bạn cài lại bản Beta.';
+	@override String get lenovoStylusButtonTitle => 'Nút bút Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'Nhấn giữ để dùng tẩy tạm thời, nhấn đúp để chọn thòng lọng';
+	@override String get fingerTapDragLassoTitle => 'Cử chỉ thòng lọng bằng ngón tay: chạm + kéo';
+	@override String get fingerTapDragLassoSubtitle => 'Chạm một lần, sau đó chạm và kéo bằng một ngón tay để kích hoạt thòng lọng tức thì';
+	@override String get squareLineCapsTitle => 'Đầu vuông cho đường kẻ và hình khối';
+	@override String get squareLineCapsSubtitle => 'Sử dụng đầu và góc vuông 90° sắc nét cho đường kẻ, hình khối và bảng mới';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Tự động mở bảng màu khi dùng cọ đổi màu';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Khi tắt, kích hoạt cọ mà không mở bảng màu để bạn chọn màu từ nút màu sắc';
+	@override String get whiteboardScreenConstantInkTitle => 'Độ dày mực thích ứng trên bảng trắng vô tận';
+	@override String get whiteboardScreenConstantInkSubtitle => 'Giữ nét vẽ mới có độ dày hiển thị không đổi trên màn hình bất kể mức thu phóng';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class _Translations$evoru$editor$vi extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Chính xác';
 	@override String get resizeTooltip => 'Đổi kích thước';
 	@override String get hideToolbarTooltip => 'Ẩn thanh công cụ';
+	@override String get showToolbarLabel => 'Công cụ';
+	@override String get autoShapeOnLiftTooltip => 'Tự động nhận dạng hình khi nhấc bút';
+	@override String get recolorPenTooltip => 'Đổi màu mực';
+	@override String get recolorPenSize => 'Kích thước đầu bút';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$vi extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Vô tận';
+	@override String get modeA4 => 'Trang A4';
+	@override String get resetCenterTooltip => 'Về trung tâm';
+	@override String get clearBoardTitle => 'Xóa bảng trắng';
+	@override String get clearBoardConfirm => 'Bạn có chắc muốn xóa toàn bộ nét vẽ trên bảng trắng vô tận không?';
+	@override String get clearBoardAction => 'Xóa';
+	@override String get saveAsNoteTitle => 'Lưu thành ghi chú';
+	@override String get nothingToSave => 'Không có gì để lưu';
+	@override String get noteNameLabel => 'Tên ghi chú';
+	@override String get clearAfterSave => 'Xóa bảng trắng sau khi lưu';
+	@override String get saveAction => 'Lưu';
+	@override String savedAsSnack({required Object name}) => 'Đã lưu thành "${name}"';
+	@override String get defaultNotePrefix => 'Bảng trắng';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class _Translations$evoru$exportPdf$vi extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'Xuất sang PDF';
+	@override String get titleImages => 'Xuất dưới dạng hình ảnh';
 	@override String pageCount({required Object n}) => 'Tài liệu này có ${n} trang.';
+	@override String get mergeAllInOnePdf => 'Gộp tất cả các trang vào một tệp PDF';
+	@override String get mergeSelectedInOnePdf => 'Gộp các trang đã chọn vào một tệp PDF';
+	@override String get fileNameLabel => 'Tên tệp';
+	@override String get selectPagesHint => 'Chạm vào các trang bạn muốn xuất:';
 	@override String get pagesHint => 'Trang (vd: 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Chỉ trang ${n}';
 	@override String get exportButton => 'Xuất';

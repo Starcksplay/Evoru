@@ -7,6 +7,7 @@ home:
     home: Kezdőlap
     browse: Böngészés
     whiteboard: Tábla
+    trash: "Kuka"
     settings: Beállítások
   titles:
     home: Legutóbbi jegyzetek
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: Normál
     intensityBold: Erős
     lineThicknessTitle: Alapértelmezett vonalvastagság
+    receiveBetaUpdatesTitle: "Béta verziók fogadása (Fejlesztőknek)"
+    receiveBetaUpdatesSubtitle: "Lehetővé teszi az előzetes tesztverziók letöltését a stabil kiadás előtt"
+    checkForUpdatesTitle: "Frissítések keresése"
+    checkForUpdatesSubtitle: "Verzió: v$version • Csatorna: $channel"
+    updateChannelStable: "Stabil"
+    updateChannelBeta: "Béta"
+    checkingForUpdates: "Frissítések keresése..."
+    upToDate: "Már a legújabb verziót használod (v$version)"
+    updateCheckError: "Nem sikerült ellenőrizni a frissítéseket. Ellenőrizd az internetkapcsolatot."
+    updateAvailableTitle: "Frissítés érhető el"
+    updateSizeLabel: "Méret: $size MB"
+    updateDownloadAndInstall: "Letöltés és telepítés"
+    updateDownloading: "Frissítés letöltése..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Letöltés megszakítva"
+    updateDownloadError: "Sikertelen letöltés: $error"
+    updatePermissionNeeded: "Engedélyezd az „Engedélyezés ebből a forrásból” opciót az Android beállításokban, majd koppints újra a Telepítésre."
+    updateOpenSettings: "Beállítások megnyitása"
+    updateInstallNow: "Telepítés"
+    updateCancel: "Mégse"
+    updateClose: "Bezárás"
+    updateLater: "Később"
+    notifyUpdatesTitle: "Értesítés új frissítésekről"
+    notifyUpdatesSubtitle: "Rendszeres ellenőrzés a háttérben és értesítés, ha új verzió érhető el"
+    updateMissingBetaApkWarning: "Figyelem: ez a kiadás nem tartalmaz Béta APK-t. A Stabil verzió telepítése eltávolítja a Kísérleti részt, amíg újra nem telepítesz egy Béta verziót."
+    lenovoStylusButtonTitle: "Lenovo Tab Pen Plus gomb"
+    lenovoStylusButtonSubtitle: "Tartsd nyomva az ideiglenes radírhoz, dupla kattintás a lasszóhoz"
+    fingerTapDragLassoTitle: "Ujj-lasszó gesztus: koppintás + húzás"
+    fingerTapDragLassoSubtitle: "Koppints egyszer, majd koppints és húzd egy ujjal az azonnali lasszóhoz"
+    squareLineCapsTitle: "Szögletes végek vonalakon és alakzatokon"
+    squareLineCapsSubtitle: "Éles, 90°-os szögletes végek és sarkok használata új vonalaknál, alakzatoknál és táblázatoknál"
+    recolorPenAutoOpenColorBarTitle: "Színek automatikus megnyitása az átszínező ecsetnél"
+    recolorPenAutoOpenColorBarSubtitle: "Kikapcsolva a paletta megnyitása nélkül aktiválja az ecsetet, a színt pedig a színgombbal választhatod ki"
+    whiteboardScreenConstantInkTitle: "Adaptív tintaméret a végtelen táblán"
+    whiteboardScreenConstantInkSubtitle: "Az új vonások látható vastagságát állandóan tartja a képernyőn a nagyítástól függetlenül"
   patterns:
     graph: Mérnöki rács
     isometric: Izometrikus
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "Pontos"
     resizeTooltip: "Átméretezés"
     hideToolbarTooltip: "Eszköztár elrejtése"
+    showToolbarLabel: "Eszközök"
+    autoShapeOnLiftTooltip: "Automatikus alakzatok felemeléskor"
+    recolorPenTooltip: "Tinta átszínezése"
+    recolorPenSize: "Hegyméret"
+  whiteboard:
+    modeInfinite: "Végtelen"
+    modeA4: "A4-es lap"
+    resetCenterTooltip: "Vissza a középpontba"
+    clearBoardTitle: "Tábla törlése"
+    clearBoardConfirm: "Biztosan törölni szeretnéd az összes vonást a végtelen tábláról?"
+    clearBoardAction: "Törlés"
+    saveAsNoteTitle: "Mentés jegyzetként"
+    nothingToSave: "Nincs mit menteni"
+    noteNameLabel: "Jegyzet neve"
+    clearAfterSave: "Tábla törlése mentés után"
+    saveAction: "Mentés"
+    savedAsSnack: "Mentve mint \"$name\""
+    defaultNotePrefix: "Tábla"
   exportPdf:
     title: "Exportálás PDF-be"
+    titleImages: "Exportálás képekként"
     pageCount: "Ez a dokumentum $n oldalas."
+    mergeAllInOnePdf: "Összes oldal egyesítése egy PDF-be"
+    mergeSelectedInOnePdf: "Kijelölt oldalak egyesítése egy PDF-be"
+    fileNameLabel: "Fájlnév"
+    selectPagesHint: "Koppints az exportálni kívánt oldalakra:"
     pagesHint: "Oldalak (pl. 1, 3, 5-8)"
     currentPageOnly: "Csak a(z) $n. oldal"
     exportButton: "Exportálás"

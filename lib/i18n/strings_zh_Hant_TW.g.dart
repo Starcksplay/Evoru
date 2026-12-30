@@ -251,6 +251,7 @@ class Translations$evoru$zh_Hant_TW extends Translations$evoru$en {
 	@override late final Translations$evoru$patterns$zh_Hant_TW patterns = Translations$evoru$patterns$zh_Hant_TW.internal(_root);
 	@override late final Translations$evoru$shapes$zh_Hant_TW shapes = Translations$evoru$shapes$zh_Hant_TW.internal(_root);
 	@override late final Translations$evoru$editor$zh_Hant_TW editor = Translations$evoru$editor$zh_Hant_TW.internal(_root);
+	@override late final Translations$evoru$whiteboard$zh_Hant_TW whiteboard = Translations$evoru$whiteboard$zh_Hant_TW.internal(_root);
 	@override late final Translations$evoru$exportPdf$zh_Hant_TW exportPdf = Translations$evoru$exportPdf$zh_Hant_TW.internal(_root);
 	@override late final Translations$evoru$cover$zh_Hant_TW cover = Translations$evoru$cover$zh_Hant_TW.internal(_root);
 	@override late final Translations$evoru$penTuning$zh_Hant_TW penTuning = Translations$evoru$penTuning$zh_Hant_TW.internal(_root);
@@ -266,6 +267,7 @@ class Translations$home$tabs$zh_Hant_TW extends Translations$home$tabs$en {
 	@override String get home => '首頁';
 	@override String get browse => '全部筆記';
 	@override String get whiteboard => '白板';
+	@override String get trash => '垃圾桶';
 	@override String get settings => '設定';
 }
 
@@ -1034,6 +1036,41 @@ class Translations$evoru$settings$zh_Hant_TW extends Translations$evoru$settings
 	@override String get intensityNormal => '正常';
 	@override String get intensityBold => '清晰';
 	@override String get lineThicknessTitle => '預設線條粗細';
+	@override String get receiveBetaUpdatesTitle => '接收 Beta 版本（開發者）';
+	@override String get receiveBetaUpdatesSubtitle => '允許在穩定版發布前下載預先發布的測試版';
+	@override String get checkForUpdatesTitle => '檢查更新';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => '版本 v${version} • 頻道：${channel}';
+	@override String get updateChannelStable => '穩定版';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => '正在檢查更新...';
+	@override String upToDate({required Object version}) => '目前已是最新版本 (v${version})';
+	@override String get updateCheckError => '無法檢查更新，請確認網路連線。';
+	@override String get updateAvailableTitle => '有可用更新';
+	@override String updateSizeLabel({required Object size}) => '大小：${size} MB';
+	@override String get updateDownloadAndInstall => '下載並安裝';
+	@override String get updateDownloading => '正在下載更新...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => '已取消下載';
+	@override String updateDownloadError({required Object error}) => '下載失敗：${error}';
+	@override String get updatePermissionNeeded => '請在 Android 設定中開啟「允許來自此來源的應用程式」，再點選安裝。';
+	@override String get updateOpenSettings => '開啟設定';
+	@override String get updateInstallNow => '安裝';
+	@override String get updateCancel => '取消';
+	@override String get updateClose => '關閉';
+	@override String get updateLater => '稍後';
+	@override String get notifyUpdatesTitle => '新版本更新通知';
+	@override String get notifyUpdatesSubtitle => '在背景定期檢查並在有新版本時通知';
+	@override String get updateMissingBetaApkWarning => '注意：此版本不包含 Beta APK。安裝穩定版將會移除「實驗性功能」區塊，直到重新安裝 Beta 版為止。';
+	@override String get lenovoStylusButtonTitle => 'Lenovo Tab Pen Plus 按鍵';
+	@override String get lenovoStylusButtonSubtitle => '長按啟用暫時橡皮擦，連按兩下啟用套索';
+	@override String get fingerTapDragLassoTitle => '單指套索手勢：點一下 + 拖曳';
+	@override String get fingerTapDragLassoSubtitle => '先點一下，接著單指點住並拖曳即可立即啟用套索';
+	@override String get squareLineCapsTitle => '線條與圖形使用直角端點';
+	@override String get squareLineCapsSubtitle => '在新繪製的線條、圖形與表格上使用俐落的 90° 方形端點與轉角';
+	@override String get recolorPenAutoOpenColorBarTitle => '使用改色筆刷時自動開啟顏色列';
+	@override String get recolorPenAutoOpenColorBarSubtitle => '關閉時僅啟用筆刷而不開啟調色盤，可透過顏色按鈕選擇顏色';
+	@override String get whiteboardScreenConstantInkTitle => '無限白板自適應筆跡粗細';
+	@override String get whiteboardScreenConstantInkSubtitle => '無論縮放倍率為何，讓新筆畫在畫面上保持一致的視覺粗細';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class Translations$evoru$editor$zh_Hant_TW extends Translations$evoru$editor$en 
 	@override String get eraserPrecise => '精確';
 	@override String get resizeTooltip => '調整大小';
 	@override String get hideToolbarTooltip => '隱藏工具列';
+	@override String get showToolbarLabel => '工具';
+	@override String get autoShapeOnLiftTooltip => '抬筆自動成形';
+	@override String get recolorPenTooltip => '更改墨水顏色';
+	@override String get recolorPenSize => '筆尖大小';
+}
+
+// Path: evoru.whiteboard
+class Translations$evoru$whiteboard$zh_Hant_TW extends Translations$evoru$whiteboard$en {
+	Translations$evoru$whiteboard$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => '無限畫布';
+	@override String get modeA4 => 'A4 紙張';
+	@override String get resetCenterTooltip => '回到中心';
+	@override String get clearBoardTitle => '清空白板';
+	@override String get clearBoardConfirm => '確定要清除無限白板上的所有筆畫嗎？';
+	@override String get clearBoardAction => '清空';
+	@override String get saveAsNoteTitle => '另存為筆記';
+	@override String get nothingToSave => '沒有可儲存的內容';
+	@override String get noteNameLabel => '筆記名稱';
+	@override String get clearAfterSave => '儲存後清空白板';
+	@override String get saveAction => '儲存';
+	@override String savedAsSnack({required Object name}) => '已儲存為「${name}」';
+	@override String get defaultNotePrefix => '白板';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class Translations$evoru$exportPdf$zh_Hant_TW extends Translations$evoru$exportP
 
 	// Translations
 	@override String get title => '匯出為 PDF';
+	@override String get titleImages => '匯出為圖片';
 	@override String pageCount({required Object n}) => '此文件共有 ${n} 頁。';
+	@override String get mergeAllInOnePdf => '將所有頁面合併為單一 PDF';
+	@override String get mergeSelectedInOnePdf => '將所選頁面合併為單一 PDF';
+	@override String get fileNameLabel => '檔案名稱';
+	@override String get selectPagesHint => '點選要匯出的頁面：';
 	@override String get pagesHint => '頁碼（例如：1, 3, 5-8）';
 	@override String currentPageOnly({required Object n}) => '僅第 ${n} 頁';
 	@override String get exportButton => '匯出';

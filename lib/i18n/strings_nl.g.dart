@@ -251,6 +251,7 @@ class _Translations$evoru$nl extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$nl patterns = _Translations$evoru$patterns$nl._(_root);
 	@override late final _Translations$evoru$shapes$nl shapes = _Translations$evoru$shapes$nl._(_root);
 	@override late final _Translations$evoru$editor$nl editor = _Translations$evoru$editor$nl._(_root);
+	@override late final _Translations$evoru$whiteboard$nl whiteboard = _Translations$evoru$whiteboard$nl._(_root);
 	@override late final _Translations$evoru$exportPdf$nl exportPdf = _Translations$evoru$exportPdf$nl._(_root);
 	@override late final _Translations$evoru$cover$nl cover = _Translations$evoru$cover$nl._(_root);
 	@override late final _Translations$evoru$penTuning$nl penTuning = _Translations$evoru$penTuning$nl._(_root);
@@ -266,6 +267,7 @@ class _Translations$home$tabs$nl extends Translations$home$tabs$en {
 	@override String get home => 'Thuis';
 	@override String get browse => 'Bladeren';
 	@override String get whiteboard => 'Whiteboard';
+	@override String get trash => 'Prullenbak';
 	@override String get settings => 'Instellingen';
 }
 
@@ -1034,6 +1036,41 @@ class _Translations$evoru$settings$nl extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Normaal';
 	@override String get intensityBold => 'Sterk';
 	@override String get lineThicknessTitle => 'Standaard lijndikte';
+	@override String get receiveBetaUpdatesTitle => 'Bètaversies ontvangen (Ontwikkelaars)';
+	@override String get receiveBetaUpdatesSubtitle => 'Maakt het downloaden van pre-release testversies vóór de stabiele release mogelijk';
+	@override String get checkForUpdatesTitle => 'Controleren op updates';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'Versie v${version} • Kanaal: ${channel}';
+	@override String get updateChannelStable => 'Stabiel';
+	@override String get updateChannelBeta => 'Bèta';
+	@override String get checkingForUpdates => 'Controleren op updates...';
+	@override String upToDate({required Object version}) => 'Je hebt al de nieuwste versie (v${version})';
+	@override String get updateCheckError => 'Kon niet op updates controleren. Controleer je internetverbinding.';
+	@override String get updateAvailableTitle => 'Update beschikbaar';
+	@override String updateSizeLabel({required Object size}) => 'Grootte: ${size} MB';
+	@override String get updateDownloadAndInstall => 'Downloaden & installeren';
+	@override String get updateDownloading => 'Update downloaden...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => 'Download geannuleerd';
+	@override String updateDownloadError({required Object error}) => 'Download mislukt: ${error}';
+	@override String get updatePermissionNeeded => 'Schakel \'Toestaan uit deze bron\' in bij de Android-instellingen en tik opnieuw op Installeren.';
+	@override String get updateOpenSettings => 'Instellingen openen';
+	@override String get updateInstallNow => 'Installeren';
+	@override String get updateCancel => 'Annuleren';
+	@override String get updateClose => 'Sluiten';
+	@override String get updateLater => 'Later';
+	@override String get notifyUpdatesTitle => 'Melding bij nieuwe updates';
+	@override String get notifyUpdatesSubtitle => 'Controleer periodiek op de achtergrond en meld wanneer er een nieuwe versie is';
+	@override String get updateMissingBetaApkWarning => 'Waarschuwing: deze release bevat geen Bèta-APK. Installatie van de Stabiele versie verwijdert de sectie Experimenteel totdat je opnieuw een Bèta installeert.';
+	@override String get lenovoStylusButtonTitle => 'Lenovo Tab Pen Plus-knop';
+	@override String get lenovoStylusButtonSubtitle => 'Ingedrukt houden voor tijdelijke gum, dubbelklikken voor lasso';
+	@override String get fingerTapDragLassoTitle => 'Vinger-lassogebaar: tikken + slepen';
+	@override String get fingerTapDragLassoSubtitle => 'Tik eenmaal en tik en sleep direct met één vinger voor directe lasso';
+	@override String get squareLineCapsTitle => 'Rechte uiteinden op lijnen en vormen';
+	@override String get squareLineCapsSubtitle => 'Gebruik strakke 90°-uiteinden en -hoeken op nieuwe lijnen, vormen en tabellen';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Kleuren automatisch openen bij omkleurpenselen';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Indien uitgeschakeld wordt het penseel geactiveerd zonder het palet te openen en kies je kleuren via de kleurknop';
+	@override String get whiteboardScreenConstantInkTitle => 'Adaptieve inktdikte op oneindig whiteboard';
+	@override String get whiteboardScreenConstantInkSubtitle => 'Houdt nieuwe lijnen visueel even dik op het scherm ongeacht het zoomniveau';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class _Translations$evoru$editor$nl extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Precies';
 	@override String get resizeTooltip => 'Formaat wijzigen';
 	@override String get hideToolbarTooltip => 'Werkbalk verbergen';
+	@override String get showToolbarLabel => 'Gereedschap';
+	@override String get autoShapeOnLiftTooltip => 'Auto-vormen bij loslaten';
+	@override String get recolorPenTooltip => 'Inkt omkleuren';
+	@override String get recolorPenSize => 'Puntgrootte';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$nl extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Oneindig';
+	@override String get modeA4 => 'A4-vel';
+	@override String get resetCenterTooltip => 'Terug naar midden';
+	@override String get clearBoardTitle => 'Whiteboard wissen';
+	@override String get clearBoardConfirm => 'Weet je zeker dat je alle lijnen van het oneindige whiteboard wilt wissen?';
+	@override String get clearBoardAction => 'Wissen';
+	@override String get saveAsNoteTitle => 'Opslaan als notitie';
+	@override String get nothingToSave => 'Niets om op te slaan';
+	@override String get noteNameLabel => 'Naam van notitie';
+	@override String get clearAfterSave => 'Whiteboard wissen na opslaan';
+	@override String get saveAction => 'Opslaan';
+	@override String savedAsSnack({required Object name}) => 'Opgeslagen als "${name}"';
+	@override String get defaultNotePrefix => 'Whiteboard';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class _Translations$evoru$exportPdf$nl extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'Exporteren naar PDF';
+	@override String get titleImages => 'Exporteren als afbeeldingen';
 	@override String pageCount({required Object n}) => 'Dit document heeft ${n} pagina\'s.';
+	@override String get mergeAllInOnePdf => 'Alle pagina\'s samenvoegen in één PDF';
+	@override String get mergeSelectedInOnePdf => 'Geselecteerde pagina\'s samenvoegen in één PDF';
+	@override String get fileNameLabel => 'Bestandsnaam';
+	@override String get selectPagesHint => 'Tik op de pagina\'s die je wilt exporteren:';
 	@override String get pagesHint => 'Pagina\'s (bijv. 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Alleen pag. ${n}';
 	@override String get exportButton => 'Exporteren';

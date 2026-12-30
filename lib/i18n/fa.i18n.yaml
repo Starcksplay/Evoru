@@ -7,6 +7,7 @@ home:
     home: خانه
     browse: مرور کردن
     whiteboard: وایت برد
+    trash: "سطل زباله"
     settings: تنظیمات
   titles:
     home: یادداشت های اخیر
@@ -502,6 +503,41 @@ evoru:
     intensityNormal: عادی
     intensityBold: پررنگ
     lineThicknessTitle: ضخامت خط پیش‌فرض
+    receiveBetaUpdatesTitle: "دریافت نسخه‌های آزمایشی Beta (توسعه‌دهندگان)"
+    receiveBetaUpdatesSubtitle: "امکان دانلود نسخه‌های پیش‌انتشار آزمایشی پیش از انتشار پایدار"
+    checkForUpdatesTitle: "بررسی به‌روزرسانی‌ها"
+    checkForUpdatesSubtitle: "نسخه v$version • کانال: $channel"
+    updateChannelStable: "پایدار"
+    updateChannelBeta: "آزمایشی (Beta)"
+    checkingForUpdates: "در حال بررسی به‌روزرسانی‌ها..."
+    upToDate: "شما هم‌اکنون آخرین نسخه را دارید (v$version)"
+    updateCheckError: "بررسی به‌روزرسانی ممکن نشد. اتصال اینترنت خود را بررسی کنید."
+    updateAvailableTitle: "به‌روزرسانی موجود است"
+    updateSizeLabel: "حجم: $size مگابایت"
+    updateDownloadAndInstall: "دانلود و نصب"
+    updateDownloading: "در حال دانلود به‌روزرسانی..."
+    updateDownloadProgress: "$downloaded / $total مگابایت ($percent%)"
+    updateDownloadCancelled: "دانلود لغو شد"
+    updateDownloadError: "خطا در دانلود: $error"
+    updatePermissionNeeded: "گزینه «اجازه از این منبع» را در تنظیمات اندروید فعال کنید و دوباره روی نصب بزنید."
+    updateOpenSettings: "باز کردن تنظیمات"
+    updateInstallNow: "نصب"
+    updateCancel: "لغو"
+    updateClose: "بستن"
+    updateLater: "بعداً"
+    notifyUpdatesTitle: "اطلاع‌رسانی به‌روزرسانی‌های جدید"
+    notifyUpdatesSubtitle: "بررسی دوره‌ای در پس‌زمینه و اعلان هنگام انتشار نسخه جدید"
+    updateMissingBetaApkWarning: "هشدار: این انتشار شامل فایل APK نسخه Beta نیست. نصب نسخه پایدار بخش آزمایشی را تا نصب مجدد نسخه Beta حذف می‌کند."
+    lenovoStylusButtonTitle: "دکمه قلم Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "نگه‌داشتن برای پاک‌کن موقت، دوبار کلیک برای کمند"
+    fingerTapDragLassoTitle: "ژست کمند با انگشت: ضربه + کشیدن"
+    fingerTapDragLassoSubtitle: "یک بار ضربه بزنید، سپس با یک انگشت ضربه بزنید و بکشید تا کمند فوری فعال شود"
+    squareLineCapsTitle: "انتهای مربعی در خطوط و اشکال"
+    squareLineCapsSubtitle: "استفاده از لبه‌ها و گوشه‌های تیز ۹۰ درجه در خطوط، اشکال و جدول‌های جدید"
+    recolorPenAutoOpenColorBarTitle: "باز شدن خودکار رنگ‌ها هنگام انتخاب قلم تغییر رنگ"
+    recolorPenAutoOpenColorBarSubtitle: "در صورت غیرفعال بودن، قلم بدون باز کردن پالت فعال می‌شود و رنگ را از دکمه رنگ انتخاب می‌کنید"
+    whiteboardScreenConstantInkTitle: "اندازه جوهر تطبیقی در تخته سفید بی‌نهایت"
+    whiteboardScreenConstantInkSubtitle: "ضخامت خطوط جدید را بدون توجه به بزرگ‌نمایی روی صفحه ثابت نگه می‌دارد"
   patterns:
     graph: شبکه مهندسی
     isometric: ایزومتریک
@@ -526,9 +562,32 @@ evoru:
     eraserPrecise: "دقیق"
     resizeTooltip: "تغییر اندازه"
     hideToolbarTooltip: "پنهان کردن نوار"
+    showToolbarLabel: "ابزارها"
+    autoShapeOnLiftTooltip: "اشکال خودکار هنگام برداشتن قلم"
+    recolorPenTooltip: "تغییر رنگ جوهر"
+    recolorPenSize: "اندازه نوک"
+  whiteboard:
+    modeInfinite: "بی‌نهایت"
+    modeA4: "برگه A4"
+    resetCenterTooltip: "بازگشت به مرکز"
+    clearBoardTitle: "پاک کردن تخته"
+    clearBoardConfirm: "آیا مطمئن هستید که می‌خواهید همه خطوط تخته بی‌نهایت را پاک کنید؟"
+    clearBoardAction: "پاک کردن"
+    saveAsNoteTitle: "ذخیره به‌عنوان یادداشت"
+    nothingToSave: "چیزی برای ذخیره وجود ندارد"
+    noteNameLabel: "نام یادداشت"
+    clearAfterSave: "پاک کردن تخته پس از ذخیره"
+    saveAction: "ذخیره"
+    savedAsSnack: "ذخیره شد با نام \"$name\""
+    defaultNotePrefix: "تخته سفید"
   exportPdf:
     title: "خروجی PDF"
+    titleImages: "خروجی به‌صورت تصاویر"
     pageCount: "این سند $n صفحه دارد."
+    mergeAllInOnePdf: "ادغام همه صفحات در یک فایل PDF"
+    mergeSelectedInOnePdf: "ادغام صفحات انتخاب‌شده در یک فایل PDF"
+    fileNameLabel: "نام فایل"
+    selectPagesHint: "صفحاتی را که می‌خواهید خروجی بگیرید لمس کنید:"
     pagesHint: "صفحات (مثلاً 1, 3, 5-8)"
     currentPageOnly: "فقط صفحه $n"
     exportButton: "خروجی"

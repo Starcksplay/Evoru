@@ -251,6 +251,7 @@ class _Translations$evoru$he extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$he patterns = _Translations$evoru$patterns$he._(_root);
 	@override late final _Translations$evoru$shapes$he shapes = _Translations$evoru$shapes$he._(_root);
 	@override late final _Translations$evoru$editor$he editor = _Translations$evoru$editor$he._(_root);
+	@override late final _Translations$evoru$whiteboard$he whiteboard = _Translations$evoru$whiteboard$he._(_root);
 	@override late final _Translations$evoru$exportPdf$he exportPdf = _Translations$evoru$exportPdf$he._(_root);
 	@override late final _Translations$evoru$cover$he cover = _Translations$evoru$cover$he._(_root);
 	@override late final _Translations$evoru$penTuning$he penTuning = _Translations$evoru$penTuning$he._(_root);
@@ -1035,6 +1036,41 @@ class _Translations$evoru$settings$he extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'רגיל';
 	@override String get intensityBold => 'מודגש';
 	@override String get lineThicknessTitle => 'עובי קו ברירת מחדל';
+	@override String get receiveBetaUpdatesTitle => 'קבלת גרסאות בטא (מפתחים)';
+	@override String get receiveBetaUpdatesSubtitle => 'מאפשר הורדת גרסאות בדיקה מוקדמות לפני השחרור היציב';
+	@override String get checkForUpdatesTitle => 'בדיקת עדכונים';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'גרסה v${version} • ערוץ: ${channel}';
+	@override String get updateChannelStable => 'יציב';
+	@override String get updateChannelBeta => 'בטא';
+	@override String get checkingForUpdates => 'בודק עדכונים...';
+	@override String upToDate({required Object version}) => 'כבר מותקנת אצלך הגרסה העדכנית ביותר (v${version})';
+	@override String get updateCheckError => 'לא ניתן לבדוק עדכונים. בדוק את החיבור לאינטרנט.';
+	@override String get updateAvailableTitle => 'עדכון זמין';
+	@override String updateSizeLabel({required Object size}) => 'גודל: ${size} מ"ב';
+	@override String get updateDownloadAndInstall => 'הורדה והתקנה';
+	@override String get updateDownloading => 'מוריד עדכון...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} מ"ב (${percent}%)';
+	@override String get updateDownloadCancelled => 'ההורדה בוטלה';
+	@override String updateDownloadError({required Object error}) => 'ההורדה נכשלה: ${error}';
+	@override String get updatePermissionNeeded => 'אפשר \'התר ממקור זה\' בהגדרות אנדרואיד והקש שוב על התקן.';
+	@override String get updateOpenSettings => 'פתיחת הגדרות';
+	@override String get updateInstallNow => 'התקן';
+	@override String get updateCancel => 'ביטול';
+	@override String get updateClose => 'סגירה';
+	@override String get updateLater => 'מאוחר יותר';
+	@override String get notifyUpdatesTitle => 'התראה על עדכונים חדשים';
+	@override String get notifyUpdatesSubtitle => 'בדיקה תקופתית ברקע והתראה כאשר גרסה חדשה זמינה';
+	@override String get updateMissingBetaApkWarning => 'אזהרה: גרסה זו אינה כוללת קובץ APK של בטא. התקנת הגרסה היציבה תסיר את האזור הניסיוני עד להתקנה מחדש של גרסת בטא.';
+	@override String get lenovoStylusButtonTitle => 'כפתור Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'לחיצה ארוכה למחק זמני, לחיצה כפולה ללאסו';
+	@override String get fingerTapDragLassoTitle => 'מחוות לאסו באצבע: הקשה + גרירה';
+	@override String get fingerTapDragLassoSubtitle => 'הקש פעם אחת, ואז הקש וגרור באצבע אחת ללאסו מיידי';
+	@override String get squareLineCapsTitle => 'קצוות מרובעים בקווים וצורות';
+	@override String get squareLineCapsSubtitle => 'שימוש בקצוות ופינות חדות של 90° בקווים, צורות וטבלאות חדשים';
+	@override String get recolorPenAutoOpenColorBarTitle => 'פתיחה אוטומטית של צבעים במברשת שינוי צבע';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'כשכבוי, מפעיל את המברשת ללא פתיחת הפלטה לבחירת צבע מכפתור הצבעים';
+	@override String get whiteboardScreenConstantInkTitle => 'עובי דיו מותאם בלוח אינסופי';
+	@override String get whiteboardScreenConstantInkSubtitle => 'שומר על עובי חזותי קבוע של קווים חדשים במסך ללא תלות ברמת הזום';
 }
 
 // Path: evoru.patterns
@@ -1083,6 +1119,32 @@ class _Translations$evoru$editor$he extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'מדויק';
 	@override String get resizeTooltip => 'שינוי גודל';
 	@override String get hideToolbarTooltip => 'הסתר סרגל';
+	@override String get showToolbarLabel => 'כלים';
+	@override String get autoShapeOnLiftTooltip => 'צורות אוטומטיות בהרמת עט';
+	@override String get recolorPenTooltip => 'שינוי צבע דיו';
+	@override String get recolorPenSize => 'גודל קצה';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$he extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'אינסופי';
+	@override String get modeA4 => 'דף A4';
+	@override String get resetCenterTooltip => 'חזרה למרכז';
+	@override String get clearBoardTitle => 'ניקוי לוח';
+	@override String get clearBoardConfirm => 'האם למחוק את כל הקווים מהלוח האינסופי?';
+	@override String get clearBoardAction => 'ניקוי';
+	@override String get saveAsNoteTitle => 'שמירה כפתק';
+	@override String get nothingToSave => 'אין מה לשמור';
+	@override String get noteNameLabel => 'שם הפתק';
+	@override String get clearAfterSave => 'ניקוי הלוח לאחר השמירה';
+	@override String get saveAction => 'שמירה';
+	@override String savedAsSnack({required Object name}) => 'נשמר בשם "${name}"';
+	@override String get defaultNotePrefix => 'לוח';
 }
 
 // Path: evoru.exportPdf
@@ -1093,7 +1155,12 @@ class _Translations$evoru$exportPdf$he extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'ייצוא ל-PDF';
+	@override String get titleImages => 'ייצוא כתמונות';
 	@override String pageCount({required Object n}) => 'למסמך זה יש ${n} עמודים.';
+	@override String get mergeAllInOnePdf => 'מיזוג כל העמודים לקובץ PDF אחד';
+	@override String get mergeSelectedInOnePdf => 'מיזוג העמודים שנבחרו לקובץ PDF אחד';
+	@override String get fileNameLabel => 'שם הקובץ';
+	@override String get selectPagesHint => 'הקש על העמודים שברצונך לייצא:';
 	@override String get pagesHint => 'עמודים (למשל: 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'עמוד ${n} בלבד';
 	@override String get exportButton => 'ייצא';

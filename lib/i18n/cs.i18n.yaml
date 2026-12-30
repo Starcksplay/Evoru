@@ -7,6 +7,7 @@ home:
     home: Domů
     browse: Poznámky
     whiteboard: Tabule
+    trash: "Koš"
     settings: Nastavení
   titles:
     home: Poslední poznámky
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: Normální
     intensityBold: Výrazný
     lineThicknessTitle: Výchozí tloušťka čáry
+    receiveBetaUpdatesTitle: "Přijímat Beta verze (Vývojáři)"
+    receiveBetaUpdatesSubtitle: "Umožňuje stahovat předběžné testovací verze před stabilním vydáním"
+    checkForUpdatesTitle: "Zkontrolovat aktualizace"
+    checkForUpdatesSubtitle: "Verze v$version • Kanál: $channel"
+    updateChannelStable: "Stabilní"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "Kontrola aktualizací..."
+    upToDate: "Již máte nejnovější verzi (v$version)"
+    updateCheckError: "Nepodařilo se zkontrolovat aktualizace. Zkontrolujte připojení k internetu."
+    updateAvailableTitle: "Dostupná aktualizace"
+    updateSizeLabel: "Velikost: $size MB"
+    updateDownloadAndInstall: "Stáhnout a nainstalovat"
+    updateDownloading: "Stahování aktualizace..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Stahování zrušeno"
+    updateDownloadError: "Chyba stahování: $error"
+    updatePermissionNeeded: "Povolte „Povolit z tohoto zdroje“ v nastavení Androidu a znovu klepněte na Instalovat."
+    updateOpenSettings: "Otevřít nastavení"
+    updateInstallNow: "Instalovat"
+    updateCancel: "Zrušit"
+    updateClose: "Zavřít"
+    updateLater: "Později"
+    notifyUpdatesTitle: "Upozorňovat na nové aktualizace"
+    notifyUpdatesSubtitle: "Pravidelně kontrolovat na pozadí a upozornit, když je k dispozici nová verze"
+    updateMissingBetaApkWarning: "Upozornění: toto vydání neobsahuje Beta APK. Instalací stabilní verze zmizí sekce Experimentální, dokud znovu nenainstalujete Beta verzi."
+    lenovoStylusButtonTitle: "Tlačítko pera Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Podržením aktivujete dočasnou gumu, dvojklikem laso"
+    fingerTapDragLassoTitle: "Gesto lasa prstem: klepnout + táhnout"
+    fingerTapDragLassoSubtitle: "Klepněte jednou a ihned klepněte a táhněte jedním prstem pro okamžité laso"
+    squareLineCapsTitle: "Hranaté konce čar a tvarů"
+    squareLineCapsSubtitle: "Použít ostré 90° konce a rohy u nově nakreslených čar, tvarů a tabulek"
+    recolorPenAutoOpenColorBarTitle: "Automaticky otevřít barvy při použití štětce přebarvení"
+    recolorPenAutoOpenColorBarSubtitle: "Při vypnutí aktivuje štětec bez otevření palety a barvu vyberete tlačítkem barev"
+    whiteboardScreenConstantInkTitle: "Adaptivní tloušťka inkoustu na nekonečné tabuli"
+    whiteboardScreenConstantInkSubtitle: "Udržuje nové tahy vizuálně stejně silné na obrazovce bez ohledu na přiblížení"
   patterns:
     graph: Technická mřížka
     isometric: Izometrický
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "Přesný"
     resizeTooltip: "Změnit velikost"
     hideToolbarTooltip: "Skrýt lištu"
+    showToolbarLabel: "Nástroje"
+    autoShapeOnLiftTooltip: "Automatické tvary po zvednutí pera"
+    recolorPenTooltip: "Přebarvit inkoust"
+    recolorPenSize: "Velikost hrotu"
+  whiteboard:
+    modeInfinite: "Nekonečná"
+    modeA4: "List A4"
+    resetCenterTooltip: "Zpět na střed"
+    clearBoardTitle: "Vymazat tabuli"
+    clearBoardConfirm: "Opravdu chcete vymazat všechny tahy z nekonečné tabule?"
+    clearBoardAction: "Vymazat"
+    saveAsNoteTitle: "Uložit jako poznámku"
+    nothingToSave: "Není co uložit"
+    noteNameLabel: "Název poznámky"
+    clearAfterSave: "Vymazat tabuli po uložení"
+    saveAction: "Uložit"
+    savedAsSnack: "Uloženo jako \"$name\""
+    defaultNotePrefix: "Tabule"
   exportPdf:
     title: "Exportovat do PDF"
+    titleImages: "Exportovat jako obrázky"
     pageCount: "Tento dokument má $n stran."
+    mergeAllInOnePdf: "Sloučit všechny stránky do jednoho PDF"
+    mergeSelectedInOnePdf: "Sloučit vybrané stránky do jednoho PDF"
+    fileNameLabel: "Název souboru"
+    selectPagesHint: "Klepněte na stránky, které chcete exportovat:"
     pagesHint: "Strany (např. 1, 3, 5-8)"
     currentPageOnly: "Pouze str. $n"
     exportButton: "Exportovat"

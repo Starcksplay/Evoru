@@ -186,6 +186,20 @@ class _ToolbarState extends State<Toolbar> {
         widget.currentTool is! RecolorPen) {
       showColorOptions.value = false;
     }
+    if (toolOptionsType.value != .hide) {
+      final keepOpen = switch (toolOptionsType.value) {
+        .pen => widget.currentTool == Pen.currentPen,
+        .highlighter => widget.currentTool == Highlighter.currentHighlighter,
+        .pencil => widget.currentTool == Pencil.currentPencil,
+        .shape => widget.currentTool is ShapePen,
+        .eraser => widget.currentTool is Eraser,
+        .select => widget.currentTool is Select,
+        .hide => false,
+      };
+      if (!keepOpen) {
+        toolOptionsType.value = .hide;
+      }
+    }
   }
 
   void toggleExportBar() {

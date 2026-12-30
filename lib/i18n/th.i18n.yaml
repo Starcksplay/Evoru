@@ -7,6 +7,7 @@ home:
     home: หน้าแรก
     browse: เรียกดู
     whiteboard: ไวท์บอร์ด
+    trash: "ถังขยะ"
     settings: ตั้งค่า
   titles:
     home: บันทึกล่าสุด
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: ปกติ
     intensityBold: เข้ม
     lineThicknessTitle: ความหนาเส้นเริ่มต้น
+    receiveBetaUpdatesTitle: "รับเวอร์ชัน Beta (นักพัฒนา)"
+    receiveBetaUpdatesSubtitle: "อนุญาตให้ดาวน์โหลดบิลด์ทดสอบก่อนเปิดตัวเวอร์ชันเสถียร"
+    checkForUpdatesTitle: "ตรวจสอบการอัปเดต"
+    checkForUpdatesSubtitle: "เวอร์ชัน v$version • ช่องทาง: $channel"
+    updateChannelStable: "เสถียร"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "กำลังตรวจสอบการอัปเดต..."
+    upToDate: "คุณใช้เวอร์ชันล่าสุดอยู่แล้ว (v$version)"
+    updateCheckError: "ไม่สามารถตรวจสอบการอัปเดตได้ โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต"
+    updateAvailableTitle: "มีอัปเดตใหม่"
+    updateSizeLabel: "ขนาด: $size MB"
+    updateDownloadAndInstall: "ดาวน์โหลดและติดตั้ง"
+    updateDownloading: "กำลังดาวน์โหลดอัปเดต..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "ยกเลิกการดาวน์โหลดแล้ว"
+    updateDownloadError: "ดาวน์โหลดล้มเหลว: $error"
+    updatePermissionNeeded: "เปิดใช้ 'อนุญาตจากแหล่งที่มานี้' ในการตั้งค่า Android แล้วแตะติดตั้งอีกครั้ง"
+    updateOpenSettings: "เปิดการตั้งค่า"
+    updateInstallNow: "ติดตั้ง"
+    updateCancel: "ยกเลิก"
+    updateClose: "ปิด"
+    updateLater: "ภายหลัง"
+    notifyUpdatesTitle: "แจ้งเตือนอัปเดตใหม่"
+    notifyUpdatesSubtitle: "ตรวจสอบเป็นระยะในพื้นหลังและแจ้งเตือนเมื่อมีเวอร์ชันใหม่"
+    updateMissingBetaApkWarning: "คำเตือน: รีลีสนี้ไม่มีไฟล์ APK รุ่น Beta การติดตั้งรุ่นเสถียรจะลบหมวดทดลองออกจนกว่าจะติดตั้งรุ่น Beta อีกครั้ง"
+    lenovoStylusButtonTitle: "ปุ่มปากกา Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "กดค้างเพื่อใช้ยางลบชั่วคราว กดสองครั้งเพื่อใช้บ่วงบาศ"
+    fingerTapDragLassoTitle: "ท่าทางบ่วงบาศด้วยนิ้ว: แตะ + ลาก"
+    fingerTapDragLassoSubtitle: "แตะหนึ่งครั้ง แล้วแตะค้างพร้อมลากด้วยนิ้วเดียวเพื่อใช้บ่วงบาศทันที"
+    squareLineCapsTitle: "ปลายเหลี่ยมบนเส้นและรูปทรง"
+    squareLineCapsSubtitle: "ใช้ปลายและมุมฉาก 90° ที่คมชัดสำหรับเส้น รูปทรง และตารางที่วาดใหม่"
+    recolorPenAutoOpenColorBarTitle: "เปิดแถบสีอัตโนมัติเมื่อใช้แปรงเปลี่ยนสี"
+    recolorPenAutoOpenColorBarSubtitle: "เมื่อปิดไว้ จะเปิดใช้แปรงโดยไม่เปิดจานสี และเลือกสีได้จากปุ่มสี"
+    whiteboardScreenConstantInkTitle: "ขนาดหมึกปรับตามซูมในไวท์บอร์ดไร้ขีดจำกัด"
+    whiteboardScreenConstantInkSubtitle: "รักษาความหนาของเส้นใหม่บนหน้าจอให้คงที่ไม่ว่าจะซูมระดับใด"
   patterns:
     graph: ตารางกราฟวิศวกรรม
     isometric: ไอโซเมตริก
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "แม่นยำ"
     resizeTooltip: "ปรับขนาด"
     hideToolbarTooltip: "ซ่อนแถบเครื่องมือ"
+    showToolbarLabel: "เครื่องมือ"
+    autoShapeOnLiftTooltip: "แปลงรูปทรงอัตโนมัติเมื่อยกปากกา"
+    recolorPenTooltip: "เปลี่ยนสีหมึก"
+    recolorPenSize: "ขนาดหัวปากกา"
+  whiteboard:
+    modeInfinite: "ไร้ขีดจำกัด"
+    modeA4: "กระดาษ A4"
+    resetCenterTooltip: "กลับสู่กึ่งกลาง"
+    clearBoardTitle: "ล้างไวท์บอร์ด"
+    clearBoardConfirm: "คุณแน่ใจหรือไม่ว่าต้องการลบเส้นทั้งหมดในไวท์บอร์ดไร้ขีดจำกัด?"
+    clearBoardAction: "ล้าง"
+    saveAsNoteTitle: "บันทึกเป็นโน้ต"
+    nothingToSave: "ไม่มีเนื้อหาให้บันทึก"
+    noteNameLabel: "ชื่อโน้ต"
+    clearAfterSave: "ล้างไวท์บอร์ดหลังบันทึก"
+    saveAction: "บันทึก"
+    savedAsSnack: "บันทึกเป็น \"$name\" แล้ว"
+    defaultNotePrefix: "ไวท์บอร์ด"
   exportPdf:
     title: "ส่งออกเป็น PDF"
+    titleImages: "ส่งออกเป็นรูปภาพ"
     pageCount: "เอกสารนี้มี $n หน้า"
+    mergeAllInOnePdf: "รวมทุกหน้าเป็นไฟล์ PDF เดียว"
+    mergeSelectedInOnePdf: "รวมหน้าที่เลือกเป็นไฟล์ PDF เดียว"
+    fileNameLabel: "ชื่อไฟล์"
+    selectPagesHint: "แตะหน้าที่ต้องการส่งออก:"
     pagesHint: "หน้า (เช่น 1, 3, 5-8)"
     currentPageOnly: "เฉพาะหน้า $n"
     exportButton: "ส่งออก"

@@ -7,6 +7,7 @@ home:
     home: Trang chủ
     browse: Duyệt tệp
     whiteboard: Bảng vẽ tự do
+    trash: "Thùng rác"
     settings: Cài đặt
   titles:
     home: Các ghi chú gần đây
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: Bình thường
     intensityBold: Đậm
     lineThicknessTitle: Độ dày nét mặc định
+    receiveBetaUpdatesTitle: "Nhận phiên bản Beta (Nhà phát triển)"
+    receiveBetaUpdatesSubtitle: "Cho phép tải xuống các bản thử nghiệm trước khi phát hành bản ổn định"
+    checkForUpdatesTitle: "Kiểm tra cập nhật"
+    checkForUpdatesSubtitle: "Phiên bản v$version • Kênh: $channel"
+    updateChannelStable: "Ổn định"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "Đang kiểm tra cập nhật..."
+    upToDate: "Bạn đang dùng phiên bản mới nhất (v$version)"
+    updateCheckError: "Không thể kiểm tra cập nhật. Vui lòng kiểm tra kết nối internet."
+    updateAvailableTitle: "Có bản cập nhật mới"
+    updateSizeLabel: "Kích thước: $size MB"
+    updateDownloadAndInstall: "Tải xuống & cài đặt"
+    updateDownloading: "Đang tải bản cập nhật..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Đã hủy tải xuống"
+    updateDownloadError: "Tải xuống thất bại: $error"
+    updatePermissionNeeded: "Bật 'Cho phép từ nguồn này' trong cài đặt Android rồi nhấn Cài đặt lại."
+    updateOpenSettings: "Mở cài đặt"
+    updateInstallNow: "Cài đặt"
+    updateCancel: "Hủy"
+    updateClose: "Đóng"
+    updateLater: "Để sau"
+    notifyUpdatesTitle: "Thông báo bản cập nhật mới"
+    notifyUpdatesSubtitle: "Kiểm tra định kỳ trong nền và thông báo khi có phiên bản mới"
+    updateMissingBetaApkWarning: "Lưu ý: bản phát hành này không kèm APK Beta. Cài đặt bản Ổn định sẽ ẩn mục Thử nghiệm cho đến khi bạn cài lại bản Beta."
+    lenovoStylusButtonTitle: "Nút bút Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Nhấn giữ để dùng tẩy tạm thời, nhấn đúp để chọn thòng lọng"
+    fingerTapDragLassoTitle: "Cử chỉ thòng lọng bằng ngón tay: chạm + kéo"
+    fingerTapDragLassoSubtitle: "Chạm một lần, sau đó chạm và kéo bằng một ngón tay để kích hoạt thòng lọng tức thì"
+    squareLineCapsTitle: "Đầu vuông cho đường kẻ và hình khối"
+    squareLineCapsSubtitle: "Sử dụng đầu và góc vuông 90° sắc nét cho đường kẻ, hình khối và bảng mới"
+    recolorPenAutoOpenColorBarTitle: "Tự động mở bảng màu khi dùng cọ đổi màu"
+    recolorPenAutoOpenColorBarSubtitle: "Khi tắt, kích hoạt cọ mà không mở bảng màu để bạn chọn màu từ nút màu sắc"
+    whiteboardScreenConstantInkTitle: "Độ dày mực thích ứng trên bảng trắng vô tận"
+    whiteboardScreenConstantInkSubtitle: "Giữ nét vẽ mới có độ dày hiển thị không đổi trên màn hình bất kể mức thu phóng"
   patterns:
     graph: Lưới kỹ thuật
     isometric: Đẳng cự
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "Chính xác"
     resizeTooltip: "Đổi kích thước"
     hideToolbarTooltip: "Ẩn thanh công cụ"
+    showToolbarLabel: "Công cụ"
+    autoShapeOnLiftTooltip: "Tự động nhận dạng hình khi nhấc bút"
+    recolorPenTooltip: "Đổi màu mực"
+    recolorPenSize: "Kích thước đầu bút"
+  whiteboard:
+    modeInfinite: "Vô tận"
+    modeA4: "Trang A4"
+    resetCenterTooltip: "Về trung tâm"
+    clearBoardTitle: "Xóa bảng trắng"
+    clearBoardConfirm: "Bạn có chắc muốn xóa toàn bộ nét vẽ trên bảng trắng vô tận không?"
+    clearBoardAction: "Xóa"
+    saveAsNoteTitle: "Lưu thành ghi chú"
+    nothingToSave: "Không có gì để lưu"
+    noteNameLabel: "Tên ghi chú"
+    clearAfterSave: "Xóa bảng trắng sau khi lưu"
+    saveAction: "Lưu"
+    savedAsSnack: "Đã lưu thành \"$name\""
+    defaultNotePrefix: "Bảng trắng"
   exportPdf:
     title: "Xuất sang PDF"
+    titleImages: "Xuất dưới dạng hình ảnh"
     pageCount: "Tài liệu này có $n trang."
+    mergeAllInOnePdf: "Gộp tất cả các trang vào một tệp PDF"
+    mergeSelectedInOnePdf: "Gộp các trang đã chọn vào một tệp PDF"
+    fileNameLabel: "Tên tệp"
+    selectPagesHint: "Chạm vào các trang bạn muốn xuất:"
     pagesHint: "Trang (vd: 1, 3, 5-8)"
     currentPageOnly: "Chỉ trang $n"
     exportButton: "Xuất"

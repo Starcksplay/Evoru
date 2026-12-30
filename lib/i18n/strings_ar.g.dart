@@ -251,6 +251,7 @@ class _Translations$evoru$ar extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$ar patterns = _Translations$evoru$patterns$ar._(_root);
 	@override late final _Translations$evoru$shapes$ar shapes = _Translations$evoru$shapes$ar._(_root);
 	@override late final _Translations$evoru$editor$ar editor = _Translations$evoru$editor$ar._(_root);
+	@override late final _Translations$evoru$whiteboard$ar whiteboard = _Translations$evoru$whiteboard$ar._(_root);
 	@override late final _Translations$evoru$exportPdf$ar exportPdf = _Translations$evoru$exportPdf$ar._(_root);
 	@override late final _Translations$evoru$cover$ar cover = _Translations$evoru$cover$ar._(_root);
 	@override late final _Translations$evoru$penTuning$ar penTuning = _Translations$evoru$penTuning$ar._(_root);
@@ -266,6 +267,7 @@ class _Translations$home$tabs$ar extends Translations$home$tabs$en {
 	@override String get home => 'الصفحة الرئيسة';
 	@override String get browse => 'التصفح';
 	@override String get whiteboard => 'السبّورة';
+	@override String get trash => 'سلة المهملات';
 	@override String get settings => 'الإعدادات';
 }
 
@@ -1034,6 +1036,41 @@ class _Translations$evoru$settings$ar extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'عادي';
 	@override String get intensityBold => 'واضح';
 	@override String get lineThicknessTitle => 'سُمك الخط الافتراضي';
+	@override String get receiveBetaUpdatesTitle => 'تلقي إصدارات Beta (للمطورين)';
+	@override String get receiveBetaUpdatesSubtitle => 'يسمح بتنزيل الإصدارات التجريبية قبل الإصدار المستقر';
+	@override String get checkForUpdatesTitle => 'التحقق من وجود تحديثات';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'الإصدار v${version} • القناة: ${channel}';
+	@override String get updateChannelStable => 'مستقر';
+	@override String get updateChannelBeta => 'تجريبي (Beta)';
+	@override String get checkingForUpdates => 'جارٍ التحقق من وجود تحديثات...';
+	@override String upToDate({required Object version}) => 'لديك أحدث إصدار بالفعل (v${version})';
+	@override String get updateCheckError => 'تعذر التحقق من التحديثات. تحقق من اتصالك بالإنترنت.';
+	@override String get updateAvailableTitle => 'تحديث متاح';
+	@override String updateSizeLabel({required Object size}) => 'الحجم: ${size} ميجابايت';
+	@override String get updateDownloadAndInstall => 'تنزيل وتثبيت';
+	@override String get updateDownloading => 'جارٍ تنزيل التحديث...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} ميجابايت (${percent}%)';
+	@override String get updateDownloadCancelled => 'تم إلغاء التنزيل';
+	@override String updateDownloadError({required Object error}) => 'فشل التنزيل: ${error}';
+	@override String get updatePermissionNeeded => 'فعّل «السماح من هذا المصدر» في إعدادات أندرويد ثم اضغط على تثبيت مجددًا.';
+	@override String get updateOpenSettings => 'فتح الإعدادات';
+	@override String get updateInstallNow => 'تثبيت';
+	@override String get updateCancel => 'إلغاء';
+	@override String get updateClose => 'إغلاق';
+	@override String get updateLater => 'لاحقًا';
+	@override String get notifyUpdatesTitle => 'الإشعار بالتحديثات الجديدة';
+	@override String get notifyUpdatesSubtitle => 'التحقق دوريًا في الخلفية والتنبيه عند توفر إصدار جديد';
+	@override String get updateMissingBetaApkWarning => 'تنبيه: هذا الإصدار لا يتضمن ملف APK تجريبي (Beta). سيؤدي تثبيت الإصدار المستقر إلى إزالة القسم التجريبي حتى تقوم بتثبيت إصدار Beta مرة أخرى.';
+	@override String get lenovoStylusButtonTitle => 'زر قلم Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'اضغط مطولاً للممحاة المؤقتة، وانقر مرتين لأداة التحديد الحر';
+	@override String get fingerTapDragLassoTitle => 'إيماءة التحديد بالإصبع: لمس + سحب';
+	@override String get fingerTapDragLassoSubtitle => 'المس مرة واحدة، ثم المس واسحب بإصبع واحد للتحديد الحر الفوري';
+	@override String get squareLineCapsTitle => 'أطراف مربعة للخطوط والأشكال';
+	@override String get squareLineCapsSubtitle => 'استخدام أطراف وزوايا مربعة بزاوية 90° في الخطوط والأشكال والجداول الجديدة';
+	@override String get recolorPenAutoOpenColorBarTitle => 'فتح شريط الألوان تلقائيًا عند استخدام فرشاة تغيير اللون';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'عند التعطيل، يتم تفعيل الفرشاة دون فتح اللوحة لاختيار اللون من زر الألوان';
+	@override String get whiteboardScreenConstantInkTitle => 'حجم حبر متكيف مع التكبير في السبورة اللانهائية';
+	@override String get whiteboardScreenConstantInkSubtitle => 'يحافظ على سُمك ثابت للخطوط الجديدة على الشاشة بغض النظر عن مستوى التكبير';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class _Translations$evoru$editor$ar extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'دقيق';
 	@override String get resizeTooltip => 'تغيير الحجم';
 	@override String get hideToolbarTooltip => 'إخفاء الشريط';
+	@override String get showToolbarLabel => 'الأدوات';
+	@override String get autoShapeOnLiftTooltip => 'أشكال تلقائية عند رفع القلم';
+	@override String get recolorPenTooltip => 'تغيير لون الحبر';
+	@override String get recolorPenSize => 'حجم الرأس';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$ar extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$ar._(TranslationsAr root) : this._root = root, super.internal(root);
+
+	final TranslationsAr _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'لانهائية';
+	@override String get modeA4 => 'ورقة A4';
+	@override String get resetCenterTooltip => 'العودة إلى المركز';
+	@override String get clearBoardTitle => 'مسح السبورة';
+	@override String get clearBoardConfirm => 'هل أنت متأكد من مسح جميع الخطوط من السبورة اللانهائية؟';
+	@override String get clearBoardAction => 'مسح';
+	@override String get saveAsNoteTitle => 'حفظ كملاحظة';
+	@override String get nothingToSave => 'لا يوجد شيء لحفظه';
+	@override String get noteNameLabel => 'اسم الملاحظة';
+	@override String get clearAfterSave => 'مسح السبورة بعد الحفظ';
+	@override String get saveAction => 'حفظ';
+	@override String savedAsSnack({required Object name}) => 'تم الحفظ باسم "${name}"';
+	@override String get defaultNotePrefix => 'سبورة';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class _Translations$evoru$exportPdf$ar extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'تصدير إلى PDF';
+	@override String get titleImages => 'تصدير كصور';
 	@override String pageCount({required Object n}) => 'يحتوي هذا المستند على ${n} صفحات.';
+	@override String get mergeAllInOnePdf => 'دمج جميع الصفحات في ملف PDF واحد';
+	@override String get mergeSelectedInOnePdf => 'دمج الصفحات المحددة في ملف PDF واحد';
+	@override String get fileNameLabel => 'اسم الملف';
+	@override String get selectPagesHint => 'المس الصفحات التي تريد تصديرها:';
 	@override String get pagesHint => 'الصفحات (مثال: 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'الصفحة ${n} فقط';
 	@override String get exportButton => 'تصدير';

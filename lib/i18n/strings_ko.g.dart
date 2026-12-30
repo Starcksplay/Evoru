@@ -250,6 +250,7 @@ class _Translations$evoru$ko extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$ko patterns = _Translations$evoru$patterns$ko._(_root);
 	@override late final _Translations$evoru$shapes$ko shapes = _Translations$evoru$shapes$ko._(_root);
 	@override late final _Translations$evoru$editor$ko editor = _Translations$evoru$editor$ko._(_root);
+	@override late final _Translations$evoru$whiteboard$ko whiteboard = _Translations$evoru$whiteboard$ko._(_root);
 	@override late final _Translations$evoru$exportPdf$ko exportPdf = _Translations$evoru$exportPdf$ko._(_root);
 	@override late final _Translations$evoru$cover$ko cover = _Translations$evoru$cover$ko._(_root);
 	@override late final _Translations$evoru$penTuning$ko penTuning = _Translations$evoru$penTuning$ko._(_root);
@@ -265,6 +266,7 @@ class _Translations$home$tabs$ko extends Translations$home$tabs$en {
 	@override String get home => '홈';
 	@override String get browse => '발견';
 	@override String get whiteboard => '화이트보드';
+	@override String get trash => '휴지통';
 	@override String get settings => '설정';
 }
 
@@ -1033,6 +1035,41 @@ class _Translations$evoru$settings$ko extends Translations$evoru$settings$en {
 	@override String get intensityNormal => '보통';
 	@override String get intensityBold => '진하게';
 	@override String get lineThicknessTitle => '기본 선 두께';
+	@override String get receiveBetaUpdatesTitle => 'Beta 버전 받기 (개발자)';
+	@override String get receiveBetaUpdatesSubtitle => '정식 출시 전에 사전 테스트 빌드를 다운로드할 수 있습니다';
+	@override String get checkForUpdatesTitle => '업데이트 확인';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => '버전 v${version} • 채널: ${channel}';
+	@override String get updateChannelStable => '안정판';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => '업데이트 확인 중...';
+	@override String upToDate({required Object version}) => '이미 최신 버전을 사용 중입니다 (v${version})';
+	@override String get updateCheckError => '업데이트를 확인할 수 없습니다. 인터넷 연결을 확인하세요.';
+	@override String get updateAvailableTitle => '업데이트 가능';
+	@override String updateSizeLabel({required Object size}) => '크기: ${size} MB';
+	@override String get updateDownloadAndInstall => '다운로드 및 설치';
+	@override String get updateDownloading => '업데이트 다운로드 중...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => '다운로드 취소됨';
+	@override String updateDownloadError({required Object error}) => '다운로드 실패: ${error}';
+	@override String get updatePermissionNeeded => 'Android 설정에서 \'이 출처의 앱 허용\'을 켠 다음 설치를 다시 탭하세요.';
+	@override String get updateOpenSettings => '설정 열기';
+	@override String get updateInstallNow => '설치';
+	@override String get updateCancel => '취소';
+	@override String get updateClose => '닫기';
+	@override String get updateLater => '나중에';
+	@override String get notifyUpdatesTitle => '새 업데이트 알림';
+	@override String get notifyUpdatesSubtitle => '백그라운드에서 주기적으로 확인하고 새 버전이 있으면 알려줍니다';
+	@override String get updateMissingBetaApkWarning => '경고: 이 릴리스에는 Beta APK가 포함되어 있지 않습니다. 안정판을 설치하면 다시 Beta 빌드를 설치할 때까지 실험적 섹션이 제거됩니다.';
+	@override String get lenovoStylusButtonTitle => 'Lenovo Tab Pen Plus 버튼';
+	@override String get lenovoStylusButtonSubtitle => '길게 누르면 임시 지우개, 두 번 클릭하면 올가미';
+	@override String get fingerTapDragLassoTitle => '손가락 올가미 제스처: 탭 + 드래그';
+	@override String get fingerTapDragLassoSubtitle => '한 번 탭한 뒤 한 손가락으로 탭하고 드래그하여 즉시 올가미 실행';
+	@override String get squareLineCapsTitle => '선 및 도형의 사각 끝 모양';
+	@override String get squareLineCapsSubtitle => '새로 그린 선, 도형 및 표에 깔끔한 90° 사각 끝과 모서리 사용';
+	@override String get recolorPenAutoOpenColorBarTitle => '색상 변경 브러시 사용 시 색상표 자동 열기';
+	@override String get recolorPenAutoOpenColorBarSubtitle => '끄면 팔레트를 열지 않고 브러시를 활성화하며 색상 버튼에서 색을 고를 수 있습니다';
+	@override String get whiteboardScreenConstantInkTitle => '무한 화이트보드 적응형 잉크 굵기';
+	@override String get whiteboardScreenConstantInkSubtitle => '줌 배율과 관계없이 새 획의 화면상 굵기를 일정하게 유지합니다';
 }
 
 // Path: evoru.patterns
@@ -1081,6 +1118,32 @@ class _Translations$evoru$editor$ko extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => '정밀';
 	@override String get resizeTooltip => '크기 조절';
 	@override String get hideToolbarTooltip => '도구 모음 숨기기';
+	@override String get showToolbarLabel => '도구';
+	@override String get autoShapeOnLiftTooltip => '펜을 뗄 때 자동 도형 변환';
+	@override String get recolorPenTooltip => '잉크 색상 변경';
+	@override String get recolorPenSize => '펜촉 크기';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$ko extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => '무한';
+	@override String get modeA4 => 'A4 용지';
+	@override String get resetCenterTooltip => '중앙으로 돌아가기';
+	@override String get clearBoardTitle => '화이트보드 지우기';
+	@override String get clearBoardConfirm => '무한 화이트보드의 모든 획을 지우시겠습니까?';
+	@override String get clearBoardAction => '지우기';
+	@override String get saveAsNoteTitle => '노트로 저장';
+	@override String get nothingToSave => '저장할 내용이 없습니다';
+	@override String get noteNameLabel => '노트 이름';
+	@override String get clearAfterSave => '저장 후 화이트보드 지우기';
+	@override String get saveAction => '저장';
+	@override String savedAsSnack({required Object name}) => '"${name}"(으)로 저장됨';
+	@override String get defaultNotePrefix => '화이트보드';
 }
 
 // Path: evoru.exportPdf
@@ -1091,7 +1154,12 @@ class _Translations$evoru$exportPdf$ko extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'PDF로 내보내기';
+	@override String get titleImages => '이미지로 내보내기';
 	@override String pageCount({required Object n}) => '이 문서는 총 ${n}페이지입니다.';
+	@override String get mergeAllInOnePdf => '모든 페이지를 하나의 PDF로 병합';
+	@override String get mergeSelectedInOnePdf => '선택한 페이지를 하나의 PDF로 병합';
+	@override String get fileNameLabel => '파일 이름';
+	@override String get selectPagesHint => '내보낼 페이지를 탭하세요:';
 	@override String get pagesHint => '페이지 (예: 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => '${n}페이지만';
 	@override String get exportButton => '내보내기';

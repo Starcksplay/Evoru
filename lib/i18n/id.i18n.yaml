@@ -7,6 +7,7 @@ home:
     home: Beranda
     browse: Jelajahi
     whiteboard: Papan tulis
+    trash: "Sampah"
     settings: Pengaturan
   titles:
     home: Catatan terbaru
@@ -508,6 +509,41 @@ evoru:
     intensityNormal: Normal
     intensityBold: Tebal
     lineThicknessTitle: Ketebalan garis bawaan
+    receiveBetaUpdatesTitle: "Terima versi Beta (Pengembang)"
+    receiveBetaUpdatesSubtitle: "Mengizinkan pengunduhan versi uji coba pra-rilis sebelum rilis stabil"
+    checkForUpdatesTitle: "Periksa pembaruan"
+    checkForUpdatesSubtitle: "Versi v$version • Saluran: $channel"
+    updateChannelStable: "Stabil"
+    updateChannelBeta: "Beta"
+    checkingForUpdates: "Memeriksa pembaruan..."
+    upToDate: "Anda sudah menggunakan versi terbaru (v$version)"
+    updateCheckError: "Tidak dapat memeriksa pembaruan. Periksa koneksi internet Anda."
+    updateAvailableTitle: "Pembaruan tersedia"
+    updateSizeLabel: "Ukuran: $size MB"
+    updateDownloadAndInstall: "Unduh & pasang"
+    updateDownloading: "Mengunduh pembaruan..."
+    updateDownloadProgress: "$downloaded / $total MB ($percent%)"
+    updateDownloadCancelled: "Unduhan dibatalkan"
+    updateDownloadError: "Unduhan gagal: $error"
+    updatePermissionNeeded: "Aktifkan 'Izinkan dari sumber ini' di pengaturan Android, lalu ketuk Pasang lagi."
+    updateOpenSettings: "Buka pengaturan"
+    updateInstallNow: "Pasang"
+    updateCancel: "Batal"
+    updateClose: "Tutup"
+    updateLater: "Nanti"
+    notifyUpdatesTitle: "Beri tahu pembaruan baru"
+    notifyUpdatesSubtitle: "Periksa secara berkala di latar belakang dan beri tahu saat versi baru tersedia"
+    updateMissingBetaApkWarning: "Peringatan: rilis ini tidak menyertakan APK Beta. Memasang versi Stabil akan menghapus bagian Eksperimental hingga Anda memasang versi Beta lagi."
+    lenovoStylusButtonTitle: "Tombol Lenovo Tab Pen Plus"
+    lenovoStylusButtonSubtitle: "Tahan tombol untuk penghapus sementara, klik dua kali untuk laso"
+    fingerTapDragLassoTitle: "Gestur laso jari: ketuk + seret"
+    fingerTapDragLassoSubtitle: "Ketuk sekali, lalu ketuk dan seret dengan satu jari untuk laso instan"
+    squareLineCapsTitle: "Ujung persegi pada garis dan bentuk"
+    squareLineCapsSubtitle: "Gunakan ujung dan sudut persegi 90° yang tegas pada garis, bentuk, dan tabel baru"
+    recolorPenAutoOpenColorBarTitle: "Buka warna otomatis saat memakai kuas ganti warna"
+    recolorPenAutoOpenColorBarSubtitle: "Jika dinonaktifkan, mengaktifkan kuas tanpa membuka palet sehingga Anda dapat memilih warna dari tombol warna"
+    whiteboardScreenConstantInkTitle: "Ukuran tinta adaptif di papan tulis tanpa batas"
+    whiteboardScreenConstantInkSubtitle: "Menjaga ketebalan goresan baru tetap konsisten di layar terlepas dari tingkat zoom"
   patterns:
     graph: Kisi teknik
     isometric: Isometrik
@@ -532,9 +568,32 @@ evoru:
     eraserPrecise: "Presisi"
     resizeTooltip: "Ubah ukuran"
     hideToolbarTooltip: "Sembunyikan bilah"
+    showToolbarLabel: "Alat"
+    autoShapeOnLiftTooltip: "Bentuk otomatis saat pena diangkat"
+    recolorPenTooltip: "Ubah warna tinta"
+    recolorPenSize: "Ukuran ujung"
+  whiteboard:
+    modeInfinite: "Tanpa batas"
+    modeA4: "Lembar A4"
+    resetCenterTooltip: "Kembali ke tengah"
+    clearBoardTitle: "Bersihkan papan tulis"
+    clearBoardConfirm: "Yakin ingin menghapus semua goresan dari papan tulis tanpa batas?"
+    clearBoardAction: "Bersihkan"
+    saveAsNoteTitle: "Simpan sebagai catatan"
+    nothingToSave: "Tidak ada yang bisa disimpan"
+    noteNameLabel: "Nama catatan"
+    clearAfterSave: "Bersihkan papan tulis setelah menyimpan"
+    saveAction: "Simpan"
+    savedAsSnack: "Disimpan sebagai \"$name\""
+    defaultNotePrefix: "Papan tulis"
   exportPdf:
     title: "Ekspor ke PDF"
+    titleImages: "Ekspor sebagai gambar"
     pageCount: "Dokumen ini memiliki $n halaman."
+    mergeAllInOnePdf: "Gabungkan semua halaman ke satu PDF"
+    mergeSelectedInOnePdf: "Gabungkan halaman terpilih ke satu PDF"
+    fileNameLabel: "Nama file"
+    selectPagesHint: "Ketuk halaman yang ingin diekspor:"
     pagesHint: "Halaman (mis. 1, 3, 5-8)"
     currentPageOnly: "Hanya hal. $n"
     exportButton: "Ekspor"

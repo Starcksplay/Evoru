@@ -251,6 +251,7 @@ class _Translations$evoru$eo extends Translations$evoru$en {
 	@override late final _Translations$evoru$patterns$eo patterns = _Translations$evoru$patterns$eo._(_root);
 	@override late final _Translations$evoru$shapes$eo shapes = _Translations$evoru$shapes$eo._(_root);
 	@override late final _Translations$evoru$editor$eo editor = _Translations$evoru$editor$eo._(_root);
+	@override late final _Translations$evoru$whiteboard$eo whiteboard = _Translations$evoru$whiteboard$eo._(_root);
 	@override late final _Translations$evoru$exportPdf$eo exportPdf = _Translations$evoru$exportPdf$eo._(_root);
 	@override late final _Translations$evoru$cover$eo cover = _Translations$evoru$cover$eo._(_root);
 	@override late final _Translations$evoru$penTuning$eo penTuning = _Translations$evoru$penTuning$eo._(_root);
@@ -266,6 +267,7 @@ class _Translations$home$tabs$eo extends Translations$home$tabs$en {
 	@override String get home => 'Hejmo';
 	@override String get browse => 'Foliumu';
 	@override String get whiteboard => 'Tabulo';
+	@override String get trash => 'Rubujo';
 	@override String get settings => 'Agordoj';
 }
 
@@ -1034,6 +1036,41 @@ class _Translations$evoru$settings$eo extends Translations$evoru$settings$en {
 	@override String get intensityNormal => 'Normala';
 	@override String get intensityBold => 'Forta';
 	@override String get lineThicknessTitle => 'Defaŭlta linia dikeco';
+	@override String get receiveBetaUpdatesTitle => 'Ricevi Beta-versiojn (Programistoj)';
+	@override String get receiveBetaUpdatesSubtitle => 'Permesas elŝuti antaŭeldonajn testajn versiojn antaŭ la stabila eldono';
+	@override String get checkForUpdatesTitle => 'Kontroli ĝisdatigojn';
+	@override String checkForUpdatesSubtitle({required Object version, required Object channel}) => 'Versio v${version} • Kanalo: ${channel}';
+	@override String get updateChannelStable => 'Stabila';
+	@override String get updateChannelBeta => 'Beta';
+	@override String get checkingForUpdates => 'Kontrolante ĝisdatigojn...';
+	@override String upToDate({required Object version}) => 'Vi jam havas la plej novan version (v${version})';
+	@override String get updateCheckError => 'Ne eblis kontroli ĝisdatigojn. Kontrolu vian retkonekton.';
+	@override String get updateAvailableTitle => 'Ĝisdatigo disponebla';
+	@override String updateSizeLabel({required Object size}) => 'Grando: ${size} MB';
+	@override String get updateDownloadAndInstall => 'Elŝuti kaj instali';
+	@override String get updateDownloading => 'Elŝutante ĝisdatigon...';
+	@override String updateDownloadProgress({required Object downloaded, required Object total, required Object percent}) => '${downloaded} / ${total} MB (${percent}%)';
+	@override String get updateDownloadCancelled => 'Elŝuto nuligita';
+	@override String updateDownloadError({required Object error}) => 'Elŝuto malsukcesis: ${error}';
+	@override String get updatePermissionNeeded => 'Ŝaltu «Permesi el ĉi tiu fonto» en la agordoj de Android kaj denove frapetu Instali.';
+	@override String get updateOpenSettings => 'Malfermi agordojn';
+	@override String get updateInstallNow => 'Instali';
+	@override String get updateCancel => 'Nuligi';
+	@override String get updateClose => 'Fermi';
+	@override String get updateLater => 'Poste';
+	@override String get notifyUpdatesTitle => 'Sciigi pri novaj ĝisdatigoj';
+	@override String get notifyUpdatesSubtitle => 'Periode kontroli fone kaj averti kiam nova versio disponeblas';
+	@override String get updateMissingBetaApkWarning => 'Averto: ĉi tiu eldono ne inkluzivas Beta-APK. Instali la stabilan version forigos la sekcion Eksperimenta ĝis vi denove instalos Beta-version.';
+	@override String get lenovoStylusButtonTitle => 'Butono de Lenovo Tab Pen Plus';
+	@override String get lenovoStylusButtonSubtitle => 'Tenu premita por provizora skrapgumo, duoble alklaku por lazo';
+	@override String get fingerTapDragLassoTitle => 'Fingra laza gesto: frapeti + treni';
+	@override String get fingerTapDragLassoSubtitle => 'Frapetu unufoje, poste frapetu kaj trenu per unu fingro por tuja lazo';
+	@override String get squareLineCapsTitle => 'Kvadratitaj finoj ĉe linioj kaj formoj';
+	@override String get squareLineCapsSubtitle => 'Uzi netajn 90°-kvadratitajn finojn kaj angulojn ĉe novaj linioj, formoj kaj tabeloj';
+	@override String get recolorPenAutoOpenColorBarTitle => 'Aŭtomate malfermi kolorojn dum uzo de rekoloriga peniko';
+	@override String get recolorPenAutoOpenColorBarSubtitle => 'Kiam malŝaltita, aktivigas la penikon sen malfermi la paletron por elekti kolorojn per la kolorbutono';
+	@override String get whiteboardScreenConstantInkTitle => 'Adapta inkdikeco en senfina tabulo';
+	@override String get whiteboardScreenConstantInkSubtitle => 'Tenas novajn strekojn videble konstantaj sur la ekrano sendepende de la zomo';
 }
 
 // Path: evoru.patterns
@@ -1082,6 +1119,32 @@ class _Translations$evoru$editor$eo extends Translations$evoru$editor$en {
 	@override String get eraserPrecise => 'Preciza';
 	@override String get resizeTooltip => 'Regrandigi';
 	@override String get hideToolbarTooltip => 'Kaŝi ilbreton';
+	@override String get showToolbarLabel => 'Iloj';
+	@override String get autoShapeOnLiftTooltip => 'Aŭtomataj formoj post levo';
+	@override String get recolorPenTooltip => 'Rekolorigi inkon';
+	@override String get recolorPenSize => 'Grando de pinto';
+}
+
+// Path: evoru.whiteboard
+class _Translations$evoru$whiteboard$eo extends Translations$evoru$whiteboard$en {
+	_Translations$evoru$whiteboard$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get modeInfinite => 'Senfina';
+	@override String get modeA4 => 'A4-folio';
+	@override String get resetCenterTooltip => 'Reiri al centro';
+	@override String get clearBoardTitle => 'Viŝi tabulon';
+	@override String get clearBoardConfirm => 'Ĉu vi certe volas forviŝi ĉiujn strekojn el la senfina tabulo?';
+	@override String get clearBoardAction => 'Viŝi';
+	@override String get saveAsNoteTitle => 'Konservi kiel noton';
+	@override String get nothingToSave => 'Nenio por konservi';
+	@override String get noteNameLabel => 'Nomo de noto';
+	@override String get clearAfterSave => 'Viŝi tabulon post konservo';
+	@override String get saveAction => 'Konservi';
+	@override String savedAsSnack({required Object name}) => 'Konservita kiel "${name}"';
+	@override String get defaultNotePrefix => 'Tabulo';
 }
 
 // Path: evoru.exportPdf
@@ -1092,7 +1155,12 @@ class _Translations$evoru$exportPdf$eo extends Translations$evoru$exportPdf$en {
 
 	// Translations
 	@override String get title => 'Eksporti al PDF';
+	@override String get titleImages => 'Eksporti kiel bildojn';
 	@override String pageCount({required Object n}) => 'Ĉi tiu dokumento havas ${n} paĝojn.';
+	@override String get mergeAllInOnePdf => 'Kunfandi ĉiujn paĝojn en unu PDF';
+	@override String get mergeSelectedInOnePdf => 'Kunfandi elektitajn paĝojn en unu PDF';
+	@override String get fileNameLabel => 'Dosiernomo';
+	@override String get selectPagesHint => 'Frapetu la paĝojn kiujn vi volas eksporti:';
 	@override String get pagesHint => 'Paĝoj (ekz. 1, 3, 5-8)';
 	@override String currentPageOnly({required Object n}) => 'Nur paĝo ${n}';
 	@override String get exportButton => 'Eksporti';

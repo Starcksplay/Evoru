@@ -3268,7 +3268,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                         Icon(Icons.keyboard_arrow_down, size: 20, color: colorScheme.onSurface),
                         const SizedBox(width: 4),
                         Text(
-                          'Herramientas',
+                          t.evoru.editor.showToolbarLabel,
                           style: TextStyle(fontSize: 12, color: colorScheme.onSurface),
                         ),
                       ],
