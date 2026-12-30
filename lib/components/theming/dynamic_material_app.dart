@@ -39,6 +39,7 @@ class DynamicMaterialApp extends StatefulHookWidget {
   static bool get isFullscreen => _isFullscreen.value;
 
   static void setFullscreen(bool value, {required bool updateSystem}) {
+    if (_isFullscreen.value == value && !updateSystem) return;
     _isFullscreen.value = value;
     if (!updateSystem) return;
 
@@ -46,7 +47,7 @@ class DynamicMaterialApp extends StatefulHookWidget {
       windowManager.setFullScreen(value);
     } else {
       SystemChrome.setEnabledSystemUIMode(
-        value ? SystemUiMode.immersive : SystemUiMode.edgeToEdge,
+        value ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
       );
     }
   }

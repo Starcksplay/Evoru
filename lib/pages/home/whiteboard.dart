@@ -1,5 +1,7 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/save_indicator.dart';
+import 'package:saber/components/theming/adaptive_icon.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/components/whiteboard/infinite_whiteboard.dart';
 import 'package:saber/components/whiteboard/infinite_whiteboard_model.dart';
@@ -44,15 +46,28 @@ class _WhiteboardState extends State<Whiteboard> {
   void initState() {
     super.initState();
     stows.evoruWhiteboardMode.addListener(_onModeChanged);
+    DynamicMaterialApp.addFullscreenListener(_onFullscreenChanged);
   }
 
   void _onModeChanged() {
     if (mounted) setState(() {});
   }
 
+  void _onFullscreenChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     stows.evoruWhiteboardMode.removeListener(_onModeChanged);
+    DynamicMaterialApp.removeFullscreenListener(_onFullscreenChanged);
+    if (DynamicMaterialApp.isFullscreen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (DynamicMaterialApp.isFullscreen) {
+          DynamicMaterialApp.setFullscreen(false, updateSystem: true);
+        }
+      });
+    }
     _zoomNotifier.dispose();
     super.dispose();
   }
@@ -184,6 +199,8 @@ class _WhiteboardState extends State<Whiteboard> {
   Widget _buildTopModeBar(BuildContext context, bool isInfinite) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    const compactDensity = VisualDensity(horizontal: -3, vertical: -3);
+    const compactConstraints = BoxConstraints(minWidth: 34, minHeight: 34);
 
     return Material(
       color: colorScheme.surfaceContainerLow,
@@ -191,7 +208,7 @@ class _WhiteboardState extends State<Whiteboard> {
         bottom: false,
         child: Container(
           height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
@@ -235,51 +252,138 @@ class _WhiteboardState extends State<Whiteboard> {
                   }
                 },
               ),
-              const Spacer(),
-              if (isInfinite) ...[
-                ValueListenableBuilder<double>(
-                  valueListenable: _zoomNotifier,
-                  builder: (_, scale, _) => Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '${(scale * 100).round()}%',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isInfinite) ...[
+                          ValueListenableBuilder<double>(
+                            valueListenable: _zoomNotifier,
+                            builder: (_, scale, _) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${(scale * 100).round()}%',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          ValueListenableBuilder<bool>(
+                            valueListenable: stows.lastZoomLock,
+                            builder: (_, locked, _) => IconButton(
+                              tooltip: locked
+                                  ? t.editor.hud.unlockZoom
+                                  : t.editor.hud.lockZoom,
+                              visualDensity: compactDensity,
+                              constraints: compactConstraints,
+                              padding: EdgeInsets.zero,
+                              iconSize: 20,
+                              color: locked ? colorScheme.primary : null,
+                              icon: Icon(
+                                locked ? Icons.lock : Icons.lock_open,
+                              ),
+                              onPressed: () {
+                                stows.lastZoomLock.value = !locked;
+                              },
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Volver al centro',
+                            visualDensity: compactDensity,
+                            constraints: compactConstraints,
+                            padding: EdgeInsets.zero,
+                            iconSize: 20,
+                            icon: const Icon(Icons.center_focus_strong_outlined),
+                            onPressed: () =>
+                                _infiniteKey.currentState?.resetView(),
+                          ),
+                          IconButton(
+                            tooltip: 'Limpiar pizarra',
+                            visualDensity: compactDensity,
+                            constraints: compactConstraints,
+                            padding: EdgeInsets.zero,
+                            iconSize: 20,
+                            icon: const Icon(Icons.delete_sweep_outlined),
+                            onPressed: _confirmClearInfinite,
+                          ),
+                        ] else ...[
+                          IconButton(
+                            tooltip: 'Guardar como nota',
+                            visualDensity: compactDensity,
+                            constraints: compactConstraints,
+                            padding: EdgeInsets.zero,
+                            iconSize: 20,
+                            icon: const Icon(Icons.save_as_outlined),
+                            onPressed: _showSaveA4AsNoteDialog,
+                          ),
+                          IconButton(
+                            tooltip: t.editor.menu.insertPage,
+                            visualDensity: compactDensity,
+                            constraints: compactConstraints,
+                            padding: EdgeInsets.zero,
+                            iconSize: 20,
+                            icon: const AdaptiveIcon(
+                              icon: Icons.insert_page_break,
+                              cupertinoIcon: CupertinoIcons.add,
+                            ),
+                            onPressed: () => Whiteboard
+                                ._whiteboardKey
+                                .currentState
+                                ?.insertPageAfterCurrent(),
+                          ),
+                          IconButton(
+                            tooltip: t.editor.pages,
+                            visualDensity: compactDensity,
+                            constraints: compactConstraints,
+                            padding: EdgeInsets.zero,
+                            iconSize: 20,
+                            icon: const AdaptiveIcon(
+                              icon: Icons.grid_view,
+                              cupertinoIcon: CupertinoIcons.rectangle_grid_2x2,
+                            ),
+                            onPressed: () => Whiteboard
+                                ._whiteboardKey
+                                .currentState
+                                ?.showPageManagerDialog(),
+                          ),
+                          IconButton(
+                            tooltip: MaterialLocalizations.of(context)
+                                .showMenuTooltip,
+                            visualDensity: compactDensity,
+                            constraints: compactConstraints,
+                            padding: EdgeInsets.zero,
+                            iconSize: 20,
+                            icon: const AdaptiveIcon(
+                              icon: Icons.more_vert,
+                              cupertinoIcon: CupertinoIcons.ellipsis_vertical,
+                            ),
+                            onPressed: () => Whiteboard
+                                ._whiteboardKey
+                                .currentState
+                                ?.showOptionsBottomSheet(),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(width: 4),
-                IconButton(
-                  tooltip: 'Volver al centro',
-                  visualDensity: VisualDensity.compact,
-                  iconSize: 20,
-                  icon: const Icon(Icons.center_focus_strong_outlined),
-                  onPressed: () => _infiniteKey.currentState?.resetView(),
-                ),
-                IconButton(
-                  tooltip: 'Limpiar pizarra',
-                  visualDensity: VisualDensity.compact,
-                  iconSize: 20,
-                  icon: const Icon(Icons.delete_sweep_outlined),
-                  onPressed: _confirmClearInfinite,
-                ),
-              ] else ...[
-                IconButton(
-                  tooltip: 'Guardar como nota',
-                  visualDensity: VisualDensity.compact,
-                  iconSize: 20,
-                  icon: const Icon(Icons.save_as_outlined),
-                  onPressed: _showSaveA4AsNoteDialog,
-                ),
-              ],
+              ),
             ],
           ),
         ),
@@ -305,6 +409,7 @@ class _WhiteboardState extends State<Whiteboard> {
                   key: Whiteboard._whiteboardKey,
                   path: Whiteboard.filePath,
                   customTitle: t.home.titles.whiteboard,
+                  embeddedInWhiteboard: true,
                 ),
         ),
       ],

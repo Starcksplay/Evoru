@@ -128,6 +128,12 @@ class Stows {
     'infinite',
     volatile: !_isOnMainIsolate,
   );
+  /// Keeps new ink strokes visually constant on screen regardless of zoom in Infinite Whiteboard.
+  final evoruWhiteboardScreenConstantInk = PlainStow(
+    'evoruWhiteboardScreenConstantInk',
+    true,
+    volatile: !_isOnMainIsolate,
+  );
   /// Automatically opens the full color bar when activating RecolorPen.
   final evoruRecolorPenAutoOpenColorBar = PlainStow(
     'evoruRecolorPenAutoOpenColorBar',

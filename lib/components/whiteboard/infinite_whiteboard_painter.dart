@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_circle_stroke.dart';
@@ -10,99 +11,366 @@ import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/data/tools/select.dart';
 
-/// High-performance, low-RAM [CustomPainter] for the infinite whiteboard.
+/// Per-cell `ui.Picture` cache for the `1024x1024` spatial hash grid.
 ///
-/// - Draws a procedural dot grid strictly inside [visibleWorldRect] (no giant bitmap).
-/// - Applies strict viewport culling to strokes and editable shapes.
-/// - Reuses the exact same vector rendering rules (square caps, miter/bevel joins,
-///   retracted arrow shafts, symmetric chevrons) as the normal Editor.
-class InfiniteWhiteboardPainter extends CustomPainter {
-  InfiniteWhiteboardPainter({
-    required this.camera,
-    required this.strokes,
+/// Pictures are recorded in cell-local coordinates (`0..1024`) and translated
+/// by cell origin in double precision on draw, avoiding float32 jitter up to
+/// 1000% zoom.
+class InfiniteCellPictureCache {
+  final Map<(int, int), ui.Picture> _pictures = {};
+  bool? _lastIsDark;
+  int _lodTier = InfiniteAdaptiveInk.lodTierForScale(1.0);
+  double _recordScale = 1.0;
+
+  int get cachedCount => _pictures.length;
+  int get lodTier => _lodTier;
+
+  void invalidateCell((int, int) key) {
+    _pictures.remove(key)?.dispose();
+  }
+
+  void invalidateCells(Iterable<(int, int)> keys) {
+    for (final k in keys) {
+      _pictures.remove(k)?.dispose();
+    }
+  }
+
+  void invalidateAll() {
+    for (final pic in _pictures.values) {
+      pic.dispose();
+    }
+    _pictures.clear();
+  }
+
+  /// Called ONLY on pinch/zoom END (never mid-pinch). Invalidates cached
+  /// cell Pictures only if [scale] crossed a `0.15 / 0.45 / 1.0` LOD threshold.
+  bool maybeInvalidateOnZoomEnd(double scale) {
+    final nextTier = InfiniteAdaptiveInk.lodTierForScale(scale);
+    if (nextTier != _lodTier) {
+      _lodTier = nextTier;
+      _recordScale = scale;
+      invalidateAll();
+      return true;
+    }
+    return false;
+  }
+
+  ui.Picture getOrRecordCell({
+    required (int, int) key,
+    required List<Stroke> strokes,
+    required double currentScale,
+    required bool isDark,
+  }) {
+    if (_lastIsDark != isDark) {
+      _lastIsDark = isDark;
+      invalidateAll();
+    }
+    final existing = _pictures[key];
+    if (existing != null) return existing;
+
+    final scaleForRecord = _recordScale > 0 ? _recordScale : currentScale;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+
+    final originX = key.$1 * InfiniteSpatialGrid.cellSize;
+    final originY = key.$2 * InfiniteSpatialGrid.cellSize;
+    canvas.translate(-originX, -originY);
+
+    _drawStrokeGroup(
+      canvas,
+      strokes,
+      scale: scaleForRecord,
+      isDark: isDark,
+    );
+
+    final pic = recorder.endRecording();
+    _pictures[key] = pic;
+    return pic;
+  }
+
+  void dispose() {
+    invalidateAll();
+  }
+}
+
+void _drawStrokeGroup(
+  Canvas canvas,
+  List<Stroke> strokes, {
+  required double scale,
+  required bool isDark,
+}) {
+  // 1. Highlighter strokes grouped by color, with saveLayer bounded to stroke bounds
+  final highlightersByColor = <int, List<Stroke>>{};
+  for (final s in strokes) {
+    if (s.toolId != .highlighter) continue;
+    final c = s.color.withValues(alpha: 1).withInversion(isDark);
+    highlightersByColor.putIfAbsent(c.toARGB32(), () => []).add(s);
+  }
+
+  if (highlightersByColor.isNotEmpty) {
+    final layerPaint = Paint()
+      ..blendMode = isDark ? BlendMode.lighten : BlendMode.darken
+      ..color = Colors.white.withAlpha(Highlighter.alpha);
+    final fillPaint = Paint()..style = PaintingStyle.fill;
+
+    for (final entry in highlightersByColor.entries) {
+      final group = entry.value;
+      Rect? groupBounds;
+      for (final s in group) {
+        final b = InfiniteSpatialGrid.strokeWorldBounds(s);
+        groupBounds = groupBounds == null ? b : groupBounds.expandToInclude(b);
+      }
+      if (groupBounds == null) continue;
+
+      final color = Color(entry.key);
+      canvas.saveLayer(groupBounds.inflate(4.0), layerPaint);
+      fillPaint.color = color;
+      for (final stroke in group) {
+        _drawDryHighlighterStroke(canvas, stroke, color, fillPaint, scale);
+      }
+      canvas.restore();
+    }
+  }
+
+  // 2. Non-highlighter opaque strokes
+  for (final stroke in strokes) {
+    if (stroke.toolId == .highlighter) continue;
+    _drawDryOpaqueStroke(canvas, stroke, scale: scale, isDark: isDark);
+  }
+}
+
+void _drawDryHighlighterStroke(
+  Canvas canvas,
+  Stroke stroke,
+  Color color,
+  Paint fillPaint,
+  double scale,
+) {
+  final size = stroke.options.size;
+  if (_isDotStroke(stroke)) {
+    final first = stroke.points.first;
+    final r = math.max(size * 0.5, 0.5 / scale);
+    canvas.drawCircle(Offset(first.x, first.y), r, fillPaint);
+    return;
+  }
+
+  if (size * scale < 1.0) {
+    final linePaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = math.max(size, 1.0 / scale);
+    canvas.drawPath(stroke.livePreviewPath, linePaint);
+    return;
+  }
+
+  canvas.drawPath(
+    scale >= 0.45 ? stroke.highQualityPath : stroke.lowQualityPath,
+    fillPaint,
+  );
+}
+
+void _drawDryOpaqueStroke(
+  Canvas canvas,
+  Stroke stroke, {
+  required double scale,
+  required bool isDark,
+}) {
+  final color = stroke.color.withInversion(isDark);
+  final rawSize = stroke.options.size;
+  final minVisibleWidth = 1.0 / scale;
+
+  if (stroke is CircleStroke) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = math.max(math.max(rawSize, 1.5), minVisibleWidth);
+    canvas.drawCircle(stroke.center, stroke.radius, paint);
+    return;
+  }
+
+  if (stroke is RectangleStroke) {
+    final strokeSize = math.max(math.max(rawSize, 1.5), minVisibleWidth);
+    final isSquare = stroke.hasSquareCaps;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeMiterLimit = 4.0
+      ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
+      ..strokeWidth = strokeSize;
+    if (isSquare) {
+      canvas.drawRect(stroke.rect, paint);
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          stroke.rect,
+          Radius.circular(strokeSize / 4),
+        ),
+        paint,
+      );
+    }
+    return;
+  }
+
+  if (stroke.isVectorShapeStroke) {
+    final isSquare = stroke.hasSquareCaps;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeMiterLimit = 4.0
+      ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = stroke.vectorPolylineJoin
+      ..strokeWidth = math.max(math.max(rawSize, 1.5), minVisibleWidth);
+    canvas.drawPath(stroke.vectorPolylinePath, paint);
+    return;
+  }
+
+  if (_isDotStroke(stroke)) {
+    final first = stroke.points.first;
+    final fillPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    final r = math.max(rawSize * 0.5, 0.5 / scale);
+    canvas.drawCircle(Offset(first.x, first.y), r, fillPaint);
+    return;
+  }
+
+  // Prevent zoomed-out disappearance when strokeSize * z < 1.0
+  if (rawSize * scale < 1.0) {
+    final fallbackPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = math.max(rawSize, minVisibleWidth);
+    canvas.drawPath(stroke.livePreviewPath, fallbackPaint);
+    return;
+  }
+
+  final fillPaint = Paint()
+    ..color = color
+    ..style = PaintingStyle.fill;
+  final path = scale >= 0.45 ? stroke.highQualityPath : stroke.lowQualityPath;
+  canvas.drawPath(path, fillPaint);
+}
+
+bool _isDotStroke(Stroke stroke) {
+  if (stroke.points.isEmpty) return false;
+  if (stroke.points.length == 1) return true;
+  if (stroke.points.length > 3) return false;
+  final first = stroke.points.first;
+  final last = stroke.points.last;
+  return first.distanceSquaredTo(last) <= 4.0;
+}
+
+/// Dry-layer [CustomPainter] wrapped in its own `RepaintBoundary`.
+///
+/// Renders background, procedural dot grid (`drawPoints`), cached `1024x1024`
+/// cell `ui.Picture`s, culled overflow strokes, and editable shapes.
+/// Never repainted while actively writing a live stroke.
+class InfiniteWhiteboardDryPainter extends CustomPainter {
+  InfiniteWhiteboardDryPainter({
+    required this.getCamera,
+    required this.grid,
+    required this.pictureCache,
     required this.editableShapesController,
-    required this.currentStroke,
-    required this.currentSelection,
     required this.isDark,
     required this.primaryColor,
-    this.eraserCursorWorld,
-    this.eraserRadiusWorld = 12.0,
     super.repaint,
   });
 
-  final InfiniteCamera camera;
-  final List<Stroke> strokes;
+  final InfiniteCamera Function() getCamera;
+  final InfiniteSpatialGrid grid;
+  final InfiniteCellPictureCache pictureCache;
   final EditableShapesController editableShapesController;
-  final Stroke? currentStroke;
-  final SelectResult? currentSelection;
   final bool isDark;
   final Color primaryColor;
-  final Offset? eraserCursorWorld;
-  final double eraserRadiusWorld;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final camera = getCamera();
     final visibleWorld = camera.visibleWorldRect(size, screenMargin: 64.0);
 
-    // 1. Procedural background (respects light/dark theme, zero offscreen bitmap)
+    // 1. Procedural background
     final bgColor = isDark ? const Color(0xFF141518) : const Color(0xFFFAFAFC);
     canvas.drawRect(Offset.zero & size, Paint()..color = bgColor);
 
+    // 2. Procedural dot grid via single drawPoints call
     canvas.save();
     canvas.translate(camera.offset.dx, camera.offset.dy);
     canvas.scale(camera.scale);
+    _drawProceduralDotGrid(canvas, camera, visibleWorld);
+    canvas.restore();
 
-    _drawProceduralDotGrid(canvas, visibleWorld);
+    // 3. Cached 1024x1024 spatial-grid cell Pictures (double-precision origin)
+    final visibleCells = grid.visibleCells(visibleWorld);
+    for (final cellKey in visibleCells) {
+      final cellStrokes = grid.cells[cellKey];
+      if (cellStrokes == null || cellStrokes.isEmpty) continue;
+      final picture = pictureCache.getOrRecordCell(
+        key: cellKey,
+        strokes: cellStrokes,
+        currentScale: camera.scale,
+        isDark: isDark,
+      );
+      final cellOriginScreen = camera.worldToScreen(
+        Offset(
+          cellKey.$1 * InfiniteSpatialGrid.cellSize,
+          cellKey.$2 * InfiniteSpatialGrid.cellSize,
+        ),
+      );
+      canvas.save();
+      canvas.translate(cellOriginScreen.dx, cellOriginScreen.dy);
+      canvas.scale(camera.scale);
+      canvas.drawPicture(picture);
+      canvas.restore();
+    }
 
-    // 2. Strict viewport culling
-    final visibleStrokes = InfiniteWhiteboardCulling.cullStrokes(
-      strokes,
-      visibleWorld,
-    );
+    // 4. Overflow strokes (>1 cell span) & editable shapes
+    final visibleOverflow = grid.queryOverflowVisible(visibleWorld);
     final visibleShapes = InfiniteWhiteboardCulling.cullShapes(
       editableShapesController.shapes,
       visibleWorld,
     );
 
-    // 3. Highlighter layer
-    _drawHighlighterStrokes(canvas, visibleStrokes, visibleWorld);
+    if (visibleOverflow.isNotEmpty || visibleShapes.isNotEmpty) {
+      canvas.save();
+      canvas.translate(camera.offset.dx, camera.offset.dy);
+      canvas.scale(camera.scale);
 
-    // 4. Opaque strokes
-    _drawNonHighlighterStrokes(canvas, visibleStrokes);
+      if (visibleOverflow.isNotEmpty) {
+        _drawStrokeGroup(
+          canvas,
+          visibleOverflow,
+          scale: camera.scale,
+          isDark: isDark,
+        );
+      }
 
-    // 5. Editable shapes (only visible ones)
-    final shapePaint = Paint()..style = PaintingStyle.stroke;
-    for (final shape in visibleShapes) {
-      shape.paint(canvas, shapePaint);
+      if (visibleShapes.isNotEmpty) {
+        final shapePaint = Paint()..style = PaintingStyle.stroke;
+        for (final shape in visibleShapes) {
+          shape.paint(canvas, shapePaint);
+        }
+      }
+
+      canvas.restore();
     }
-
-    // 6. Active stroke being drawn
-    if (currentStroke != null) {
-      _drawSingleStroke(canvas, currentStroke!, isLive: true);
-    }
-
-    // 7. Selection lasso + selected bounds
-    _drawSelection(canvas);
-
-    // 8. Active editable shape handles overlay
-    editableShapesController.paintOverlay(canvas, camera.scale);
-
-    // 9. Eraser cursor
-    if (eraserCursorWorld != null) {
-      final cursorPaint = Paint()
-        ..color = primaryColor.withValues(alpha: 0.7)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5 / camera.scale;
-      canvas.drawCircle(eraserCursorWorld!, eraserRadiusWorld, cursorPaint);
-    }
-
-    canvas.restore();
   }
 
-  void _drawProceduralDotGrid(Canvas canvas, Rect visibleWorld) {
-    // Adaptive grid spacing so zoomed-out views stay crisp and fast
+  void _drawProceduralDotGrid(
+    Canvas canvas,
+    InfiniteCamera camera,
+    Rect visibleWorld,
+  ) {
     double spacing = 32.0;
-    if (camera.scale < 0.45) {
+    if (camera.scale < 0.22) {
+      spacing = 256.0;
+    } else if (camera.scale < 0.45) {
       spacing = 128.0;
     } else if (camera.scale < 0.8) {
       spacing = 64.0;
@@ -116,12 +384,18 @@ class InfiniteWhiteboardPainter extends CustomPainter {
     final dotRadius = (1.35 / camera.scale).clamp(0.8, 3.0);
     final dotPaint = Paint()
       ..color = (isDark ? Colors.white : Colors.black).withValues(alpha: 0.14)
-      ..style = PaintingStyle.fill;
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = dotRadius * 2
+      ..strokeCap = StrokeCap.round;
 
+    final dots = <Offset>[];
     for (double x = startX; x <= endX; x += spacing) {
       for (double y = startY; y <= endY; y += spacing) {
-        canvas.drawCircle(Offset(x, y), dotRadius, dotPaint);
+        dots.add(Offset(x, y));
       }
+    }
+    if (dots.isNotEmpty) {
+      canvas.drawPoints(ui.PointMode.points, dots, dotPaint);
     }
 
     // Subtle origin crosshair at (0, 0) when visible
@@ -135,162 +409,131 @@ class InfiniteWhiteboardPainter extends CustomPainter {
     }
   }
 
-  void _drawHighlighterStrokes(
-    Canvas canvas,
-    List<Stroke> visibleStrokes,
-    Rect visibleWorld,
-  ) {
-    final layerPaint = Paint()
-      ..blendMode = isDark ? BlendMode.lighten : BlendMode.darken
-      ..color = Colors.white.withAlpha(Highlighter.alpha);
-    bool layerOpen = false;
-    Color? lastColor;
-    final strokePaint = Paint()..style = PaintingStyle.fill;
+  @override
+  bool shouldRepaint(covariant InfiniteWhiteboardDryPainter oldDelegate) =>
+      oldDelegate.isDark != isDark ||
+      oldDelegate.primaryColor != primaryColor;
+}
 
-    for (final stroke in visibleStrokes) {
-      if (stroke.toolId != .highlighter) continue;
-      final color = stroke.color.withValues(alpha: 1).withInversion(isDark);
-      if (color != lastColor) {
-        if (layerOpen) canvas.restore();
-        canvas.saveLayer(visibleWorld, layerPaint);
-        layerOpen = true;
-        lastColor = color;
-      }
-      strokePaint.color = color;
-      if (_isDotStroke(stroke)) {
-        final first = stroke.points.first;
-        canvas.drawCircle(
-          Offset(first.x, first.y),
-          math.max(stroke.options.size * 0.5, 2.0),
-          strokePaint,
-        );
-      } else {
-        canvas.drawPath(
-          camera.scale < 0.6 ? stroke.lowQualityPath : stroke.highQualityPath,
-          strokePaint,
-        );
+/// Live-layer [CustomPainter] wrapped in its own `RepaintBoundary`.
+///
+/// Renders ONLY active live stroke (`livePreviewPath`), selection lasso,
+/// editable shape handles, and eraser cursor. Triggered on every pointer move
+/// without repainting the dry layer.
+class InfiniteWhiteboardLivePainter extends CustomPainter {
+  InfiniteWhiteboardLivePainter({
+    required this.getCamera,
+    required this.getCurrentStroke,
+    required this.getCurrentSelection,
+    required this.editableShapesController,
+    required this.getEraserCursorWorld,
+    required this.getEraserRadiusWorld,
+    required this.isDark,
+    required this.primaryColor,
+    super.repaint,
+  });
+
+  final InfiniteCamera Function() getCamera;
+  final Stroke? Function() getCurrentStroke;
+  final SelectResult? Function() getCurrentSelection;
+  final EditableShapesController editableShapesController;
+  final Offset? Function() getEraserCursorWorld;
+  final double Function() getEraserRadiusWorld;
+  final bool isDark;
+  final Color primaryColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final camera = getCamera();
+    final currentStroke = getCurrentStroke();
+    final selection = getCurrentSelection();
+    final eraserCursor = getEraserCursorWorld();
+    final hasSelectedShape = editableShapesController.selectedShape != null;
+
+    if (currentStroke == null &&
+        selection == null &&
+        eraserCursor == null &&
+        !hasSelectedShape) {
+      return;
+    }
+
+    canvas.save();
+    canvas.translate(camera.offset.dx, camera.offset.dy);
+    canvas.scale(camera.scale);
+
+    // 1. Active stroke using lightweight livePreviewPath
+    if (currentStroke != null) {
+      _drawLiveStroke(canvas, currentStroke, camera.scale);
+    }
+
+    // 2. Selection lasso + selected bounds
+    if (selection != null) {
+      final selPaint = Paint()
+        ..color = primaryColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0 / camera.scale;
+      canvas.drawPath(selection.path, selPaint);
+
+      final fillPaint = Paint()
+        ..color = primaryColor.withValues(alpha: 0.08)
+        ..style = PaintingStyle.fill;
+      canvas.drawPath(selection.path, fillPaint);
+    }
+
+    // 3. Active editable shape handles overlay
+    if (hasSelectedShape) {
+      editableShapesController.paintOverlay(canvas, camera.scale);
+    }
+
+    canvas.restore();
+
+    // 4. High-contrast eraser cursor in screen space (exact visual == hit-test area)
+    if (eraserCursor != null) {
+      final centerScreen = camera.worldToScreen(eraserCursor);
+      final screenRadius = getEraserRadiusWorld() * camera.scale;
+      if (screenRadius > 0.5) {
+        final fillPaint = Paint()
+          ..color = (isDark ? Colors.white : Colors.black).withValues(
+            alpha: isDark ? 0.10 : 0.08,
+          )
+          ..style = PaintingStyle.fill;
+        final haloPaint = Paint()
+          ..color = (isDark ? Colors.black : Colors.white).withValues(
+            alpha: 0.75,
+          )
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6;
+        final borderPaint = Paint()
+          ..color = (isDark ? Colors.white : Colors.black).withValues(
+            alpha: isDark ? 0.88 : 0.80,
+          )
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4;
+
+        canvas.drawCircle(centerScreen, screenRadius, fillPaint);
+        canvas.drawCircle(centerScreen, screenRadius, haloPaint);
+        canvas.drawCircle(centerScreen, screenRadius, borderPaint);
       }
     }
-    if (layerOpen) canvas.restore();
   }
 
-  void _drawNonHighlighterStrokes(Canvas canvas, List<Stroke> visibleStrokes) {
-    final selectedStrokes = currentSelection == null
-        ? null
-        : Set<Stroke>.of(currentSelection!.strokes);
-
-    for (final stroke in visibleStrokes) {
-      if (stroke.toolId == .highlighter) continue;
-      final isSelected = selectedStrokes?.contains(stroke) ?? false;
-      _drawSingleStroke(canvas, stroke, isSelected: isSelected);
-    }
-  }
-
-  void _drawSingleStroke(
-    Canvas canvas,
-    Stroke stroke, {
-    bool isSelected = false,
-    bool isLive = false,
-  }) {
+  void _drawLiveStroke(Canvas canvas, Stroke stroke, double scale) {
     var color = stroke.color.withInversion(isDark);
-    if (isSelected) {
-      color = Color.lerp(color, primaryColor, 0.5)!;
+    if (stroke.toolId == .highlighter) {
+      color = color.withAlpha(Highlighter.alpha);
     }
-
-    if (stroke is CircleStroke) {
-      final paint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = math.max(stroke.options.size, 1.5);
-      canvas.drawCircle(stroke.center, stroke.radius, paint);
-      return;
-    }
-
-    if (stroke is RectangleStroke) {
-      final strokeSize = math.max(stroke.options.size, 1.5);
-      final isSquare = stroke.hasSquareCaps;
-      final paint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeMiterLimit = 4.0
-        ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
-        ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
-        ..strokeWidth = strokeSize;
-      if (isSquare) {
-        canvas.drawRect(stroke.rect, paint);
-      } else {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            stroke.rect,
-            Radius.circular(strokeSize / 4),
-          ),
-          paint,
-        );
-      }
-      return;
-    }
-
-    if (stroke.isVectorShapeStroke) {
-      final isSquare = stroke.hasSquareCaps;
-      final paint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeMiterLimit = 4.0
-        ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
-        ..strokeJoin = stroke.vectorPolylineJoin
-        ..strokeWidth = math.max(stroke.options.size, 1.5);
-      canvas.drawPath(stroke.vectorPolylinePath, paint);
-      return;
-    }
-
-    final fillPaint = Paint()
-      ..color = (isLive && stroke.toolId == .highlighter)
-          ? color.withAlpha(Highlighter.alpha)
-          : color
-      ..style = PaintingStyle.fill;
-
-    if (_isDotStroke(stroke)) {
-      final first = stroke.points.first;
-      canvas.drawCircle(
-        Offset(first.x, first.y),
-        math.max(stroke.options.size * 0.5, 2.0),
-        fillPaint,
-      );
-      return;
-    }
-
-    final path = isLive
-        ? stroke.highQualityPath
-        : (camera.scale < 0.6 ? stroke.lowQualityPath : stroke.highQualityPath);
-    canvas.drawPath(path, fillPaint);
-  }
-
-  void _drawSelection(Canvas canvas) {
-    final sel = currentSelection;
-    if (sel == null) return;
-    final selPaint = Paint()
-      ..color = primaryColor
+    final livePaint = Paint()
+      ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0 / camera.scale;
-    canvas.drawPath(sel.path, selPaint);
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = math.max(stroke.options.size, 1.0 / scale);
 
-    final fillPaint = Paint()
-      ..color = primaryColor.withValues(alpha: 0.08)
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(sel.path, fillPaint);
-  }
-
-  static bool _isDotStroke(Stroke stroke) {
-    if (stroke.points.isEmpty) return false;
-    if (stroke.points.length == 1) return true;
-    if (stroke.points.length > 3) return false;
-    final first = stroke.points.first;
-    final last = stroke.points.last;
-    return first.distanceSquaredTo(last) <= 4.0;
+    canvas.drawPath(stroke.livePreviewPath, livePaint);
   }
 
   @override
-  bool shouldRepaint(covariant InfiniteWhiteboardPainter oldDelegate) => true;
+  bool shouldRepaint(covariant InfiniteWhiteboardLivePainter oldDelegate) =>
+      oldDelegate.isDark != isDark ||
+      oldDelegate.primaryColor != primaryColor;
 }

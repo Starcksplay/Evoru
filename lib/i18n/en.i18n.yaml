@@ -541,6 +541,8 @@ evoru:
     squareLineCapsSubtitle: "Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables"
     recolorPenAutoOpenColorBarTitle: "Auto-open colors when using recolor brush"
     recolorPenAutoOpenColorBarSubtitle: "When disabled, activates the brush without opening the palette so you can pick colors from the color button"
+    whiteboardScreenConstantInkTitle: "Adaptive ink size in infinite whiteboard"
+    whiteboardScreenConstantInkSubtitle: "Keeps new strokes visually constant on screen regardless of zoom level"
   patterns:
     graph: Engineering grid
     isometric: Isometric

@@ -1931,6 +1931,12 @@ class Translations$evoru$settings$en {
 
 	/// en: 'When disabled, activates the brush without opening the palette so you can pick colors from the color button'
 	String get recolorPenAutoOpenColorBarSubtitle => 'When disabled, activates the brush without opening the palette so you can pick colors from the color button';
+
+	/// en: 'Adaptive ink size in infinite whiteboard'
+	String get whiteboardScreenConstantInkTitle => 'Adaptive ink size in infinite whiteboard';
+
+	/// en: 'Keeps new strokes visually constant on screen regardless of zoom level'
+	String get whiteboardScreenConstantInkSubtitle => 'Keeps new strokes visually constant on screen regardless of zoom level';
 }
 
 // Path: evoru.patterns

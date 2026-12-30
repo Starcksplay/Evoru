@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -11,20 +12,20 @@ import 'package:sbn/has_size.dart';
 import 'package:sbn/tool_id.dart';
 
 /// Camera model for the infinite whiteboard supporting arbitrary positive and
-/// negative world coordinates (`X`, `Y`) and smooth pinch-zoom (`0.2x`–`4.0x`).
+/// negative world coordinates (`X`, `Y`) and smooth pinch-zoom (`0.10x`–`10.0x`).
 class InfiniteCamera {
   const InfiniteCamera({
     this.offset = Offset.zero,
     this.scale = 1.0,
   });
 
-  static const double minScale = 0.2;
-  static const double maxScale = 4.0;
+  static const double minScale = 0.10;
+  static const double maxScale = 10.0;
 
   /// Screen position of world origin `(0, 0)`.
   final Offset offset;
 
-  /// Zoom factor (`0.2` to `4.0`).
+  /// Zoom factor (`0.10` to `10.0`, i.e. 10% to 1000%).
   final double scale;
 
   Offset worldToScreen(Offset world) => Offset(
@@ -36,6 +37,27 @@ class InfiniteCamera {
     (screen.dx - offset.dx) / scale,
     (screen.dy - offset.dy) / scale,
   );
+
+  /// Visible world-space point at the center of [viewportSize].
+  Offset visibleWorldCenter(Size viewportSize) => screenToWorld(
+    Offset(viewportSize.width * 0.5, viewportSize.height * 0.5),
+  );
+
+  /// Constructs a camera centered on [worldCenter] at [scale] for [viewportSize].
+  static InfiniteCamera fromWorldCenter({
+    required Offset worldCenter,
+    required double scale,
+    required Size viewportSize,
+  }) {
+    final clampedScale = scale.clamp(minScale, maxScale);
+    return InfiniteCamera(
+      offset: Offset(
+        viewportSize.width * 0.5 - worldCenter.dx * clampedScale,
+        viewportSize.height * 0.5 - worldCenter.dy * clampedScale,
+      ),
+      scale: clampedScale,
+    );
+  }
 
   /// Computes the visible world-space rectangle for [viewportSize], expanded by
   /// [screenMargin] logical screen pixels so strokes near edges never pop.
@@ -57,11 +79,18 @@ class InfiniteCamera {
 
   /// Returns a new camera zoomed to [nextScale] anchored at [focalScreen],
   /// plus an optional screen-space [panDelta].
+  ///
+  /// When [zoomLocked] is true, scale changes are blocked while panning
+  /// continues freely.
   InfiniteCamera zoomAtFocalPoint({
     required double nextScale,
     required Offset focalScreen,
     Offset panDelta = Offset.zero,
+    bool zoomLocked = false,
   }) {
+    if (zoomLocked) {
+      return panBy(panDelta);
+    }
     final clampedScale = nextScale.clamp(minScale, maxScale);
     final focalWorld = screenToWorld(focalScreen);
     final nextOffset = Offset(
@@ -78,27 +107,606 @@ class InfiniteCamera {
 
   /// Centers [contentBounds] inside [viewportSize], or returns to world `(0, 0)`
   /// at `1.0x` zoom when the canvas is empty.
+  ///
+  /// When [lockedScale] is provided, pans to content / `(0, 0)` while keeping
+  /// the locked scale unchanged.
   static InfiniteCamera fitBoundsOrCenter(
     Rect? contentBounds,
     Size viewportSize, {
     double padding = 48.0,
+    double? lockedScale,
   }) {
-    final viewCenter = Offset(viewportSize.width * 0.5, viewportSize.height * 0.5);
+    final viewCenter = Offset(
+      viewportSize.width * 0.5,
+      viewportSize.height * 0.5,
+    );
     if (contentBounds == null ||
         (contentBounds.width <= 0 && contentBounds.height <= 0)) {
-      return InfiniteCamera(offset: viewCenter, scale: 1.0);
+      final targetScale = (lockedScale ?? 1.0).clamp(minScale, maxScale);
+      return InfiniteCamera(offset: viewCenter, scale: targetScale);
     }
-    final availW = math.max(100.0, viewportSize.width - padding * 2);
-    final availH = math.max(100.0, viewportSize.height - padding * 2);
-    final fitScaleX = contentBounds.width > 1 ? availW / contentBounds.width : 1.0;
-    final fitScaleY = contentBounds.height > 1 ? availH / contentBounds.height : 1.0;
-    final targetScale = math.min(1.0, math.min(fitScaleX, fitScaleY)).clamp(minScale, maxScale);
+    final double targetScale;
+    if (lockedScale != null) {
+      targetScale = lockedScale.clamp(minScale, maxScale);
+    } else {
+      final availW = math.max(100.0, viewportSize.width - padding * 2);
+      final availH = math.max(100.0, viewportSize.height - padding * 2);
+      final fitScaleX =
+          contentBounds.width > 1 ? availW / contentBounds.width : 1.0;
+      final fitScaleY =
+          contentBounds.height > 1 ? availH / contentBounds.height : 1.0;
+      targetScale =
+          math.min(1.0, math.min(fitScaleX, fitScaleY)).clamp(minScale, maxScale);
+    }
     final contentCenter = contentBounds.center;
     final nextOffset = Offset(
       viewCenter.dx - contentCenter.dx * targetScale,
       viewCenter.dy - contentCenter.dy * targetScale,
     );
     return InfiniteCamera(offset: nextOffset, scale: targetScale);
+  }
+}
+
+/// Adaptive ink sizing (Mode B) and LOD tier helpers for Infinite Whiteboard.
+abstract final class InfiniteAdaptiveInk {
+  /// World-space stroke size for a new stroke drawn at [zoom].
+  static double resolveWorldStrokeSize({
+    required double chosenSize,
+    required double zoom,
+    required bool screenConstantInk,
+  }) {
+    if (!screenConstantInk) return chosenSize;
+    final safeZoom = zoom.clamp(InfiniteCamera.minScale, InfiniteCamera.maxScale);
+    return (chosenSize / safeZoom).clamp(0.05, 200.0);
+  }
+
+  /// Minimum capture distance between consecutive pointer samples in world units.
+  static double minCaptureDistanceWorld(double zoom) {
+    final safeZoom = zoom.clamp(InfiniteCamera.minScale, InfiniteCamera.maxScale);
+    return (1.5 / safeZoom).clamp(0.15, 10.0);
+  }
+
+  /// Discrete LOD tier whose boundaries are `0.15`, `0.45`, and `1.0`.
+  /// Dry-layer cached Pictures are invalidated only when crossing a boundary on pinch end.
+  static int lodTierForScale(double scale) {
+    if (scale < 0.15) return 0;
+    if (scale < 0.45) return 1;
+    if (scale < 1.0) return 2;
+    return 3;
+  }
+}
+
+/// `1024x1024` spatial hash grid with single owner cell per stroke and a small
+/// overflow list for strokes spanning more than one cell.
+class InfiniteSpatialGrid {
+  static const double cellSize = 1024.0;
+
+  final Map<(int, int), List<Stroke>> cells = {};
+  final List<Stroke> overflowStrokes = [];
+  final Map<Stroke, (int, int)?> _ownerCell = {};
+
+  static Rect strokeWorldBounds(Stroke s) {
+    if (s is CircleStroke) {
+      final pad = s.options.size * 0.5 + 2.0;
+      return Rect.fromCircle(center: s.center, radius: s.radius + pad);
+    }
+    if (s is RectangleStroke) {
+      return s.rect.inflate(s.options.size * 0.5 + 2.0);
+    }
+    return s.fastBounds;
+  }
+
+  /// Returns the single `(cx, cy)` owner cell if [bounds] fits completely inside
+  /// one `1024x1024` cell, or `null` if it spans more than one cell (overflow).
+  static (int, int)? singleOwnerCellForBounds(Rect bounds) {
+    final minCx = (bounds.left / cellSize).floor();
+    final maxCx = (bounds.right / cellSize).floor();
+    final minCy = (bounds.top / cellSize).floor();
+    final maxCy = (bounds.bottom / cellSize).floor();
+    if (minCx == maxCx && minCy == maxCy) {
+      return (minCx, minCy);
+    }
+    return null;
+  }
+
+  /// Returns the owner cell of [stroke], or `null` if it lives in [overflowStrokes].
+  (int, int)? cellOf(Stroke stroke) => _ownerCell[stroke];
+
+  /// Inserts [stroke] into its single owner cell or [overflowStrokes].
+  /// Returns the dirty cell key (or `null` if inserted into overflow).
+  (int, int)? add(Stroke stroke) {
+    final owner = singleOwnerCellForBounds(strokeWorldBounds(stroke));
+    _ownerCell[stroke] = owner;
+    if (owner != null) {
+      cells.putIfAbsent(owner, () => []).add(stroke);
+    } else {
+      overflowStrokes.add(stroke);
+    }
+    return owner;
+  }
+
+  /// Removes [stroke] from its owner cell or [overflowStrokes].
+  /// Returns the dirty cell key (or `null` if removed from overflow).
+  (int, int)? remove(Stroke stroke) {
+    if (!_ownerCell.containsKey(stroke)) {
+      overflowStrokes.remove(stroke);
+      return null;
+    }
+    final owner = _ownerCell.remove(stroke);
+    if (owner != null) {
+      final list = cells[owner];
+      if (list != null) {
+        list.remove(stroke);
+        if (list.isEmpty) {
+          cells.remove(owner);
+        }
+      }
+    } else {
+      overflowStrokes.remove(stroke);
+    }
+    return owner;
+  }
+
+  /// Re-indexes [stroke] after its geometry moved. Returns all affected cell keys.
+  Set<(int, int)> updateStroke(Stroke stroke) {
+    final dirty = <(int, int)>{};
+    final oldCell = remove(stroke);
+    if (oldCell != null) dirty.add(oldCell);
+    final newCell = add(stroke);
+    if (newCell != null) dirty.add(newCell);
+    return dirty;
+  }
+
+  void rebuild(Iterable<Stroke> strokes) {
+    clear();
+    for (final s in strokes) {
+      add(s);
+    }
+  }
+
+  void clear() {
+    cells.clear();
+    overflowStrokes.clear();
+    _ownerCell.clear();
+  }
+
+  /// Returns all populated cell keys overlapping [visibleWorldRect].
+  List<(int, int)> visibleCells(Rect visibleWorldRect) {
+    if (cells.isEmpty) return const [];
+    final minCx = (visibleWorldRect.left / cellSize).floor();
+    final maxCx = (visibleWorldRect.right / cellSize).floor();
+    final minCy = (visibleWorldRect.top / cellSize).floor();
+    final maxCy = (visibleWorldRect.bottom / cellSize).floor();
+
+    final spanX = maxCx - minCx + 1;
+    final spanY = maxCy - minCy + 1;
+    final result = <(int, int)>[];
+
+    if (spanX > 0 && spanY > 0 && spanX * spanY <= cells.length) {
+      for (int cx = minCx; cx <= maxCx; cx++) {
+        for (int cy = minCy; cy <= maxCy; cy++) {
+          final key = (cx, cy);
+          if (cells.containsKey(key)) {
+            result.add(key);
+          }
+        }
+      }
+    } else {
+      for (final key in cells.keys) {
+        if (key.$1 >= minCx &&
+            key.$1 <= maxCx &&
+            key.$2 >= minCy &&
+            key.$2 <= maxCy) {
+          result.add(key);
+        }
+      }
+    }
+    return result;
+  }
+
+  /// Returns only overflow strokes whose bounds overlap [visibleWorldRect].
+  List<Stroke> queryOverflowVisible(Rect visibleWorldRect) {
+    if (overflowStrokes.isEmpty) return const [];
+    final visible = <Stroke>[];
+    for (final s in overflowStrokes) {
+      if (strokeWorldBounds(s).overlaps(visibleWorldRect)) {
+        visible.add(s);
+      }
+    }
+    return visible;
+  }
+
+  /// Queries strokes from cells overlapping [worldRect] plus [overflowStrokes].
+  List<Stroke> queryRect(Rect worldRect) {
+    final result = <Stroke>[];
+    for (final key in visibleCells(worldRect)) {
+      final cellStrokes = cells[key];
+      if (cellStrokes == null) continue;
+      for (final s in cellStrokes) {
+        if (strokeWorldBounds(s).overlaps(worldRect)) {
+          result.add(s);
+        }
+      }
+    }
+    for (final s in overflowStrokes) {
+      if (strokeWorldBounds(s).overlaps(worldRect)) {
+        result.add(s);
+      }
+    }
+    return result;
+  }
+}
+
+/// World-space eraser hit-testing routed through [InfiniteSpatialGrid].
+abstract final class InfiniteEraserHitTest {
+  static List<Stroke> findHitStrokes(
+    InfiniteSpatialGrid grid,
+    Offset fromWorld,
+    Offset toWorld,
+    double worldRadius,
+  ) {
+    final queryBounds = Rect.fromPoints(fromWorld, toWorld).inflate(
+      worldRadius + 4.0,
+    );
+    final candidates = grid.queryRect(queryBounds);
+    final hits = <Stroke>[];
+    for (final s in candidates) {
+      if (strokeHitBySegment(s, fromWorld, toWorld, worldRadius)) {
+        hits.add(s);
+      }
+    }
+    return hits;
+  }
+
+  static bool strokeHitBySegment(
+    Stroke stroke,
+    Offset from,
+    Offset to,
+    double worldRadius,
+  ) {
+    final effectiveRadius = worldRadius + stroke.options.size * 0.5;
+    final segBounds = Rect.fromPoints(from, to).inflate(effectiveRadius + 2.0);
+    if (!segBounds.overlaps(InfiniteSpatialGrid.strokeWorldBounds(stroke))) {
+      return false;
+    }
+
+    if (stroke is CircleStroke) {
+      final dCenter = _distPointToSegment(stroke.center, from, to);
+      return (dCenter - stroke.radius).abs() <= effectiveRadius;
+    }
+
+    if (stroke is RectangleStroke) {
+      final r = stroke.rect;
+      final edges = [
+        (r.topLeft, r.topRight),
+        (r.topRight, r.bottomRight),
+        (r.bottomRight, r.bottomLeft),
+        (r.bottomLeft, r.topLeft),
+      ];
+      for (final (a, b) in edges) {
+        if (_distSegmentToSegment(a, b, from, to) <= effectiveRadius) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    final pts = stroke.rawCenterPoints;
+    if (pts.isNotEmpty) {
+      if (pts.length == 1) {
+        return _distPointToSegment(pts.first, from, to) <= effectiveRadius;
+      }
+      for (int i = 0; i < pts.length - 1; i++) {
+        if (_distSegmentToSegment(pts[i], pts[i + 1], from, to) <=
+            effectiveRadius) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    final poly = stroke.lowQualityPolygon;
+    for (final p in poly) {
+      if (_distPointToSegment(p, from, to) <= effectiveRadius) return true;
+    }
+    return false;
+  }
+
+  static double _distPointToSegment(Offset p, Offset a, Offset b) {
+    final dx = b.dx - a.dx;
+    final dy = b.dy - a.dy;
+    final len2 = dx * dx + dy * dy;
+    if (len2 == 0.0) return (p - a).distance;
+    final t = (((p.dx - a.dx) * dx + (p.dy - a.dy) * dy) / len2).clamp(
+      0.0,
+      1.0,
+    );
+    return (p - Offset(a.dx + t * dx, a.dy + t * dy)).distance;
+  }
+
+  static double _cross(Offset a, Offset b, Offset c) =>
+      (b.dx - a.dx) * (c.dy - a.dy) - (b.dy - a.dy) * (c.dx - a.dx);
+
+  static bool _onSegment(Offset a, Offset b, Offset p) {
+    const eps = 1e-6;
+    return p.dx >= math.min(a.dx, b.dx) - eps &&
+        p.dx <= math.max(a.dx, b.dx) + eps &&
+        p.dy >= math.min(a.dy, b.dy) - eps &&
+        p.dy <= math.max(a.dy, b.dy) + eps;
+  }
+
+  static bool _segsIntersect(Offset a, Offset b, Offset c, Offset d) {
+    const eps = 1e-9;
+    final d1 = _cross(c, d, a);
+    final d2 = _cross(c, d, b);
+    final d3 = _cross(a, b, c);
+    final d4 = _cross(a, b, d);
+    if (((d1 > eps && d2 < -eps) || (d1 < -eps && d2 > eps)) &&
+        ((d3 > eps && d4 < -eps) || (d3 < -eps && d4 > eps))) {
+      return true;
+    }
+    if (d1.abs() <= eps && _onSegment(c, d, a)) return true;
+    if (d2.abs() <= eps && _onSegment(c, d, b)) return true;
+    if (d3.abs() <= eps && _onSegment(a, b, c)) return true;
+    if (d4.abs() <= eps && _onSegment(a, b, d)) return true;
+    return false;
+  }
+
+  static double _distSegmentToSegment(
+    Offset a,
+    Offset b,
+    Offset c,
+    Offset d,
+  ) {
+    if (_segsIntersect(a, b, c, d)) return 0.0;
+    return math.min(
+      math.min(_distPointToSegment(a, c, d), _distPointToSegment(b, c, d)),
+      math.min(_distPointToSegment(c, a, b), _distPointToSegment(d, a, b)),
+    );
+  }
+}
+
+/// Lightweight delta operations for op-based Undo/Redo (no full-board copies).
+sealed class WhiteboardOp {
+  const WhiteboardOp();
+}
+
+class AddStrokesOp extends WhiteboardOp {
+  const AddStrokesOp(this.strokes);
+  final List<Stroke> strokes;
+}
+
+class RemoveStrokesOp extends WhiteboardOp {
+  const RemoveStrokesOp(this.strokes);
+  final List<Stroke> strokes;
+}
+
+class ReplaceStrokesOp extends WhiteboardOp {
+  const ReplaceStrokesOp({required this.removed, required this.added});
+  final List<Stroke> removed;
+  final List<Stroke> added;
+}
+
+class MoveItemsOp extends WhiteboardOp {
+  const MoveItemsOp({
+    required this.strokes,
+    required this.shapes,
+    required this.delta,
+  });
+  final List<Stroke> strokes;
+  final List<EditableShape> shapes;
+  final Offset delta;
+}
+
+class RecolorItemsOp extends WhiteboardOp {
+  const RecolorItemsOp({
+    this.strokeChanges = const [],
+    this.shapeChanges = const [],
+  });
+  final List<({Stroke stroke, Color oldColor, Color newColor})> strokeChanges;
+  final List<({EditableShape shape, Color oldColor, Color newColor})>
+      shapeChanges;
+}
+
+class AddShapeOp extends WhiteboardOp {
+  const AddShapeOp(this.shape);
+  final EditableShape shape;
+}
+
+class RemoveShapesOp extends WhiteboardOp {
+  const RemoveShapesOp(this.shapes);
+  final List<EditableShape> shapes;
+}
+
+class ModifyShapeOp extends WhiteboardOp {
+  const ModifyShapeOp({
+    required this.shapeId,
+    required this.beforeJson,
+    required this.afterJson,
+  });
+  final String shapeId;
+  final Map<String, dynamic> beforeJson;
+  final Map<String, dynamic> afterJson;
+}
+
+class ClearBoardOp extends WhiteboardOp {
+  const ClearBoardOp({required this.strokes, required this.shapes});
+  final List<Stroke> strokes;
+  final List<EditableShape> shapes;
+}
+
+class CompositeOp extends WhiteboardOp {
+  const CompositeOp(this.ops);
+  final List<WhiteboardOp> ops;
+}
+
+/// Op-based Undo/Redo stack returning affected spatial-grid cells to invalidate.
+class WhiteboardHistory {
+  WhiteboardHistory({this.maxHistory = 60});
+
+  final int maxHistory;
+  final List<WhiteboardOp> _undoStack = [];
+  final List<WhiteboardOp> _redoStack = [];
+
+  bool get canUndo => _undoStack.isNotEmpty;
+  bool get canRedo => _redoStack.isNotEmpty;
+  int get undoCount => _undoStack.length;
+  int get redoCount => _redoStack.length;
+
+  void record(WhiteboardOp op) {
+    _undoStack.add(op);
+    if (_undoStack.length > maxHistory) {
+      _undoStack.removeAt(0);
+    }
+    _redoStack.clear();
+  }
+
+  void clear() {
+    _undoStack.clear();
+    _redoStack.clear();
+  }
+
+  Set<(int, int)> undo(
+    List<Stroke> strokes,
+    InfiniteSpatialGrid grid,
+    EditableShapesController shapesController,
+  ) {
+    if (_undoStack.isEmpty) return const {};
+    final op = _undoStack.removeLast();
+    _redoStack.add(op);
+    return _applyOp(op, strokes, grid, shapesController, reverse: true);
+  }
+
+  Set<(int, int)> redo(
+    List<Stroke> strokes,
+    InfiniteSpatialGrid grid,
+    EditableShapesController shapesController,
+  ) {
+    if (_redoStack.isEmpty) return const {};
+    final op = _redoStack.removeLast();
+    _undoStack.add(op);
+    return _applyOp(op, strokes, grid, shapesController, reverse: false);
+  }
+
+  Set<(int, int)> _applyOp(
+    WhiteboardOp op,
+    List<Stroke> strokes,
+    InfiniteSpatialGrid grid,
+    EditableShapesController shapesController, {
+    required bool reverse,
+  }) {
+    final dirty = <(int, int)>{};
+
+    void addStrokeList(List<Stroke> list) {
+      for (final s in list) {
+        strokes.add(s);
+        final cell = grid.add(s);
+        if (cell != null) dirty.add(cell);
+      }
+    }
+
+    void removeStrokeList(List<Stroke> list) {
+      for (final s in list) {
+        strokes.remove(s);
+        final cell = grid.remove(s);
+        if (cell != null) dirty.add(cell);
+      }
+    }
+
+    switch (op) {
+      case AddStrokesOp(:final strokes):
+        if (reverse) {
+          removeStrokeList(strokes);
+        } else {
+          addStrokeList(strokes);
+        }
+      case RemoveStrokesOp(:final strokes):
+        if (reverse) {
+          addStrokeList(strokes);
+        } else {
+          removeStrokeList(strokes);
+        }
+      case ReplaceStrokesOp(:final removed, :final added):
+        if (reverse) {
+          removeStrokeList(added);
+          addStrokeList(removed);
+        } else {
+          removeStrokeList(removed);
+          addStrokeList(added);
+        }
+      case MoveItemsOp(:final strokes, :final shapes, :final delta):
+        final d = reverse ? -delta : delta;
+        for (final s in strokes) {
+          final oldCell = grid.remove(s);
+          if (oldCell != null) dirty.add(oldCell);
+          s.shift(d);
+          final newCell = grid.add(s);
+          if (newCell != null) dirty.add(newCell);
+        }
+        for (final sh in shapes) {
+          sh.translate(d);
+        }
+      case RecolorItemsOp(:final strokeChanges, :final shapeChanges):
+        for (final c in strokeChanges) {
+          c.stroke.color = reverse ? c.oldColor : c.newColor;
+          final cell = grid.cellOf(c.stroke);
+          if (cell != null) dirty.add(cell);
+        }
+        for (final c in shapeChanges) {
+          c.shape.color = reverse ? c.oldColor : c.newColor;
+        }
+      case AddShapeOp(:final shape):
+        if (reverse) {
+          shapesController.removeById(shape.id);
+        } else {
+          shapesController.addShape(shape);
+        }
+      case RemoveShapesOp(:final shapes):
+        if (reverse) {
+          for (final sh in shapes) {
+            shapesController.addShape(sh);
+          }
+        } else {
+          for (final sh in shapes) {
+            shapesController.removeById(sh.id);
+          }
+        }
+      case ModifyShapeOp(:final shapeId, :final beforeJson, :final afterJson):
+        final targetJson = reverse ? beforeJson : afterJson;
+        final restored = EditableShape.fromJson(targetJson);
+        if (restored != null) {
+          final idx = shapesController.shapes.indexWhere((s) => s.id == shapeId);
+          if (idx >= 0) {
+            shapesController.shapes[idx] = restored;
+          } else {
+            shapesController.addShape(restored);
+          }
+          if (shapesController.selectedShape?.id == shapeId) {
+            shapesController.selectedShape = restored;
+          }
+        }
+      case ClearBoardOp(:final strokes, :final shapes):
+        if (reverse) {
+          addStrokeList(strokes);
+          for (final sh in shapes) {
+            shapesController.addShape(sh);
+          }
+        } else {
+          dirty.addAll(grid.cells.keys);
+          strokes.clear();
+          grid.clear();
+          shapesController.shapes.clear();
+          shapesController.selectedShape = null;
+        }
+      case CompositeOp(:final ops):
+        final iter = reverse ? ops.reversed : ops;
+        for (final sub in iter) {
+          dirty.addAll(
+            _applyOp(sub, strokes, grid, shapesController, reverse: reverse),
+          );
+        }
+    }
+    return dirty;
   }
 }
 
@@ -111,16 +719,7 @@ abstract final class InfiniteWhiteboardCulling {
   ) {
     final visible = <Stroke>[];
     for (final s in strokes) {
-      final Rect bounds;
-      if (s is CircleStroke) {
-        final pad = s.options.size * 0.5 + 2.0;
-        bounds = Rect.fromCircle(center: s.center, radius: s.radius + pad);
-      } else if (s is RectangleStroke) {
-        bounds = s.rect.inflate(s.options.size * 0.5 + 2.0);
-      } else {
-        bounds = s.fastBounds;
-      }
-      if (bounds.overlaps(visibleWorldRect)) {
+      if (InfiniteSpatialGrid.strokeWorldBounds(s).overlaps(visibleWorldRect)) {
         visible.add(s);
       }
     }
@@ -168,34 +767,60 @@ abstract final class InfiniteWhiteboardCulling {
 }
 
 /// Isolated JSON persistence model for `_evoru_infinite_whiteboard.json`.
+///
+/// Persists the camera as visible world center `(cx, cy)` + `scale` (with
+/// backwards-compatible fallback for legacy `ox`/`oy` files).
 class InfiniteWhiteboardDocument {
   InfiniteWhiteboardDocument({
     List<Stroke>? strokes,
     List<EditableShape>? shapes,
     this.camera = const InfiniteCamera(),
+    this.cameraWorldCenter,
   }) : strokes = strokes ?? [],
        shapes = shapes ?? [];
 
-  static const int currentVersion = 1;
+  static const int currentVersion = 2;
   static const String fileName = '_evoru_infinite_whiteboard.json';
   static const HasSize virtualPage = HasSize(Size(100000, 100000));
 
   final List<Stroke> strokes;
   final List<EditableShape> shapes;
   final InfiniteCamera camera;
+  final Offset? cameraWorldCenter;
 
-  Map<String, dynamic> toJson() => {
-    'version': currentVersion,
-    'camera': {
-      'ox': camera.offset.dx,
-      'oy': camera.offset.dy,
+  /// Pure Dart `Map`/`List` serialization safe to send across [Isolate.run].
+  Map<String, dynamic> toJson() {
+    final camJson = <String, dynamic>{
       'scale': camera.scale,
-    },
-    'strokes': [for (final s in strokes) _strokeToJson(s)],
-    'shapes': [for (final sh in shapes) sh.toJson()],
-  };
+    };
+    if (cameraWorldCenter != null) {
+      camJson['cx'] = cameraWorldCenter!.dx;
+      camJson['cy'] = cameraWorldCenter!.dy;
+    } else {
+      camJson['ox'] = camera.offset.dx;
+      camJson['oy'] = camera.offset.dy;
+    }
+    return {
+      'version': currentVersion,
+      'camera': camJson,
+      'strokes': [for (final s in strokes) _strokeToJson(s)],
+      'shapes': [for (final sh in shapes) sh.toJson()],
+    };
+  }
 
   String toJsonString() => jsonEncode(toJson());
+
+  /// Encodes plain Dart [Map] JSON in a background isolate.
+  static Future<String> encodeInIsolate(Map<String, dynamic> plainJson) =>
+      Isolate.run(() => jsonEncode(plainJson));
+
+  /// Decodes raw JSON string in a background isolate into a plain Dart [Map].
+  static Future<Map<String, dynamic>?> decodeInIsolate(String raw) =>
+      Isolate.run(() {
+        final decoded = jsonDecode(raw);
+        if (decoded is! Map) return null;
+        return Map<String, dynamic>.from(decoded);
+      });
 
   factory InfiniteWhiteboardDocument.fromJsonString(String raw) {
     final decoded = jsonDecode(raw);
@@ -208,14 +833,22 @@ class InfiniteWhiteboardDocument {
   factory InfiniteWhiteboardDocument.fromJson(Map<String, dynamic> json) {
     final camRaw = json['camera'];
     InfiniteCamera camera = const InfiniteCamera();
+    Offset? worldCenter;
     if (camRaw is Map) {
-      final ox = (camRaw['ox'] as num?)?.toDouble() ?? 0.0;
-      final oy = (camRaw['oy'] as num?)?.toDouble() ?? 0.0;
       final scale = ((camRaw['scale'] as num?)?.toDouble() ?? 1.0).clamp(
         InfiniteCamera.minScale,
         InfiniteCamera.maxScale,
       );
-      camera = InfiniteCamera(offset: Offset(ox, oy), scale: scale);
+      if (camRaw.containsKey('cx') && camRaw.containsKey('cy')) {
+        final cx = (camRaw['cx'] as num?)?.toDouble() ?? 0.0;
+        final cy = (camRaw['cy'] as num?)?.toDouble() ?? 0.0;
+        worldCenter = Offset(cx, cy);
+        camera = InfiniteCamera(offset: Offset.zero, scale: scale);
+      } else {
+        final ox = (camRaw['ox'] as num?)?.toDouble() ?? 0.0;
+        final oy = (camRaw['oy'] as num?)?.toDouble() ?? 0.0;
+        camera = InfiniteCamera(offset: Offset(ox, oy), scale: scale);
+      }
     }
 
     final strokes = <Stroke>[];
@@ -244,6 +877,7 @@ class InfiniteWhiteboardDocument {
       strokes: strokes,
       shapes: shapes,
       camera: camera,
+      cameraWorldCenter: worldCenter,
     );
   }
 
@@ -279,7 +913,10 @@ class InfiniteWhiteboardDocument {
   }
 
   static Stroke? _strokeFromJson(Map<String, dynamic> json) {
-    final toolId = ToolId.parsePenType(json['toolId'], fallback: ToolId.fountainPen);
+    final toolId = ToolId.parsePenType(
+      json['toolId'],
+      fallback: ToolId.fountainPen,
+    );
     final color = Color((json['color'] as num?)?.toInt() ?? 0xFF000000);
     final size = (json['size'] as num?)?.toDouble() ?? 5.0;
     final pressureEnabled = json['pressureEnabled'] != false;

@@ -196,6 +196,20 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  @override
+  void didUpdateWidget(covariant HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.subpage == HomePage.whiteboardSubpage &&
+        widget.subpage != HomePage.whiteboardSubpage &&
+        DynamicMaterialApp.isFullscreen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (DynamicMaterialApp.isFullscreen) {
+          DynamicMaterialApp.setFullscreen(false, updateSystem: true);
+        }
+      });
+    }
+  }
+
   void _setState() {
     if (mounted) setState(() {});
   }
@@ -218,15 +232,14 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    // hide navbar in fullscreen whiteboard
-    if (widget.subpage == HomePage.whiteboardSubpage &&
-        DynamicMaterialApp.isFullscreen) {
-      return body;
-    }
+    final hideNavbar =
+        widget.subpage == HomePage.whiteboardSubpage &&
+        DynamicMaterialApp.isFullscreen;
 
     final selectedIdx = HomePage.subpages.indexOf(widget.subpage);
     return ResponsiveNavbar(
       selectedIndex: selectedIdx < 0 ? 0 : selectedIdx,
+      hideNavbar: hideNavbar,
       body: body,
     );
   }

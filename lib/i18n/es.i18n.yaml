@@ -539,6 +539,8 @@ evoru:
     squareLineCapsSubtitle: "Usa puntas cuadradas y esquinas limpias a 90° en nuevas líneas, formas y tablas"
     recolorPenAutoOpenColorBarTitle: "Abrir colores automáticamente al usar el pincel cambiador"
     recolorPenAutoOpenColorBarSubtitle: "Si está desactivado, seleccionás el pincel sin abrir la paleta y cambiás el color desde el botón de colores"
+    whiteboardScreenConstantInkTitle: "Grosor adaptativo al zoom en pizarra infinita"
+    whiteboardScreenConstantInkSubtitle: "Mantiene los trazos nuevos con un grosor constante en pantalla sin importar el zoom"
   patterns:
     graph: Milimetrado
     isometric: Isométrico

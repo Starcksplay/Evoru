@@ -55,6 +55,7 @@ class Toolbar extends StatefulWidget {
     required this.exportAsSba,
     required this.exportAsPdf,
     required this.exportAsPng,
+    this.showExport = true,
     this.onToggleCollapse,
     this.onInsertTable,
   });
@@ -88,6 +89,7 @@ class Toolbar extends StatefulWidget {
   final Future Function(BuildContext)? exportAsSba;
   final Future Function(BuildContext)? exportAsPdf;
   final Future Function(BuildContext)? exportAsPng;
+  final bool showExport;
   final VoidCallback? onToggleCollapse;
   final VoidCallback? onInsertTable;
 
@@ -117,7 +119,9 @@ class _ToolbarState extends State<Toolbar> {
     super.initState();
   }
 
-  void _setState() => setState(() {});
+  void _setState() {
+    if (mounted) setState(() {});
+  }
 
   Keybinding? _ctrlF;
   Keybinding? _ctrlE;
@@ -175,7 +179,17 @@ class _ToolbarState extends State<Toolbar> {
     showColorOptions.value = !showColorOptions.value;
   }
 
+  @override
+  void didUpdateWidget(covariant Toolbar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentTool is RecolorPen &&
+        widget.currentTool is! RecolorPen) {
+      showColorOptions.value = false;
+    }
+  }
+
   void toggleExportBar() {
+    if (!widget.showExport) return;
     showExportOptions.value = !showExportOptions.value;
   }
 
@@ -216,24 +230,25 @@ class _ToolbarState extends State<Toolbar> {
     }
 
     final bars = <Widget>[
-      ValueListenableBuilder(
-        valueListenable: showExportOptions,
-        builder: (context, showExportOptions, child) {
-          return Collapsible(
-            axis: isToolbarVertical ? .horizontal : .vertical,
-            maintainState: true,
-            collapsed: !showExportOptions,
-            child: child!,
-          );
-        },
-        child: ExportBar(
-          axis: isToolbarVertical ? .vertical : .horizontal,
-          toggleExportBar: toggleExportBar,
-          exportAsSba: widget.exportAsSba,
-          exportAsPdf: widget.exportAsPdf,
-          exportAsPng: widget.exportAsPng,
+      if (widget.showExport)
+        ValueListenableBuilder(
+          valueListenable: showExportOptions,
+          builder: (context, showExportOptions, child) {
+            return Collapsible(
+              axis: isToolbarVertical ? .horizontal : .vertical,
+              maintainState: true,
+              collapsed: !showExportOptions,
+              child: child!,
+            );
+          },
+          child: ExportBar(
+            axis: isToolbarVertical ? .vertical : .horizontal,
+            toggleExportBar: toggleExportBar,
+            exportAsSba: widget.exportAsSba,
+            exportAsPdf: widget.exportAsPdf,
+            exportAsPng: widget.exportAsPng,
+          ),
         ),
-      ),
       ValueListenableBuilder(
         valueListenable: toolOptionsType,
         builder: (context, toolOptionsType, _) {
@@ -552,7 +567,7 @@ class _ToolbarState extends State<Toolbar> {
                   }
                 },
                 padding: buttonPadding,
-                child: _RecolorToolbarIcon(
+                child: RecolorPenToolbarIcon(
                   color: RecolorPen.currentRecolorPen.color
                       .withInversion(invert)
                       .withValues(alpha: 1),
@@ -712,23 +727,24 @@ class _ToolbarState extends State<Toolbar> {
                   ),
                 ],
               ),
-              ValueListenableBuilder(
-                valueListenable: showExportOptions,
-                builder: (context, showExportOptions, child) {
-                  return ToolbarIconButton(
-                    tooltip: t.editor.toolbar.export,
-                    selected: showExportOptions,
-                    enabled: !widget.readOnly,
-                    onPressed: toggleExportBar,
-                    padding: buttonPadding,
-                    child: child!,
-                  );
-                },
-                child: const AdaptiveIcon(
-                  icon: Icons.share,
-                  cupertinoIcon: CupertinoIcons.share,
+              if (widget.showExport)
+                ValueListenableBuilder(
+                  valueListenable: showExportOptions,
+                  builder: (context, showExportOptions, child) {
+                    return ToolbarIconButton(
+                      tooltip: t.editor.toolbar.export,
+                      selected: showExportOptions,
+                      enabled: !widget.readOnly,
+                      onPressed: toggleExportBar,
+                      padding: buttonPadding,
+                      child: child!,
+                    );
+                  },
+                  child: const AdaptiveIcon(
+                    icon: Icons.share,
+                    cupertinoIcon: CupertinoIcons.share,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -759,7 +775,13 @@ class _ToolbarState extends State<Toolbar> {
     stows.toolbarShowPhoto.removeListener(_setState);
     stows.toolbarShowText.removeListener(_setState);
     stows.toolbarShowFullscreen.removeListener(_setState);
-    DynamicMaterialApp.setFullscreen(false, updateSystem: true);
+    if (DynamicMaterialApp.isFullscreen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (DynamicMaterialApp.isFullscreen) {
+          DynamicMaterialApp.setFullscreen(false, updateSystem: true);
+        }
+      });
+    }
 
     _removeKeybindings();
     super.dispose();
@@ -768,39 +790,129 @@ class _ToolbarState extends State<Toolbar> {
 
 enum ToolOptions { hide, pen, highlighter, pencil, shape, select, eraser }
 
-class _RecolorToolbarIcon extends StatelessWidget {
-  const _RecolorToolbarIcon({required this.color});
+class RecolorPenToolbarIcon extends StatelessWidget {
+  const RecolorPenToolbarIcon({super.key, required this.color});
 
   final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final penColor =
+        IconTheme.of(context).color ?? theme.colorScheme.onSurface;
+    final bgColor = theme.colorScheme.surface;
+
     return SizedBox(
-      width: 22,
-      height: 22,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          const Positioned(
-            top: 0,
-            child: Icon(Icons.format_color_fill, size: 18),
-          ),
-          Positioned(
-            bottom: 0,
-            left: 2,
-            right: 2,
-            child: Container(
-              height: 4,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-        ],
+      width: 24,
+      height: 24,
+      child: CustomPaint(
+        painter: _RecolorPenIconPainter(
+          penColor: penColor,
+          inkColor: color,
+          toolbarBgColor: bgColor,
+        ),
       ),
     );
   }
+}
+
+class _RecolorPenIconPainter extends CustomPainter {
+  const _RecolorPenIconPainter({
+    required this.penColor,
+    required this.inkColor,
+    required this.toolbarBgColor,
+  });
+
+  final Color penColor;
+  final Color inkColor;
+  final Color toolbarBgColor;
+
+  static double _contrastRatio(Color a, Color b) {
+    final l1 = a.computeLuminance();
+    final l2 = b.computeLuminance();
+    final hi = l1 > l2 ? l1 : l2;
+    final lo = l1 > l2 ? l2 : l1;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 24.0;
+    final sy = size.height / 24.0;
+    canvas.save();
+    canvas.scale(sx, sy);
+
+    // 1. Short wavy ink line (~) beneath the nib tip in active target color
+    final wavePath = Path()
+      ..moveTo(3.0, 19.5)
+      ..cubicTo(6.2, 16.2, 9.2, 22.3, 12.8, 19.2)
+      ..cubicTo(15.5, 16.9, 18.2, 21.5, 21.0, 18.8);
+
+    // Subtle 0.8px contrast outline only if inkColor blends into toolbar bg
+    if (_contrastRatio(inkColor, toolbarBgColor) < 1.8) {
+      final outlineColor = toolbarBgColor.computeLuminance() > 0.5
+          ? Colors.black.withValues(alpha: 0.45)
+          : Colors.white.withValues(alpha: 0.55);
+      final outlinePaint = Paint()
+        ..color = outlineColor
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = 2.6 + 1.6; // 0.8px on each side
+      canvas.drawPath(wavePath, outlinePaint);
+    }
+
+    final wavePaint = Paint()
+      ..color = inkColor
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 2.6;
+    canvas.drawPath(wavePath, wavePaint);
+
+    // 2. Tilted pen / nib pointing down-left toward the wavy ink start
+    final penBody = Path()
+      ..moveTo(15.6, 3.4)
+      ..lineTo(19.4, 7.2)
+      ..lineTo(10.6, 16.0)
+      ..lineTo(6.8, 12.2)
+      ..close();
+
+    final nibTip = Path()
+      ..moveTo(6.8, 12.2)
+      ..lineTo(10.6, 16.0)
+      ..lineTo(5.6, 17.2)
+      ..close();
+
+    final bodyPaint = Paint()
+      ..color = penColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.65
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+
+    final nibFillPaint = Paint()
+      ..color = penColor
+      ..style = PaintingStyle.fill;
+
+    canvas.drawPath(penBody, bodyPaint);
+    canvas.drawPath(nibTip, nibFillPaint);
+
+    // Collar detail line near top of pen
+    canvas.drawLine(
+      const Offset(13.6, 5.4),
+      const Offset(17.4, 9.2),
+      bodyPaint..strokeWidth = 1.35,
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _RecolorPenIconPainter oldDelegate) =>
+      oldDelegate.penColor != penColor ||
+      oldDelegate.inkColor != inkColor ||
+      oldDelegate.toolbarBgColor != toolbarBgColor;
 }
 
 class _AutoShapeToolbarIcon extends StatelessWidget {

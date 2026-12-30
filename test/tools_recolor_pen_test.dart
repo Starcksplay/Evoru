@@ -200,6 +200,13 @@ void main() {
       expect(colorBarCollapsible1.collapsed, isFalse);
 
       // Picking a color updates RecolorPen without altering Pen.currentPen.color
+      // and the custom RecolorPenToolbarIcon reflects the active color (no bucket icon)
+      expect(find.byIcon(Icons.format_color_fill), findsNothing);
+      final iconBefore = tester.widget<RecolorPenToolbarIcon>(
+        find.byType(RecolorPenToolbarIcon),
+      );
+      expect(iconBefore.color.toARGB32(), Colors.red.toARGB32());
+
       final greenPreset = ColorBar.colorPresets.firstWhere(
         (c) => c.color.toARGB32() != initialPenColor.toARGB32() &&
             c.color.toARGB32() != Colors.red.toARGB32(),
@@ -209,6 +216,20 @@ void main() {
       await tester.pump();
       expect(RecolorPen.currentRecolorPen.color, greenPreset.color);
       expect(Pen.currentPen.color, initialPenColor);
+
+      final iconAfter = tester.widget<RecolorPenToolbarIcon>(
+        find.byType(RecolorPenToolbarIcon),
+      );
+      expect(iconAfter.color.toARGB32(), greenPreset.color.toARGB32());
+
+      // Switching active tool AWAY from RecolorPen auto-closes ColorBar
+      await tester.tap(find.byTooltip(Pen.currentPen.name));
+      await tester.pumpAndSettle();
+      expect(activeTool, Pen.currentPen);
+      final colorBarAfterSwitch = tester.widget<Collapsible>(
+        find.ancestor(of: find.byType(ColorBar), matching: find.byType(Collapsible)).first,
+      );
+      expect(colorBarAfterSwitch.collapsed, isTrue);
 
       // Case 2: evoruRecolorPenAutoOpenColorBar == false -> button still visible,
       // activates RecolorPen WITHOUT opening ColorBar

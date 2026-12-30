@@ -12,10 +12,16 @@ import 'package:saber/pages/home/whiteboard.dart';
 import 'package:stow_codecs/stow_codecs.dart';
 
 class ResponsiveNavbar extends HookWidget {
-  const new({super.key, required this.body, this.selectedIndex = 0});
+  const new({
+    super.key,
+    required this.body,
+    this.selectedIndex = 0,
+    this.hideNavbar = false,
+  });
 
   final Widget body;
   final int selectedIndex;
+  final bool hideNavbar;
 
   static var isLargeScreen = true;
 
@@ -63,10 +69,12 @@ class ResponsiveNavbar extends HookWidget {
 
     if (isLargeScreen && theme.platform == .linux) {
       return Scaffold(
-        appBar: TopAdwaitaNavbar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: (i) => onDestinationSelected(context, i),
-        ),
+        appBar: hideNavbar
+            ? null
+            : TopAdwaitaNavbar(
+                selectedIndex: selectedIndex,
+                onDestinationSelected: (i) => onDestinationSelected(context, i),
+              ),
         body: body,
       );
     }
@@ -76,17 +84,20 @@ class ResponsiveNavbar extends HookWidget {
         body: Row(
           crossAxisAlignment: .stretch,
           children: [
-            LeftNavbar(
-              selectedIndex: selectedIndex,
-              onDestinationSelected: (i) => onDestinationSelected(context, i),
-            ),
+            if (!hideNavbar)
+              LeftNavbar(
+                selectedIndex: selectedIndex,
+                onDestinationSelected: (i) => onDestinationSelected(context, i),
+              ),
             Expanded(child: body),
           ],
         ),
       );
     }
 
-    final navbarClearance = BottomNavbar.clearanceHeightOf(context);
+    final navbarClearance = hideNavbar
+        ? 0.0
+        : BottomNavbar.clearanceHeightOf(context);
     final mediaQuery = MediaQuery.of(context);
     return ColoredBox(
       color: theme.scaffoldBackgroundColor,
@@ -100,14 +111,15 @@ class ResponsiveNavbar extends HookWidget {
             ),
             child: body,
           ),
-          PositionedDirectional(
-            bottom: 0,
-            end: 0,
-            child: BottomNavbar(
-              selectedIndex: selectedIndex,
-              onDestinationSelected: (i) => onDestinationSelected(context, i),
+          if (!hideNavbar)
+            PositionedDirectional(
+              bottom: 0,
+              end: 0,
+              child: BottomNavbar(
+                selectedIndex: selectedIndex,
+                onDestinationSelected: (i) => onDestinationSelected(context, i),
+              ),
             ),
-          ),
         ],
       ),
     );

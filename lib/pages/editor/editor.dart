@@ -67,17 +67,23 @@ import 'package:sbn/change.dart';
 class const _PhotoInfo(final Uint8List bytes, final String extension);
 
 class Editor extends StatefulWidget {
-  new({super.key, String? path, this.customTitle, this.pdfPath})
-    : initialPath = path != null
-          ? Future.value(path)
-          : FileManager.newFilePath('/'),
-      needsNaming = path == null;
+  new({
+    super.key,
+    String? path,
+    this.customTitle,
+    this.pdfPath,
+    this.embeddedInWhiteboard = false,
+  }) : initialPath = path != null
+           ? Future.value(path)
+           : FileManager.newFilePath('/'),
+       needsNaming = path == null;
 
   final Future<String> initialPath;
   final bool needsNaming;
 
   final String? customTitle;
   final String? pdfPath;
+  final bool embeddedInWhiteboard;
 
   /// The file extension used by the app.
   /// Files with this extension are
@@ -2787,6 +2793,45 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     }
   }
 
+  void insertPageAfterCurrent() {
+    if (!mounted) return;
+    setState(() {
+      final idx = currentPageIndex;
+      insertPageAfter(idx);
+      CanvasGestureDetector.scrollToPage(
+        pageIndex: idx + 1,
+        pages: coreInfo.pages,
+        screenWidth: MediaQuery.sizeOf(context).width,
+        transformationController: _transformationController,
+      );
+    });
+  }
+
+  void showPageManagerDialog() {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (context) => AdaptiveAlertDialog(
+        title: Text(t.editor.pages),
+        content: pageManager(context),
+        actions: const [],
+      ),
+    );
+  }
+
+  void showOptionsBottomSheet() {
+    if (!mounted) return;
+    final colorScheme = ColorScheme.of(context);
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => bottomSheet(context),
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: colorScheme.surface,
+      constraints: const BoxConstraints(maxWidth: 500),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
@@ -3259,7 +3304,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         );
       },
       child: Scaffold(
-        appBar: DynamicMaterialApp.isFullscreen
+        appBar: (DynamicMaterialApp.isFullscreen || widget.embeddedInWhiteboard)
             ? null
             : AppBar(
                 toolbarHeight: kToolbarHeight,
@@ -3289,16 +3334,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                       cupertinoIcon: CupertinoIcons.add,
                     ),
                     tooltip: t.editor.menu.insertPage,
-                    onPressed: () => setState(() {
-                      final currentPageIndex = this.currentPageIndex;
-                      insertPageAfter(currentPageIndex);
-                      CanvasGestureDetector.scrollToPage(
-                        pageIndex: currentPageIndex + 1,
-                        pages: coreInfo.pages,
-                        screenWidth: MediaQuery.sizeOf(context).width,
-                        transformationController: _transformationController,
-                      );
-                    }),
+                    onPressed: insertPageAfterCurrent,
                   ),
                   IconButton(
                     icon: const AdaptiveIcon(
@@ -3306,38 +3342,46 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                       cupertinoIcon: CupertinoIcons.rectangle_grid_2x2,
                     ),
                     tooltip: t.editor.pages,
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => AdaptiveAlertDialog(
-                          title: Text(t.editor.pages),
-                          content: pageManager(context),
-                          actions: const [],
-                        ),
-                      );
-                    },
+                    onPressed: showPageManagerDialog,
                   ),
                   IconButton(
                     icon: const AdaptiveIcon(
                       icon: Icons.more_vert,
                       cupertinoIcon: CupertinoIcons.ellipsis_vertical,
                     ),
-                    onPressed: () {
-                      showModalBottomSheet(
-                        context: context,
-                        builder: (context) => bottomSheet(context),
-                        isScrollControlled: true,
-                        showDragHandle: true,
-                        backgroundColor: colorScheme.surface,
-                        constraints: const BoxConstraints(maxWidth: 500),
-                      );
-                    },
+                    onPressed: showOptionsBottomSheet,
                   ),
                 ],
               ),
         body: Stack(
           children: [
             body,
+            if (DynamicMaterialApp.isFullscreen &&
+                (!stows.editorToolbarShowInFullscreen.value ||
+                    _toolbarCollapsed ||
+                    !stows.toolbarShowFullscreen.value))
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 8,
+                left: 12,
+                child: Material(
+                  color: colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.92,
+                  ),
+                  elevation: 3,
+                  borderRadius: BorderRadius.circular(20),
+                  child: IconButton(
+                    tooltip: t.editor.toolbar.fullscreen,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.fullscreen_exit, size: 20),
+                    onPressed: () {
+                      DynamicMaterialApp.setFullscreen(
+                        false,
+                        updateSystem: true,
+                      );
+                    },
+                  ),
+                ),
+              ),
             if (_isLoadingNote)
               Positioned.fill(
                 child: ColoredBox(

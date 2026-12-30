@@ -376,6 +376,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.palette_outlined,
                   pref: stows.evoruRecolorPenAutoOpenColorBar,
                 ),
+                SettingsSwitch(
+                  title: t.evoru.settings.whiteboardScreenConstantInkTitle,
+                  subtitle: t.evoru.settings.whiteboardScreenConstantInkSubtitle,
+                  icon: Icons.zoom_in_outlined,
+                  pref: stows.evoruWhiteboardScreenConstantInk,
+                ),
                 SettingsSelection(
                   title: t.evoru.settings.scribbleSensitivityTitle,
                   icon: Icons.tune_rounded,
