@@ -890,17 +890,23 @@ class _Translations$evoru$tutorial$de extends Translations$evoru$tutorial$en {
 	@override String get skip => 'Überspringen';
 	@override String get back => 'Zurück';
 	@override String get next => 'Weiter';
-	@override String get viewTutorial => 'Anleitung ansehen';
-	@override String get step1Title => 'A4-Hefte und unendliche Tafel';
-	@override String get step1Body => 'A4-Hefte haben geordnete Seiten mit sicheren Rändern für den PDF-Export. Die unendliche Tafel hat keine Grenzen.';
-	@override String get step2Title => 'Intelligente Formen und Gesten';
-	@override String get step2Body => 'Aktiviere Auto-Formen oder halte am Ende eines Strichs, um Linien, verbundene Pfeile, Parabeln, Wellen und { } [ ] ( ) zu erstellen. Kritzle über Tinte, um schnell zu löschen.';
-	@override String get step3Title => 'Schnelle Tabellen und präzises Bearbeiten';
-	@override String get step3Body => 'Zeichne Linien in ein Rechteck: Sie rasten als Tabelle ein und bewegen sich gemeinsam. Griffe passen sich an, das Lasso dreht, skaliert und verschiebt zwischen Seiten, und der Farbpinsel färbt Tinte um.';
-	@override String get step4Title => 'Notizen synchronisieren';
-	@override String get step4Body => 'Mit Google anzumelden synchronisiert und sichert deine Notizen geräteübergreifend. Optional: Evoru funktioniert auch ohne Konto.';
+	@override String get viewTutorial => 'Tutorial ansehen';
 	@override String get signIn => 'Anmelden';
 	@override String get optional => 'Optional';
+	@override String get step1Title => 'Schnelle Gesten';
+	@override String get step1Item1Title => 'Tippen und wischen';
+	@override String get step1Item1Body => 'Tippe und wische mit dem Finger, um auszuwählen, ohne das Werkzeug zu wechseln.';
+	@override String get step1Item2Title => 'Durchstreichen zum Löschen';
+	@override String get step1Item2Body => 'Streiche über einen beliebigen Strich, um ihn sofort zu löschen.';
+	@override String get step2Title => 'Intelligente Formen';
+	@override String get step2Item1Title => 'Still halten';
+	@override String get step2Item1Body => 'Halte am Ende des Strichs einen Moment still, um ihn in eine perfekte Form zu verwandeln.';
+	@override String get step2Item2Title => 'Oder nutze die Auto-Formen-Taste';
+	@override String get step2Item2Body => 'Schalte die Glitzertaste in der Leiste ein, damit Formen beim Absetzen des Stifts automatisch korrigiert werden.';
+	@override String get step3Title => 'Passe es an dich an';
+	@override String get step3Body => 'Evoru hat viele Anpassungseinstellungen (Gesten, Werkzeuge, Design, Oberfläche und mehr), um es genau an deine Schreibweise anzupassen.';
+	@override String get step4Title => 'Synchronisiere deine Notizen';
+	@override String get step4Body => 'Mit Google anzumelden synchronisiert und sichert deine Notizen zwischen Geräten. Es ist völlig optional.';
 }
 
 // Path: evoru.notebook

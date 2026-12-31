@@ -890,17 +890,23 @@ class _Translations$evoru$tutorial$ar extends Translations$evoru$tutorial$en {
 	@override String get skip => 'تخطي';
 	@override String get back => 'رجوع';
 	@override String get next => 'التالي';
-	@override String get viewTutorial => 'عرض الدليل';
-	@override String get step1Title => 'دفاتر A4 والسبورة اللانهائية';
-	@override String get step1Body => 'تحتفظ دفاتر A4 بصفحات مرتبة وهوامش آمنة للتصدير إلى PDF. أما السبورة اللانهائية فلا حدود لها: انشر أفكارك في أي مكان.';
-	@override String get step2Title => 'أشكال ذكية وإيماءات';
-	@override String get step2Body => 'فعّل الأشكال التلقائية أو ثبّت القلم في نهاية الخط لإنشاء خطوط وأسهم مرتبطة وقطع مكافئة وموجات وأقواس { } [ ] ( ). اشطب فوق الحبر للمسح بسرعة.';
-	@override String get step3Title => 'جداول سريعة وتحرير دقيق';
-	@override String get step3Body => 'ارسم خطوطًا داخل مستطيل فتلتصق كجدول يتحرك معًا. تتكيف المقابض مع الحجم، ويدوّر اللاسو ويغيّر الحجم وينقل بين الصفحات، وتغيّر فرشاة الألوان لون الحبر.';
-	@override String get step4Title => 'مزامنة ملاحظاتك';
-	@override String get step4Body => 'تسجيل الدخول باستخدام Google يزامن ملاحظاتك وينسخها احتياطيًا بين الأجهزة. وهو اختياري: يعمل Evoru بالكامل دون حساب.';
+	@override String get viewTutorial => 'عرض البرنامج التعليمي';
 	@override String get signIn => 'تسجيل الدخول';
 	@override String get optional => 'اختياري';
+	@override String get step1Title => 'إيماءات سريعة';
+	@override String get step1Item1Title => 'اللمس والتمرير';
+	@override String get step1Item1Body => 'المس ومرّر بإصبعك للتحديد دون تغيير الأداة.';
+	@override String get step1Item2Title => 'الشطب للمسح';
+	@override String get step1Item2Body => 'اشطب فوق أي خط لمسحه فورًا.';
+	@override String get step2Title => 'أشكال ذكية';
+	@override String get step2Item1Title => 'الثبات في المكان';
+	@override String get step2Item1Body => 'توقّف لحظة في نهاية الخط لتحويله إلى شكل مثالي.';
+	@override String get step2Item2Title => 'أو استخدم زر الأشكال التلقائية';
+	@override String get step2Item2Body => 'فعّل زر البريق في الشريط لتصحيح الأشكال تلقائيًا عند رفع القلم.';
+	@override String get step3Title => 'خصّصه على طريقتك';
+	@override String get step3Body => 'يحتوي Evoru على العديد من إعدادات التخصيص (الإيماءات والأدوات والمظهر والواجهة والمزيد) ليناسب أسلوب كتابتك تمامًا.';
+	@override String get step4Title => 'زامن ملاحظاتك';
+	@override String get step4Body => 'تسجيل الدخول باستخدام Google يزامن ملاحظاتك وينسخها احتياطيًا بين الأجهزة. إنه اختياري تمامًا.';
 }
 
 // Path: evoru.notebook

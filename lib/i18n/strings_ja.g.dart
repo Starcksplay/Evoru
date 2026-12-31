@@ -891,16 +891,22 @@ class _Translations$evoru$tutorial$ja extends Translations$evoru$tutorial$en {
 	@override String get back => '戻る';
 	@override String get next => '次へ';
 	@override String get viewTutorial => 'チュートリアルを見る';
-	@override String get step1Title => 'A4ノートと無限ホワイトボード';
-	@override String get step1Body => 'A4ノートはPDF書き出しに安全な余白のある整ったページです。無限ホワイトボードに境界はありません。';
-	@override String get step2Title => 'スマート図形とジェスチャー';
-	@override String get step2Body => '自動図形をオンにするか、線の終わりで長押しすると、線、つながった矢印、放物線、波、{ } [ ] ( ) を作れます。インクをなぞると素早く消せます。';
-	@override String get step3Title => 'クイック表と正確な編集';
-	@override String get step3Body => '四角の中に線を引くと、一緒に動く表として吸着します。ハンドルはサイズに適応し、投げ縄で回転・拡大縮小・ページ間移動ができ、色ブラシでインクの色を変えられます。';
-	@override String get step4Title => 'ノートを同期';
-	@override String get step4Body => 'Googleでログインすると、デバイス間でノートを同期・バックアップできます。任意です。Evoruはアカウントなしでも完全に使えます。';
 	@override String get signIn => 'ログイン';
 	@override String get optional => '任意';
+	@override String get step1Title => 'クイックジェスチャー';
+	@override String get step1Item1Title => 'タップしてスワイプ';
+	@override String get step1Item1Body => '指でタップしてスワイプすると、ツールを切り替えずに選択できます。';
+	@override String get step1Item2Title => '線を引いて消す';
+	@override String get step1Item2Body => 'どのストロークの上にも線を引くと、すぐに消去できます。';
+	@override String get step2Title => 'スマート図形';
+	@override String get step2Item1Title => 'その場で止まる';
+	@override String get step2Item1Body => 'ストロークの終わりで少し止まると、きれいな図形に変換されます。';
+	@override String get step2Item2Title => 'または自動図形ボタンを使う';
+	@override String get step2Item2Body => 'バーのキラキラボタンをオンにすると、ペンを離したときに図形が自動で整えられます。';
+	@override String get step3Title => '自分好みにカスタマイズ';
+	@override String get step3Body => 'Evoruには多くのカスタマイズ設定（ジェスチャー、ツール、テーマ、インターフェースなど）があり、書き方にぴったり合わせられます。';
+	@override String get step4Title => 'ノートを同期';
+	@override String get step4Body => 'Googleでログインすると、デバイス間でノートを同期・バックアップできます。完全に任意です。';
 }
 
 // Path: evoru.notebook

@@ -887,20 +887,26 @@ class _Translations$evoru$tutorial$eo extends Translations$evoru$tutorial$en {
 	final TranslationsEo _root; // ignore: unused_field
 
 	// Translations
-	@override String get skip => 'Preterpasi';
+	@override String get skip => 'Preterlasi';
 	@override String get back => 'Reen';
 	@override String get next => 'Sekva';
 	@override String get viewTutorial => 'Vidi lernilon';
-	@override String get step1Title => 'A4-kajeroj kaj Senfina Tabulo';
-	@override String get step1Body => 'A4-kajeroj havas ordajn paĝojn kun sekuraj marĝenoj por PDF-eksporto. La Senfina Tabulo havas neniujn limojn.';
-	@override String get step2Title => 'Inteligentaj formoj kaj gestoj';
-	@override String get step2Body => 'Ŝaltu aŭtomatajn formojn aŭ tenu ĉe la fino de streko por linioj, ligitaj sagoj, paraboloj, ondoj kaj { } [ ] ( ). Skribu super inko por rapide forigi.';
-	@override String get step3Title => 'Rapidaj tabeloj kaj preciza redaktado';
-	@override String get step3Body => 'Desegnu liniojn en rektangulo kaj ili fariĝos tabelo moviĝanta kune. Teniloj adaptiĝas, la lazo turnas, regrandigas kaj movas inter paĝoj, kaj la kolora peniko ŝanĝas inkon.';
-	@override String get step4Title => 'Sinkronigu notojn';
-	@override String get step4Body => 'Ensaluti per Google sinkronigas kaj sekurkopias notojn inter aparatoj. Ĝi estas nedeviga: Evoru plene funkcias sen konto.';
 	@override String get signIn => 'Ensaluti';
-	@override String get optional => 'Nedeviga';
+	@override String get optional => 'Laŭvola';
+	@override String get step1Title => 'Rapidaj gestoj';
+	@override String get step1Item1Title => 'Tuŝi kaj gliti';
+	@override String get step1Item1Body => 'Tuŝu kaj glitu per la fingro por elekti sen ŝanĝi ilon.';
+	@override String get step1Item2Title => 'Streki por forigi';
+	@override String get step1Item2Body => 'Streku super iu ajn streko por tuj forigi ĝin.';
+	@override String get step2Title => 'Inteligentaj formoj';
+	@override String get step2Item1Title => 'Restu senmova';
+	@override String get step2Item1Body => 'Restu senmova momenton ĉe la fino de la streko por ŝanĝi ĝin en perfektan formon.';
+	@override String get step2Item2Title => 'Aŭ uzu la butonon Aŭtomataj formoj';
+	@override String get step2Item2Body => 'Ŝaltu la brilan butonon en la breto por ke formoj aŭtomate korektiĝu kiam vi levas la plumon.';
+	@override String get step3Title => 'Personigu ĝin laŭ via maniero';
+	@override String get step3Body => 'Evoru havas multajn agordojn de personigo (gestoj, iloj, temo, interfaco kaj pli) por adapti ĝin precize al via skribmaniero.';
+	@override String get step4Title => 'Sinkronigu viajn notojn';
+	@override String get step4Body => 'Ensaluti per Google sinkronigas kaj sekurkopias viajn notojn inter aparatoj. Ĝi estas tute laŭvola.';
 }
 
 // Path: evoru.notebook

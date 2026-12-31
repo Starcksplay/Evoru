@@ -11,6 +11,16 @@ const int evoruTutorialVersion = 110;
 bool evoruShouldShowTutorial(int seenVersion) =>
     seenVersion < evoruTutorialVersion;
 
-/// The value to store once the tutorial is finished, skipped, or the
-/// user taps either final action ("Sign in" or "Optional").
+/// Every way of leaving the tutorial. All of them mark it as seen:
+/// it must never reappear automatically after any of them.
+enum EvoruTutorialExit { skip, signIn, optional, systemBack }
+
+/// The value to store once the tutorial is left by any exit path:
+/// Skip, either final action ("Sign in" or "Optional"), or the
+/// Android back button/gesture.
 int evoruTutorialSeenValue() => evoruTutorialVersion;
+
+/// The value to store after leaving via [exit]. Same for every exit:
+/// seen is seen, however the user got out.
+int evoruTutorialSeenValueAfter(EvoruTutorialExit exit) =>
+    evoruTutorialSeenValue();

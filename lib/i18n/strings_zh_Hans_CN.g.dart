@@ -891,16 +891,22 @@ class Translations$evoru$tutorial$zh_Hans_CN extends Translations$evoru$tutorial
 	@override String get back => '返回';
 	@override String get next => '下一步';
 	@override String get viewTutorial => '查看教程';
-	@override String get step1Title => 'A4 笔记本与无限白板';
-	@override String get step1Body => 'A4 笔记本页面整齐，边距安全，适合导出 PDF。无限白板没有边界。';
-	@override String get step2Title => '智能形状与手势';
-	@override String get step2Body => '打开自动形状，或在笔画末端停留，即可创建直线、相连箭头、抛物线、波浪和 { } [ ] ( )。在墨迹上涂抹可快速擦除。';
-	@override String get step3Title => '快速表格与精确编辑';
-	@override String get step3Body => '在矩形内画线，它们会吸附成一起移动的表格。手柄会适应大小，套索可旋转、缩放和跨页移动，颜色笔可改变墨迹颜色。';
-	@override String get step4Title => '同步你的笔记';
-	@override String get step4Body => '使用 Google 登录可在设备间同步并备份笔记。这是可选的：Evoru 无需账号也能完整使用。';
 	@override String get signIn => '登录';
 	@override String get optional => '可选';
+	@override String get step1Title => '快捷手势';
+	@override String get step1Item1Title => '点按并滑动';
+	@override String get step1Item1Body => '用手指点按并滑动，无需切换工具即可选择。';
+	@override String get step1Item2Title => '划掉以擦除';
+	@override String get step1Item2Body => '在任意笔划上划一下，即可立即擦除。';
+	@override String get step2Title => '智能形状';
+	@override String get step2Item1Title => '保持不动';
+	@override String get step2Item1Body => '在笔划末尾停留片刻，即可将其变成完美的形状。';
+	@override String get step2Item2Title => '或使用自动形状按钮';
+	@override String get step2Item2Body => '打开工具栏上的闪光按钮，抬笔时即可自动修正形状。';
+	@override String get step3Title => '按你的方式自定义';
+	@override String get step3Body => 'Evoru 有许多个性化设置（手势、工具、主题、界面等），可完全贴合你的书写方式。';
+	@override String get step4Title => '同步你的笔记';
+	@override String get step4Body => '使用 Google 登录可在设备间同步并备份你的笔记。完全可选。';
 }
 
 // Path: evoru.notebook

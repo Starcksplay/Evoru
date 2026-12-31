@@ -891,16 +891,22 @@ class _Translations$evoru$tutorial$uk extends Translations$evoru$tutorial$en {
 	@override String get back => 'Назад';
 	@override String get next => 'Далі';
 	@override String get viewTutorial => 'Переглянути посібник';
-	@override String get step1Title => 'Зошити A4 і Нескінченна дошка';
-	@override String get step1Body => 'Зошити A4 мають упорядковані сторінки з безпечними полями для експорту в PDF. Нескінченна дошка не має меж.';
-	@override String get step2Title => 'Розумні фігури та жести';
-	@override String get step2Body => 'Увімкніть автофігури або утримуйте в кінці штриха, щоб створювати лінії, з\'єднані стрілки, параболи, хвилі та роздільники { } [ ] ( ). Закресліть чорнило для швидкого стирання.';
-	@override String get step3Title => 'Швидкі таблиці й точне редагування';
-	@override String get step3Body => 'Намалюйте лінії в прямокутнику — вони з\'єднаються в таблицю, що рухається разом. Ручки підлаштовуються, ласо обертає, масштабує й переносить між сторінками, а пензель змінює колір.';
-	@override String get step4Title => 'Синхронізація нотаток';
-	@override String get step4Body => 'Вхід через Google синхронізує та зберігає нотатки між пристроями. Це необов\'язково: Evoru повністю працює без облікового запису.';
 	@override String get signIn => 'Увійти';
-	@override String get optional => 'Необов\'язково';
+	@override String get optional => 'Необов’язково';
+	@override String get step1Title => 'Швидкі жести';
+	@override String get step1Item1Title => 'Торкнутися й провести';
+	@override String get step1Item1Body => 'Торкніться й проведіть пальцем, щоб виділяти, не змінюючи інструмент.';
+	@override String get step1Item2Title => 'Закреслити, щоб стерти';
+	@override String get step1Item2Body => 'Закресліть будь-який штрих, щоб миттєво його стерти.';
+	@override String get step2Title => 'Розумні фігури';
+	@override String get step2Item1Title => 'Затримати на місці';
+	@override String get step2Item1Body => 'Завмріть на мить у кінці штриха, щоб перетворити його на ідеальну фігуру.';
+	@override String get step2Item2Title => 'Або скористайтеся кнопкою «Автофігури»';
+	@override String get step2Item2Body => 'Увімкніть кнопку з блискітками на панелі, щоб фігури автоматично виправлялися, коли ви відпускаєте стилус.';
+	@override String get step3Title => 'Налаштуйте під себе';
+	@override String get step3Body => 'Evoru має багато налаштувань персоналізації (жести, інструменти, тема, інтерфейс тощо), щоб точно підлаштувати його під ваш стиль письма.';
+	@override String get step4Title => 'Синхронізуйте нотатки';
+	@override String get step4Body => 'Вхід через Google синхронізує нотатки між пристроями та створює резервну копію. Це повністю необов’язково.';
 }
 
 // Path: evoru.notebook

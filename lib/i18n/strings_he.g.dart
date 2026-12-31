@@ -890,17 +890,23 @@ class _Translations$evoru$tutorial$he extends Translations$evoru$tutorial$en {
 	@override String get skip => 'דלג';
 	@override String get back => 'חזרה';
 	@override String get next => 'הבא';
-	@override String get viewTutorial => 'צפייה במדריך';
-	@override String get step1Title => 'מחברות A4 ולוח אינסופי';
-	@override String get step1Body => 'במחברות A4 יש דפים מסודרים עם שוליים בטוחים לייצוא ל־PDF. ללוח האינסופי אין גבולות: פזרו רעיונות בכל מקום.';
-	@override String get step2Title => 'צורות חכמות ומחוות';
-	@override String get step2Body => 'הפעילו צורות אוטומטיות או החזיקו בסוף הקו כדי ליצור קווים, חצים מחוברים, פרבולות, גלים וסוגריים { } [ ] ( ). שרבטו על הדיו כדי למחוק במהירות.';
-	@override String get step3Title => 'טבלאות מהירות ועריכה מדויקת';
-	@override String get step3Body => 'ציירו קווים בתוך מלבן והם ייצמדו לטבלה שזזה יחד. הידיות מתאימות את עצמן לגודל, הלאסו מסובב, משנה גודל ומעביר בין דפים, ומברשת הצבע משנה את צבע הדיו.';
-	@override String get step4Title => 'סנכרון ההערות';
-	@override String get step4Body => 'התחברות עם Google מסנכרנת ומגבה את ההערות בין מכשירים. זה אופציונלי: Evoru עובדת במלואה גם בלי חשבון.';
-	@override String get signIn => 'התחברות';
+	@override String get viewTutorial => 'צפה במדריך';
+	@override String get signIn => 'התחבר';
 	@override String get optional => 'אופציונלי';
+	@override String get step1Title => 'מחוות מהירות';
+	@override String get step1Item1Title => 'גע והחלק';
+	@override String get step1Item1Body => 'גע והחלק עם האצבע כדי לבחור בלי להחליף כלי.';
+	@override String get step1Item2Title => 'שרבט כדי למחוק';
+	@override String get step1Item2Body => 'שרבט מעל כל קו כדי למחוק אותו מיד.';
+	@override String get step2Title => 'צורות חכמות';
+	@override String get step2Item1Title => 'החזק במקום';
+	@override String get step2Item1Body => 'הישאר ללא תנועה לרגע בסוף הקו כדי להפוך אותו לצורה מושלמת.';
+	@override String get step2Item2Title => 'או השתמש בכפתור הצורות האוטומטיות';
+	@override String get step2Item2Body => 'הפעל את כפתור הנצנצים בסרגל כדי שהצורות יתוקנו אוטומטית כשמרימים את העט.';
+	@override String get step3Title => 'התאם אישית בדרך שלך';
+	@override String get step3Body => 'ל-Evoru יש הרבה הגדרות התאמה אישית (מחוות, כלים, ערכת נושא, ממשק ועוד) כדי להתאים אותו בדיוק לאופן הכתיבה שלך.';
+	@override String get step4Title => 'סנכרן את ההערות שלך';
+	@override String get step4Body => 'התחברות עם Google מסנכרנת ומגבה את ההערות שלך בין מכשירים. זה לגמרי אופציונלי.';
 }
 
 // Path: evoru.notebook

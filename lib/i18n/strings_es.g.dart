@@ -889,16 +889,22 @@ class _Translations$evoru$tutorial$es extends Translations$evoru$tutorial$en {
 	@override String get back => 'Atrás';
 	@override String get next => 'Siguiente';
 	@override String get viewTutorial => 'Ver tutorial';
-	@override String get step1Title => 'Cuadernos A4 y Pizarra Infinita';
-	@override String get step1Body => 'Los cuadernos A4 tienen hojas ordenadas con bordes seguros para exportar a PDF. La Pizarra Infinita no tiene límites: repartí tus ideas donde quieras.';
-	@override String get step2Title => 'Formas inteligentes y gestos';
-	@override String get step2Body => 'Activá Auto-formas o mantené apoyado al final del trazo (Hold-to-Snap) para crear líneas, flechas enlazadas, parábolas, ondas y delimitadores { } [ ] ( ). Tachá sobre la tinta para borrar rápido.';
-	@override String get step3Title => 'Tablas rápidas y edición precisa';
-	@override String get step3Body => 'Dibujá líneas dentro de un rectángulo y se imantan como una tabla que se mueve junta. Los handles se adaptan al tamaño, el lazo rota, redimensiona y mueve entre páginas, y el pincel cambiador de color repinta la tinta.';
-	@override String get step4Title => 'Sincronizá tus apuntes';
-	@override String get step4Body => 'Iniciar sesión con Google sincroniza y respalda tus apuntes entre dispositivos. Es opcional: Evoru funciona completo sin cuenta.';
 	@override String get signIn => 'Iniciar sesión';
 	@override String get optional => 'Opcional';
+	@override String get step1Title => 'Gestos rápidos';
+	@override String get step1Item1Title => 'Tocar y deslizar';
+	@override String get step1Item1Body => 'Tocá y deslizá con el dedo para seleccionar sin cambiar de herramienta.';
+	@override String get step1Item2Title => 'Tachar para borrar';
+	@override String get step1Item2Body => 'Tachá encima de cualquier trazo para borrarlo al instante.';
+	@override String get step2Title => 'Formas inteligentes';
+	@override String get step2Item1Title => 'Mantener apoyado';
+	@override String get step2Item1Body => 'Quedate quieto un instante al final del trazo para convertirlo en una forma perfecta.';
+	@override String get step2Item2Title => 'O usá el botón de Auto-formas';
+	@override String get step2Item2Body => 'Prendé el botón de brillitos en la barra para que corrija las formas automáticamente al soltar el lápiz.';
+	@override String get step3Title => 'Personalizalo a tu manera';
+	@override String get step3Body => 'Evoru tiene muchos ajustes de personalización (gestos, herramientas, tema, interfaz y más) para adaptarlo exactamente a cómo escribís.';
+	@override String get step4Title => 'Sincronizá tus apuntes';
+	@override String get step4Body => 'Iniciar sesión con Google sincroniza y respalda tus apuntes entre dispositivos. Es totalmente opcional.';
 }
 
 // Path: evoru.notebook

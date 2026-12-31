@@ -891,16 +891,22 @@ class _Translations$evoru$tutorial$id extends Translations$evoru$tutorial$en {
 	@override String get back => 'Kembali';
 	@override String get next => 'Berikutnya';
 	@override String get viewTutorial => 'Lihat tutorial';
-	@override String get step1Title => 'Buku A4 dan Papan Tak Terbatas';
-	@override String get step1Body => 'Buku A4 memiliki halaman rapi dengan tepi aman untuk ekspor PDF. Papan Tak Terbatas tidak memiliki batas.';
-	@override String get step2Title => 'Bentuk cerdas dan gestur';
-	@override String get step2Body => 'Aktifkan bentuk otomatis atau tahan di akhir goresan untuk garis, panah terhubung, parabola, gelombang, dan pembatas { } [ ] ( ). Coret tinta untuk menghapus cepat.';
-	@override String get step3Title => 'Tabel cepat dan edit presisi';
-	@override String get step3Body => 'Gambar garis di dalam persegi panjang dan garis akan menempel sebagai tabel yang bergerak bersama. Pegangan menyesuaikan ukuran, laso memutar, mengubah ukuran, dan memindah antarhalaman, kuas warna mengubah warna tinta.';
-	@override String get step4Title => 'Sinkronkan catatan';
-	@override String get step4Body => 'Masuk dengan Google menyinkronkan dan mencadangkan catatan antarperangkat. Opsional: Evoru berfungsi penuh tanpa akun.';
 	@override String get signIn => 'Masuk';
 	@override String get optional => 'Opsional';
+	@override String get step1Title => 'Gerakan cepat';
+	@override String get step1Item1Title => 'Ketuk dan geser';
+	@override String get step1Item1Body => 'Ketuk dan geser dengan jari untuk memilih tanpa mengganti alat.';
+	@override String get step1Item2Title => 'Coret untuk menghapus';
+	@override String get step1Item2Body => 'Coret di atas goresan apa pun untuk menghapusnya seketika.';
+	@override String get step2Title => 'Bentuk pintar';
+	@override String get step2Item1Title => 'Tahan diam';
+	@override String get step2Item1Body => 'Diam sejenak di akhir goresan untuk mengubahnya menjadi bentuk sempurna.';
+	@override String get step2Item2Title => 'Atau gunakan tombol Bentuk otomatis';
+	@override String get step2Item2Body => 'Nyalakan tombol kilau di bilah agar bentuk diperbaiki otomatis saat pena diangkat.';
+	@override String get step3Title => 'Sesuaikan dengan caramu';
+	@override String get step3Body => 'Evoru memiliki banyak pengaturan penyesuaian (gerakan, alat, tema, antarmuka, dan lainnya) untuk menyesuaikannya persis dengan cara menulismu.';
+	@override String get step4Title => 'Sinkronkan catatanmu';
+	@override String get step4Body => 'Masuk dengan Google menyinkronkan dan mencadangkan catatanmu antarperangkat. Ini sepenuhnya opsional.';
 }
 
 // Path: evoru.notebook

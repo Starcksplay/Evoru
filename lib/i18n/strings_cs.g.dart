@@ -891,16 +891,22 @@ class _Translations$evoru$tutorial$cs extends Translations$evoru$tutorial$en {
 	@override String get back => 'Zpět';
 	@override String get next => 'Další';
 	@override String get viewTutorial => 'Zobrazit návod';
-	@override String get step1Title => 'Sešity A4 a nekonečná tabule';
-	@override String get step1Body => 'Sešity A4 mají uspořádané stránky s bezpečnými okraji pro export do PDF. Nekonečná tabule nemá hranice.';
-	@override String get step2Title => 'Chytré tvary a gesta';
-	@override String get step2Body => 'Zapněte automatické tvary nebo podržte na konci tahu a vytvořte čáry, propojené šipky, paraboly, vlny a závorky { } [ ] ( ). Přeškrtnutím rychle mažte.';
-	@override String get step3Title => 'Rychlé tabulky a přesné úpravy';
-	@override String get step3Body => 'Nakreslete čáry do obdélníku a přichytí se jako tabulka, která se pohybuje společně. Úchyty se přizpůsobí, laso otáčí, mění velikost a přesouvá mezi stránkami a štětec mění barvu.';
-	@override String get step4Title => 'Synchronizace poznámek';
-	@override String get step4Body => 'Přihlášení přes Google synchronizuje a zálohuje poznámky mezi zařízeními. Je volitelné: Evoru funguje i bez účtu.';
 	@override String get signIn => 'Přihlásit se';
 	@override String get optional => 'Volitelné';
+	@override String get step1Title => 'Rychlá gesta';
+	@override String get step1Item1Title => 'Klepnutí a přejetí';
+	@override String get step1Item1Body => 'Klepněte a přejeďte prstem pro výběr bez změny nástroje.';
+	@override String get step1Item2Title => 'Přeškrtnutí pro smazání';
+	@override String get step1Item2Body => 'Přeškrtněte libovolný tah a okamžitě se smaže.';
+	@override String get step2Title => 'Chytré tvary';
+	@override String get step2Item1Title => 'Podržet na místě';
+	@override String get step2Item1Body => 'Na konci tahu se na chvíli zastavte a změní se v dokonalý tvar.';
+	@override String get step2Item2Title => 'Nebo použijte tlačítko automatických tvarů';
+	@override String get step2Item2Body => 'Zapněte tlačítko s třpytkami na liště, aby se tvary po zvednutí pera opravovaly automaticky.';
+	@override String get step3Title => 'Přizpůsobte si to po svém';
+	@override String get step3Body => 'Evoru má mnoho nastavení přizpůsobení (gesta, nástroje, motiv, rozhraní a další), aby přesně odpovídalo vašemu psaní.';
+	@override String get step4Title => 'Synchronizujte své poznámky';
+	@override String get step4Body => 'Přihlášení přes Google synchronizuje a zálohuje poznámky mezi zařízeními. Je zcela volitelné.';
 }
 
 // Path: evoru.notebook

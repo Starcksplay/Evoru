@@ -890,16 +890,22 @@ class _Translations$evoru$tutorial$eu extends Translations$evoru$tutorial$en {
 	@override String get back => 'Atzera';
 	@override String get next => 'Hurrengoa';
 	@override String get viewTutorial => 'Ikusi tutoriala';
-	@override String get step1Title => 'A4 koadernoak eta Arbel Infinitoa';
-	@override String get step1Body => 'A4 koadernoek orrialde ordenatuak eta PDFra esportatzeko ertz seguruak dituzte. Arbel Infinitoak ez du mugarik.';
-	@override String get step2Title => 'Forma adimendunak eta keinuak';
-	@override String get step2Body => 'Aktibatu forma automatikoak edo eutsi trazu amaieran lerroak, lotutako geziak, parabolak, uhinak eta { } [ ] ( ) sortzeko. Marraztu tintaren gainean azkar ezabatzeko.';
-	@override String get step3Title => 'Taula azkarrak eta edizio zehatza';
-	@override String get step3Body => 'Marraztu lerroak laukizuzen batean eta elkarrekin mugitzen den taula bihurtuko dira. Heldulekuak egokitzen dira, lazoak biratu, tamaina aldatu eta orrialdeen artean mugitzen du, eta kolore-pintzelak tinta aldatzen du.';
-	@override String get step4Title => 'Sinkronizatu oharrak';
-	@override String get step4Body => 'Googlekin saioa hasteak oharrak gailuen artean sinkronizatu eta babesten ditu. Aukerakoa da: Evoru konturik gabe ere badabil.';
 	@override String get signIn => 'Hasi saioa';
 	@override String get optional => 'Aukerakoa';
+	@override String get step1Title => 'Keinu azkarrak';
+	@override String get step1Item1Title => 'Ukitu eta irristatu';
+	@override String get step1Item1Body => 'Ukitu eta irristatu hatzarekin hautatzeko tresna aldatu gabe.';
+	@override String get step1Item2Title => 'Zirriborratu ezabatzeko';
+	@override String get step1Item2Body => 'Zirriborratu edozein trazuren gainean berehala ezabatzeko.';
+	@override String get step2Title => 'Forma adimendunak';
+	@override String get step2Item1Title => 'Geldirik eutsi';
+	@override String get step2Item1Body => 'Geratu geldirik une batez trazuaren amaieran forma perfektu bihurtzeko.';
+	@override String get step2Item2Title => 'Edo erabili Forma automatikoen botoia';
+	@override String get step2Item2Body => 'Piztu barrako distira-botoia formak automatikoki zuzentzeko arkatza askatzean.';
+	@override String get step3Title => 'Pertsonalizatu zure erara';
+	@override String get step3Body => 'Evoruk pertsonalizazio-ezarpen asko ditu (keinuak, tresnak, gaia, interfazea eta gehiago) zure idazteko modura zehazki egokitzeko.';
+	@override String get step4Title => 'Sinkronizatu zure oharrak';
+	@override String get step4Body => 'Googlen saioa hasteak zure oharrak sinkronizatu eta babesten ditu gailuen artean. Guztiz aukerakoa da.';
 }
 
 // Path: evoru.notebook

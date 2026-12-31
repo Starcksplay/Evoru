@@ -10,16 +10,22 @@ void main() {
       'back',
       'next',
       'viewTutorial',
+      'signIn',
+      'optional',
       'step1Title',
-      'step1Body',
+      'step1Item1Title',
+      'step1Item1Body',
+      'step1Item2Title',
+      'step1Item2Body',
       'step2Title',
-      'step2Body',
+      'step2Item1Title',
+      'step2Item1Body',
+      'step2Item2Title',
+      'step2Item2Body',
       'step3Title',
       'step3Body',
       'step4Title',
       'step4Body',
-      'signIn',
-      'optional',
     ];
 
     test('all 28 locales have every tutorial key, non-empty', () {
@@ -63,12 +69,17 @@ void main() {
       expect(evoruShouldShowTutorial(evoruTutorialVersion + 1), isFalse);
     });
 
-    test('both final actions mark it as seen', () {
-      // "Sign in" and "Optional" both store evoruTutorialSeenValue().
-      final afterSignIn = evoruTutorialSeenValue();
-      final afterOptional = evoruTutorialSeenValue();
-      expect(evoruShouldShowTutorial(afterSignIn), isFalse);
-      expect(evoruShouldShowTutorial(afterOptional), isFalse);
+    test('every exit path marks it as seen', () {
+      // Skip, "Sign in", "Optional", and the Android back
+      // button/gesture (PopScope) all store the seen value, so the
+      // tutorial never reappears automatically after any of them.
+      for (final exit in EvoruTutorialExit.values) {
+        expect(
+          evoruShouldShowTutorial(evoruTutorialSeenValueAfter(exit)),
+          isFalse,
+          reason: '$exit must mark the tutorial as seen',
+        );
+      }
     });
   });
 }

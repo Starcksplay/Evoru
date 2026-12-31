@@ -890,17 +890,23 @@ class _Translations$evoru$tutorial$tr extends Translations$evoru$tutorial$en {
 	@override String get skip => 'Atla';
 	@override String get back => 'Geri';
 	@override String get next => 'İleri';
-	@override String get viewTutorial => 'Eğitimi gör';
-	@override String get step1Title => 'A4 Defterler ve Sonsuz Tahta';
-	@override String get step1Body => 'A4 defterler PDF dışa aktarımı için güvenli kenarlıklı düzenli sayfalara sahiptir. Sonsuz Tahta\'nın sınırı yoktur.';
-	@override String get step2Title => 'Akıllı şekiller ve hareketler';
-	@override String get step2Body => 'Otomatik şekilleri açın veya çizgi sonunda basılı tutarak çizgiler, bağlı oklar, paraboller, dalgalar ve { } [ ] ( ) oluşturun. Hızlı silmek için mürekkebin üzerini karalayın.';
-	@override String get step3Title => 'Hızlı tablolar ve hassas düzenleme';
-	@override String get step3Body => 'Bir dikdörtgenin içine çizgiler çizin, birlikte hareket eden bir tablo olarak yapışsınlar. Tutamaçlar uyum sağlar, kement döndürür, boyutlandırır ve sayfalar arası taşır, renk fırçası mürekkebi değiştirir.';
-	@override String get step4Title => 'Notlarınızı eşitleyin';
-	@override String get step4Body => 'Google ile giriş yapmak notları cihazlar arasında eşitler ve yedekler. İsteğe bağlıdır: Evoru hesapsız da tam çalışır.';
-	@override String get signIn => 'Giriş yap';
+	@override String get viewTutorial => 'Öğreticiyi gör';
+	@override String get signIn => 'Oturum aç';
 	@override String get optional => 'İsteğe bağlı';
+	@override String get step1Title => 'Hızlı hareketler';
+	@override String get step1Item1Title => 'Dokun ve kaydır';
+	@override String get step1Item1Body => 'Aracı değiştirmeden seçim yapmak için parmağınızla dokunup kaydırın.';
+	@override String get step1Item2Title => 'Silmek için üzerini çiz';
+	@override String get step1Item2Body => 'Anında silmek için herhangi bir çizginin üzerini çizin.';
+	@override String get step2Title => 'Akıllı şekiller';
+	@override String get step2Item1Title => 'Sabit tut';
+	@override String get step2Item1Body => 'Mükemmel bir şekle dönüştürmek için çizginin sonunda bir an durun.';
+	@override String get step2Item2Title => 'Veya Otomatik şekiller düğmesini kullanın';
+	@override String get step2Item2Body => 'Kalemi bıraktığınızda şekillerin otomatik düzeltilmesi için çubuktaki pırıltı düğmesini açın.';
+	@override String get step3Title => 'Size göre özelleştirin';
+	@override String get step3Body => 'Evoru, yazma biçiminize tam uyacak şekilde birçok özelleştirme ayarına sahiptir (hareketler, araçlar, tema, arayüz ve daha fazlası).';
+	@override String get step4Title => 'Notlarınızı senkronize edin';
+	@override String get step4Body => 'Google ile oturum açmak, notlarınızı cihazlar arasında senkronize eder ve yedekler. Tamamen isteğe bağlıdır.';
 }
 
 // Path: evoru.notebook

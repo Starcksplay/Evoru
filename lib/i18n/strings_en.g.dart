@@ -1451,35 +1451,53 @@ class Translations$evoru$tutorial$en {
 	/// en: 'View tutorial'
 	String get viewTutorial => 'View tutorial';
 
-	/// en: 'A4 notebooks and Infinite Whiteboard'
-	String get step1Title => 'A4 notebooks and Infinite Whiteboard';
-
-	/// en: 'A4 notebooks keep ordered pages with safe margins for PDF export. The Infinite Whiteboard has no limits: spread ideas anywhere.'
-	String get step1Body => 'A4 notebooks keep ordered pages with safe margins for PDF export. The Infinite Whiteboard has no limits: spread ideas anywhere.';
-
-	/// en: 'Smart shapes and gestures'
-	String get step2Title => 'Smart shapes and gestures';
-
-	/// en: 'Turn on Auto-shapes or hold at the end of a stroke (Hold-to-Snap) to make lines, linked arrows, parabolas, waves and { } [ ] ( ) delimiters. Scribble over ink to erase it fast.'
-	String get step2Body => 'Turn on Auto-shapes or hold at the end of a stroke (Hold-to-Snap) to make lines, linked arrows, parabolas, waves and { } [ ] ( ) delimiters. Scribble over ink to erase it fast.';
-
-	/// en: 'Quick tables and precise editing'
-	String get step3Title => 'Quick tables and precise editing';
-
-	/// en: 'Draw lines inside a rectangle and they snap into a table that moves together. Handles adapt to the shape size, the lasso rotates, resizes and moves between pages, and the recolor pen changes ink color.'
-	String get step3Body => 'Draw lines inside a rectangle and they snap into a table that moves together. Handles adapt to the shape size, the lasso rotates, resizes and moves between pages, and the recolor pen changes ink color.';
-
-	/// en: 'Sync your notes'
-	String get step4Title => 'Sync your notes';
-
-	/// en: 'Signing in with Google syncs and backs up your notes across devices. It is optional: Evoru works fully without an account.'
-	String get step4Body => 'Signing in with Google syncs and backs up your notes across devices. It is optional: Evoru works fully without an account.';
-
 	/// en: 'Sign in'
 	String get signIn => 'Sign in';
 
 	/// en: 'Optional'
 	String get optional => 'Optional';
+
+	/// en: 'Quick gestures'
+	String get step1Title => 'Quick gestures';
+
+	/// en: 'Tap and slide'
+	String get step1Item1Title => 'Tap and slide';
+
+	/// en: 'Tap and slide with your finger to select without switching tools.'
+	String get step1Item1Body => 'Tap and slide with your finger to select without switching tools.';
+
+	/// en: 'Scratch to erase'
+	String get step1Item2Title => 'Scratch to erase';
+
+	/// en: 'Scratch over any stroke to erase it instantly.'
+	String get step1Item2Body => 'Scratch over any stroke to erase it instantly.';
+
+	/// en: 'Smart shapes'
+	String get step2Title => 'Smart shapes';
+
+	/// en: 'Hold still'
+	String get step2Item1Title => 'Hold still';
+
+	/// en: 'Stay still for a moment at the end of the stroke to turn it into a perfect shape.'
+	String get step2Item1Body => 'Stay still for a moment at the end of the stroke to turn it into a perfect shape.';
+
+	/// en: 'Or use the Auto-shapes button'
+	String get step2Item2Title => 'Or use the Auto-shapes button';
+
+	/// en: 'Turn on the sparkles button in the toolbar so shapes are corrected automatically when you lift the pen.'
+	String get step2Item2Body => 'Turn on the sparkles button in the toolbar so shapes are corrected automatically when you lift the pen.';
+
+	/// en: 'Make it yours'
+	String get step3Title => 'Make it yours';
+
+	/// en: 'Evoru has many customization settings (gestures, tools, theme, interface, and more) to adapt it exactly to how you write.'
+	String get step3Body => 'Evoru has many customization settings (gestures, tools, theme, interface, and more) to adapt it exactly to how you write.';
+
+	/// en: 'Sync your notes'
+	String get step4Title => 'Sync your notes';
+
+	/// en: 'Signing in with Google syncs and backs up your notes across devices. It is completely optional.'
+	String get step4Body => 'Signing in with Google syncs and backs up your notes across devices. It is completely optional.';
 }
 
 // Path: evoru.notebook

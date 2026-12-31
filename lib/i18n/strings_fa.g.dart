@@ -889,16 +889,22 @@ class _Translations$evoru$tutorial$fa extends Translations$evoru$tutorial$en {
 	@override String get back => 'بازگشت';
 	@override String get next => 'بعدی';
 	@override String get viewTutorial => 'مشاهده آموزش';
-	@override String get step1Title => 'دفترهای A4 و تخته بی‌نهایت';
-	@override String get step1Body => 'دفترهای A4 صفحه‌های مرتب با حاشیه امن برای خروجی PDF دارند. تخته بی‌نهایت محدودیتی ندارد: ایده‌ها را هر جا پخش کنید.';
-	@override String get step2Title => 'شکل‌های هوشمند و حرکت‌ها';
-	@override String get step2Body => 'شکل‌های خودکار را روشن کنید یا در پایان خط نگه دارید تا خط، پیکان پیوندی، سهمی، موج و جداکننده‌های { } [ ] ( ) بسازید. روی جوهر خط بکشید تا سریع پاک شود.';
-	@override String get step3Title => 'جدول‌های سریع و ویرایش دقیق';
-	@override String get step3Body => 'داخل یک مستطیل خط بکشید تا مانند جدولی چسبیده با هم حرکت کنند. دسته‌ها با اندازه سازگار می‌شوند، کمند می‌چرخاند، اندازه را تغییر می‌دهد و بین صفحه‌ها جابه‌جا می‌کند و قلم رنگ، رنگ جوهر را عوض می‌کند.';
-	@override String get step4Title => 'همگام‌سازی یادداشت‌ها';
-	@override String get step4Body => 'ورود با Google یادداشت‌ها را بین دستگاه‌ها همگام و پشتیبان‌گیری می‌کند. اختیاری است: Evoru بدون حساب هم کامل کار می‌کند.';
 	@override String get signIn => 'ورود';
 	@override String get optional => 'اختیاری';
+	@override String get step1Title => 'حرکت‌های سریع';
+	@override String get step1Item1Title => 'لمس و کشیدن';
+	@override String get step1Item1Body => 'با انگشت لمس کنید و بکشید تا بدون تغییر ابزار انتخاب کنید.';
+	@override String get step1Item2Title => 'خط زدن برای پاک کردن';
+	@override String get step1Item2Body => 'روی هر خطی خط بزنید تا فوراً پاک شود.';
+	@override String get step2Title => 'شکل‌های هوشمند';
+	@override String get step2Item1Title => 'ثابت نگه دارید';
+	@override String get step2Item1Body => 'در پایان خط لحظه‌ای ثابت بمانید تا به شکلی بی‌نقص تبدیل شود.';
+	@override String get step2Item2Title => 'یا از دکمه شکل‌های خودکار استفاده کنید';
+	@override String get step2Item2Body => 'دکمه برق‌برقی نوار را روشن کنید تا هنگام برداشتن قلم، شکل‌ها خودکار اصلاح شوند.';
+	@override String get step3Title => 'آن را به سلیقه خودتان تنظیم کنید';
+	@override String get step3Body => 'Evoru تنظیمات شخصی‌سازی زیادی دارد (حرکت‌ها، ابزارها، پوسته، رابط کاربری و بیشتر) تا دقیقاً با شیوه نوشتن شما هماهنگ شود.';
+	@override String get step4Title => 'یادداشت‌هایتان را همگام کنید';
+	@override String get step4Body => 'ورود با Google یادداشت‌های شما را میان دستگاه‌ها همگام و پشتیبان‌گیری می‌کند. کاملاً اختیاری است.';
 }
 
 // Path: evoru.notebook

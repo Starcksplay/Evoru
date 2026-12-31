@@ -891,16 +891,22 @@ class _Translations$evoru$tutorial$pl extends Translations$evoru$tutorial$en {
 	@override String get back => 'Wstecz';
 	@override String get next => 'Dalej';
 	@override String get viewTutorial => 'Zobacz samouczek';
-	@override String get step1Title => 'Zeszyty A4 i Nieskończona Tablica';
-	@override String get step1Body => 'Zeszyty A4 mają uporządkowane strony z bezpiecznymi marginesami do eksportu PDF. Nieskończona Tablica nie ma granic.';
-	@override String get step2Title => 'Inteligentne kształty i gesty';
-	@override String get step2Body => 'Włącz automatyczne kształty lub przytrzymaj na końcu kreski, aby tworzyć linie, połączone strzałki, parabole, fale i ograniczniki { } [ ] ( ). Przekreśl tusz, aby szybko wymazać.';
-	@override String get step3Title => 'Szybkie tabele i precyzyjna edycja';
-	@override String get step3Body => 'Narysuj linie w prostokącie, a połączą się w tabelę poruszającą się razem. Uchwyty dostosowują się, lasso obraca, zmienia rozmiar i przenosi między stronami, a pędzel zmienia kolor.';
-	@override String get step4Title => 'Synchronizuj notatki';
-	@override String get step4Body => 'Logowanie przez Google synchronizuje i tworzy kopię notatek między urządzeniami. To opcjonalne: Evoru działa bez konta.';
 	@override String get signIn => 'Zaloguj się';
 	@override String get optional => 'Opcjonalne';
+	@override String get step1Title => 'Szybkie gesty';
+	@override String get step1Item1Title => 'Dotknij i przesuń';
+	@override String get step1Item1Body => 'Dotknij i przesuń palcem, aby zaznaczać bez zmiany narzędzia.';
+	@override String get step1Item2Title => 'Przekreśl, aby usunąć';
+	@override String get step1Item2Body => 'Przekreśl dowolny ruch, aby natychmiast go usunąć.';
+	@override String get step2Title => 'Inteligentne kształty';
+	@override String get step2Item1Title => 'Przytrzymaj w miejscu';
+	@override String get step2Item1Body => 'Zatrzymaj się na chwilę na końcu ruchu, aby zamienić go w idealny kształt.';
+	@override String get step2Item2Title => 'Lub użyj przycisku Auto-kształty';
+	@override String get step2Item2Body => 'Włącz przycisk z iskierkami na pasku, aby kształty poprawiały się automatycznie po podniesieniu rysika.';
+	@override String get step3Title => 'Dostosuj po swojemu';
+	@override String get step3Body => 'Evoru ma wiele ustawień personalizacji (gesty, narzędzia, motyw, interfejs i więcej), aby dopasować je dokładnie do sposobu pisania.';
+	@override String get step4Title => 'Synchronizuj notatki';
+	@override String get step4Body => 'Logowanie przez Google synchronizuje i tworzy kopię zapasową notatek między urządzeniami. Jest całkowicie opcjonalne.';
 }
 
 // Path: evoru.notebook

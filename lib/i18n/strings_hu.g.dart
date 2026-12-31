@@ -891,16 +891,22 @@ class _Translations$evoru$tutorial$hu extends Translations$evoru$tutorial$en {
 	@override String get back => 'Vissza';
 	@override String get next => 'Tovább';
 	@override String get viewTutorial => 'Útmutató megtekintése';
-	@override String get step1Title => 'A4 füzetek és Végtelen Tábla';
-	@override String get step1Body => 'Az A4 füzetek rendezett oldalakat és PDF-exporthoz biztonságos margókat adnak. A Végtelen Táblának nincsenek határai.';
-	@override String get step2Title => 'Okos alakzatok és gesztusok';
-	@override String get step2Body => 'Kapcsold be az automatikus alakzatokat, vagy tartsd a vonás végén vonalak, kapcsolt nyilak, parabolák, hullámok és { } [ ] ( ) létrehozásához. Firkálj a tintára a gyors törléshez.';
-	@override String get step3Title => 'Gyors táblázatok és pontos szerkesztés';
-	@override String get step3Body => 'Rajzolj vonalakat egy téglalapba, és együtt mozgó táblázattá állnak össze. A fogantyúk alkalmazkodnak, a lasszó forgat, méretez és oldalak között mozgat, az ecset színt vált.';
-	@override String get step4Title => 'Jegyzetek szinkronizálása';
-	@override String get step4Body => 'A Google-bejelentkezés szinkronizálja és menti a jegyzeteket az eszközök között. Nem kötelező: az Evoru fiók nélkül is működik.';
 	@override String get signIn => 'Bejelentkezés';
-	@override String get optional => 'Nem kötelező';
+	@override String get optional => 'Opcionális';
+	@override String get step1Title => 'Gyors mozdulatok';
+	@override String get step1Item1Title => 'Érintés és csúsztatás';
+	@override String get step1Item1Body => 'Érintsd meg és csúsztasd az ujjadat a kijelöléshez eszközváltás nélkül.';
+	@override String get step1Item2Title => 'Áthúzás a törléshez';
+	@override String get step1Item2Body => 'Húzz át bármely vonalat, hogy azonnal töröld.';
+	@override String get step2Title => 'Okos alakzatok';
+	@override String get step2Item1Title => 'Tartsd mozdulatlanul';
+	@override String get step2Item1Body => 'Maradj mozdulatlan egy pillanatra a vonal végén, hogy tökéletes alakzattá váljon.';
+	@override String get step2Item2Title => 'Vagy használd az Automatikus alakzatok gombot';
+	@override String get step2Item2Body => 'Kapcsold be a csillogó gombot a sávban, hogy az alakzatok automatikusan javuljanak a toll felemelésekor.';
+	@override String get step3Title => 'Szabd magadra';
+	@override String get step3Body => 'Az Evoru sok testreszabási beállítással rendelkezik (mozdulatok, eszközök, téma, felület és más), hogy pontosan az írásmódodhoz igazodjon.';
+	@override String get step4Title => 'Szinkronizáld a jegyzeteidet';
+	@override String get step4Body => 'A Google-bejelentkezés szinkronizálja és biztonsági másolatot készít a jegyzeteidről az eszközök között. Teljesen opcionális.';
 }
 
 // Path: evoru.notebook

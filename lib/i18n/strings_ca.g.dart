@@ -850,20 +850,26 @@ class _Translations$evoru$tutorial$ca extends Translations$evoru$tutorial$en {
 	final TranslationsCa _root; // ignore: unused_field
 
 	// Translations
-	@override String get skip => 'Saltar';
+	@override String get skip => 'Omet';
 	@override String get back => 'Enrere';
 	@override String get next => 'Següent';
 	@override String get viewTutorial => 'Veure el tutorial';
-	@override String get step1Title => 'Quaderns A4 i Pissarra Infinita';
-	@override String get step1Body => 'Els quaderns A4 tenen pàgines ordenades amb marges segurs per exportar a PDF. La Pissarra Infinita no té límits.';
-	@override String get step2Title => 'Formes intel·ligents i gestos';
-	@override String get step2Body => 'Activa les formes automàtiques o mantén al final del traç per crear línies, fletxes enllaçades, paràboles, ones i delimitadors { } [ ] ( ). Ratlla la tinta per esborrar ràpid.';
-	@override String get step3Title => 'Taules ràpides i edició precisa';
-	@override String get step3Body => 'Dibuixa línies dins un rectangle i s\'imantaran com una taula que es mou junta. Els mànecs s\'adapten, el llaç gira, redimensiona i mou entre pàgines, i el pinzell canvia el color.';
-	@override String get step4Title => 'Sincronitza les notes';
-	@override String get step4Body => 'Iniciar sessió amb Google sincronitza i fa còpia de les notes entre dispositius. És opcional: Evoru funciona sense compte.';
-	@override String get signIn => 'Iniciar sessió';
+	@override String get signIn => 'Inicia sessió';
 	@override String get optional => 'Opcional';
+	@override String get step1Title => 'Gestos ràpids';
+	@override String get step1Item1Title => 'Tocar i lliscar';
+	@override String get step1Item1Body => 'Toca i llisca amb el dit per seleccionar sense canviar d\'eina.';
+	@override String get step1Item2Title => 'Ratllar per esborrar';
+	@override String get step1Item2Body => 'Ratlla sobre qualsevol traç per esborrar-lo a l\'instant.';
+	@override String get step2Title => 'Formes intel·ligents';
+	@override String get step2Item1Title => 'Quedar-se quiet';
+	@override String get step2Item1Body => 'Queda\'t quiet un instant al final del traç per convertir-lo en una forma perfecta.';
+	@override String get step2Item2Title => 'O fes servir el botó de formes automàtiques';
+	@override String get step2Item2Body => 'Activa el botó de brillantors de la barra perquè corregeixi les formes automàticament en aixecar el llapis.';
+	@override String get step3Title => 'Personalitza\'l a la teva manera';
+	@override String get step3Body => 'Evoru té molts ajustos de personalització (gestos, eines, tema, interfície i més) per adaptar-lo exactament a com escrius.';
+	@override String get step4Title => 'Sincronitza les teves notes';
+	@override String get step4Body => 'Iniciar sessió amb Google sincronitza i fa còpia de seguretat de les teves notes entre dispositius. És totalment opcional.';
 }
 
 // Path: evoru.notebook

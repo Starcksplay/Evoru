@@ -891,16 +891,22 @@ class _Translations$evoru$tutorial$nl extends Translations$evoru$tutorial$en {
 	@override String get back => 'Terug';
 	@override String get next => 'Volgende';
 	@override String get viewTutorial => 'Tutorial bekijken';
-	@override String get step1Title => 'A4-schriften en Oneindig Bord';
-	@override String get step1Body => 'A4-schriften hebben geordende pagina\'s met veilige randen voor PDF-export. Het Oneindig Bord heeft geen grenzen.';
-	@override String get step2Title => 'Slimme vormen en gebaren';
-	@override String get step2Body => 'Zet automatische vormen aan of houd aan het einde van een streek vast voor lijnen, verbonden pijlen, parabolen, golven en { } [ ] ( ). Kras over inkt om snel te wissen.';
-	@override String get step3Title => 'Snelle tabellen en precies bewerken';
-	@override String get step3Body => 'Teken lijnen in een rechthoek en ze klikken vast als tabel die samen beweegt. Handgrepen passen zich aan, de lasso draait, schaalt en verplaatst tussen pagina\'s, en het kleurenpenseel kleurt inkt opnieuw.';
-	@override String get step4Title => 'Synchroniseer notities';
-	@override String get step4Body => 'Inloggen met Google synchroniseert en back-upt notities tussen apparaten. Optioneel: Evoru werkt volledig zonder account.';
 	@override String get signIn => 'Inloggen';
 	@override String get optional => 'Optioneel';
+	@override String get step1Title => 'Snelle gebaren';
+	@override String get step1Item1Title => 'Tikken en vegen';
+	@override String get step1Item1Body => 'Tik en veeg met je vinger om te selecteren zonder van tool te wisselen.';
+	@override String get step1Item2Title => 'Doorstrepen om te wissen';
+	@override String get step1Item2Body => 'Streep over een lijn om deze direct te wissen.';
+	@override String get step2Title => 'Slimme vormen';
+	@override String get step2Item1Title => 'Even stilhouden';
+	@override String get step2Item1Body => 'Blijf aan het einde van de lijn even stil om er een perfecte vorm van te maken.';
+	@override String get step2Item2Title => 'Of gebruik de knop voor automatische vormen';
+	@override String get step2Item2Body => 'Zet de glitterknop in de balk aan om vormen automatisch te corrigeren als je de pen loslaat.';
+	@override String get step3Title => 'Pas het aan zoals jij wilt';
+	@override String get step3Body => 'Evoru heeft veel aanpassingsinstellingen (gebaren, tools, thema, interface en meer) om het precies aan je schrijfstijl aan te passen.';
+	@override String get step4Title => 'Synchroniseer je notities';
+	@override String get step4Body => 'Inloggen met Google synchroniseert en maakt een back-up van je notities tussen apparaten. Het is volledig optioneel.';
 }
 
 // Path: evoru.notebook

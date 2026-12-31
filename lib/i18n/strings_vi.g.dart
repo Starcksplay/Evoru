@@ -891,16 +891,22 @@ class _Translations$evoru$tutorial$vi extends Translations$evoru$tutorial$en {
 	@override String get back => 'Quay lại';
 	@override String get next => 'Tiếp theo';
 	@override String get viewTutorial => 'Xem hướng dẫn';
-	@override String get step1Title => 'Sổ A4 và Bảng Vô Hạn';
-	@override String get step1Body => 'Sổ A4 có trang gọn gàng với lề an toàn để xuất PDF. Bảng Vô Hạn không có giới hạn.';
-	@override String get step2Title => 'Hình thông minh và cử chỉ';
-	@override String get step2Body => 'Bật hình tự động hoặc giữ ở cuối nét để tạo đường thẳng, mũi tên liên kết, parabol, sóng và dấu { } [ ] ( ). Gạch lên mực để xóa nhanh.';
-	@override String get step3Title => 'Bảng nhanh và chỉnh sửa chính xác';
-	@override String get step3Body => 'Vẽ đường trong hình chữ nhật và chúng sẽ dính thành bảng di chuyển cùng nhau. Tay cầm tự thích ứng, dây thòng lọng xoay, đổi kích thước và chuyển trang, cọ màu đổi màu mực.';
-	@override String get step4Title => 'Đồng bộ ghi chú';
-	@override String get step4Body => 'Đăng nhập bằng Google đồng bộ và sao lưu ghi chú giữa các thiết bị. Tùy chọn: Evoru hoạt động đầy đủ không cần tài khoản.';
 	@override String get signIn => 'Đăng nhập';
 	@override String get optional => 'Tùy chọn';
+	@override String get step1Title => 'Cử chỉ nhanh';
+	@override String get step1Item1Title => 'Chạm và vuốt';
+	@override String get step1Item1Body => 'Chạm và vuốt bằng ngón tay để chọn mà không cần đổi công cụ.';
+	@override String get step1Item2Title => 'Gạch để xóa';
+	@override String get step1Item2Body => 'Gạch qua bất kỳ nét nào để xóa ngay lập tức.';
+	@override String get step2Title => 'Hình dạng thông minh';
+	@override String get step2Item1Title => 'Giữ yên';
+	@override String get step2Item1Body => 'Giữ yên một lúc ở cuối nét để biến nó thành hình dạng hoàn hảo.';
+	@override String get step2Item2Title => 'Hoặc dùng nút Tự động tạo hình';
+	@override String get step2Item2Body => 'Bật nút lấp lánh trên thanh để hình dạng tự động được chỉnh khi bạn nhấc bút.';
+	@override String get step3Title => 'Tùy chỉnh theo cách của bạn';
+	@override String get step3Body => 'Evoru có nhiều tùy chọn cá nhân hóa (cử chỉ, công cụ, chủ đề, giao diện và hơn nữa) để phù hợp chính xác với cách bạn viết.';
+	@override String get step4Title => 'Đồng bộ ghi chú';
+	@override String get step4Body => 'Đăng nhập bằng Google sẽ đồng bộ và sao lưu ghi chú của bạn giữa các thiết bị. Hoàn toàn tùy chọn.';
 }
 
 // Path: evoru.notebook

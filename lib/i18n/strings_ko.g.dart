@@ -890,16 +890,22 @@ class _Translations$evoru$tutorial$ko extends Translations$evoru$tutorial$en {
 	@override String get back => '뒤로';
 	@override String get next => '다음';
 	@override String get viewTutorial => '튜토리얼 보기';
-	@override String get step1Title => 'A4 노트와 무한 화이트보드';
-	@override String get step1Body => 'A4 노트는 PDF 내보내기에 안전한 여백의 정돈된 페이지입니다. 무한 화이트보드는 경계가 없습니다.';
-	@override String get step2Title => '스마트 도형과 제스처';
-	@override String get step2Body => '자동 도형을 켜거나 획 끝에서 길게 누르면 선, 연결된 화살표, 포물선, 파형, { } [ ] ( )를 만들 수 있습니다. 잉크 위에 휘갈기면 빠르게 지워집니다.';
-	@override String get step3Title => '빠른 표와 정밀 편집';
-	@override String get step3Body => '직사각형 안에 선을 그리면 함께 움직이는 표로 붙습니다. 핸들은 크기에 맞게 조정되고, 올가미로 회전·크기 조정·페이지 이동을 하며, 색상 브러시로 잉크 색을 바꿉니다.';
-	@override String get step4Title => '노트 동기화';
-	@override String get step4Body => 'Google로 로그인하면 기기 간 노트를 동기화하고 백업합니다. 선택 사항입니다. Evoru는 계정 없이도 완전히 작동합니다.';
 	@override String get signIn => '로그인';
 	@override String get optional => '선택 사항';
+	@override String get step1Title => '빠른 제스처';
+	@override String get step1Item1Title => '탭하고 밀기';
+	@override String get step1Item1Body => '손가락으로 탭하고 밀면 도구를 바꾸지 않고 선택할 수 있습니다.';
+	@override String get step1Item2Title => '긋고 지우기';
+	@override String get step1Item2Body => '어떤 획 위든 긋으면 즉시 지워집니다.';
+	@override String get step2Title => '스마트 도형';
+	@override String get step2Item1Title => '잠시 멈추기';
+	@override String get step2Item1Body => '획의 끝에서 잠시 멈추면 완벽한 도형으로 바뀝니다.';
+	@override String get step2Item2Title => '또는 자동 도형 버튼 사용';
+	@override String get step2Item2Body => '바의 반짝이 버튼을 켜면 펜을 뗄 때 도형이 자동으로 다듬어집니다.';
+	@override String get step3Title => '내 방식대로 맞춤 설정';
+	@override String get step3Body => 'Evoru에는 제스처, 도구, 테마, 인터페이스 등 다양한 맞춤 설정이 있어 글쓰기 방식에 딱 맞게 조정할 수 있습니다.';
+	@override String get step4Title => '노트 동기화';
+	@override String get step4Body => 'Google로 로그인하면 기기 간에 노트를 동기화하고 백업할 수 있습니다. 완전히 선택 사항입니다.';
 }
 
 // Path: evoru.notebook

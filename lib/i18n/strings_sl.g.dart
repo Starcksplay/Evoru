@@ -890,17 +890,23 @@ class _Translations$evoru$tutorial$sl extends Translations$evoru$tutorial$en {
 	@override String get skip => 'Preskoči';
 	@override String get back => 'Nazaj';
 	@override String get next => 'Naprej';
-	@override String get viewTutorial => 'Ogled vadnice';
-	@override String get step1Title => 'Zvezki A4 in Neskončna tabla';
-	@override String get step1Body => 'Zvezki A4 imajo urejene strani z varnimi robovi za izvoz v PDF. Neskončna tabla nima meja.';
-	@override String get step2Title => 'Pametne oblike in kretnje';
-	@override String get step2Body => 'Vklopite samodejne oblike ali pridržite na koncu poteze za črte, povezane puščice, parabole, valove in ločila { } [ ] ( ). Prečrtajte črnilo za hitro brisanje.';
-	@override String get step3Title => 'Hitre tabele in natančno urejanje';
-	@override String get step3Body => 'Narišite črte v pravokotnik in se bodo pritrdile kot tabela, ki se premika skupaj. Ročaji se prilagodijo, laso vrti, spreminja velikost in premika med stranmi, čopič pa spremeni barvo.';
-	@override String get step4Title => 'Sinhronizacija zapiskov';
-	@override String get step4Body => 'Prijava z Googlom sinhronizira in varnostno kopira zapiske med napravami. Ni obvezno: Evoru deluje tudi brez računa.';
+	@override String get viewTutorial => 'Oglej si vodič';
 	@override String get signIn => 'Prijava';
 	@override String get optional => 'Neobvezno';
+	@override String get step1Title => 'Hitre geste';
+	@override String get step1Item1Title => 'Dotik in drsenje';
+	@override String get step1Item1Body => 'Dotaknite se in podrsajte s prstom, da izberete brez zamenjave orodja.';
+	@override String get step1Item2Title => 'Prečrtaj za brisanje';
+	@override String get step1Item2Body => 'Prečrtajte katero koli potezo, da jo takoj izbrišete.';
+	@override String get step2Title => 'Pametne oblike';
+	@override String get step2Item1Title => 'Zadržite pri miru';
+	@override String get step2Item1Body => 'Na koncu poteze se za trenutek ustavite, da jo spremenite v popolno obliko.';
+	@override String get step2Item2Title => 'Ali uporabite gumb Samodejne oblike';
+	@override String get step2Item2Body => 'Vklopite gumb z bleščicami v vrstici, da se oblike samodejno popravijo, ko spustite pisalo.';
+	@override String get step3Title => 'Prilagodite po svoje';
+	@override String get step3Body => 'Evoru ima veliko nastavitev za prilagajanje (geste, orodja, tema, vmesnik in več), da ga natančno prilagodite svojemu načinu pisanja.';
+	@override String get step4Title => 'Sinhronizirajte zapiske';
+	@override String get step4Body => 'Prijava z Googlom sinhronizira zapiske med napravami in naredi varnostno kopijo. Je povsem neobvezna.';
 }
 
 // Path: evoru.notebook

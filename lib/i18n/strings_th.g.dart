@@ -889,17 +889,23 @@ class _Translations$evoru$tutorial$th extends Translations$evoru$tutorial$en {
 	@override String get skip => 'ข้าม';
 	@override String get back => 'ย้อนกลับ';
 	@override String get next => 'ถัดไป';
-	@override String get viewTutorial => 'ดูบทช่วยสอน';
-	@override String get step1Title => 'สมุด A4 และกระดานไม่จำกัด';
-	@override String get step1Body => 'สมุด A4 มีหน้าที่เป็นระเบียบพร้อมขอบปลอดภัยสำหรับส่งออก PDF กระดานไม่จำกัดไม่มีขอบเขต';
-	@override String get step2Title => 'รูปทรงอัจฉริยะและท่าทาง';
-	@override String get step2Body => 'เปิดรูปทรงอัตโนมัติหรือกดค้างที่ปลายเส้นเพื่อสร้างเส้น ลูกศรเชื่อม พาราโบลา คลื่น และตัวคั่น { } [ ] ( ) ขีดทับหมึกเพื่อลบอย่างรวดเร็ว';
-	@override String get step3Title => 'ตารางด่วนและแก้ไขแม่นยำ';
-	@override String get step3Body => 'วาดเส้นในสี่เหลี่ยมแล้วเส้นจะติดเป็นตารางที่เคลื่อนไปด้วยกัน มือจับปรับตามขนาด บ่วงหมุน ปรับขนาด และย้ายระหว่างหน้า และแปรงสีเปลี่ยนสีหมึก';
-	@override String get step4Title => 'ซิงค์โน้ตของคุณ';
-	@override String get step4Body => 'การเข้าสู่ระบบด้วย Google จะซิงค์และสำรองโน้ตระหว่างอุปกรณ์ เป็นตัวเลือก: Evoru ทำงานได้เต็มที่โดยไม่มีบัญชี';
+	@override String get viewTutorial => 'ดูบทแนะนำ';
 	@override String get signIn => 'เข้าสู่ระบบ';
-	@override String get optional => 'ตัวเลือก';
+	@override String get optional => 'ไม่บังคับ';
+	@override String get step1Title => 'ท่าทางด่วน';
+	@override String get step1Item1Title => 'แตะแล้วปัด';
+	@override String get step1Item1Body => 'แตะและปัดด้วยนิ้วเพื่อเลือกโดยไม่ต้องเปลี่ยนเครื่องมือ';
+	@override String get step1Item2Title => 'ขีดฆ่าเพื่อลบ';
+	@override String get step1Item2Body => 'ขีดทับเส้นใดก็ได้เพื่อลบออกทันที';
+	@override String get step2Title => 'รูปทรงอัจฉริยะ';
+	@override String get step2Item1Title => 'ค้างไว้เฉย ๆ';
+	@override String get step2Item1Body => 'หยุดนิ่งชั่วขณะเมื่อสิ้นสุดเส้นเพื่อเปลี่ยนให้เป็นรูปทรงที่สมบูรณ์แบบ';
+	@override String get step2Item2Title => 'หรือใช้ปุ่มรูปทรงอัตโนมัติ';
+	@override String get step2Item2Body => 'เปิดปุ่มประกายในแถบเพื่อให้รูปทรงถูกแก้ไขอัตโนมัติเมื่อยกปากกา';
+	@override String get step3Title => 'ปรับแต่งตามสไตล์ของคุณ';
+	@override String get step3Body => 'Evoru มีการตั้งค่าปรับแต่งมากมาย (ท่าทาง เครื่องมือ ธีม อินเทอร์เฟซ และอื่น ๆ) เพื่อให้เหมาะกับวิธีเขียนของคุณพอดี';
+	@override String get step4Title => 'ซิงค์โน้ตของคุณ';
+	@override String get step4Body => 'การเข้าสู่ระบบด้วย Google จะซิงค์และสำรองโน้ตของคุณระหว่างอุปกรณ์ เป็นตัวเลือกที่ไม่บังคับเลย';
 }
 
 // Path: evoru.notebook
