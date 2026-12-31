@@ -390,6 +390,7 @@ class Pen extends Tool {
     if (stroke == null) return null;
 
     stroke.isActivelyDrawing = false;
+    stroke.finishedAt = DateTime.now();
     if (!stroke.options.isComplete) {
       stroke
         ..options.isComplete = true

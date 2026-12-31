@@ -541,6 +541,24 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     };
   }
 
+  /// If [shape] is a parabola sharing an endpoint with an existing
+  /// same-side parabola, connect them into one sine-like shape with a
+  /// junction max/min handle. Returns (shapeToAdd, removedParabola).
+  (EditableShape, EditableParabola?) _maybeConnectParabola(
+    EditableShapesController controller,
+    EditableShape shape,
+    double scale,
+  ) {
+    if (shape is! EditableParabola) return (shape, null);
+    final connected = controller.tryConnectParabola(
+      shape,
+      tolerance: 40.0 / scale,
+      id: 'shape_${++_nextEditableShapeId}',
+    );
+    if (connected == null) return (shape, null);
+    return (connected.$1, connected.$2);
+  }
+
   void _triggerHoldToSnap(EditorPage page) {
     if (!stows.evoruShapeAssistantEnabled.value ||
         !mounted ||
@@ -556,7 +574,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       );
       if (detected == null) return;
 
-      final shape = _buildEditableShapeFromDetected(detected, stroke);
+      var shape = _buildEditableShapeFromDetected(detected, stroke);
 
       stroke
         ..options.isComplete = true
@@ -564,7 +582,21 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       Pen.currentStroke = null;
       final controller = page.editableShapesController;
       controller.snapNewShapeToNeighbors(shape);
+      final (connectedShape, removedParabola) = _maybeConnectParabola(
+        controller,
+        shape,
+        _transformationController.value.approxScale,
+      );
+      shape = connectedShape;
       controller.addShape(shape);
+      if (removedParabola != null) {
+        history.recordChange(
+          HistoricShapeDelete(
+            pageIndex: dragPageIndex!,
+            shapes: [removedParabola.clone()],
+          ),
+        );
+      }
       controller.beginLiveAdjustAfterSnap(
         shape,
         handleIndex: shape is EditableLine ? 1 : null,
@@ -1212,7 +1244,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       final page = coreInfo.pages[pageIdx];
       final localPos = page.renderBox!.globalToLocal(details.focalPoint);
       final scale = _transformationController.value.approxScale;
-      if (page.editableShapesController.onPointerDown(localPos, scale, kind)) {
+      if ((page.editableShapesController
+              ..mirrorHandles = stows.evoruMirrorShapeHandles.value)
+          .onPointerDown(localPos, scale, kind)) {
         _editingEditableShape = true;
         _editableShapePageIndex = pageIdx;
         dragPageIndex = pageIdx;
@@ -1264,7 +1298,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
     if ((currentTool is Pen && currentTool is! Highlighter) ||
         (currentTool is Select && !Select.currentSelect.doneSelecting)) {
-      if (page.editableShapesController.onPointerDown(position, scale, kind)) {
+      if ((page.editableShapesController
+              ..mirrorHandles = stows.evoruMirrorShapeHandles.value)
+          .onPointerDown(position, scale, kind)) {
         _editingEditableShape = true;
         _editableShapePageIndex = dragPageIndex;
         _cancelHoldToSnap();
@@ -1974,6 +2010,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         if (stows.evoruAutoShapeOnLift.value &&
             currentTool is! Highlighter &&
             currentTool is! ShapePen) {
+          newStroke.finishedAt ??= DateTime.now();
           // Shaft/V may already have auto-snapped to EditableLine /
           // EditableChevron: combine those too, otherwise palo+V in a
           // notebook almost never assembled (each part snapped alone).
@@ -1994,6 +2031,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 : ShapeRecognizer.tryRecognizeMultiStrokeArrow(
                     [...recentShapes.map(polyOf), newStroke.rawCenterPoints],
                     scale: _transformationController.value.approxScale,
+                    strokeTimes: [
+                      for (final sh in recentShapes) sh.createdAt,
+                      newStroke.finishedAt,
+                    ],
                   );
             if (shapeMatch != null) {
               final consume = shapeMatch.consumedStrokeCount - 1;
@@ -2040,6 +2081,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 newStroke.rawCenterPoints,
               ],
               scale: _transformationController.value.approxScale,
+              strokeTimes: [
+                for (final st in recent) st.finishedAt,
+                newStroke.finishedAt,
+              ],
             );
             if (match != null) {
               final consumePrev = match.consumedStrokeCount - 1;
@@ -2085,16 +2130,30 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             detected = null;
           }
           if (detected != null) {
-            final shape = _buildEditableShapeFromDetected(detected, newStroke);
+            var shape = _buildEditableShapeFromDetected(detected, newStroke);
             createPage(newStroke.pageIndex);
             page.editableShapesController.snapNewShapeToNeighbors(shape);
+            final (connectedShape, removedParabola) = _maybeConnectParabola(
+              page.editableShapesController,
+              shape,
+              _transformationController.value.approxScale,
+            );
+            shape = connectedShape;
             page.editableShapesController.addShape(shape);
+            if (removedParabola != null) {
+              history.recordChange(
+                HistoricShapeDelete(
+                  pageIndex: newStroke.pageIndex,
+                  shapes: [removedParabola.clone()],
+                ),
+              );
+            }
             page.editableShapesController.selectedShape = shape;
             page.redrawStrokes();
             history.recordChange(HistoricAdd(strokes: [newStroke], images: []));
             history.recordChange(
               HistoricShapeConvert(
-                pageIndex: dragPageIndex!,
+                pageIndex: newStroke.pageIndex,
                 rawStroke: newStroke,
                 shape: shape.clone(),
               ),

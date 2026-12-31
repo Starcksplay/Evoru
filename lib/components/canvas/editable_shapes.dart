@@ -29,6 +29,11 @@ abstract class EditableShape {
   double strokeWidth;
   bool squareCaps;
 
+  /// Transient (never persisted): when this shape was created in this
+  /// session. Loaded shapes stay null, so an old '<' can never combine
+  /// with a line drawn later into an arrow (5-second window).
+  DateTime? createdAt;
+
   EditableShape({
     required this.id,
     required this.color,
@@ -48,7 +53,7 @@ abstract class EditableShape {
         pivot.dy + (p.dy - pivot.dy) * sy,
       );
 
-  void moveHandle(int handleIndex, Offset newPos);
+  void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false});
   void translate(Offset delta);
   bool hitTestBody(Offset pt, double tolerance);
   void paint(Canvas canvas, Paint paint);
@@ -227,6 +232,14 @@ abstract class EditableShape {
           wingAngleRad: json['wingAngle'] is num
               ? _parseDouble(json['wingAngle'])
               : null,
+          headLen1: json['headLen1'] is num ? _parseDouble(json['headLen1']) : null,
+          headLen2: json['headLen2'] is num ? _parseDouble(json['headLen2']) : null,
+          wingAngle1Rad: json['wingAngle1'] is num
+              ? _parseDouble(json['wingAngle1'])
+              : null,
+          wingAngle2Rad: json['wingAngle2'] is num
+              ? _parseDouble(json['wingAngle2'])
+              : null,
         );
       case 'parabola':
       case 'sine':
@@ -253,6 +266,11 @@ abstract class EditableShape {
                   apexU: _parseDouble(json['apexU'], 0.5),
                   apexV: _parseDouble(json['apexV'], 1.0),
                   periods: _parseDouble(json['periods'], 1.0),
+                  extrema: [
+                    for (final v in (json['extrema'] as List?) ?? const [])
+                      if (v is List && v.length >= 2)
+                        Offset(_parseDouble(v[0]), _parseDouble(v[1])),
+                  ],
                   color: color, strokeWidth: strokeWidth,
                   squareCaps: squareCaps);
         }
@@ -305,15 +323,19 @@ class ArrowGeometry {
       this.wing1, this.wing2, this.join, this.strokeWidth);
 
   factory ArrowGeometry.from(Offset tail, Offset tip,
-      {required double strokeWidth, double? headLen, double? wingAngleRad}) {
+      {required double strokeWidth,
+      double? headLen,
+      double? wingAngleRad,
+      (Offset, Offset)? wingsOverride}) {
     final delta = tip - tail;
     final len = delta.distance;
     final unit = len <= 1e-6 ? const Offset(1, 0) : delta / len;
     final perp = Offset(-unit.dy, unit.dx);
-    final (w1, w2) = EditableShape.computeSymmetricArrowWings(tail, tip,
-        strokeWidth: strokeWidth,
-        headLenOverride: headLen,
-        wingAngleRad: wingAngleRad);
+    final (w1, w2) = wingsOverride ??
+        EditableShape.computeSymmetricArrowWings(tail, tip,
+            strokeWidth: strokeWidth,
+            headLenOverride: headLen,
+            wingAngleRad: wingAngleRad);
     // Taper starts just behind the tip so the shaft stays full-width in open
     // air and welds cleanly into the V-head with no pinch or side ears.
     final taperLen = math.min(strokeWidth * 1.0, len * 0.45);
@@ -441,7 +463,7 @@ class EditableLine extends EditableShape {
   List<(Offset, Offset)> get snapSegments => [(start, end)];
 
   @override
-  void moveHandle(int handleIndex, Offset newPos) {
+  void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
     if (handleIndex == 0) start = newPos;
     if (handleIndex == 1) end = newPos;
   }
@@ -477,7 +499,9 @@ class EditableLine extends EditableShape {
           strokeWidth: strokeWidth,
           headLen: this is EditableArrow ? (this as EditableArrow).headLen : null,
           wingAngleRad:
-              this is EditableArrow ? (this as EditableArrow).wingAngleRad : null)
+              this is EditableArrow ? (this as EditableArrow).wingAngleRad : null,
+          wingsOverride:
+              this is EditableArrow ? (this as EditableArrow).wings : null)
       : null;
 
   @override
@@ -540,7 +564,7 @@ class EditableRect extends EditableShape {
       ];
 
   @override
-  void moveHandle(int handleIndex, Offset newPos) {
+  void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
     final opp = handles[(handleIndex + 2) % 4];
     rect = Rect.fromPoints(opp, newPos);
   }
@@ -625,7 +649,7 @@ class EditableOval extends EditableShape {
   List<Offset> get snapVertices => [rect.center, ...handles];
 
   @override
-  void moveHandle(int handleIndex, Offset newPos) {
+  void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
     const minSize = 16.0;
     switch (handleIndex) {
       case 0:
@@ -741,7 +765,7 @@ class EditablePolygon extends EditableShape {
   }
 
   @override
-  void moveHandle(int handleIndex, Offset newPos) {
+  void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
     if (handleIndex >= 0 && handleIndex < vertices.length) {
       vertices[handleIndex] = newPos;
       _cachedPath = null;
@@ -849,7 +873,7 @@ class EditableChevron extends EditableShape {
   List<(Offset, Offset)> get snapSegments => [(arm1, tip), (tip, arm2)];
 
   @override
-  void moveHandle(int handleIndex, Offset newPos) {
+  void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
     if (handleIndex == 0) arm1 = newPos;
     if (handleIndex == 1) tip = newPos;
     if (handleIndex == 2) arm2 = newPos;
@@ -941,6 +965,14 @@ class EditableArrow extends EditableLine {
   double? headLen;
   double? wingAngleRad;
 
+  /// Per-wing overrides, set when the mirror-handles setting is OFF
+  /// (the default): dragging one tip of the '<' moves only that wing.
+  /// When the setting is ON, both wings are set together (mirror).
+  double? headLen1;
+  double? headLen2;
+  double? wingAngle1Rad;
+  double? wingAngle2Rad;
+
   EditableArrow({
     required super.id,
     required Offset tail,
@@ -950,6 +982,10 @@ class EditableArrow extends EditableLine {
     super.squareCaps,
     this.headLen,
     this.wingAngleRad,
+    this.headLen1,
+    this.headLen2,
+    this.wingAngle1Rad,
+    this.wingAngle2Rad,
   }) : super(start: tail, end: tip, isArrow: true);
 
   Offset get tail => start;
@@ -958,13 +994,32 @@ class EditableArrow extends EditableLine {
   set tip(Offset v) => end = v;
 
   /// Wing endpoints, regenerated from tail->tip on every read.
-  (Offset, Offset) get wings => EditableShape.computeSymmetricArrowWings(
-        start,
-        end,
-        strokeWidth: strokeWidth,
-        headLenOverride: headLen,
-        wingAngleRad: wingAngleRad,
-      );
+  /// Per-wing overrides win; otherwise canonical symmetric wings.
+  (Offset, Offset) get wings {
+    final (c1, c2) = EditableShape.computeSymmetricArrowWings(
+      start,
+      end,
+      strokeWidth: strokeWidth,
+      headLenOverride: headLen,
+      wingAngleRad: wingAngleRad,
+    );
+    Offset wing(Offset canonical, double? len, double? ang, int side) {
+      if (len == null && ang == null) return canonical;
+      final shaft = end - start;
+      final shaftLen = shaft.distance;
+      if (shaftLen <= 1e-6) return canonical;
+      final baseAng = math.atan2(shaft.dy, shaft.dx);
+      final a = ang ?? wingAngleRad ?? EditableShape.arrowWingAngleRad;
+      final l = len ?? headLen ?? (canonical - end).distance;
+      final dir = side == 0 ? baseAng - a : baseAng + a;
+      return Offset(end.dx - l * math.cos(dir), end.dy - l * math.sin(dir));
+    }
+
+    return (
+      wing(c1, headLen1, wingAngle1Rad, 0),
+      wing(c2, headLen2, wingAngle2Rad, 1),
+    );
+  }
 
   /// Handles: tail, tip, and BOTH wing tips of the '<' so the head can
   /// be stretched sideways. Dragging a wing tip sets head length and
@@ -976,7 +1031,7 @@ class EditableArrow extends EditableLine {
   }
 
   @override
-  void moveHandle(int handleIndex, Offset newPos) {
+  void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
     if (handleIndex == 0) {
       start = newPos;
       return;
@@ -989,25 +1044,39 @@ class EditableArrow extends EditableLine {
       final shaftLen = (end - start).distance;
       if (shaftLen <= 1e-6) return;
       final rel = newPos - end;
-      headLen = rel.distance.clamp(6.0, shaftLen * 0.85);
+      final newLen = rel.distance.clamp(6.0, shaftLen * 0.85);
       final u = (end - start) / shaftLen;
       final back = Offset(-u.dx, -u.dy);
       final cosA = ((rel.dx * back.dx + rel.dy * back.dy) /
               math.max(1e-6, rel.distance))
           .clamp(-1.0, 1.0);
-      wingAngleRad = math.acos(cosA).clamp(
+      final newAng = math.acos(cosA).clamp(
         12.0 * math.pi / 180.0,
         65.0 * math.pi / 180.0,
       );
+      if (mirrorHandles) {
+        // Setting ON: both tips of the '<' move together, symmetric.
+        headLen = newLen;
+        wingAngleRad = newAng;
+        headLen1 = headLen2 = newLen;
+        wingAngle1Rad = wingAngle2Rad = newAng;
+      } else if (handleIndex == 2) {
+        headLen1 = newLen;
+        wingAngle1Rad = newAng;
+      } else {
+        headLen2 = newLen;
+        wingAngle2Rad = newAng;
+      }
     }
   }
 
   @override
   void scaleAround(Offset pivot, double sx, double sy) {
     super.scaleAround(pivot, sx, sy);
-    if (headLen != null) {
-      headLen = headLen! * (sx.abs() + sy.abs()) / 2;
-    }
+    final f = (sx.abs() + sy.abs()) / 2;
+    if (headLen != null) headLen = headLen! * f;
+    if (headLen1 != null) headLen1 = headLen1! * f;
+    if (headLen2 != null) headLen2 = headLen2! * f;
   }
 
   @override
@@ -1041,6 +1110,10 @@ class EditableArrow extends EditableLine {
         'y2': end.dy,
         if (headLen != null) 'headLen': headLen,
         if (wingAngleRad != null) 'wingAngle': wingAngleRad,
+        if (headLen1 != null) 'headLen1': headLen1,
+        if (headLen2 != null) 'headLen2': headLen2,
+        if (wingAngle1Rad != null) 'wingAngle1': wingAngle1Rad,
+        if (wingAngle2Rad != null) 'wingAngle2': wingAngle2Rad,
       };
 }
 
@@ -1098,11 +1171,29 @@ abstract class EditableCurveShape extends EditableShape {
   List<Offset> get handles => [left, apex, right];
 
   @override
-  void moveHandle(int handleIndex, Offset newPos) {
-    // Only the dragged handle moves; the other two stay put.
+  void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
+    // Default (mirror setting OFF): only the dragged handle moves;
+    // the other two stay put.
+    final oldChord = right - left;
     if (handleIndex == 0) left = newPos;
     if (handleIndex == 1) apex = newPos;
     if (handleIndex == 2) right = newPos;
+    if (mirrorHandles && (handleIndex == 0 || handleIndex == 2)) {
+      // Setting ON: the other side mirrors across the axis through
+      // the apex, so both sides stay the same width and height.
+      final len = oldChord.distance;
+      if (len > 1e-6) {
+        final u = oldChord / len;
+        final rel = newPos - apex;
+        final along = rel.dx * u.dx + rel.dy * u.dy;
+        final mirrored = apex + (rel - u * (2 * along));
+        if (handleIndex == 0) {
+          right = mirrored;
+        } else {
+          left = mirrored;
+        }
+      }
+    }
   }
 
   @override
@@ -1213,11 +1304,37 @@ class EditableParabola extends EditableCurveShape {
     required double strokeWidth,
     bool squareCaps = false,
   }) {
+    // Always symmetric: lengthen the short side to the long side.
+    final apexPt = EditableCurveShape.apexOf(points);
+    final axis = points.last - points.first;
+    final axisLen = axis.distance;
+    var leftPt = points.first;
+    var rightPt = points.last;
+    if (axisLen > 1e-6) {
+      final u = axis / axisLen;
+      final perp = Offset(-u.dy, u.dx);
+      double sOf(Offset q) =>
+          (q - points.first).dx * u.dx + (q - points.first).dy * u.dy;
+      double vOf(Offset q) =>
+          (q - points.first).dx * perp.dx + (q - points.first).dy * perp.dy;
+      final apexS = sOf(apexPt);
+      final half = math.max(apexS, axisLen - apexS);
+      final endV = math.max(vOf(leftPt), vOf(rightPt)) ==
+              vOf(leftPt)
+          ? vOf(leftPt)
+          : vOf(rightPt);
+      // Endpoint height: the farther-from-apex side's height.
+      final longEndV =
+          apexS >= axisLen - apexS ? vOf(leftPt) : vOf(rightPt);
+      final v = longEndV == 0 ? endV : longEndV;
+      leftPt = points.first + u * (apexS - half) + perp * v;
+      rightPt = points.first + u * (apexS + half) + perp * v;
+    }
     return EditableParabola(
       id: id,
-      left: points.first,
-      apex: EditableCurveShape.apexOf(points),
-      right: points.last,
+      left: leftPt,
+      apex: apexPt,
+      right: rightPt,
       color: color,
       strokeWidth: strokeWidth,
       squareCaps: squareCaps,
@@ -1254,6 +1371,12 @@ class EditableSine extends EditableCurveShape {
   /// (moving right changes wavelength, apex changes amplitude).
   final double periods;
 
+  /// Connected-parabolas mode: alternating extrema with handles,
+  /// e.g. [apex1, junction, apex2] for \u222a\u222a where the junction is a
+  /// local maximum (or [apex1, junction, apex2] under \u2229\u2229, junction a
+  /// local minimum). Empty = classic 3-handle sine template.
+  final List<Offset> extrema;
+
   EditableSine({
     required super.id,
     required super.left,
@@ -1266,6 +1389,7 @@ class EditableSine extends EditableCurveShape {
     required super.strokeWidth,
     super.squareCaps,
     this.periods = 1.0,
+    this.extrema = const [],
   });
 
   factory EditableSine.fromPoints({
@@ -1300,26 +1424,159 @@ class EditableSine extends EditableCurveShape {
       if (lastSign != 0 && sign != lastSign) crossings++;
       lastSign = sign;
     }
+    // Double-parabola (\u222a\u222a / \u2229\u2229): two same-side apexes with a
+    // junction extremum between them gets real handles for all three.
+    final extrema = _doubleParabolaExtrema(points, template);
     return EditableSine(
       id: id,
       left: start,
-      apex: points[apexIdx],
+      apex: extrema.isNotEmpty ? extrema.first : points[apexIdx],
       right: end,
       normalizedPoints: template,
       apexU: template[apexIdx].dx,
       apexV: template[apexIdx].dy,
       periods: math.max(0.5, (crossings + 1) / 2),
+      extrema: extrema,
       color: color,
       strokeWidth: strokeWidth,
       squareCaps: squareCaps,
     );
   }
 
+  static List<Offset> _doubleParabolaExtrema(
+      List<Offset> points, List<Offset> template) {
+    if (points.length < 18) return const [];
+    var vMin = double.infinity, vMax = double.negativeInfinity;
+    for (final q in template) {
+      vMin = math.min(vMin, q.dy);
+      vMax = math.max(vMax, q.dy);
+    }
+    final span = vMax - vMin;
+    if (span < 0.05) return const [];
+    final apexIsMax = vMax.abs() >= vMin.abs();
+    // Apexes are far from chord on same side; junction returns near it.
+    final apexIdx = <int>[];
+    for (int i = 1; i < template.length - 1; i++) {
+      final v = template[i].dy;
+      final isApex = apexIsMax
+          ? v >= template[i - 1].dy && v >= template[i + 1].dy && v > vMin + span * 0.55
+          : v <= template[i - 1].dy && v <= template[i + 1].dy && v < vMax - span * 0.55;
+      if (!isApex) continue;
+      if (apexIdx.isNotEmpty &&
+          (template[i].dx - template[apexIdx.last].dx).abs() < 0.18) {
+        final better = apexIsMax
+            ? v > template[apexIdx.last].dy
+            : v < template[apexIdx.last].dy;
+        if (better) apexIdx[apexIdx.length - 1] = i;
+      } else {
+        apexIdx.add(i);
+      }
+    }
+    if (apexIdx.length != 2) return const [];
+    var jIdx = -1;
+    var jVal = apexIsMax ? double.infinity : double.negativeInfinity;
+    for (int i = apexIdx[0]; i <= apexIdx[1]; i++) {
+      if (apexIsMax ? template[i].dy < jVal : template[i].dy > jVal) {
+        jVal = template[i].dy;
+        jIdx = i;
+      }
+    }
+    if (jIdx <= apexIdx[0] || jIdx >= apexIdx[1]) return const [];
+    final depth = apexIsMax ? vMax - jVal : jVal - vMin;
+    if (depth < span * 0.45) return const [];
+    return [points[apexIdx[0]], points[jIdx], points[apexIdx[1]]];
+  }
+
+  @override
+  List<Offset> get handles =>
+      extrema.isEmpty ? super.handles : [left, ...extrema, right];
+
+  @override
+  void moveHandle(int handleIndex, Offset newPos,
+      {bool mirrorHandles = false}) {
+    if (extrema.isEmpty) {
+      super.moveHandle(handleIndex, newPos, mirrorHandles: mirrorHandles);
+      return;
+    }
+    final oldChord = right - left;
+    if (handleIndex == 0) {
+      left = newPos;
+    } else if (handleIndex == extrema.length + 1) {
+      right = newPos;
+    } else if (handleIndex >= 1 && handleIndex <= extrema.length) {
+      extrema[handleIndex - 1] = newPos;
+      if (handleIndex == 1) apex = newPos;
+    }
+    if (mirrorHandles && (handleIndex == 0 || handleIndex == extrema.length + 1)) {
+      final len = oldChord.distance;
+      if (len > 1e-6) {
+        final u = oldChord / len;
+        final rel = newPos - extrema[extrema.length ~/ 2];
+        final along = rel.dx * u.dx + rel.dy * u.dy;
+        final mirrored = extrema[extrema.length ~/ 2] + (rel - u * (2 * along));
+        if (handleIndex == 0) {
+          right = mirrored;
+        } else {
+          left = mirrored;
+        }
+      }
+    }
+  }
+
+  @override
+  void translate(Offset delta) {
+    super.translate(delta);
+    for (int i = 0; i < extrema.length; i++) {
+      extrema[i] += delta;
+    }
+  }
+
+  @override
+  void scaleAround(Offset pivot, double sx, double sy) {
+    super.scaleAround(pivot, sx, sy);
+    for (int i = 0; i < extrema.length; i++) {
+      extrema[i] = EditableShape.scalePoint(extrema[i], pivot, sx, sy);
+    }
+  }
+
   /// Template mapped onto the left->right chord, scaled so the peak
   /// lands exactly on [apex]. Moving apex changes amplitude only;
   /// moving an endpoint changes wavelength; periods never change.
+  /// In connected mode the curve is a smooth Hermite spline through
+  /// left, every extremum (horizontal tangent: real max/min handles,
+  /// including the junction) and right.
   @override
   List<Offset> samplePoints() {
+    if (extrema.isNotEmpty) {
+      final nodes = [left, ...extrema, right];
+      final out = <Offset>[];
+      for (int seg = 0; seg < nodes.length - 1; seg++) {
+        final p0 = nodes[seg];
+        final p1 = nodes[seg + 1];
+        // Horizontal tangent at extrema, chord tangent at endpoints.
+        final m0 = seg == 0
+            ? Offset(p1.dx - p0.dx, 0)
+            : Offset((p1.dx - nodes[seg - 1].dx) / 2, 0);
+        final m1 = seg == nodes.length - 2
+            ? Offset(p1.dx - p0.dx, 0)
+            : Offset((nodes[seg + 2].dx - p0.dx) / 2, 0);
+        for (int i = 0; i <= 20; i++) {
+          if (seg > 0 && i == 0) continue;
+          final t = i / 20;
+          final t2 = t * t;
+          final t3 = t2 * t;
+          final h00 = 2 * t3 - 3 * t2 + 1;
+          final h10 = t3 - 2 * t2 + t;
+          final h01 = -2 * t3 + 3 * t2;
+          final h11 = t3 - t2;
+          out.add(Offset(
+            h00 * p0.dx + h10 * m0.dx + h01 * p1.dx + h11 * m1.dx,
+            h00 * p0.dy + h10 * m0.dy + h01 * p1.dy + h11 * m1.dy,
+          ));
+        }
+      }
+      return out;
+    }
     if (normalizedPoints.isEmpty || apexV.abs() < 1e-6) {
       return [left, apex, right];
     }
@@ -1335,12 +1592,22 @@ class EditableSine extends EditableCurveShape {
   String get curveType => 'sine';
 
   @override
-  Map<String, dynamic> toJson() => {...super.toJson(), 'periods': periods};
+  Map<String, dynamic> toJson() => {
+        ...super.toJson(),
+        'periods': periods,
+        if (extrema.isNotEmpty)
+          'extrema': [for (final e in extrema) [e.dx, e.dy]],
+      };
 }
 
 
 class EditableShapesController {
   final List<EditableShape> shapes = [];
+
+  /// Mirror/sync side handles (arrow wing tips, parabola sides).
+  /// Driven by the `evoruMirrorShapeHandles` setting, OFF by default:
+  /// each handle moves independently unless the user enables it.
+  bool mirrorHandles = false;
   final List<Map<String, dynamic>> _unknownShapesJson = [];
   EditableShape? selectedShape;
   int? activeHandleIndex;
@@ -1388,8 +1655,82 @@ class EditableShapesController {
   // --- HELPERS PARA UNDO / REDO Y GOMA ---
   void addShape(EditableShape shape) {
     if (!shapes.any((s) => s.id == shape.id)) {
+      shape.createdAt ??= DateTime.now();
       shapes.add(shape);
     }
+  }
+
+  /// Connects a freshly drawn [parabola] to an existing parabola that
+  /// shares an endpoint (within [tolerance]) and opens the same way
+  /// (\u222a+\u222a or \u2229+\u2229), forming ONE sine-like shape whose junction
+  /// is a real maximum/minimum handle. Returns (sine, removedParabola)
+  /// or null. The old parabola is removed from the controller; the
+  /// caller records history and adds the sine.
+  (EditableSine, EditableParabola)? tryConnectParabola(
+    EditableParabola parabola, {
+    required double tolerance,
+    required String id,
+  }) {
+    final vB = parabola.apex - (parabola.left + parabola.right) / 2;
+
+    for (final other in shapes.whereType<EditableParabola>().toList()) {
+      if (other.id == parabola.id) continue;
+      final vA = other.apex - (other.left + other.right) / 2;
+      if (vA.dx * vB.dx + vA.dy * vB.dy <= 0) {
+        continue;
+      }
+      // Four endpoint pairings; build the left->right chain.
+      final combos = <(Offset, Offset, Offset, Offset, Offset)>[
+        // (left, apexA, junction, apexB, right)
+        (other.left, other.apex, (other.right + parabola.left) / 2,
+            parabola.apex, parabola.right),
+        (parabola.left, parabola.apex, (parabola.right + other.left) / 2,
+            other.apex, other.right),
+        (other.left, other.apex, (other.right + parabola.right) / 2,
+            parabola.apex, parabola.left),
+        (parabola.left, parabola.apex, (parabola.right + other.right) / 2,
+            other.apex, other.left),
+        (other.right, other.apex, (other.left + parabola.left) / 2,
+            parabola.apex, parabola.right),
+        (parabola.right, parabola.apex, (parabola.left + other.left) / 2,
+            other.apex, other.right),
+      ];
+      final gaps = [
+        (other.right - parabola.left).distance,
+        (parabola.right - other.left).distance,
+        (other.right - parabola.right).distance,
+        (parabola.right - other.right).distance,
+        (other.left - parabola.left).distance,
+        (parabola.left - other.left).distance,
+      ];
+      var best = -1;
+      var bestGap = tolerance;
+      for (int i = 0; i < gaps.length; i++) {
+        if (gaps[i] <= bestGap) {
+          bestGap = gaps[i];
+          best = i;
+        }
+      }
+      if (best < 0) continue;
+      final (left, apexA, junction, apexB, right) = combos[best];
+      removeById(other.id);
+      final sine = EditableSine(
+        id: id,
+        left: left,
+        apex: apexA,
+        right: right,
+        normalizedPoints: const [],
+        apexU: 0.25,
+        apexV: 1.0,
+        periods: 1.0,
+        extrema: [apexA, junction, apexB],
+        color: parabola.color,
+        strokeWidth: parabola.strokeWidth,
+        squareCaps: parabola.squareCaps,
+      );
+      return (sine, other);
+    }
+    return null;
   }
 
   /// Magnetically snaps a newly created [EditableChevron] (`<` / `>`) onto a
@@ -1628,7 +1969,7 @@ class EditableShapesController {
         angleAnchor: anchor,
       );
       lastSnap = snap;
-      shape.moveHandle(activeHandleIndex!, snap.point);
+      shape.moveHandle(activeHandleIndex!, snap.point, mirrorHandles: mirrorHandles);
       _didModifyInDrag = true;
       return true;
     }

@@ -537,6 +537,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Hold button for temporary eraser, double-click for lasso"
     fingerTapDragLassoTitle: "Finger lasso gesture: tap + drag"
     fingerTapDragLassoSubtitle: "Tap once, then tap and drag with one finger for instant lasso"
+    mirrorShapeHandlesTitle: "Mirror shape handles (arrows and parabolas)"
+    mirrorShapeHandlesSubtitle: "Dragging one arrow wing tip or parabola side moves the other side too. Off: each handle moves on its own"
     squareLineCapsTitle: "Square caps on lines and shapes"
     squareLineCapsSubtitle: "Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables"
     recolorPenAutoOpenColorBarTitle: "Auto-open colors when using recolor brush"

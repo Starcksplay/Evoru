@@ -510,6 +510,18 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     }
   }
 
+  (EditableShape, EditableParabola?) _maybeConnectParabola(
+      EditableShape shape) {
+    if (shape is! EditableParabola) return (shape, null);
+    final connected = _shapesController.tryConnectParabola(
+      shape,
+      tolerance: 40.0 / _camera.scale,
+      id: 'inf_shape_${DateTime.now().microsecondsSinceEpoch}_${++_nextShapeId}',
+    );
+    if (connected == null) return (shape, null);
+    return (connected.$1, connected.$2);
+  }
+
   void _triggerHoldToSnap() {
     final stroke = _currentStroke;
     if (stroke == null || stroke.points.length < 2) return;
@@ -520,11 +532,17 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       );
       if (detected == null) return;
 
-      final shape = _buildEditableShapeFromDetected(detected, stroke);
+      var shape = _buildEditableShapeFromDetected(detected, stroke);
       _shapesController.snapNewShapeToNeighbors(shape);
+      final (connectedShape, removedParabola) =
+          _maybeConnectParabola(shape);
+      shape = connectedShape;
       _shapesController.addShape(shape);
       _shapesController.selectedShape = shape;
-      _history.record(AddShapeOp(shape));
+      _history.record(removedParabola == null
+          ? AddShapeOp(shape)
+          : CompositeOp(
+              [RemoveShapesOp([removedParabola]), AddShapeOp(shape)]));
       _currentStroke = null;
       Pen.currentStroke = null;
       _isDrawingStroke = false;
@@ -848,7 +866,8 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       if (_currentTool is! Eraser &&
           _currentTool is! RecolorPen &&
           (_currentTool is! Select || !(_currentTool as Select).doneSelecting)) {
-        if (_shapesController.onPointerDown(worldPos, _camera.scale, event.kind)) {
+        if ((_shapesController..mirrorHandles = stows.evoruMirrorShapeHandles.value)
+          .onPointerDown(worldPos, _camera.scale, event.kind)) {
           _fingerLassoDetector.reset();
           _cameraBeforeFingerLasso = null;
           final sel = _shapesController.selectedShape;
@@ -923,7 +942,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     if (_currentTool is! Eraser &&
         _currentTool is! RecolorPen &&
         _currentTool is! Select) {
-      final hit = _shapesController.onPointerDown(worldPos, _camera.scale, kind);
+      final hit = (_shapesController
+            ..mirrorHandles = stows.evoruMirrorShapeHandles.value)
+        .onPointerDown(worldPos, _camera.scale, kind);
       if (hit) {
         final sel = _shapesController.selectedShape;
         _editingEditableShape = true;
@@ -1486,6 +1507,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         if (stows.evoruAutoShapeOnLift.value &&
             pen is! Highlighter &&
             pen is! ShapePen) {
+          finished.finishedAt ??= DateTime.now();
           if (_trySnapMultiStrokeCanonicalArrow(finished)) {
             return;
           }
@@ -1500,11 +1522,17 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
             detected = null;
           }
           if (detected != null) {
-            final shape = _buildEditableShapeFromDetected(detected, finished);
+            var shape = _buildEditableShapeFromDetected(detected, finished);
             _shapesController.snapNewShapeToNeighbors(shape);
+            final (connectedShape, removedParabola) =
+                _maybeConnectParabola(shape);
+            shape = connectedShape;
             _shapesController.addShape(shape);
             _shapesController.selectedShape = shape;
-            _history.record(AddShapeOp(shape));
+            _history.record(removedParabola == null
+                ? AddShapeOp(shape)
+                : CompositeOp(
+                    [RemoveShapesOp([removedParabola]), AddShapeOp(shape)]));
             _dirty = true;
             _repaintDry();
             _currentStroke = null;
@@ -1554,6 +1582,10 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           finishedPts,
         ],
         scale: _camera.scale,
+        strokeTimes: [
+          for (final s in recentStrokes) s.finishedAt,
+          finished.finishedAt,
+        ],
       );
       if (match != null) {
         final consumePrev = match.consumedStrokeCount - 1;
@@ -1612,6 +1644,10 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         final match = ShapeRecognizer.tryRecognizeMultiStrokeArrow(
           [...linePolylines, finishedPts],
           scale: _camera.scale,
+          strokeTimes: [
+            for (final sh in lineRefs) sh.createdAt,
+            finished.finishedAt,
+          ],
         );
         if (match != null) {
           final consumePrev = match.consumedStrokeCount - 1;

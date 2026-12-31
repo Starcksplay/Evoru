@@ -136,12 +136,19 @@ class ShapeRecognizer {
     // 180px-on-screen parabola is only ~70 world units wide.
     final isClosed = chord <= diag * 0.22;
     if (!isClosed && diag >= 40.0 / safeScale && pathLen >= 40.0 / safeScale) {
-      final sine =
-          tryFitSineWave(rawPoints, scale: safeScale, strictAuto: true);
-      if (sine != null) return sine;
-      final parabola =
-          tryFitParabola(rawPoints, scale: safeScale, strictAuto: true);
-      if (parabola != null) return parabola;
+      // Scratch-to-erase scribbles must never become a sine/parabola:
+      // rapid back-and-forth reversals are a tachado, not a wave.
+      if (!isScratchLike(rawPoints)) {
+        final sine =
+            tryFitSineWave(rawPoints, scale: safeScale, strictAuto: true);
+        if (sine != null) return sine;
+        final dbl =
+            tryFitDoubleParabola(rawPoints, scale: safeScale, strictAuto: true);
+        if (dbl != null) return dbl;
+        final parabola =
+            tryFitParabola(rawPoints, scale: safeScale, strictAuto: true);
+        if (parabola != null) return parabola;
+      }
     }
 
     // 2b. Chevron / arrowhead (<, >, ^, v) check
@@ -260,9 +267,29 @@ class ShapeRecognizer {
   /// Recognizes 2-stroke (shaft + V-head in either order) or 3-stroke
   /// (shaft + wing1 + wing2) hand-drawn arrows and returns canonical shaft
   /// endpoints `tail -> tip` (discarding crooked hand-drawn wing angles/lengths).
+  /// Maximum time between the first and last stroke of a multi-stroke
+  /// arrow. A line drawn next to an old '<' must NOT become an arrow:
+  /// shaft and head have to be drawn as one gesture, within 5 seconds.
+  static const Duration arrowStrokeWindow = Duration(seconds: 5);
+
+  static bool _withinArrowWindow(List<DateTime?>? times, int count) {
+    if (times == null) return true; // legacy callers/tests without times
+    if (times.length < count) return false;
+    final used = times.sublist(times.length - count);
+    if (used.any((t) => t == null)) return false;
+    var earliest = used.first!;
+    var latest = used.first!;
+    for (final t in used) {
+      if (t!.isBefore(earliest)) earliest = t;
+      if (t.isAfter(latest)) latest = t;
+    }
+    return latest.difference(earliest) <= arrowStrokeWindow;
+  }
+
   static MultiStrokeArrowMatch? tryRecognizeMultiStrokeArrow(
     List<List<Offset>> recentStrokes, {
     double scale = 1.0,
+    List<DateTime?>? strokeTimes,
   }) {
     if (recentStrokes.length < 2) return null;
     final safeScale = scale.clamp(0.10, 10.0);
@@ -270,7 +297,7 @@ class ShapeRecognizer {
     final minWingLen = 6.0 / safeScale;
 
     // 1. Check 3-stroke arrow: [shaft, wing1, wing2]
-    if (recentStrokes.length >= 3) {
+    if (recentStrokes.length >= 3 && _withinArrowWindow(strokeTimes, 3)) {
       final s0 = recentStrokes[recentStrokes.length - 3];
       final s1 = recentStrokes[recentStrokes.length - 2];
       final s2 = recentStrokes[recentStrokes.length - 1];
@@ -283,7 +310,7 @@ class ShapeRecognizer {
         final w1Len = (w1.$2 - w1.$1).distance;
         final w2Len = (w2.$2 - w2.$1).distance;
         if (w1Len <= shaftLen * 0.95 && w2Len <= shaftLen * 0.95) {
-          final tipTol = math.max(44.0 / safeScale, shaftLen * 0.42);
+          final tipTol = math.max(36.0 / safeScale, shaftLen * 0.22);
           for (final (tail, tip) in [(pA, pB), (pB, pA)]) {
             final u = _normalize(tip - tail);
             final back = Offset(-u.dx, -u.dy);
@@ -327,6 +354,7 @@ class ShapeRecognizer {
     }
 
     // 2. Check 2-stroke arrow: [shaft, V-head] or [V-head, shaft]
+    if (!_withinArrowWindow(strokeTimes, 2)) return null;
     final prev = recentStrokes[recentStrokes.length - 2];
     final curr = recentStrokes[recentStrokes.length - 1];
     final match =
@@ -354,7 +382,7 @@ class ShapeRecognizer {
     final arm2Len = (arm2 - vertex).distance;
     if (arm1Len > shaftLen * 0.95 || arm2Len > shaftLen * 0.95) return null;
 
-    final tipTol = math.max(44.0 / safeScale, shaftLen * 0.42);
+    final tipTol = math.max(36.0 / safeScale, shaftLen * 0.22);
     final dA = (vertex - pA).distance;
     final dB = (vertex - pB).distance;
     final Offset tail;
@@ -720,10 +748,14 @@ class ShapeRecognizer {
     if (diag >= 36.0 / safeScale &&
         pathLen >= 36.0 / safeScale &&
         chord > diag * 0.16) {
-      final sine = tryFitSineWave(rawPoints, scale: safeScale);
-      if (sine != null) return sine;
-      final parabola = tryFitParabola(rawPoints, scale: safeScale);
-      if (parabola != null) return parabola;
+      if (!isScratchLike(rawPoints)) {
+        final sine = tryFitSineWave(rawPoints, scale: safeScale);
+        if (sine != null) return sine;
+        final dbl = tryFitDoubleParabola(rawPoints, scale: safeScale);
+        if (dbl != null) return dbl;
+        final parabola = tryFitParabola(rawPoints, scale: safeScale);
+        if (parabola != null) return parabola;
+      }
     }
 
     // 3b. Chevron (<, >, ^, v)
@@ -849,6 +881,157 @@ class ShapeRecognizer {
     return out;
   }
 
+
+  /// True when both ends drop/rise almost vertically (s barely moves
+  /// while v covers 35% of the depth): the two stems of a letter 'u'.
+  /// A parabola side always advances along s as it curves.
+  static bool _looksLikeLetterU(List<double> sArr, List<double> vArr,
+      double axisLen, double vSpan, double safeScale) {
+    bool stemAt(bool fromStart) {
+      final n = sArr.length;
+      final i0 = fromStart ? 0 : n - 1;
+      final step = fromStart ? 1 : -1;
+      var sMin = sArr[i0], sMax = sArr[i0];
+      for (int i = i0; i >= 0 && i < n; i += step) {
+        sMin = math.min(sMin, sArr[i]);
+        sMax = math.max(sMax, sArr[i]);
+        if ((vArr[i] - vArr[i0]).abs() >= vSpan * 0.35) {
+          return (sMax - sMin) <= math.max(4.0 / safeScale, axisLen * 0.06);
+        }
+      }
+      return false;
+    }
+
+    return stemAt(true) && stemAt(false);
+  }
+
+  /// Scratch-to-erase scribble: many rapid direction reversals along
+  /// the main axis, or many self-crossings. Such a stroke must erase
+  /// (or stay ink), never snap into a sine/parabola.
+  static bool isScratchLike(List<Offset> rawPoints) {
+    if (rawPoints.length < 8) return false;
+    final pts = _downsamplePoints(rawPoints, maxPoints: 120);
+    final bounds = _computeBounds(pts);
+    final horizontal = bounds.width >= bounds.height;
+    var reversals = 0;
+    var lastSign = 0;
+    var backtrack = 0.0;
+    var forward = 0.0;
+    for (int i = 1; i < pts.length; i++) {
+      final d = horizontal
+          ? pts[i].dx - pts[i - 1].dx
+          : pts[i].dy - pts[i - 1].dy;
+      if (d.abs() < 1.0) continue;
+      final sign = d > 0 ? 1 : -1;
+      if (lastSign != 0 && sign != lastSign) reversals++;
+      lastSign = sign;
+      if (sign > 0) {
+        forward += d;
+      } else {
+        backtrack += -d;
+      }
+    }
+    final span = horizontal ? bounds.width : bounds.height;
+    if (span <= 0) return false;
+    // Tachado: goes back over itself several times.
+    return reversals >= 4 && backtrack > span * 0.8;
+  }
+
+  /// Two same-side parabolas in one stroke (\u222a\u222a or \u2229\u2229, like |sin x|):
+  /// two apexes on the same side with a junction extremum between them
+  /// (a local max at the top of \u222a\u222a, a local min under \u2229\u2229).
+  /// Returns a [DetectedSine] whose points carry that junction, so the
+  /// editable shape exposes it as a handle.
+  static DetectedSine? tryFitDoubleParabola(List<Offset> rawPoints,
+      {double scale = 1.0, bool strictAuto = false}) {
+    final safeScale = scale.clamp(0.10, 10.0);
+    if (rawPoints.length < 18) return null;
+    if (isScratchLike(rawPoints)) return null;
+    final pts = _downsamplePoints(rawPoints, maxPoints: 160);
+    final start = pts.first;
+    final end = pts.last;
+    final axis = end - start;
+    final axisLen = axis.distance;
+    if (axisLen < (strictAuto ? 110.0 : 80.0) / safeScale) return null;
+    final u = axis / axisLen;
+    final perp = Offset(-u.dy, u.dx);
+    final sArr = <double>[];
+    final vArr = <double>[];
+    for (final p in pts) {
+      final rel = p - start;
+      sArr.add(rel.dx * u.dx + rel.dy * u.dy);
+      vArr.add(rel.dx * perp.dx + rel.dy * perp.dy);
+    }
+    // Mostly monotonic along the axis.
+    var mono = 0, total = 0;
+    for (int i = 1; i < sArr.length; i++) {
+      final ds = sArr[i] - sArr[i - 1];
+      if (ds.abs() < 1e-4) continue;
+      total++;
+      if (ds >= -axisLen * 0.02) mono++;
+    }
+    if (total < 8 || mono / total < 0.85) return null;
+    var vMin = vArr.reduce(math.min);
+    var vMax = vArr.reduce(math.max);
+    final vSpan = vMax - vMin;
+    if (vSpan < 24.0 / safeScale) return null;
+    // Smooth v.
+    final n = vArr.length;
+    final sm = List<double>.filled(n, 0.0);
+    for (int i = 0; i < n; i++) {
+      sm[i] = (vArr[math.max(0, i - 1)] + 2 * vArr[i] + vArr[math.min(n - 1, i + 1)]) / 4;
+    }
+    // Apex side: whichever extreme is farther from the chord (v=0 at ends).
+    final apexIsMax = vMax.abs() >= vMin.abs();
+    bool isApex(int i) => apexIsMax
+        ? sm[i] >= sm[i - 1] && sm[i] >= sm[i + 1] && sm[i] > vSpan * 0.55 + vMin
+        : sm[i] <= sm[i - 1] && sm[i] <= sm[i + 1] && sm[i] < vMax - vSpan * 0.55;
+    final apexIdx = <int>[];
+    for (int i = 1; i < n - 1; i++) {
+      if (!isApex(i)) continue;
+      if (apexIdx.isNotEmpty && (sArr[i] - sArr[apexIdx.last]).abs() < axisLen * 0.18) {
+        final better = apexIsMax ? sm[i] > sm[apexIdx.last] : sm[i] < sm[apexIdx.last];
+        if (better) apexIdx[apexIdx.length - 1] = i;
+      } else {
+        apexIdx.add(i);
+      }
+    }
+    if (apexIdx.length != 2) return null;
+    // Junction: opposite extremum between the apexes, near the chord.
+    var jIdx = -1;
+    var jVal = apexIsMax ? double.infinity : double.negativeInfinity;
+    for (int i = apexIdx[0]; i <= apexIdx[1]; i++) {
+      if (apexIsMax ? sm[i] < jVal : sm[i] > jVal) {
+        jVal = sm[i];
+        jIdx = i;
+      }
+    }
+    if (jIdx <= apexIdx[0] || jIdx >= apexIdx[1]) return null;
+    // Junction must come back at least 45% of the depth toward the chord.
+    final depth = apexIsMax ? vMax - jVal : jVal - vMin;
+    if (depth < vSpan * 0.45) return null;
+    // Rebuild as two symmetric parabolas: left->junction, junction->right,
+    // each apex centered, short side lengthened to the long side.
+    Offset world(double s, double v) => start + u * s + perp * v;
+    final out = <Offset>[];
+    void addHalf(double s0, double s1, double apexS, double apexV, double endV) {
+      final half = math.max(apexS - s0, s1 - apexS);
+      for (int i = 0; i <= 28; i++) {
+        if (out.isNotEmpty && i == 0) continue;
+        final t = i / 28;
+        final s = (apexS - half) + 2 * half * t;
+        final x = half <= 1e-6 ? 0.0 : (s - apexS) / half;
+        final v = apexV + (endV - apexV) * x * x;
+        out.add(world(s.clamp(s0 - half, s1 + half), v));
+      }
+    }
+
+    final jS = sArr[jIdx];
+    addHalf(0, jS, sArr[apexIdx[0]], sm[apexIdx[0]], jVal);
+    addHalf(jS, axisLen, sArr[apexIdx[1]], sm[apexIdx[1]], jVal);
+    return DetectedSine(out);
+  }
+
   /// Fits a quadratic curve `y = a*x^2 + b*x + c` via 3x3 least-squares
   /// regression in a chord-aligned frame (supports slight tilt and opening up
   /// `∪` or down `∩`), rejecting closed loops, nearly straight lines, and sharp
@@ -897,15 +1080,17 @@ class ShapeRecognizer {
       final vSpan = vMax - vMin;
       if (axisLen < 20.0 / safeScale || vSpan < 12.0 / safeScale) return null;
       if (strictAuto) {
-        // Auto-on-lift must never eat handwriting: a letter 'u' is narrow
-        // and deep (axis/depth ~0.8, vertical stems), an intentional
-        // parabola is wide and shallow. Require >=80 screen px of axis
-        // and axis >= 1.5x depth. Hold-to-Snap skips this: holding is
-        // explicit intention, so a small/deep parabola still snaps.
-        // Deep parabolas are intentional too: only reject letter-like
-        // narrow+deep strokes (axis < 0.85x depth) or tiny writing.
+        // Auto-on-lift must never eat handwriting. A letter 'u' left
+        // with auto-shapes on is a headache, so this is strict: tiny
+        // writing and narrow+deep strokes are out, and a stroke with
+        // two vertical stems (the sides of a 'u' barely advance along
+        // the axis while dropping) is a letter, whatever its size.
+        // Hold-to-Snap skips this: holding is explicit intention.
         if (axisLen * safeScale < 48.0) return null;
         if (axisLen < vSpan * 0.85) return null;
+        if (_looksLikeLetterU(sArr, vArr, axisLen, vSpan, safeScale)) {
+          return null;
+        }
       }
 
       // Soft monotonicity along u (allows minor inward hooks at tips while
@@ -1023,14 +1208,22 @@ class ShapeRecognizer {
         if (!nearRmse.isFinite || nearRmse > diag * 0.11) return null;
       }
 
-      // Resample 56 smooth points along the fitted parabola back into world space
+      // Always symmetric: if one side was drawn shorter, lengthen the
+      // short side to match the long one. The drawn vertex stays put;
+      // both endpoints land at sVertex +/- half, at chord height.
+      final sVertex = sArr[vIdx];
+      final half = math.max(sVertex, axisLen - sVertex);
+      final vVertex = vArr[vIdx];
+      final aEff = half <= 1e-6
+          ? a
+          : -vVertex * (sHalf * sHalf) / (half * half);
       const sampleCount = 56;
       final out = <Offset>[];
       for (int i = 0; i < sampleCount; i++) {
         final t = i / (sampleCount - 1);
-        final s = axisLen * t;
-        final xn = (s - sMid) / sHalf;
-        final v = a * xn * xn + b * xn + c;
+        final s = sVertex - half + 2 * half * t;
+        final xn = (s - sVertex) / sHalf;
+        final v = vVertex + aEff * xn * xn;
         final wx = start.dx + u.dx * s + perp.dx * v;
         final wy = start.dy + u.dy * s + perp.dy * v;
         if (!wx.isFinite || !wy.isFinite) return null;
@@ -1160,6 +1353,9 @@ class ShapeRecognizer {
       }
     }
     if (extrema.length < 2) return null;
+    // A tachado zigzag has many tight extrema; a wave the user means
+    // has a few wide ones. Cap extrema and require wavelength room.
+    if (extrema.length > 7) return null;
 
     // Check consistent peak amplitudes
     double minPeak = double.infinity;
@@ -1178,6 +1374,9 @@ class ShapeRecognizer {
     }
     final avgHalfPeriod = halfPeriodSum / (extrema.length - 1);
     if (avgHalfPeriod < 5.0 / safeScale) return null;
+    // Scratch zigzags are tall and tight; sin(x) halves are wider
+    // than the amplitude. Keeps tachar-para-borrar out of sine.
+    if (strictAuto && avgHalfPeriod < maxAbsD * 0.9) return null;
     final omega0 = math.pi / avgHalfPeriod;
 
     // Linear least-squares solver for y = y0 + c1*sin(omega*s) + c2*cos(omega*s)

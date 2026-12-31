@@ -1922,6 +1922,8 @@ class Translations$evoru$settings$en {
 	String get fingerTapDragLassoSubtitle => 'Tap once, then tap and drag with one finger for instant lasso';
 
 	/// en: 'Square caps on lines and shapes'
+	String get mirrorShapeHandlesTitle => 'Mirror shape handles (arrows and parabolas)';
+	String get mirrorShapeHandlesSubtitle => 'Dragging one arrow wing tip or parabola side moves the other side too. Off: each handle moves on its own';
 	String get squareLineCapsTitle => 'Square caps on lines and shapes';
 
 	/// en: 'Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables'

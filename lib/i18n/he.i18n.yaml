@@ -537,6 +537,8 @@ evoru:
     lenovoStylusButtonSubtitle: "לחיצה ארוכה למחק זמני, לחיצה כפולה ללאסו"
     fingerTapDragLassoTitle: "מחוות לאסו באצבע: הקשה + גרירה"
     fingerTapDragLassoSubtitle: "הקש פעם אחת, ואז הקש וגרור באצבע אחת ללאסו מיידי"
+    mirrorShapeHandlesTitle: "הזזת ידיות במראה (חצים ופרבולות)"
+    mirrorShapeHandlesSubtitle: "גרירת קצה אחד של החץ או צד אחד של הפרבולה מזיזה גם את הצד השני. כבוי: כל ידית זזה לבד"
     squareLineCapsTitle: "קצוות מרובעים בקווים וצורות"
     squareLineCapsSubtitle: "שימוש בקצוות ופינות חדות של 90° בקווים, צורות וטבלאות חדשים"
     recolorPenAutoOpenColorBarTitle: "פתיחה אוטומטית של צבעים במברשת שינוי צבע"

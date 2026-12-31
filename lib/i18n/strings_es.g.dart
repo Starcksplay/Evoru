@@ -1063,6 +1063,8 @@ class _Translations$evoru$settings$es extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Mantener apretado para goma temporal, doble click para lazo';
 	@override String get fingerTapDragLassoTitle => 'Gesto de lazo con dedo: toque + arrastrar';
 	@override String get fingerTapDragLassoSubtitle => 'Tocá una vez y enseguida tocá y arrastrá con un dedo para activar el lazo temporal';
+	@override String get mirrorShapeHandlesTitle => 'Mover handles en espejo (flechas y parábolas)';
+	@override String get mirrorShapeHandlesSubtitle => 'Al estirar una punta de la flecha o un costado de la parábola, el otro lado se mueve igual. Apagado: cada handle se mueve solo';
 	@override String get squareLineCapsTitle => 'Puntas cuadradas en líneas y formas';
 	@override String get squareLineCapsSubtitle => 'Usa puntas cuadradas y esquinas limpias a 90° en nuevas líneas, formas y tablas';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Abrir colores automáticamente al usar el pincel cambiador';

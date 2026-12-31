@@ -18,6 +18,10 @@ class Stroke {
 
   final List<PointVector> points = [];
 
+  /// Transient (never persisted): when the pen lifted. Loaded strokes
+  /// stay null so old ink never combines into a multi-stroke arrow.
+  DateTime? finishedAt;
+
   bool get isEmpty => points.isEmpty;
   int get length => points.length;
 

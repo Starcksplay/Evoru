@@ -535,6 +535,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Mantener apretado para goma temporal, doble click para lazo"
     fingerTapDragLassoTitle: "Gesto de lazo con dedo: toque + arrastrar"
     fingerTapDragLassoSubtitle: "Tocá una vez y enseguida tocá y arrastrá con un dedo para activar el lazo temporal"
+    mirrorShapeHandlesTitle: "Mover handles en espejo (flechas y parábolas)"
+    mirrorShapeHandlesSubtitle: "Al estirar una punta de la flecha o un costado de la parábola, el otro lado se mueve igual. Apagado: cada handle se mueve solo"
     squareLineCapsTitle: "Puntas cuadradas en líneas y formas"
     squareLineCapsSubtitle: "Usa puntas cuadradas y esquinas limpias a 90° en nuevas líneas, formas y tablas"
     recolorPenAutoOpenColorBarTitle: "Abrir colores automáticamente al usar el pincel cambiador"

@@ -105,12 +105,12 @@ void main() {
       expect(p.left, const Offset(-60, 0));
       expect(p.apex, const Offset(100, 80));
     });
-    test('flecha: estirar punta de ala espeja la otra', () {
+    test('flecha: estirar punta de ala espeja la otra (opcion espejo ON)', () {
       final a = EditableArrow(
           id: 'a', tail: const Offset(0, 0), tip: const Offset(220, 0),
           color: const Color(0xFF000000), strokeWidth: 3);
       expect(a.handles.length, 4);
-      a.moveHandle(2, const Offset(170, -55));
+      a.moveHandle(2, const Offset(170, -55), mirrorHandles: true);
       final (w1, w2) = a.wings;
       expect((w1 - a.tip).distance, closeTo((w2 - a.tip).distance, 0.01));
       expect(w1.dy, closeTo(-w2.dy, 0.01));

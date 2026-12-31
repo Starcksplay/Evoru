@@ -365,6 +365,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   pref: stows.evoruFingerTapDragLassoEnabled,
                 ),
                 SettingsSwitch(
+                  title: t.evoru.settings.mirrorShapeHandlesTitle,
+                  subtitle: t.evoru.settings.mirrorShapeHandlesSubtitle,
+                  icon: Icons.flip_rounded,
+                  pref: stows.evoruMirrorShapeHandles,
+                ),
+                SettingsSwitch(
                   title: t.evoru.settings.squareLineCapsTitle,
                   subtitle: t.evoru.settings.squareLineCapsSubtitle,
                   icon: Icons.crop_square_rounded,

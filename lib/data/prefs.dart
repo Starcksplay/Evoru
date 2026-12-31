@@ -117,6 +117,13 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
   /// Uses square line caps and miter joins for newly drawn lines and shapes.
+  /// Mirror/sync side handles of arrows ('<' tips) and parabolas.
+  /// OFF by default: each handle moves independently.
+  final evoruMirrorShapeHandles = PlainStow(
+    'evoruMirrorShapeHandles',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
   final evoruSquareLineCaps = PlainStow(
     'evoruSquareLineCaps',
     false,
