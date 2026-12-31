@@ -5,6 +5,7 @@ import 'package:saber/components/navbar/responsive_navbar.dart';
 import 'package:saber/components/settings/evoru_update_tile.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/data/evoru_build_config.dart';
+import 'package:saber/data/evoru_tutorial_logic.dart';
 import 'package:saber/data/evoru_updater.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/trash_service.dart';
@@ -13,6 +14,7 @@ import 'package:saber/data/routes.dart';
 import 'package:saber/main.dart';
 import 'package:saber/pages/editor/editor.dart';
 import 'package:saber/pages/home/browse.dart';
+import 'package:saber/pages/home/evoru_tutorial.dart';
 import 'package:saber/pages/home/recent_notes.dart';
 import 'package:saber/pages/home/settings.dart';
 import 'package:saber/pages/home/trash.dart';
@@ -151,6 +153,18 @@ class _HomePageState extends State<HomePage> {
   void _showDialogs() async {
     await null; // initState must be completed before using context
     if (!mounted) return;
+    // Evoru v1.1.0 welcome tutorial: once, for new and upgrading users.
+    await stows.evoruOnboardingVersionSeen.waitUntilRead();
+    if (!mounted || App.openedFromExternalIntent) return;
+    if (!evoruShouldShowTutorial(stows.evoruOnboardingVersionSeen.value)) {
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => const EvoruTutorialPage(),
+        fullscreenDialog: true,
+      ),
+    );
   }
 
   Future<void> _maybeOpenLastNoteOnStartup() async {

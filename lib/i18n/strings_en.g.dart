@@ -339,6 +339,7 @@ class Translations$evoru$en {
 	/// en: 'Based on Saber (GPLv3)'
 	String get basedOnSaber => 'Based on Saber (GPLv3)';
 
+	late final Translations$evoru$tutorial$en tutorial = Translations$evoru$tutorial$en.internal(_root);
 	late final Translations$evoru$notebook$en notebook = Translations$evoru$notebook$en.internal(_root);
 	late final Translations$evoru$trash$en trash = Translations$evoru$trash$en.internal(_root);
 	late final Translations$evoru$drive$en drive = Translations$evoru$drive$en.internal(_root);
@@ -1430,6 +1431,57 @@ class Translations$editor$hud$en {
 	String get lockAxisAlignedPan => 'Lock panning to horizontal or vertical';
 }
 
+// Path: evoru.tutorial
+class Translations$evoru$tutorial$en {
+	Translations$evoru$tutorial$en.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Skip'
+	String get skip => 'Skip';
+
+	/// en: 'Back'
+	String get back => 'Back';
+
+	/// en: 'Next'
+	String get next => 'Next';
+
+	/// en: 'View tutorial'
+	String get viewTutorial => 'View tutorial';
+
+	/// en: 'A4 notebooks and Infinite Whiteboard'
+	String get step1Title => 'A4 notebooks and Infinite Whiteboard';
+
+	/// en: 'A4 notebooks keep ordered pages with safe margins for PDF export. The Infinite Whiteboard has no limits: spread ideas anywhere.'
+	String get step1Body => 'A4 notebooks keep ordered pages with safe margins for PDF export. The Infinite Whiteboard has no limits: spread ideas anywhere.';
+
+	/// en: 'Smart shapes and gestures'
+	String get step2Title => 'Smart shapes and gestures';
+
+	/// en: 'Turn on Auto-shapes or hold at the end of a stroke (Hold-to-Snap) to make lines, linked arrows, parabolas, waves and { } [ ] ( ) delimiters. Scribble over ink to erase it fast.'
+	String get step2Body => 'Turn on Auto-shapes or hold at the end of a stroke (Hold-to-Snap) to make lines, linked arrows, parabolas, waves and { } [ ] ( ) delimiters. Scribble over ink to erase it fast.';
+
+	/// en: 'Quick tables and precise editing'
+	String get step3Title => 'Quick tables and precise editing';
+
+	/// en: 'Draw lines inside a rectangle and they snap into a table that moves together. Handles adapt to the shape size, the lasso rotates, resizes and moves between pages, and the recolor pen changes ink color.'
+	String get step3Body => 'Draw lines inside a rectangle and they snap into a table that moves together. Handles adapt to the shape size, the lasso rotates, resizes and moves between pages, and the recolor pen changes ink color.';
+
+	/// en: 'Sync your notes'
+	String get step4Title => 'Sync your notes';
+
+	/// en: 'Signing in with Google syncs and backs up your notes across devices. It is optional: Evoru works fully without an account.'
+	String get step4Body => 'Signing in with Google syncs and backs up your notes across devices. It is optional: Evoru works fully without an account.';
+
+	/// en: 'Sign in'
+	String get signIn => 'Sign in';
+
+	/// en: 'Optional'
+	String get optional => 'Optional';
+}
+
 // Path: evoru.notebook
 class Translations$evoru$notebook$en {
 	Translations$evoru$notebook$en.internal(this._root);
@@ -1921,19 +1973,28 @@ class Translations$evoru$settings$en {
 	/// en: 'Tap once, then tap and drag with one finger for instant lasso'
 	String get fingerTapDragLassoSubtitle => 'Tap once, then tap and drag with one finger for instant lasso';
 
-	/// en: 'Square caps on lines and shapes'
+	/// en: 'Mirror shape handles (arrows and parabolas)'
 	String get mirrorShapeHandlesTitle => 'Mirror shape handles (arrows and parabolas)';
+
+	/// en: 'Dragging one arrow wing tip or parabola side moves the other side too. Off: each handle moves on its own'
 	String get mirrorShapeHandlesSubtitle => 'Dragging one arrow wing tip or parabola side moves the other side too. Off: each handle moves on its own';
+
 	/// en: 'Automatic arrow mold'
 	String get canonicalArrowMoldTitle => 'Automatic arrow mold';
 
-	/// en: 'When connecting shaft and tip, replaces the head with a standard symmetric arrowhead. Off: keeps the exact size and angle of the \'<\' you drew'
+	/// en: 'When connecting shaft and tip, replaces the head with a standard symmetric arrowhead. Off: keeps the exact size and angle of the '<' you drew'
 	String get canonicalArrowMoldSubtitle => 'When connecting shaft and tip, replaces the head with a standard symmetric arrowhead. Off: keeps the exact size and angle of the \'<\' you drew';
+
+	/// en: 'Square caps on lines and shapes'
 	String get squareLineCapsTitle => 'Square caps on lines and shapes';
 
 	/// en: 'Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables'
 	String get squareLineCapsSubtitle => 'Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables';
+
+	/// en: 'Laser fade time'
 	String get laserFadeTitle => 'Laser fade time';
+
+	/// en: 'How long the laser stroke stays before it starts disappearing'
 	String get laserFadeSubtitle => 'How long the laser stroke stays before it starts disappearing';
 
 	/// en: 'Auto-open colors when using recolor brush'

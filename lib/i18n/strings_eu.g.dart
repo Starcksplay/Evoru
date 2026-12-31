@@ -243,6 +243,7 @@ class _Translations$evoru$eu extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Saber-en oinarritua (GPLv3)';
+	@override late final _Translations$evoru$tutorial$eu tutorial = _Translations$evoru$tutorial$eu._(_root);
 	@override late final _Translations$evoru$notebook$eu notebook = _Translations$evoru$notebook$eu._(_root);
 	@override late final _Translations$evoru$trash$eu trash = _Translations$evoru$trash$eu._(_root);
 	@override late final _Translations$evoru$drive$eu drive = _Translations$evoru$drive$eu._(_root);
@@ -876,6 +877,29 @@ class _Translations$editor$hud$eu extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Desaktatu ir-behereko panaketa';
 	@override String get unlockAxisAlignedPan => 'Irekiak goian edo goera/ikurri gehiago egin';
 	@override String get lockAxisAlignedPan => 'Itxaldarpenak gohian edo gorriari lotu';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$eu extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$eu._(TranslationsEu root) : this._root = root, super.internal(root);
+
+	final TranslationsEu _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Saltatu';
+	@override String get back => 'Atzera';
+	@override String get next => 'Hurrengoa';
+	@override String get viewTutorial => 'Ikusi tutoriala';
+	@override String get step1Title => 'A4 koadernoak eta Arbel Infinitoa';
+	@override String get step1Body => 'A4 koadernoek orrialde ordenatuak eta PDFra esportatzeko ertz seguruak dituzte. Arbel Infinitoak ez du mugarik.';
+	@override String get step2Title => 'Forma adimendunak eta keinuak';
+	@override String get step2Body => 'Aktibatu forma automatikoak edo eutsi trazu amaieran lerroak, lotutako geziak, parabolak, uhinak eta { } [ ] ( ) sortzeko. Marraztu tintaren gainean azkar ezabatzeko.';
+	@override String get step3Title => 'Taula azkarrak eta edizio zehatza';
+	@override String get step3Body => 'Marraztu lerroak laukizuzen batean eta elkarrekin mugitzen den taula bihurtuko dira. Heldulekuak egokitzen dira, lazoak biratu, tamaina aldatu eta orrialdeen artean mugitzen du, eta kolore-pintzelak tinta aldatzen du.';
+	@override String get step4Title => 'Sinkronizatu oharrak';
+	@override String get step4Body => 'Googlekin saioa hasteak oharrak gailuen artean sinkronizatu eta babesten ditu. Aukerakoa da: Evoru konturik gabe ere badabil.';
+	@override String get signIn => 'Hasi saioa';
+	@override String get optional => 'Aukerakoa';
 }
 
 // Path: evoru.notebook

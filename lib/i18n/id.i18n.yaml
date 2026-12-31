@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: Berbasis Saber (GPLv3)
+  tutorial:
+    skip: "Lewati"
+    back: "Kembali"
+    next: "Berikutnya"
+    viewTutorial: "Lihat tutorial"
+    step1Title: "Buku A4 dan Papan Tak Terbatas"
+    step1Body: "Buku A4 memiliki halaman rapi dengan tepi aman untuk ekspor PDF. Papan Tak Terbatas tidak memiliki batas."
+    step2Title: "Bentuk cerdas dan gestur"
+    step2Body: "Aktifkan bentuk otomatis atau tahan di akhir goresan untuk garis, panah terhubung, parabola, gelombang, dan pembatas { } [ ] ( ). Coret tinta untuk menghapus cepat."
+    step3Title: "Tabel cepat dan edit presisi"
+    step3Body: "Gambar garis di dalam persegi panjang dan garis akan menempel sebagai tabel yang bergerak bersama. Pegangan menyesuaikan ukuran, laso memutar, mengubah ukuran, dan memindah antarhalaman, kuas warna mengubah warna tinta."
+    step4Title: "Sinkronkan catatan"
+    step4Body: "Masuk dengan Google menyinkronkan dan mencadangkan catatan antarperangkat. Opsional: Evoru berfungsi penuh tanpa akun."
+    signIn: "Masuk"
+    optional: "Opsional"
   notebook:
     addNotebook: "+ Buku Catatan"
     addFolder: "+ Folder"

@@ -244,6 +244,7 @@ class _Translations$evoru$nl extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Gebaseerd op Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$nl tutorial = _Translations$evoru$tutorial$nl._(_root);
 	@override late final _Translations$evoru$notebook$nl notebook = _Translations$evoru$notebook$nl._(_root);
 	@override late final _Translations$evoru$trash$nl trash = _Translations$evoru$trash$nl._(_root);
 	@override late final _Translations$evoru$drive$nl drive = _Translations$evoru$drive$nl._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$nl extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Schakel rondkijken met één vinger uit';
 	@override String get unlockAxisAlignedPan => 'Ontgrendel horizontaal of verticaal rondkijken';
 	@override String get lockAxisAlignedPan => 'Vergrendel horizontaal of verticaal rondkijken';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$nl extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$nl._(TranslationsNl root) : this._root = root, super.internal(root);
+
+	final TranslationsNl _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Overslaan';
+	@override String get back => 'Terug';
+	@override String get next => 'Volgende';
+	@override String get viewTutorial => 'Tutorial bekijken';
+	@override String get step1Title => 'A4-schriften en Oneindig Bord';
+	@override String get step1Body => 'A4-schriften hebben geordende pagina\'s met veilige randen voor PDF-export. Het Oneindig Bord heeft geen grenzen.';
+	@override String get step2Title => 'Slimme vormen en gebaren';
+	@override String get step2Body => 'Zet automatische vormen aan of houd aan het einde van een streek vast voor lijnen, verbonden pijlen, parabolen, golven en { } [ ] ( ). Kras over inkt om snel te wissen.';
+	@override String get step3Title => 'Snelle tabellen en precies bewerken';
+	@override String get step3Body => 'Teken lijnen in een rechthoek en ze klikken vast als tabel die samen beweegt. Handgrepen passen zich aan, de lasso draait, schaalt en verplaatst tussen pagina\'s, en het kleurenpenseel kleurt inkt opnieuw.';
+	@override String get step4Title => 'Synchroniseer notities';
+	@override String get step4Body => 'Inloggen met Google synchroniseert en back-upt notities tussen apparaten. Optioneel: Evoru werkt volledig zonder account.';
+	@override String get signIn => 'Inloggen';
+	@override String get optional => 'Optioneel';
 }
 
 // Path: evoru.notebook

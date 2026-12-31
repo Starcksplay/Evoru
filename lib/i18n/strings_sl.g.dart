@@ -244,6 +244,7 @@ class _Translations$evoru$sl extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Temelji na Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$sl tutorial = _Translations$evoru$tutorial$sl._(_root);
 	@override late final _Translations$evoru$notebook$sl notebook = _Translations$evoru$notebook$sl._(_root);
 	@override late final _Translations$evoru$trash$sl trash = _Translations$evoru$trash$sl._(_root);
 	@override late final _Translations$evoru$drive$sl drive = _Translations$evoru$drive$sl._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$sl extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Onemogoči premikanje z enim prstom';
 	@override String get unlockAxisAlignedPan => 'Odkleni premikanje na vodoravno ali navpično';
 	@override String get lockAxisAlignedPan => 'Zakleni premikanje na vodoravno ali navpično';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$sl extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$sl._(TranslationsSl root) : this._root = root, super.internal(root);
+
+	final TranslationsSl _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Preskoči';
+	@override String get back => 'Nazaj';
+	@override String get next => 'Naprej';
+	@override String get viewTutorial => 'Ogled vadnice';
+	@override String get step1Title => 'Zvezki A4 in Neskončna tabla';
+	@override String get step1Body => 'Zvezki A4 imajo urejene strani z varnimi robovi za izvoz v PDF. Neskončna tabla nima meja.';
+	@override String get step2Title => 'Pametne oblike in kretnje';
+	@override String get step2Body => 'Vklopite samodejne oblike ali pridržite na koncu poteze za črte, povezane puščice, parabole, valove in ločila { } [ ] ( ). Prečrtajte črnilo za hitro brisanje.';
+	@override String get step3Title => 'Hitre tabele in natančno urejanje';
+	@override String get step3Body => 'Narišite črte v pravokotnik in se bodo pritrdile kot tabela, ki se premika skupaj. Ročaji se prilagodijo, laso vrti, spreminja velikost in premika med stranmi, čopič pa spremeni barvo.';
+	@override String get step4Title => 'Sinhronizacija zapiskov';
+	@override String get step4Body => 'Prijava z Googlom sinhronizira in varnostno kopira zapiske med napravami. Ni obvezno: Evoru deluje tudi brez računa.';
+	@override String get signIn => 'Prijava';
+	@override String get optional => 'Neobvezno';
 }
 
 // Path: evoru.notebook

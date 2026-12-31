@@ -244,6 +244,7 @@ class _Translations$evoru$vi extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Dựa trên Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$vi tutorial = _Translations$evoru$tutorial$vi._(_root);
 	@override late final _Translations$evoru$notebook$vi notebook = _Translations$evoru$notebook$vi._(_root);
 	@override late final _Translations$evoru$trash$vi trash = _Translations$evoru$trash$vi._(_root);
 	@override late final _Translations$evoru$drive$vi drive = _Translations$evoru$drive$vi._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$vi extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Tắt di chuyển một ngón';
 	@override String get unlockAxisAlignedPan => 'Cho phép kéo trang tự do';
 	@override String get lockAxisAlignedPan => 'Khóa di chuyển theo trục';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$vi extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$vi._(TranslationsVi root) : this._root = root, super.internal(root);
+
+	final TranslationsVi _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Bỏ qua';
+	@override String get back => 'Quay lại';
+	@override String get next => 'Tiếp theo';
+	@override String get viewTutorial => 'Xem hướng dẫn';
+	@override String get step1Title => 'Sổ A4 và Bảng Vô Hạn';
+	@override String get step1Body => 'Sổ A4 có trang gọn gàng với lề an toàn để xuất PDF. Bảng Vô Hạn không có giới hạn.';
+	@override String get step2Title => 'Hình thông minh và cử chỉ';
+	@override String get step2Body => 'Bật hình tự động hoặc giữ ở cuối nét để tạo đường thẳng, mũi tên liên kết, parabol, sóng và dấu { } [ ] ( ). Gạch lên mực để xóa nhanh.';
+	@override String get step3Title => 'Bảng nhanh và chỉnh sửa chính xác';
+	@override String get step3Body => 'Vẽ đường trong hình chữ nhật và chúng sẽ dính thành bảng di chuyển cùng nhau. Tay cầm tự thích ứng, dây thòng lọng xoay, đổi kích thước và chuyển trang, cọ màu đổi màu mực.';
+	@override String get step4Title => 'Đồng bộ ghi chú';
+	@override String get step4Body => 'Đăng nhập bằng Google đồng bộ và sao lưu ghi chú giữa các thiết bị. Tùy chọn: Evoru hoạt động đầy đủ không cần tài khoản.';
+	@override String get signIn => 'Đăng nhập';
+	@override String get optional => 'Tùy chọn';
 }
 
 // Path: evoru.notebook

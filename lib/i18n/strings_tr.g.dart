@@ -244,6 +244,7 @@ class _Translations$evoru$tr extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Saber tabanlı (GPLv3)';
+	@override late final _Translations$evoru$tutorial$tr tutorial = _Translations$evoru$tutorial$tr._(_root);
 	@override late final _Translations$evoru$notebook$tr notebook = _Translations$evoru$notebook$tr._(_root);
 	@override late final _Translations$evoru$trash$tr trash = _Translations$evoru$trash$tr._(_root);
 	@override late final _Translations$evoru$drive$tr drive = _Translations$evoru$drive$tr._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$tr extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Tek parmakla kaydırmayı kilitle';
 	@override String get unlockAxisAlignedPan => 'Yatay ve dikey hareket kilidini aç';
 	@override String get lockAxisAlignedPan => 'Yatay ve dikey hareketi kilitle';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$tr extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$tr._(TranslationsTr root) : this._root = root, super.internal(root);
+
+	final TranslationsTr _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Atla';
+	@override String get back => 'Geri';
+	@override String get next => 'İleri';
+	@override String get viewTutorial => 'Eğitimi gör';
+	@override String get step1Title => 'A4 Defterler ve Sonsuz Tahta';
+	@override String get step1Body => 'A4 defterler PDF dışa aktarımı için güvenli kenarlıklı düzenli sayfalara sahiptir. Sonsuz Tahta\'nın sınırı yoktur.';
+	@override String get step2Title => 'Akıllı şekiller ve hareketler';
+	@override String get step2Body => 'Otomatik şekilleri açın veya çizgi sonunda basılı tutarak çizgiler, bağlı oklar, paraboller, dalgalar ve { } [ ] ( ) oluşturun. Hızlı silmek için mürekkebin üzerini karalayın.';
+	@override String get step3Title => 'Hızlı tablolar ve hassas düzenleme';
+	@override String get step3Body => 'Bir dikdörtgenin içine çizgiler çizin, birlikte hareket eden bir tablo olarak yapışsınlar. Tutamaçlar uyum sağlar, kement döndürür, boyutlandırır ve sayfalar arası taşır, renk fırçası mürekkebi değiştirir.';
+	@override String get step4Title => 'Notlarınızı eşitleyin';
+	@override String get step4Body => 'Google ile giriş yapmak notları cihazlar arasında eşitler ve yedekler. İsteğe bağlıdır: Evoru hesapsız da tam çalışır.';
+	@override String get signIn => 'Giriş yap';
+	@override String get optional => 'İsteğe bağlı';
 }
 
 // Path: evoru.notebook

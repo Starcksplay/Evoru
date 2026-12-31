@@ -244,6 +244,7 @@ class _Translations$evoru$it extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Basato su Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$it tutorial = _Translations$evoru$tutorial$it._(_root);
 	@override late final _Translations$evoru$notebook$it notebook = _Translations$evoru$notebook$it._(_root);
 	@override late final _Translations$evoru$trash$it trash = _Translations$evoru$trash$it._(_root);
 	@override late final _Translations$evoru$drive$it drive = _Translations$evoru$drive$it._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$it extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Blocca la panoramica con un solo dito';
 	@override String get unlockAxisAlignedPan => 'Sblocca la panoramica orizzontale o verticale';
 	@override String get lockAxisAlignedPan => 'Blocca la panoramica in orizzontale o verticale';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$it extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$it._(TranslationsIt root) : this._root = root, super.internal(root);
+
+	final TranslationsIt _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Salta';
+	@override String get back => 'Indietro';
+	@override String get next => 'Avanti';
+	@override String get viewTutorial => 'Vedi tutorial';
+	@override String get step1Title => 'Quaderni A4 e Lavagna Infinita';
+	@override String get step1Body => 'I quaderni A4 hanno pagine ordinate con margini sicuri per esportare in PDF. La Lavagna Infinita non ha limiti.';
+	@override String get step2Title => 'Forme intelligenti e gesti';
+	@override String get step2Body => 'Attiva le forme automatiche o mantieni alla fine del tratto per linee, frecce collegate, parabole, onde e delimitatori { } [ ] ( ). Scarabocchia sull\'inchiostro per cancellare in fretta.';
+	@override String get step3Title => 'Tabelle rapide e modifica precisa';
+	@override String get step3Body => 'Disegna linee in un rettangolo e si agganceranno come tabella che si muove insieme. Le maniglie si adattano, il lazo ruota, ridimensiona e sposta tra pagine, e il pennello cambia colore.';
+	@override String get step4Title => 'Sincronizza le note';
+	@override String get step4Body => 'Accedere con Google sincronizza e salva le note tra dispositivi. È facoltativo: Evoru funziona senza account.';
+	@override String get signIn => 'Accedi';
+	@override String get optional => 'Facoltativo';
 }
 
 // Path: evoru.notebook

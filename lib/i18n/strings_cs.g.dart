@@ -244,6 +244,7 @@ class _Translations$evoru$cs extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Založeno na Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$cs tutorial = _Translations$evoru$tutorial$cs._(_root);
 	@override late final _Translations$evoru$notebook$cs notebook = _Translations$evoru$notebook$cs._(_root);
 	@override late final _Translations$evoru$trash$cs trash = _Translations$evoru$trash$cs._(_root);
 	@override late final _Translations$evoru$drive$cs drive = _Translations$evoru$drive$cs._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$cs extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Zamknout posouvání jedním prsem';
 	@override String get unlockAxisAlignedPan => 'Odemknout horizontální a vertikální posouvání';
 	@override String get lockAxisAlignedPan => 'Zamknout horizontální a vertikální posouvání';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$cs extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$cs._(TranslationsCs root) : this._root = root, super.internal(root);
+
+	final TranslationsCs _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Přeskočit';
+	@override String get back => 'Zpět';
+	@override String get next => 'Další';
+	@override String get viewTutorial => 'Zobrazit návod';
+	@override String get step1Title => 'Sešity A4 a nekonečná tabule';
+	@override String get step1Body => 'Sešity A4 mají uspořádané stránky s bezpečnými okraji pro export do PDF. Nekonečná tabule nemá hranice.';
+	@override String get step2Title => 'Chytré tvary a gesta';
+	@override String get step2Body => 'Zapněte automatické tvary nebo podržte na konci tahu a vytvořte čáry, propojené šipky, paraboly, vlny a závorky { } [ ] ( ). Přeškrtnutím rychle mažte.';
+	@override String get step3Title => 'Rychlé tabulky a přesné úpravy';
+	@override String get step3Body => 'Nakreslete čáry do obdélníku a přichytí se jako tabulka, která se pohybuje společně. Úchyty se přizpůsobí, laso otáčí, mění velikost a přesouvá mezi stránkami a štětec mění barvu.';
+	@override String get step4Title => 'Synchronizace poznámek';
+	@override String get step4Body => 'Přihlášení přes Google synchronizuje a zálohuje poznámky mezi zařízeními. Je volitelné: Evoru funguje i bez účtu.';
+	@override String get signIn => 'Přihlásit se';
+	@override String get optional => 'Volitelné';
 }
 
 // Path: evoru.notebook

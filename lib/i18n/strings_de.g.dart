@@ -244,6 +244,7 @@ class _Translations$evoru$de extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Basiert auf Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$de tutorial = _Translations$evoru$tutorial$de._(_root);
 	@override late final _Translations$evoru$notebook$de notebook = _Translations$evoru$notebook$de._(_root);
 	@override late final _Translations$evoru$trash$de trash = _Translations$evoru$trash$de._(_root);
 	@override late final _Translations$evoru$drive$de drive = _Translations$evoru$drive$de._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$de extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Verschieben mit einem Finger deaktivieren';
 	@override String get unlockAxisAlignedPan => 'Beschränkung der Horizontal- bzw. Vertikalverschiebung aufheben';
 	@override String get lockAxisAlignedPan => 'Verschieben auf Horizontale oder Vertikale beschränken';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$de extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$de._(TranslationsDe root) : this._root = root, super.internal(root);
+
+	final TranslationsDe _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Überspringen';
+	@override String get back => 'Zurück';
+	@override String get next => 'Weiter';
+	@override String get viewTutorial => 'Anleitung ansehen';
+	@override String get step1Title => 'A4-Hefte und unendliche Tafel';
+	@override String get step1Body => 'A4-Hefte haben geordnete Seiten mit sicheren Rändern für den PDF-Export. Die unendliche Tafel hat keine Grenzen.';
+	@override String get step2Title => 'Intelligente Formen und Gesten';
+	@override String get step2Body => 'Aktiviere Auto-Formen oder halte am Ende eines Strichs, um Linien, verbundene Pfeile, Parabeln, Wellen und { } [ ] ( ) zu erstellen. Kritzle über Tinte, um schnell zu löschen.';
+	@override String get step3Title => 'Schnelle Tabellen und präzises Bearbeiten';
+	@override String get step3Body => 'Zeichne Linien in ein Rechteck: Sie rasten als Tabelle ein und bewegen sich gemeinsam. Griffe passen sich an, das Lasso dreht, skaliert und verschiebt zwischen Seiten, und der Farbpinsel färbt Tinte um.';
+	@override String get step4Title => 'Notizen synchronisieren';
+	@override String get step4Body => 'Mit Google anzumelden synchronisiert und sichert deine Notizen geräteübergreifend. Optional: Evoru funktioniert auch ohne Konto.';
+	@override String get signIn => 'Anmelden';
+	@override String get optional => 'Optional';
 }
 
 // Path: evoru.notebook

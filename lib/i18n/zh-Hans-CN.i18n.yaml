@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: 基于 Saber (GPLv3)
+  tutorial:
+    skip: "跳过"
+    back: "返回"
+    next: "下一步"
+    viewTutorial: "查看教程"
+    step1Title: "A4 笔记本与无限白板"
+    step1Body: "A4 笔记本页面整齐，边距安全，适合导出 PDF。无限白板没有边界。"
+    step2Title: "智能形状与手势"
+    step2Body: "打开自动形状，或在笔画末端停留，即可创建直线、相连箭头、抛物线、波浪和 { } [ ] ( )。在墨迹上涂抹可快速擦除。"
+    step3Title: "快速表格与精确编辑"
+    step3Body: "在矩形内画线，它们会吸附成一起移动的表格。手柄会适应大小，套索可旋转、缩放和跨页移动，颜色笔可改变墨迹颜色。"
+    step4Title: "同步你的笔记"
+    step4Body: "使用 Google 登录可在设备间同步并备份笔记。这是可选的：Evoru 无需账号也能完整使用。"
+    signIn: "登录"
+    optional: "可选"
   notebook:
     addNotebook: "+ 笔记本"
     addFolder: "+ 文件夹"

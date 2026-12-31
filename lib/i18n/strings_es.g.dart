@@ -242,6 +242,7 @@ class _Translations$evoru$es extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Basado en Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$es tutorial = _Translations$evoru$tutorial$es._(_root);
 	@override late final _Translations$evoru$notebook$es notebook = _Translations$evoru$notebook$es._(_root);
 	@override late final _Translations$evoru$trash$es trash = _Translations$evoru$trash$es._(_root);
 	@override late final _Translations$evoru$drive$es drive = _Translations$evoru$drive$es._(_root);
@@ -875,6 +876,29 @@ class _Translations$editor$hud$es extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Deshabilitar la panorámica con un solo dedo';
 	@override String get unlockAxisAlignedPan => 'Desbloquear el desplazamiento a horizontal o vertical';
 	@override String get lockAxisAlignedPan => 'Bloquear el desplazamiento a horizontal o vertical';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$es extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$es._(TranslationsEs root) : this._root = root, super.internal(root);
+
+	final TranslationsEs _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Saltar';
+	@override String get back => 'Atrás';
+	@override String get next => 'Siguiente';
+	@override String get viewTutorial => 'Ver tutorial';
+	@override String get step1Title => 'Cuadernos A4 y Pizarra Infinita';
+	@override String get step1Body => 'Los cuadernos A4 tienen hojas ordenadas con bordes seguros para exportar a PDF. La Pizarra Infinita no tiene límites: repartí tus ideas donde quieras.';
+	@override String get step2Title => 'Formas inteligentes y gestos';
+	@override String get step2Body => 'Activá Auto-formas o mantené apoyado al final del trazo (Hold-to-Snap) para crear líneas, flechas enlazadas, parábolas, ondas y delimitadores { } [ ] ( ). Tachá sobre la tinta para borrar rápido.';
+	@override String get step3Title => 'Tablas rápidas y edición precisa';
+	@override String get step3Body => 'Dibujá líneas dentro de un rectángulo y se imantan como una tabla que se mueve junta. Los handles se adaptan al tamaño, el lazo rota, redimensiona y mueve entre páginas, y el pincel cambiador de color repinta la tinta.';
+	@override String get step4Title => 'Sincronizá tus apuntes';
+	@override String get step4Body => 'Iniciar sesión con Google sincroniza y respalda tus apuntes entre dispositivos. Es opcional: Evoru funciona completo sin cuenta.';
+	@override String get signIn => 'Iniciar sesión';
+	@override String get optional => 'Opcional';
 }
 
 // Path: evoru.notebook

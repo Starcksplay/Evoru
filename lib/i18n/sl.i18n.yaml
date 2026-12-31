@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: Temelji na Saber (GPLv3)
+  tutorial:
+    skip: "Preskoči"
+    back: "Nazaj"
+    next: "Naprej"
+    viewTutorial: "Ogled vadnice"
+    step1Title: "Zvezki A4 in Neskončna tabla"
+    step1Body: "Zvezki A4 imajo urejene strani z varnimi robovi za izvoz v PDF. Neskončna tabla nima meja."
+    step2Title: "Pametne oblike in kretnje"
+    step2Body: "Vklopite samodejne oblike ali pridržite na koncu poteze za črte, povezane puščice, parabole, valove in ločila { } [ ] ( ). Prečrtajte črnilo za hitro brisanje."
+    step3Title: "Hitre tabele in natančno urejanje"
+    step3Body: "Narišite črte v pravokotnik in se bodo pritrdile kot tabela, ki se premika skupaj. Ročaji se prilagodijo, laso vrti, spreminja velikost in premika med stranmi, čopič pa spremeni barvo."
+    step4Title: "Sinhronizacija zapiskov"
+    step4Body: "Prijava z Googlom sinhronizira in varnostno kopira zapiske med napravami. Ni obvezno: Evoru deluje tudi brez računa."
+    signIn: "Prijava"
+    optional: "Neobvezno"
   notebook:
     addNotebook: "+ Beležnica"
     addFolder: "+ Mapa"

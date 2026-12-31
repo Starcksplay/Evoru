@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: Saber tabanlı (GPLv3)
+  tutorial:
+    skip: "Atla"
+    back: "Geri"
+    next: "İleri"
+    viewTutorial: "Eğitimi gör"
+    step1Title: "A4 Defterler ve Sonsuz Tahta"
+    step1Body: "A4 defterler PDF dışa aktarımı için güvenli kenarlıklı düzenli sayfalara sahiptir. Sonsuz Tahta'nın sınırı yoktur."
+    step2Title: "Akıllı şekiller ve hareketler"
+    step2Body: "Otomatik şekilleri açın veya çizgi sonunda basılı tutarak çizgiler, bağlı oklar, paraboller, dalgalar ve { } [ ] ( ) oluşturun. Hızlı silmek için mürekkebin üzerini karalayın."
+    step3Title: "Hızlı tablolar ve hassas düzenleme"
+    step3Body: "Bir dikdörtgenin içine çizgiler çizin, birlikte hareket eden bir tablo olarak yapışsınlar. Tutamaçlar uyum sağlar, kement döndürür, boyutlandırır ve sayfalar arası taşır, renk fırçası mürekkebi değiştirir."
+    step4Title: "Notlarınızı eşitleyin"
+    step4Body: "Google ile giriş yapmak notları cihazlar arasında eşitler ve yedekler. İsteğe bağlıdır: Evoru hesapsız da tam çalışır."
+    signIn: "Giriş yap"
+    optional: "İsteğe bağlı"
   notebook:
     addNotebook: "+ Defter"
     addFolder: "+ Klasör"

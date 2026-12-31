@@ -243,6 +243,7 @@ class _Translations$evoru$ko extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Saber 기반 (GPLv3)';
+	@override late final _Translations$evoru$tutorial$ko tutorial = _Translations$evoru$tutorial$ko._(_root);
 	@override late final _Translations$evoru$notebook$ko notebook = _Translations$evoru$notebook$ko._(_root);
 	@override late final _Translations$evoru$trash$ko trash = _Translations$evoru$trash$ko._(_root);
 	@override late final _Translations$evoru$drive$ko drive = _Translations$evoru$drive$ko._(_root);
@@ -876,6 +877,29 @@ class _Translations$editor$hud$ko extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => '단일 손가락 팬 비활성화';
 	@override String get unlockAxisAlignedPan => '패닝을 수평 또는 수직으로 잠금 해제하세요';
 	@override String get lockAxisAlignedPan => '패닝을 수평 또는 수직으로 잠그기';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$ko extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$ko._(TranslationsKo root) : this._root = root, super.internal(root);
+
+	final TranslationsKo _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => '건너뛰기';
+	@override String get back => '뒤로';
+	@override String get next => '다음';
+	@override String get viewTutorial => '튜토리얼 보기';
+	@override String get step1Title => 'A4 노트와 무한 화이트보드';
+	@override String get step1Body => 'A4 노트는 PDF 내보내기에 안전한 여백의 정돈된 페이지입니다. 무한 화이트보드는 경계가 없습니다.';
+	@override String get step2Title => '스마트 도형과 제스처';
+	@override String get step2Body => '자동 도형을 켜거나 획 끝에서 길게 누르면 선, 연결된 화살표, 포물선, 파형, { } [ ] ( )를 만들 수 있습니다. 잉크 위에 휘갈기면 빠르게 지워집니다.';
+	@override String get step3Title => '빠른 표와 정밀 편집';
+	@override String get step3Body => '직사각형 안에 선을 그리면 함께 움직이는 표로 붙습니다. 핸들은 크기에 맞게 조정되고, 올가미로 회전·크기 조정·페이지 이동을 하며, 색상 브러시로 잉크 색을 바꿉니다.';
+	@override String get step4Title => '노트 동기화';
+	@override String get step4Body => 'Google로 로그인하면 기기 간 노트를 동기화하고 백업합니다. 선택 사항입니다. Evoru는 계정 없이도 완전히 작동합니다.';
+	@override String get signIn => '로그인';
+	@override String get optional => '선택 사항';
 }
 
 // Path: evoru.notebook

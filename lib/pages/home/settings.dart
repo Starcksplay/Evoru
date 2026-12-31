@@ -31,6 +31,7 @@ import 'package:saber/data/routes.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:saber/i18n/extensions/canvas_background_pattern_localized.dart';
 import 'package:saber/i18n/strings.g.dart';
+import 'package:saber/pages/home/evoru_tutorial.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 import 'package:stow/stow.dart';
 
@@ -181,6 +182,18 @@ class _SettingsPageState extends State<SettingsPage> {
             sliver: SliverList.list(
               children: [
                 const GoogleDriveBackupCard(),
+                SettingsButton(
+                  title: t.evoru.tutorial.viewTutorial,
+                  icon: Icons.help_outline_rounded,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (context) => const EvoruTutorialPage(),
+                        fullscreenDialog: true,
+                      ),
+                    );
+                  },
+                ),
                 SettingsSubtitle(subtitle: t.settings.prefCategories.general),
                 SettingsDropdown(
                   title: t.settings.prefLabels.locale,

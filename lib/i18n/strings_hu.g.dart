@@ -244,6 +244,7 @@ class _Translations$evoru$hu extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'A Saber alapjain (GPLv3)';
+	@override late final _Translations$evoru$tutorial$hu tutorial = _Translations$evoru$tutorial$hu._(_root);
 	@override late final _Translations$evoru$notebook$hu notebook = _Translations$evoru$notebook$hu._(_root);
 	@override late final _Translations$evoru$trash$hu trash = _Translations$evoru$trash$hu._(_root);
 	@override late final _Translations$evoru$drive$hu drive = _Translations$evoru$drive$hu._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$hu extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Egyujjas lapozás letiltása';
 	@override String get unlockAxisAlignedPan => 'Pásztázás feloldása vízszintes vagy függőleges irányban';
 	@override String get lockAxisAlignedPan => 'Pásztázás rögzítése vízszintes vagy függőleges irányban';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$hu extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$hu._(TranslationsHu root) : this._root = root, super.internal(root);
+
+	final TranslationsHu _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Kihagyás';
+	@override String get back => 'Vissza';
+	@override String get next => 'Tovább';
+	@override String get viewTutorial => 'Útmutató megtekintése';
+	@override String get step1Title => 'A4 füzetek és Végtelen Tábla';
+	@override String get step1Body => 'Az A4 füzetek rendezett oldalakat és PDF-exporthoz biztonságos margókat adnak. A Végtelen Táblának nincsenek határai.';
+	@override String get step2Title => 'Okos alakzatok és gesztusok';
+	@override String get step2Body => 'Kapcsold be az automatikus alakzatokat, vagy tartsd a vonás végén vonalak, kapcsolt nyilak, parabolák, hullámok és { } [ ] ( ) létrehozásához. Firkálj a tintára a gyors törléshez.';
+	@override String get step3Title => 'Gyors táblázatok és pontos szerkesztés';
+	@override String get step3Body => 'Rajzolj vonalakat egy téglalapba, és együtt mozgó táblázattá állnak össze. A fogantyúk alkalmazkodnak, a lasszó forgat, méretez és oldalak között mozgat, az ecset színt vált.';
+	@override String get step4Title => 'Jegyzetek szinkronizálása';
+	@override String get step4Body => 'A Google-bejelentkezés szinkronizálja és menti a jegyzeteket az eszközök között. Nem kötelező: az Evoru fiók nélkül is működik.';
+	@override String get signIn => 'Bejelentkezés';
+	@override String get optional => 'Nem kötelező';
 }
 
 // Path: evoru.notebook

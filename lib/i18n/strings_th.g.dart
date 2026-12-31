@@ -243,6 +243,7 @@ class _Translations$evoru$th extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'พัฒนาต่อยอดจาก Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$th tutorial = _Translations$evoru$tutorial$th._(_root);
 	@override late final _Translations$evoru$notebook$th notebook = _Translations$evoru$notebook$th._(_root);
 	@override late final _Translations$evoru$trash$th trash = _Translations$evoru$trash$th._(_root);
 	@override late final _Translations$evoru$drive$th drive = _Translations$evoru$drive$th._(_root);
@@ -876,6 +877,29 @@ class _Translations$editor$hud$th extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'ปิดใช้งานการเลื่อนด้วยนิ้วเดียว';
 	@override String get unlockAxisAlignedPan => 'ปลดล็อกการแพนกล้องเป็นแนวนอนหรือแนวตั้ง';
 	@override String get lockAxisAlignedPan => 'ล็อกการแพนกล้องให้เป็นแนวนอนหรือแนวตั้ง';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$th extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$th._(TranslationsTh root) : this._root = root, super.internal(root);
+
+	final TranslationsTh _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'ข้าม';
+	@override String get back => 'ย้อนกลับ';
+	@override String get next => 'ถัดไป';
+	@override String get viewTutorial => 'ดูบทช่วยสอน';
+	@override String get step1Title => 'สมุด A4 และกระดานไม่จำกัด';
+	@override String get step1Body => 'สมุด A4 มีหน้าที่เป็นระเบียบพร้อมขอบปลอดภัยสำหรับส่งออก PDF กระดานไม่จำกัดไม่มีขอบเขต';
+	@override String get step2Title => 'รูปทรงอัจฉริยะและท่าทาง';
+	@override String get step2Body => 'เปิดรูปทรงอัตโนมัติหรือกดค้างที่ปลายเส้นเพื่อสร้างเส้น ลูกศรเชื่อม พาราโบลา คลื่น และตัวคั่น { } [ ] ( ) ขีดทับหมึกเพื่อลบอย่างรวดเร็ว';
+	@override String get step3Title => 'ตารางด่วนและแก้ไขแม่นยำ';
+	@override String get step3Body => 'วาดเส้นในสี่เหลี่ยมแล้วเส้นจะติดเป็นตารางที่เคลื่อนไปด้วยกัน มือจับปรับตามขนาด บ่วงหมุน ปรับขนาด และย้ายระหว่างหน้า และแปรงสีเปลี่ยนสีหมึก';
+	@override String get step4Title => 'ซิงค์โน้ตของคุณ';
+	@override String get step4Body => 'การเข้าสู่ระบบด้วย Google จะซิงค์และสำรองโน้ตระหว่างอุปกรณ์ เป็นตัวเลือก: Evoru ทำงานได้เต็มที่โดยไม่มีบัญชี';
+	@override String get signIn => 'เข้าสู่ระบบ';
+	@override String get optional => 'ตัวเลือก';
 }
 
 // Path: evoru.notebook

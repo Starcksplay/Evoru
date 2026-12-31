@@ -244,6 +244,7 @@ class _Translations$evoru$eo extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Bazita sur Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$eo tutorial = _Translations$evoru$tutorial$eo._(_root);
 	@override late final _Translations$evoru$notebook$eo notebook = _Translations$evoru$notebook$eo._(_root);
 	@override late final _Translations$evoru$trash$eo trash = _Translations$evoru$trash$eo._(_root);
 	@override late final _Translations$evoru$drive$eo drive = _Translations$evoru$drive$eo._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$eo extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Ŝlosu movadon per unu fingro';
 	@override String get unlockAxisAlignedPan => 'Malŝlosu movadon laŭ aksoj (horizontala/vertikala)';
 	@override String get lockAxisAlignedPan => 'Ŝlosu movadon laŭ aksoj (horizontala/vertikala)';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$eo extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$eo._(TranslationsEo root) : this._root = root, super.internal(root);
+
+	final TranslationsEo _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Preterpasi';
+	@override String get back => 'Reen';
+	@override String get next => 'Sekva';
+	@override String get viewTutorial => 'Vidi lernilon';
+	@override String get step1Title => 'A4-kajeroj kaj Senfina Tabulo';
+	@override String get step1Body => 'A4-kajeroj havas ordajn paĝojn kun sekuraj marĝenoj por PDF-eksporto. La Senfina Tabulo havas neniujn limojn.';
+	@override String get step2Title => 'Inteligentaj formoj kaj gestoj';
+	@override String get step2Body => 'Ŝaltu aŭtomatajn formojn aŭ tenu ĉe la fino de streko por linioj, ligitaj sagoj, paraboloj, ondoj kaj { } [ ] ( ). Skribu super inko por rapide forigi.';
+	@override String get step3Title => 'Rapidaj tabeloj kaj preciza redaktado';
+	@override String get step3Body => 'Desegnu liniojn en rektangulo kaj ili fariĝos tabelo moviĝanta kune. Teniloj adaptiĝas, la lazo turnas, regrandigas kaj movas inter paĝoj, kaj la kolora peniko ŝanĝas inkon.';
+	@override String get step4Title => 'Sinkronigu notojn';
+	@override String get step4Body => 'Ensaluti per Google sinkronigas kaj sekurkopias notojn inter aparatoj. Ĝi estas nedeviga: Evoru plene funkcias sen konto.';
+	@override String get signIn => 'Ensaluti';
+	@override String get optional => 'Nedeviga';
 }
 
 // Path: evoru.notebook

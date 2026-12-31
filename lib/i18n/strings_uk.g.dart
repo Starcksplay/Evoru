@@ -244,6 +244,7 @@ class _Translations$evoru$uk extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'На основі Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$uk tutorial = _Translations$evoru$tutorial$uk._(_root);
 	@override late final _Translations$evoru$notebook$uk notebook = _Translations$evoru$notebook$uk._(_root);
 	@override late final _Translations$evoru$trash$uk trash = _Translations$evoru$trash$uk._(_root);
 	@override late final _Translations$evoru$drive$uk drive = _Translations$evoru$drive$uk._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$uk extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Вимкнути панораму одним пальцем';
 	@override String get unlockAxisAlignedPan => 'Розблокувати панораму на горизонтальну або вертикальну';
 	@override String get lockAxisAlignedPan => 'Блокувати панораму на горизонтальну або вертикальну';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$uk extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$uk._(TranslationsUk root) : this._root = root, super.internal(root);
+
+	final TranslationsUk _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Пропустити';
+	@override String get back => 'Назад';
+	@override String get next => 'Далі';
+	@override String get viewTutorial => 'Переглянути посібник';
+	@override String get step1Title => 'Зошити A4 і Нескінченна дошка';
+	@override String get step1Body => 'Зошити A4 мають упорядковані сторінки з безпечними полями для експорту в PDF. Нескінченна дошка не має меж.';
+	@override String get step2Title => 'Розумні фігури та жести';
+	@override String get step2Body => 'Увімкніть автофігури або утримуйте в кінці штриха, щоб створювати лінії, з\'єднані стрілки, параболи, хвилі та роздільники { } [ ] ( ). Закресліть чорнило для швидкого стирання.';
+	@override String get step3Title => 'Швидкі таблиці й точне редагування';
+	@override String get step3Body => 'Намалюйте лінії в прямокутнику — вони з\'єднаються в таблицю, що рухається разом. Ручки підлаштовуються, ласо обертає, масштабує й переносить між сторінками, а пензель змінює колір.';
+	@override String get step4Title => 'Синхронізація нотаток';
+	@override String get step4Body => 'Вхід через Google синхронізує та зберігає нотатки між пристроями. Це необов\'язково: Evoru повністю працює без облікового запису.';
+	@override String get signIn => 'Увійти';
+	@override String get optional => 'Необов\'язково';
 }
 
 // Path: evoru.notebook

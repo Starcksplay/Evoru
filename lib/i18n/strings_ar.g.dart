@@ -244,6 +244,7 @@ class _Translations$evoru$ar extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'مبني على Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$ar tutorial = _Translations$evoru$tutorial$ar._(_root);
 	@override late final _Translations$evoru$notebook$ar notebook = _Translations$evoru$notebook$ar._(_root);
 	@override late final _Translations$evoru$trash$ar trash = _Translations$evoru$trash$ar._(_root);
 	@override late final _Translations$evoru$drive$ar drive = _Translations$evoru$drive$ar._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$ar extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'تعطيل التحريك بإصبع واحد';
 	@override String get unlockAxisAlignedPan => 'إلغاء قفل التحريك إلى أفقي أو عمودي';
 	@override String get lockAxisAlignedPan => 'قفل التحريك إلى أفقي أو رأسي';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$ar extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$ar._(TranslationsAr root) : this._root = root, super.internal(root);
+
+	final TranslationsAr _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'تخطي';
+	@override String get back => 'رجوع';
+	@override String get next => 'التالي';
+	@override String get viewTutorial => 'عرض الدليل';
+	@override String get step1Title => 'دفاتر A4 والسبورة اللانهائية';
+	@override String get step1Body => 'تحتفظ دفاتر A4 بصفحات مرتبة وهوامش آمنة للتصدير إلى PDF. أما السبورة اللانهائية فلا حدود لها: انشر أفكارك في أي مكان.';
+	@override String get step2Title => 'أشكال ذكية وإيماءات';
+	@override String get step2Body => 'فعّل الأشكال التلقائية أو ثبّت القلم في نهاية الخط لإنشاء خطوط وأسهم مرتبطة وقطع مكافئة وموجات وأقواس { } [ ] ( ). اشطب فوق الحبر للمسح بسرعة.';
+	@override String get step3Title => 'جداول سريعة وتحرير دقيق';
+	@override String get step3Body => 'ارسم خطوطًا داخل مستطيل فتلتصق كجدول يتحرك معًا. تتكيف المقابض مع الحجم، ويدوّر اللاسو ويغيّر الحجم وينقل بين الصفحات، وتغيّر فرشاة الألوان لون الحبر.';
+	@override String get step4Title => 'مزامنة ملاحظاتك';
+	@override String get step4Body => 'تسجيل الدخول باستخدام Google يزامن ملاحظاتك وينسخها احتياطيًا بين الأجهزة. وهو اختياري: يعمل Evoru بالكامل دون حساب.';
+	@override String get signIn => 'تسجيل الدخول';
+	@override String get optional => 'اختياري';
 }
 
 // Path: evoru.notebook

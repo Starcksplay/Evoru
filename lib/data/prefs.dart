@@ -99,6 +99,12 @@ class Stows {
     false,
     volatile: !_isOnMainIsolate,
   );
+  /// Last onboarding tutorial version seen (110 = v1.1.0, 0 = never).
+  final evoruOnboardingVersionSeen = PlainStow(
+    'evoruOnboardingVersionSeen',
+    0,
+    volatile: !_isOnMainIsolate,
+  );
   final evoruMicroGesturesEnabled = PlainStow(
     'evoruMicroGesturesEnabled',
     true,

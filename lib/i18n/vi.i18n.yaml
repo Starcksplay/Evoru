@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: Dựa trên Saber (GPLv3)
+  tutorial:
+    skip: "Bỏ qua"
+    back: "Quay lại"
+    next: "Tiếp theo"
+    viewTutorial: "Xem hướng dẫn"
+    step1Title: "Sổ A4 và Bảng Vô Hạn"
+    step1Body: "Sổ A4 có trang gọn gàng với lề an toàn để xuất PDF. Bảng Vô Hạn không có giới hạn."
+    step2Title: "Hình thông minh và cử chỉ"
+    step2Body: "Bật hình tự động hoặc giữ ở cuối nét để tạo đường thẳng, mũi tên liên kết, parabol, sóng và dấu { } [ ] ( ). Gạch lên mực để xóa nhanh."
+    step3Title: "Bảng nhanh và chỉnh sửa chính xác"
+    step3Body: "Vẽ đường trong hình chữ nhật và chúng sẽ dính thành bảng di chuyển cùng nhau. Tay cầm tự thích ứng, dây thòng lọng xoay, đổi kích thước và chuyển trang, cọ màu đổi màu mực."
+    step4Title: "Đồng bộ ghi chú"
+    step4Body: "Đăng nhập bằng Google đồng bộ và sao lưu ghi chú giữa các thiết bị. Tùy chọn: Evoru hoạt động đầy đủ không cần tài khoản."
+    signIn: "Đăng nhập"
+    optional: "Tùy chọn"
   notebook:
     addNotebook: "+ Sổ tay"
     addFolder: "+ Thư mục"

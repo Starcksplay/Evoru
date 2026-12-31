@@ -373,6 +373,21 @@ editor:
 
 evoru:
   basedOnSaber: Saber ベース (GPLv3)
+  tutorial:
+    skip: "スキップ"
+    back: "戻る"
+    next: "次へ"
+    viewTutorial: "チュートリアルを見る"
+    step1Title: "A4ノートと無限ホワイトボード"
+    step1Body: "A4ノートはPDF書き出しに安全な余白のある整ったページです。無限ホワイトボードに境界はありません。"
+    step2Title: "スマート図形とジェスチャー"
+    step2Body: "自動図形をオンにするか、線の終わりで長押しすると、線、つながった矢印、放物線、波、{ } [ ] ( ) を作れます。インクをなぞると素早く消せます。"
+    step3Title: "クイック表と正確な編集"
+    step3Body: "四角の中に線を引くと、一緒に動く表として吸着します。ハンドルはサイズに適応し、投げ縄で回転・拡大縮小・ページ間移動ができ、色ブラシでインクの色を変えられます。"
+    step4Title: "ノートを同期"
+    step4Body: "Googleでログインすると、デバイス間でノートを同期・バックアップできます。任意です。Evoruはアカウントなしでも完全に使えます。"
+    signIn: "ログイン"
+    optional: "任意"
   notebook:
     addNotebook: "+ ノート"
     addFolder: "+ フォルダ"

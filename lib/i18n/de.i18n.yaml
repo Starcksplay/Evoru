@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: Basiert auf Saber (GPLv3)
+  tutorial:
+    skip: "Überspringen"
+    back: "Zurück"
+    next: "Weiter"
+    viewTutorial: "Anleitung ansehen"
+    step1Title: "A4-Hefte und unendliche Tafel"
+    step1Body: "A4-Hefte haben geordnete Seiten mit sicheren Rändern für den PDF-Export. Die unendliche Tafel hat keine Grenzen."
+    step2Title: "Intelligente Formen und Gesten"
+    step2Body: "Aktiviere Auto-Formen oder halte am Ende eines Strichs, um Linien, verbundene Pfeile, Parabeln, Wellen und { } [ ] ( ) zu erstellen. Kritzle über Tinte, um schnell zu löschen."
+    step3Title: "Schnelle Tabellen und präzises Bearbeiten"
+    step3Body: "Zeichne Linien in ein Rechteck: Sie rasten als Tabelle ein und bewegen sich gemeinsam. Griffe passen sich an, das Lasso dreht, skaliert und verschiebt zwischen Seiten, und der Farbpinsel färbt Tinte um."
+    step4Title: "Notizen synchronisieren"
+    step4Body: "Mit Google anzumelden synchronisiert und sichert deine Notizen geräteübergreifend. Optional: Evoru funktioniert auch ohne Konto."
+    signIn: "Anmelden"
+    optional: "Optional"
   notebook:
     addNotebook: "+ Notizbuch"
     addFolder: "+ Ordner"

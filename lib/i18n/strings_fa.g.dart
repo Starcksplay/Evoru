@@ -242,6 +242,7 @@ class _Translations$evoru$fa extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'بر پایه Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$fa tutorial = _Translations$evoru$tutorial$fa._(_root);
 	@override late final _Translations$evoru$notebook$fa notebook = _Translations$evoru$notebook$fa._(_root);
 	@override late final _Translations$evoru$trash$fa trash = _Translations$evoru$trash$fa._(_root);
 	@override late final _Translations$evoru$drive$fa drive = _Translations$evoru$drive$fa._(_root);
@@ -875,6 +876,29 @@ class _Translations$editor$hud$fa extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'تحرک تک انگشتی را غیرفعال کنید';
 	@override String get unlockAxisAlignedPan => 'باز کردن قفل حرکت به حالت افقی یا عمودی';
 	@override String get lockAxisAlignedPan => 'پانینگ را به صورت افقی یا عمودی قفل کنید';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$fa extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$fa._(TranslationsFa root) : this._root = root, super.internal(root);
+
+	final TranslationsFa _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'رد کردن';
+	@override String get back => 'بازگشت';
+	@override String get next => 'بعدی';
+	@override String get viewTutorial => 'مشاهده آموزش';
+	@override String get step1Title => 'دفترهای A4 و تخته بی‌نهایت';
+	@override String get step1Body => 'دفترهای A4 صفحه‌های مرتب با حاشیه امن برای خروجی PDF دارند. تخته بی‌نهایت محدودیتی ندارد: ایده‌ها را هر جا پخش کنید.';
+	@override String get step2Title => 'شکل‌های هوشمند و حرکت‌ها';
+	@override String get step2Body => 'شکل‌های خودکار را روشن کنید یا در پایان خط نگه دارید تا خط، پیکان پیوندی، سهمی، موج و جداکننده‌های { } [ ] ( ) بسازید. روی جوهر خط بکشید تا سریع پاک شود.';
+	@override String get step3Title => 'جدول‌های سریع و ویرایش دقیق';
+	@override String get step3Body => 'داخل یک مستطیل خط بکشید تا مانند جدولی چسبیده با هم حرکت کنند. دسته‌ها با اندازه سازگار می‌شوند، کمند می‌چرخاند، اندازه را تغییر می‌دهد و بین صفحه‌ها جابه‌جا می‌کند و قلم رنگ، رنگ جوهر را عوض می‌کند.';
+	@override String get step4Title => 'همگام‌سازی یادداشت‌ها';
+	@override String get step4Body => 'ورود با Google یادداشت‌ها را بین دستگاه‌ها همگام و پشتیبان‌گیری می‌کند. اختیاری است: Evoru بدون حساب هم کامل کار می‌کند.';
+	@override String get signIn => 'ورود';
+	@override String get optional => 'اختیاری';
 }
 
 // Path: evoru.notebook

@@ -244,6 +244,7 @@ class _Translations$evoru$pl extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Oparte na Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$pl tutorial = _Translations$evoru$tutorial$pl._(_root);
 	@override late final _Translations$evoru$notebook$pl notebook = _Translations$evoru$notebook$pl._(_root);
 	@override late final _Translations$evoru$trash$pl trash = _Translations$evoru$trash$pl._(_root);
 	@override late final _Translations$evoru$drive$pl drive = _Translations$evoru$drive$pl._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$pl extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Wyłącz przesuwanie jednym palcem';
 	@override String get unlockAxisAlignedPan => 'Odblokuj przesuwanie w pionie lub w poziomie';
 	@override String get lockAxisAlignedPan => 'Zablokuj przesuwanie w pionie lub w poziomie';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$pl extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$pl._(TranslationsPl root) : this._root = root, super.internal(root);
+
+	final TranslationsPl _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Pomiń';
+	@override String get back => 'Wstecz';
+	@override String get next => 'Dalej';
+	@override String get viewTutorial => 'Zobacz samouczek';
+	@override String get step1Title => 'Zeszyty A4 i Nieskończona Tablica';
+	@override String get step1Body => 'Zeszyty A4 mają uporządkowane strony z bezpiecznymi marginesami do eksportu PDF. Nieskończona Tablica nie ma granic.';
+	@override String get step2Title => 'Inteligentne kształty i gesty';
+	@override String get step2Body => 'Włącz automatyczne kształty lub przytrzymaj na końcu kreski, aby tworzyć linie, połączone strzałki, parabole, fale i ograniczniki { } [ ] ( ). Przekreśl tusz, aby szybko wymazać.';
+	@override String get step3Title => 'Szybkie tabele i precyzyjna edycja';
+	@override String get step3Body => 'Narysuj linie w prostokącie, a połączą się w tabelę poruszającą się razem. Uchwyty dostosowują się, lasso obraca, zmienia rozmiar i przenosi między stronami, a pędzel zmienia kolor.';
+	@override String get step4Title => 'Synchronizuj notatki';
+	@override String get step4Body => 'Logowanie przez Google synchronizuje i tworzy kopię notatek między urządzeniami. To opcjonalne: Evoru działa bez konta.';
+	@override String get signIn => 'Zaloguj się';
+	@override String get optional => 'Opcjonalne';
 }
 
 // Path: evoru.notebook

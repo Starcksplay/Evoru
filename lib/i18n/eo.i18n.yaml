@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: Bazita sur Saber (GPLv3)
+  tutorial:
+    skip: "Preterpasi"
+    back: "Reen"
+    next: "Sekva"
+    viewTutorial: "Vidi lernilon"
+    step1Title: "A4-kajeroj kaj Senfina Tabulo"
+    step1Body: "A4-kajeroj havas ordajn paĝojn kun sekuraj marĝenoj por PDF-eksporto. La Senfina Tabulo havas neniujn limojn."
+    step2Title: "Inteligentaj formoj kaj gestoj"
+    step2Body: "Ŝaltu aŭtomatajn formojn aŭ tenu ĉe la fino de streko por linioj, ligitaj sagoj, paraboloj, ondoj kaj { } [ ] ( ). Skribu super inko por rapide forigi."
+    step3Title: "Rapidaj tabeloj kaj preciza redaktado"
+    step3Body: "Desegnu liniojn en rektangulo kaj ili fariĝos tabelo moviĝanta kune. Teniloj adaptiĝas, la lazo turnas, regrandigas kaj movas inter paĝoj, kaj la kolora peniko ŝanĝas inkon."
+    step4Title: "Sinkronigu notojn"
+    step4Body: "Ensaluti per Google sinkronigas kaj sekurkopias notojn inter aparatoj. Ĝi estas nedeviga: Evoru plene funkcias sen konto."
+    signIn: "Ensaluti"
+    optional: "Nedeviga"
   notebook:
     addNotebook: "+ Kajero"
     addFolder: "+ Dosierujo"

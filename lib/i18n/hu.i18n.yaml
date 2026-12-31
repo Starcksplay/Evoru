@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: A Saber alapjain (GPLv3)
+  tutorial:
+    skip: "Kihagyás"
+    back: "Vissza"
+    next: "Tovább"
+    viewTutorial: "Útmutató megtekintése"
+    step1Title: "A4 füzetek és Végtelen Tábla"
+    step1Body: "Az A4 füzetek rendezett oldalakat és PDF-exporthoz biztonságos margókat adnak. A Végtelen Táblának nincsenek határai."
+    step2Title: "Okos alakzatok és gesztusok"
+    step2Body: "Kapcsold be az automatikus alakzatokat, vagy tartsd a vonás végén vonalak, kapcsolt nyilak, parabolák, hullámok és { } [ ] ( ) létrehozásához. Firkálj a tintára a gyors törléshez."
+    step3Title: "Gyors táblázatok és pontos szerkesztés"
+    step3Body: "Rajzolj vonalakat egy téglalapba, és együtt mozgó táblázattá állnak össze. A fogantyúk alkalmazkodnak, a lasszó forgat, méretez és oldalak között mozgat, az ecset színt vált."
+    step4Title: "Jegyzetek szinkronizálása"
+    step4Body: "A Google-bejelentkezés szinkronizálja és menti a jegyzeteket az eszközök között. Nem kötelező: az Evoru fiók nélkül is működik."
+    signIn: "Bejelentkezés"
+    optional: "Nem kötelező"
   notebook:
     addNotebook: "+ Jegyzetfüzet"
     addFolder: "+ Mappa"

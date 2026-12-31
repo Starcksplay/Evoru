@@ -379,6 +379,21 @@ editor:
 
 evoru:
   basedOnSaber: Baseado no Saber (GPLv3)
+  tutorial:
+    skip: "Pular"
+    back: "Voltar"
+    next: "Próximo"
+    viewTutorial: "Ver tutorial"
+    step1Title: "Cadernos A4 e Quadro Infinito"
+    step1Body: "Cadernos A4 têm páginas organizadas com bordas seguras para exportar em PDF. O Quadro Infinito não tem limites."
+    step2Title: "Formas inteligentes e gestos"
+    step2Body: "Ative as formas automáticas ou segure no fim do traço para linhas, setas ligadas, parábolas, ondas e delimitadores { } [ ] ( ). Rabisque sobre a tinta para apagar rápido."
+    step3Title: "Tabelas rápidas e edição precisa"
+    step3Body: "Desenhe linhas dentro de um retângulo e elas se fixam como tabela que se move junta. As alças se adaptam, o laço gira, redimensiona e move entre páginas, e o pincel muda a cor da tinta."
+    step4Title: "Sincronize suas notas"
+    step4Body: "Entrar com o Google sincroniza e faz backup das notas entre dispositivos. É opcional: o Evoru funciona sem conta."
+    signIn: "Entrar"
+    optional: "Opcional"
   notebook:
     addNotebook: "+ Caderno"
     addFolder: "+ Pasta"

@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: Založeno na Saber (GPLv3)
+  tutorial:
+    skip: "Přeskočit"
+    back: "Zpět"
+    next: "Další"
+    viewTutorial: "Zobrazit návod"
+    step1Title: "Sešity A4 a nekonečná tabule"
+    step1Body: "Sešity A4 mají uspořádané stránky s bezpečnými okraji pro export do PDF. Nekonečná tabule nemá hranice."
+    step2Title: "Chytré tvary a gesta"
+    step2Body: "Zapněte automatické tvary nebo podržte na konci tahu a vytvořte čáry, propojené šipky, paraboly, vlny a závorky { } [ ] ( ). Přeškrtnutím rychle mažte."
+    step3Title: "Rychlé tabulky a přesné úpravy"
+    step3Body: "Nakreslete čáry do obdélníku a přichytí se jako tabulka, která se pohybuje společně. Úchyty se přizpůsobí, laso otáčí, mění velikost a přesouvá mezi stránkami a štětec mění barvu."
+    step4Title: "Synchronizace poznámek"
+    step4Body: "Přihlášení přes Google synchronizuje a zálohuje poznámky mezi zařízeními. Je volitelné: Evoru funguje i bez účtu."
+    signIn: "Přihlásit se"
+    optional: "Volitelné"
   notebook:
     addNotebook: "+ Sešit"
     addFolder: "+ Složka"

@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: Oparte na Saber (GPLv3)
+  tutorial:
+    skip: "Pomiń"
+    back: "Wstecz"
+    next: "Dalej"
+    viewTutorial: "Zobacz samouczek"
+    step1Title: "Zeszyty A4 i Nieskończona Tablica"
+    step1Body: "Zeszyty A4 mają uporządkowane strony z bezpiecznymi marginesami do eksportu PDF. Nieskończona Tablica nie ma granic."
+    step2Title: "Inteligentne kształty i gesty"
+    step2Body: "Włącz automatyczne kształty lub przytrzymaj na końcu kreski, aby tworzyć linie, połączone strzałki, parabole, fale i ograniczniki { } [ ] ( ). Przekreśl tusz, aby szybko wymazać."
+    step3Title: "Szybkie tabele i precyzyjna edycja"
+    step3Body: "Narysuj linie w prostokącie, a połączą się w tabelę poruszającą się razem. Uchwyty dostosowują się, lasso obraca, zmienia rozmiar i przenosi między stronami, a pędzel zmienia kolor."
+    step4Title: "Synchronizuj notatki"
+    step4Body: "Logowanie przez Google synchronizuje i tworzy kopię notatek między urządzeniami. To opcjonalne: Evoru działa bez konta."
+    signIn: "Zaloguj się"
+    optional: "Opcjonalne"
   notebook:
     addNotebook: "+ Notatnik"
     addFolder: "+ Folder"

@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: Gebaseerd op Saber (GPLv3)
+  tutorial:
+    skip: "Overslaan"
+    back: "Terug"
+    next: "Volgende"
+    viewTutorial: "Tutorial bekijken"
+    step1Title: "A4-schriften en Oneindig Bord"
+    step1Body: "A4-schriften hebben geordende pagina's met veilige randen voor PDF-export. Het Oneindig Bord heeft geen grenzen."
+    step2Title: "Slimme vormen en gebaren"
+    step2Body: "Zet automatische vormen aan of houd aan het einde van een streek vast voor lijnen, verbonden pijlen, parabolen, golven en { } [ ] ( ). Kras over inkt om snel te wissen."
+    step3Title: "Snelle tabellen en precies bewerken"
+    step3Body: "Teken lijnen in een rechthoek en ze klikken vast als tabel die samen beweegt. Handgrepen passen zich aan, de lasso draait, schaalt en verplaatst tussen pagina's, en het kleurenpenseel kleurt inkt opnieuw."
+    step4Title: "Synchroniseer notities"
+    step4Body: "Inloggen met Google synchroniseert en back-upt notities tussen apparaten. Optioneel: Evoru werkt volledig zonder account."
+    signIn: "Inloggen"
+    optional: "Optioneel"
   notebook:
     addNotebook: "+ Notitieboek"
     addFolder: "+ Map"

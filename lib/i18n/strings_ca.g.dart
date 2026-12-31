@@ -241,6 +241,7 @@ class _Translations$evoru$ca extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Basat en Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$ca tutorial = _Translations$evoru$tutorial$ca._(_root);
 	@override late final _Translations$evoru$notebook$ca notebook = _Translations$evoru$notebook$ca._(_root);
 	@override late final _Translations$evoru$trash$ca trash = _Translations$evoru$trash$ca._(_root);
 	@override late final _Translations$evoru$drive$ca drive = _Translations$evoru$drive$ca._(_root);
@@ -840,6 +841,29 @@ class _Translations$editor$hud$ca extends Translations$editor$hud$en {
 	@override String get unlockSingleFingerPan => 'Activar el paneo con un dedo';
 	@override String get lockSingleFingerPan => 'Desactiva el paneo con un dedo';
 	@override String get unlockAxisAlignedPan => 'Desbloquea el paneo a horizontal o vertical';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$ca extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$ca._(TranslationsCa root) : this._root = root, super.internal(root);
+
+	final TranslationsCa _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Saltar';
+	@override String get back => 'Enrere';
+	@override String get next => 'Següent';
+	@override String get viewTutorial => 'Veure el tutorial';
+	@override String get step1Title => 'Quaderns A4 i Pissarra Infinita';
+	@override String get step1Body => 'Els quaderns A4 tenen pàgines ordenades amb marges segurs per exportar a PDF. La Pissarra Infinita no té límits.';
+	@override String get step2Title => 'Formes intel·ligents i gestos';
+	@override String get step2Body => 'Activa les formes automàtiques o mantén al final del traç per crear línies, fletxes enllaçades, paràboles, ones i delimitadors { } [ ] ( ). Ratlla la tinta per esborrar ràpid.';
+	@override String get step3Title => 'Taules ràpides i edició precisa';
+	@override String get step3Body => 'Dibuixa línies dins un rectangle i s\'imantaran com una taula que es mou junta. Els mànecs s\'adapten, el llaç gira, redimensiona i mou entre pàgines, i el pinzell canvia el color.';
+	@override String get step4Title => 'Sincronitza les notes';
+	@override String get step4Body => 'Iniciar sessió amb Google sincronitza i fa còpia de les notes entre dispositius. És opcional: Evoru funciona sense compte.';
+	@override String get signIn => 'Iniciar sessió';
+	@override String get optional => 'Opcional';
 }
 
 // Path: evoru.notebook

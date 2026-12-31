@@ -244,6 +244,7 @@ class _Translations$evoru$he extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'מבוסס על Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$he tutorial = _Translations$evoru$tutorial$he._(_root);
 	@override late final _Translations$evoru$notebook$he notebook = _Translations$evoru$notebook$he._(_root);
 	@override late final _Translations$evoru$trash$he trash = _Translations$evoru$trash$he._(_root);
 	@override late final _Translations$evoru$drive$he drive = _Translations$evoru$drive$he._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$he extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'הפיכת גלילה רציפה באצבע אחת ללא זמינה';
 	@override String get unlockAxisAlignedPan => 'ביטול נעילה של גלילה רציפה לאופקית או אנכית';
 	@override String get lockAxisAlignedPan => 'נעילת גלילה רציפה לאופקית או אנכית';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$he extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$he._(TranslationsHe root) : this._root = root, super.internal(root);
+
+	final TranslationsHe _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'דלג';
+	@override String get back => 'חזרה';
+	@override String get next => 'הבא';
+	@override String get viewTutorial => 'צפייה במדריך';
+	@override String get step1Title => 'מחברות A4 ולוח אינסופי';
+	@override String get step1Body => 'במחברות A4 יש דפים מסודרים עם שוליים בטוחים לייצוא ל־PDF. ללוח האינסופי אין גבולות: פזרו רעיונות בכל מקום.';
+	@override String get step2Title => 'צורות חכמות ומחוות';
+	@override String get step2Body => 'הפעילו צורות אוטומטיות או החזיקו בסוף הקו כדי ליצור קווים, חצים מחוברים, פרבולות, גלים וסוגריים { } [ ] ( ). שרבטו על הדיו כדי למחוק במהירות.';
+	@override String get step3Title => 'טבלאות מהירות ועריכה מדויקת';
+	@override String get step3Body => 'ציירו קווים בתוך מלבן והם ייצמדו לטבלה שזזה יחד. הידיות מתאימות את עצמן לגודל, הלאסו מסובב, משנה גודל ומעביר בין דפים, ומברשת הצבע משנה את צבע הדיו.';
+	@override String get step4Title => 'סנכרון ההערות';
+	@override String get step4Body => 'התחברות עם Google מסנכרנת ומגבה את ההערות בין מכשירים. זה אופציונלי: Evoru עובדת במלואה גם בלי חשבון.';
+	@override String get signIn => 'התחברות';
+	@override String get optional => 'אופציונלי';
 }
 
 // Path: evoru.notebook

@@ -244,6 +244,7 @@ class _Translations$evoru$id extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Berbasis Saber (GPLv3)';
+	@override late final _Translations$evoru$tutorial$id tutorial = _Translations$evoru$tutorial$id._(_root);
 	@override late final _Translations$evoru$notebook$id notebook = _Translations$evoru$notebook$id._(_root);
 	@override late final _Translations$evoru$trash$id trash = _Translations$evoru$trash$id._(_root);
 	@override late final _Translations$evoru$drive$id drive = _Translations$evoru$drive$id._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$id extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => 'Nonaktifkan geser dengan satu jari';
 	@override String get unlockAxisAlignedPan => 'Buka kunci geser ke arah horizontal atau vertikal';
 	@override String get lockAxisAlignedPan => 'Kunci geser ke arah horizontal atau vertikal';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$id extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$id._(TranslationsId root) : this._root = root, super.internal(root);
+
+	final TranslationsId _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'Lewati';
+	@override String get back => 'Kembali';
+	@override String get next => 'Berikutnya';
+	@override String get viewTutorial => 'Lihat tutorial';
+	@override String get step1Title => 'Buku A4 dan Papan Tak Terbatas';
+	@override String get step1Body => 'Buku A4 memiliki halaman rapi dengan tepi aman untuk ekspor PDF. Papan Tak Terbatas tidak memiliki batas.';
+	@override String get step2Title => 'Bentuk cerdas dan gestur';
+	@override String get step2Body => 'Aktifkan bentuk otomatis atau tahan di akhir goresan untuk garis, panah terhubung, parabola, gelombang, dan pembatas { } [ ] ( ). Coret tinta untuk menghapus cepat.';
+	@override String get step3Title => 'Tabel cepat dan edit presisi';
+	@override String get step3Body => 'Gambar garis di dalam persegi panjang dan garis akan menempel sebagai tabel yang bergerak bersama. Pegangan menyesuaikan ukuran, laso memutar, mengubah ukuran, dan memindah antarhalaman, kuas warna mengubah warna tinta.';
+	@override String get step4Title => 'Sinkronkan catatan';
+	@override String get step4Body => 'Masuk dengan Google menyinkronkan dan mencadangkan catatan antarperangkat. Opsional: Evoru berfungsi penuh tanpa akun.';
+	@override String get signIn => 'Masuk';
+	@override String get optional => 'Opsional';
 }
 
 // Path: evoru.notebook

@@ -369,6 +369,21 @@ editor:
 
 evoru:
   basedOnSaber: Basat en Saber (GPLv3)
+  tutorial:
+    skip: "Saltar"
+    back: "Enrere"
+    next: "Següent"
+    viewTutorial: "Veure el tutorial"
+    step1Title: "Quaderns A4 i Pissarra Infinita"
+    step1Body: "Els quaderns A4 tenen pàgines ordenades amb marges segurs per exportar a PDF. La Pissarra Infinita no té límits."
+    step2Title: "Formes intel·ligents i gestos"
+    step2Body: "Activa les formes automàtiques o mantén al final del traç per crear línies, fletxes enllaçades, paràboles, ones i delimitadors { } [ ] ( ). Ratlla la tinta per esborrar ràpid."
+    step3Title: "Taules ràpides i edició precisa"
+    step3Body: "Dibuixa línies dins un rectangle i s'imantaran com una taula que es mou junta. Els mànecs s'adapten, el llaç gira, redimensiona i mou entre pàgines, i el pinzell canvia el color."
+    step4Title: "Sincronitza les notes"
+    step4Body: "Iniciar sessió amb Google sincronitza i fa còpia de les notes entre dispositius. És opcional: Evoru funciona sense compte."
+    signIn: "Iniciar sessió"
+    optional: "Opcional"
   notebook:
     addNotebook: "+ Quadern"
     addFolder: "+ Carpeta"

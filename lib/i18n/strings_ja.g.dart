@@ -244,6 +244,7 @@ class _Translations$evoru$ja extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => 'Saber ベース (GPLv3)';
+	@override late final _Translations$evoru$tutorial$ja tutorial = _Translations$evoru$tutorial$ja._(_root);
 	@override late final _Translations$evoru$notebook$ja notebook = _Translations$evoru$notebook$ja._(_root);
 	@override late final _Translations$evoru$trash$ja trash = _Translations$evoru$trash$ja._(_root);
 	@override late final _Translations$evoru$drive$ja drive = _Translations$evoru$drive$ja._(_root);
@@ -877,6 +878,29 @@ class _Translations$editor$hud$ja extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => '一本指でのパン操作を無効にする';
 	@override String get unlockAxisAlignedPan => '水平または垂直へのパンロックを解除';
 	@override String get lockAxisAlignedPan => 'パンニングを水平または垂直にロックする';
+}
+
+// Path: evoru.tutorial
+class _Translations$evoru$tutorial$ja extends Translations$evoru$tutorial$en {
+	_Translations$evoru$tutorial$ja._(TranslationsJa root) : this._root = root, super.internal(root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => 'スキップ';
+	@override String get back => '戻る';
+	@override String get next => '次へ';
+	@override String get viewTutorial => 'チュートリアルを見る';
+	@override String get step1Title => 'A4ノートと無限ホワイトボード';
+	@override String get step1Body => 'A4ノートはPDF書き出しに安全な余白のある整ったページです。無限ホワイトボードに境界はありません。';
+	@override String get step2Title => 'スマート図形とジェスチャー';
+	@override String get step2Body => '自動図形をオンにするか、線の終わりで長押しすると、線、つながった矢印、放物線、波、{ } [ ] ( ) を作れます。インクをなぞると素早く消せます。';
+	@override String get step3Title => 'クイック表と正確な編集';
+	@override String get step3Body => '四角の中に線を引くと、一緒に動く表として吸着します。ハンドルはサイズに適応し、投げ縄で回転・拡大縮小・ページ間移動ができ、色ブラシでインクの色を変えられます。';
+	@override String get step4Title => 'ノートを同期';
+	@override String get step4Body => 'Googleでログインすると、デバイス間でノートを同期・バックアップできます。任意です。Evoruはアカウントなしでも完全に使えます。';
+	@override String get signIn => 'ログイン';
+	@override String get optional => '任意';
 }
 
 // Path: evoru.notebook

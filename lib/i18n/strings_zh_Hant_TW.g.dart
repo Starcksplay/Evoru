@@ -244,6 +244,7 @@ class Translations$evoru$zh_Hant_TW extends Translations$evoru$en {
 
 	// Translations
 	@override String get basedOnSaber => '基於 Saber (GPLv3)';
+	@override late final Translations$evoru$tutorial$zh_Hant_TW tutorial = Translations$evoru$tutorial$zh_Hant_TW.internal(_root);
 	@override late final Translations$evoru$notebook$zh_Hant_TW notebook = Translations$evoru$notebook$zh_Hant_TW.internal(_root);
 	@override late final Translations$evoru$trash$zh_Hant_TW trash = Translations$evoru$trash$zh_Hant_TW.internal(_root);
 	@override late final Translations$evoru$drive$zh_Hant_TW drive = Translations$evoru$drive$zh_Hant_TW.internal(_root);
@@ -877,6 +878,29 @@ class Translations$editor$hud$zh_Hant_TW extends Translations$editor$hud$en {
 	@override String get lockSingleFingerPan => '停用單指平移';
 	@override String get unlockAxisAlignedPan => '解鎖水平或垂直平移';
 	@override String get lockAxisAlignedPan => '鎖定水平或垂直平移';
+}
+
+// Path: evoru.tutorial
+class Translations$evoru$tutorial$zh_Hant_TW extends Translations$evoru$tutorial$en {
+	Translations$evoru$tutorial$zh_Hant_TW.internal(TranslationsZhHantTw root) : this._root = root, super.internal(root);
+
+	final TranslationsZhHantTw _root; // ignore: unused_field
+
+	// Translations
+	@override String get skip => '略過';
+	@override String get back => '返回';
+	@override String get next => '下一步';
+	@override String get viewTutorial => '查看教學';
+	@override String get step1Title => 'A4 筆記本與無限白板';
+	@override String get step1Body => 'A4 筆記本頁面整齊，邊距安全，適合匯出 PDF。無限白板沒有邊界。';
+	@override String get step2Title => '智慧形狀與手勢';
+	@override String get step2Body => '開啟自動形狀，或在筆畫末端停留，即可建立直線、相連箭頭、拋物線、波浪和 { } [ ] ( )。在墨跡上塗抹可快速擦除。';
+	@override String get step3Title => '快速表格與精確編輯';
+	@override String get step3Body => '在矩形內畫線，它們會吸附成一起移動的表格。把手會適應大小，套索可旋轉、縮放和跨頁移動，顏色筆可改變墨跡顏色。';
+	@override String get step4Title => '同步你的筆記';
+	@override String get step4Body => '使用 Google 登入可在裝置間同步並備份筆記。這是可選的：Evoru 無需帳號也能完整使用。';
+	@override String get signIn => '登入';
+	@override String get optional => '可選';
 }
 
 // Path: evoru.notebook

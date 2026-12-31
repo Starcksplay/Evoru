@@ -403,6 +403,21 @@ editor:
 
 evoru:
   basedOnSaber: Saber-en oinarritua (GPLv3)
+  tutorial:
+    skip: "Saltatu"
+    back: "Atzera"
+    next: "Hurrengoa"
+    viewTutorial: "Ikusi tutoriala"
+    step1Title: "A4 koadernoak eta Arbel Infinitoa"
+    step1Body: "A4 koadernoek orrialde ordenatuak eta PDFra esportatzeko ertz seguruak dituzte. Arbel Infinitoak ez du mugarik."
+    step2Title: "Forma adimendunak eta keinuak"
+    step2Body: "Aktibatu forma automatikoak edo eutsi trazu amaieran lerroak, lotutako geziak, parabolak, uhinak eta { } [ ] ( ) sortzeko. Marraztu tintaren gainean azkar ezabatzeko."
+    step3Title: "Taula azkarrak eta edizio zehatza"
+    step3Body: "Marraztu lerroak laukizuzen batean eta elkarrekin mugitzen den taula bihurtuko dira. Heldulekuak egokitzen dira, lazoak biratu, tamaina aldatu eta orrialdeen artean mugitzen du, eta kolore-pintzelak tinta aldatzen du."
+    step4Title: "Sinkronizatu oharrak"
+    step4Body: "Googlekin saioa hasteak oharrak gailuen artean sinkronizatu eta babesten ditu. Aukerakoa da: Evoru konturik gabe ere badabil."
+    signIn: "Hasi saioa"
+    optional: "Aukerakoa"
   notebook:
     addNotebook: "+ Koadernoa"
     addFolder: "+ Karpeta"

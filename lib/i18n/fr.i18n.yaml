@@ -382,6 +382,21 @@ editor:
 
 evoru:
   basedOnSaber: Basé sur Saber (GPLv3)
+  tutorial:
+    skip: "Passer"
+    back: "Retour"
+    next: "Suivant"
+    viewTutorial: "Voir le tutoriel"
+    step1Title: "Cahiers A4 et Tableau Infini"
+    step1Body: "Les cahiers A4 gardent des pages ordonnées avec des marges sûres pour l'export PDF. Le Tableau Infini n'a aucune limite."
+    step2Title: "Formes intelligentes et gestes"
+    step2Body: "Activez les formes automatiques ou maintenez à la fin du trait pour créer lignes, flèches liées, paraboles, ondes et délimiteurs { } [ ] ( ). Griffonnez sur l'encre pour effacer vite."
+    step3Title: "Tableaux rapides et édition précise"
+    step3Body: "Tracez des lignes dans un rectangle : elles se fixent en tableau qui bouge ensemble. Les poignées s'adaptent, le lasso pivote, redimensionne et déplace entre pages, et le pinceau recolorie l'encre."
+    step4Title: "Synchronisez vos notes"
+    step4Body: "Se connecter avec Google synchronise et sauvegarde vos notes entre appareils. C'est facultatif : Evoru fonctionne sans compte."
+    signIn: "Se connecter"
+    optional: "Facultatif"
   notebook:
     addNotebook: "+ Cahier"
     addFolder: "+ Dossier"
