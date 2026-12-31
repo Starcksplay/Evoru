@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Maintenir pour la gomme temporaire, double-cliquer pour le lasso"
     fingerTapDragLassoTitle: "Geste lasso au doigt : toucher + glisser"
     fingerTapDragLassoSubtitle: "Touchez une fois, puis touchez et glissez avec un doigt pour le lasso instantané"
+    canonicalArrowMoldTitle: "Gabarit de flèche automatique"
+    canonicalArrowMoldSubtitle: "Lors de la connexion du fût et de la pointe, remplace la tête par une pointe de flèche symétrique standard. Désactivé : conserve la taille et l’angle exacts du « < » dessiné"
     squareLineCapsTitle: "Extrémités carrées sur les lignes et formes"
     squareLineCapsSubtitle: "Utiliser des extrémités et coins nets à 90° sur les nouvelles lignes, formes et tableaux"
     laserFadeTitle: "Durée du laser"

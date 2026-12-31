@@ -1063,6 +1063,8 @@ class _Translations$evoru$settings$fa extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'نگه‌داشتن برای پاک‌کن موقت، دوبار کلیک برای کمند';
 	@override String get fingerTapDragLassoTitle => 'ژست کمند با انگشت: ضربه + کشیدن';
 	@override String get fingerTapDragLassoSubtitle => 'یک بار ضربه بزنید، سپس با یک انگشت ضربه بزنید و بکشید تا کمند فوری فعال شود';
+	@override String get canonicalArrowMoldTitle => 'قالب خودکار پیکان';
+	@override String get canonicalArrowMoldSubtitle => 'هنگام اتصال بدنه و نوک، سر پیکان با یک سر متقارن استاندارد جایگزین می‌شود. خاموش: اندازه و زاویه دقیق «<» رسم‌شده حفظ می‌شود';
 	@override String get squareLineCapsTitle => 'انتهای مربعی در خطوط و اشکال';
 	@override String get squareLineCapsSubtitle => 'استفاده از لبه‌ها و گوشه‌های تیز ۹۰ درجه در خطوط، اشکال و جدول‌های جدید';
 	@override String get laserFadeTitle => 'زمان ماندگاری لیزر';

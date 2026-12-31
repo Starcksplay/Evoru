@@ -50,13 +50,27 @@ class DetectedSine extends DetectedShape {
 }
 
 class MultiStrokeArrowMatch {
+  /// Canonical shaft endpoints (tip angle-snapped): used only when the
+  /// automatic arrow mold setting replaces the head with the standard
+  /// symmetric arrowhead (22% of the shaft, ±32°).
   final Offset tail;
   final Offset tip;
+
+  /// The head exactly as drawn: real arm endpoints and vertex of the
+  /// '<' (for 3 strokes, the real far wing endpoints and the midpoint
+  /// of the two near wing ends). Used by default, so connecting a
+  /// shaft to a '<' keeps its real size and angle.
+  final Offset arm1;
+  final Offset headTip;
+  final Offset arm2;
   final int consumedStrokeCount;
 
   const MultiStrokeArrowMatch({
     required this.tail,
     required this.tip,
+    required this.arm1,
+    required this.headTip,
+    required this.arm2,
     required this.consumedStrokeCount,
   });
 }
@@ -281,8 +295,10 @@ class ShapeRecognizer {
   }
 
   /// Recognizes 2-stroke (shaft + V-head in either order) or 3-stroke
-  /// (shaft + wing1 + wing2) hand-drawn arrows and returns canonical shaft
-  /// endpoints `tail -> tip` (discarding crooked hand-drawn wing angles/lengths).
+  /// (shaft + wing1 + wing2) hand-drawn arrows. The match carries both
+  /// the canonical shaft endpoints `tail -> tip` (for the opt-in arrow
+  /// mold) and the head exactly as drawn (`arm1`/`headTip`/`arm2`),
+  /// which is what gets connected by default.
   /// Maximum time between the first and last stroke of a multi-stroke
   /// arrow. A line drawn next to an old '<' must NOT become an arrow:
   /// shaft and head have to be drawn as one gesture, within 5 seconds.
@@ -333,11 +349,13 @@ class ShapeRecognizer {
             final d1a = (w1.$1 - tip).distance;
             final d1b = (w1.$2 - tip).distance;
             final near1Dist = math.min(d1a, d1b);
+            final near1 = d1a <= d1b ? w1.$1 : w1.$2;
             final far1 = d1a <= d1b ? w1.$2 : w1.$1;
 
             final d2a = (w2.$1 - tip).distance;
             final d2b = (w2.$2 - tip).distance;
             final near2Dist = math.min(d2a, d2b);
+            final near2 = d2a <= d2b ? w2.$1 : w2.$2;
             final far2 = d2a <= d2b ? w2.$2 : w2.$1;
 
             if (near1Dist <= tipTol && near2Dist <= tipTol) {
@@ -360,6 +378,9 @@ class ShapeRecognizer {
                 return MultiStrokeArrowMatch(
                   tail: tail,
                   tip: snapAngle(tail, tip),
+                  arm1: far1,
+                  headTip: (near1 + near2) / 2,
+                  arm2: far2,
                   consumedStrokeCount: 3,
                 );
               }
@@ -433,6 +454,9 @@ class ShapeRecognizer {
       return MultiStrokeArrowMatch(
         tail: tail,
         tip: snapAngle(tail, tip),
+        arm1: arm1,
+        headTip: vertex,
+        arm2: arm2,
         consumedStrokeCount: 2,
       );
     }

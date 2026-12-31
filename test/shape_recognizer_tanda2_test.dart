@@ -174,7 +174,9 @@ void main() {
       expect(snappedLine, isTrue);
       expect(line.end, const Offset(200, 100));
 
-      // Reverse case: chevron drawn 10px from a line's endpoint snaps onto the line's endpoint
+      // Reverse case: chevron drawn 10px from a line's endpoint connects
+      // without jumping: the '<' stays put and the shaft end aligns to
+      // its tip (natural arrow, mold off by default).
       final controller2 = EditableShapesController();
       final existingLine = EditableLine(
         id: 'line_base',
@@ -195,7 +197,9 @@ void main() {
       );
       final snappedChev = controller2.snapNewShapeToNeighbors(nearChevron);
       expect(snappedChev, isTrue);
-      expect(nearChevron.tip, const Offset(180, 200));
+      expect(nearChevron.tip, const Offset(190, 202));
+      expect(existingLine.end, nearChevron.tip);
+      expect(existingLine.linkId, nearChevron.linkId);
     });
   });
 }

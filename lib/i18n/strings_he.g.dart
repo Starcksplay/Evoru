@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$he extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'הקש פעם אחת, ואז הקש וגרור באצבע אחת ללאסו מיידי';
 	@override String get mirrorShapeHandlesTitle => 'הזזת ידיות במראה (חצים ופרבולות)';
 	@override String get mirrorShapeHandlesSubtitle => 'גרירת קצה אחד של החץ או צד אחד של הפרבולה מזיזה גם את הצד השני. כבוי: כל ידית זזה לבד';
+	@override String get canonicalArrowMoldTitle => 'תבנית אוטומטית לחצים';
+	@override String get canonicalArrowMoldSubtitle => 'בחיבור קו וראש חץ, מחליף את הראש לחץ סימטרי אחיד. כבוי: שומר על הגודל והזווית המקוריים של ה-"<" שציירת';
 	@override String get squareLineCapsTitle => 'קצוות מרובעים בקווים וצורות';
 	@override String get squareLineCapsSubtitle => 'שימוש בקצוות ופינות חדות של 90° בקווים, צורות וטבלאות חדשים';
 	@override String get laserFadeTitle => 'זמן הלייזר';

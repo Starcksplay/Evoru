@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$fr extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Maintenir pour la gomme temporaire, double-cliquer pour le lasso';
 	@override String get fingerTapDragLassoTitle => 'Geste lasso au doigt : toucher + glisser';
 	@override String get fingerTapDragLassoSubtitle => 'Touchez une fois, puis touchez et glissez avec un doigt pour le lasso instantané';
+	@override String get canonicalArrowMoldTitle => 'Gabarit de flèche automatique';
+	@override String get canonicalArrowMoldSubtitle => 'Lors de la connexion du fût et de la pointe, remplace la tête par une pointe de flèche symétrique standard. Désactivé : conserve la taille et l’angle exacts du « < » dessiné';
 	@override String get squareLineCapsTitle => 'Extrémités carrées sur les lignes et formes';
 	@override String get squareLineCapsSubtitle => 'Utiliser des extrémités et coins nets à 90° sur les nouvelles lignes, formes et tableaux';
 	@override String get laserFadeTitle => 'Durée du laser';

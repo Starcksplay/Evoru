@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$cs extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Podržením aktivujete dočasnou gumu, dvojklikem laso';
 	@override String get fingerTapDragLassoTitle => 'Gesto lasa prstem: klepnout + táhnout';
 	@override String get fingerTapDragLassoSubtitle => 'Klepněte jednou a ihned klepněte a táhněte jedním prstem pro okamžité laso';
+	@override String get canonicalArrowMoldTitle => 'Automatická šablona šipek';
+	@override String get canonicalArrowMoldSubtitle => 'Při spojení dříku a hrotu nahradí hlavu standardním symetrickým hrotem šipky. Vypnuto: zachová přesnou velikost a úhel nakresleného „<“';
 	@override String get squareLineCapsTitle => 'Hranaté konce čar a tvarů';
 	@override String get squareLineCapsSubtitle => 'Použít ostré 90° konce a rohy u nově nakreslených čar, tvarů a tabulek';
 	@override String get laserFadeTitle => 'Doba zobrazení laseru';

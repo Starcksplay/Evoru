@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$vi extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Nhấn giữ để dùng tẩy tạm thời, nhấn đúp để chọn thòng lọng';
 	@override String get fingerTapDragLassoTitle => 'Cử chỉ thòng lọng bằng ngón tay: chạm + kéo';
 	@override String get fingerTapDragLassoSubtitle => 'Chạm một lần, sau đó chạm và kéo bằng một ngón tay để kích hoạt thòng lọng tức thì';
+	@override String get canonicalArrowMoldTitle => 'Khuôn mũi tên tự động';
+	@override String get canonicalArrowMoldSubtitle => 'Khi nối thân và đầu, thay đầu bằng đầu mũi tên đối xứng tiêu chuẩn. Tắt: giữ nguyên kích thước và góc chính xác của «<» bạn đã vẽ';
 	@override String get squareLineCapsTitle => 'Đầu vuông cho đường kẻ và hình khối';
 	@override String get squareLineCapsSubtitle => 'Sử dụng đầu và góc vuông 90° sắc nét cho đường kẻ, hình khối và bảng mới';
 	@override String get laserFadeTitle => 'Thời gian laser';

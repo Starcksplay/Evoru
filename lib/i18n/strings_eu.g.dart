@@ -1064,6 +1064,8 @@ class _Translations$evoru$settings$eu extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Eduki sakatuta aldi baterako borragomarako, klik bikoitza lazorako';
 	@override String get fingerTapDragLassoTitle => 'Hatz-lazo keinua: ukitu + arrastatu';
 	@override String get fingerTapDragLassoSubtitle => 'Ukitu behin, gero ukitu eta arrastatu hatz batekin berehalako lazorako';
+	@override String get canonicalArrowMoldTitle => 'Gezi-molde automatikoa';
+	@override String get canonicalArrowMoldSubtitle => 'Makila eta punta konektatzean, burua gezi-punta simetriko estandar batekin ordezkatzen du. Desaktibatuta: marraztutako «<»-ren tamaina eta angelua zehazki mantentzen ditu';
 	@override String get squareLineCapsTitle => 'Mutur karratuak lerro eta formetan';
 	@override String get squareLineCapsSubtitle => 'Erabili 90°-ko mutur eta izkina karratu garbiak lerro, forma eta taula berrietan';
 	@override String get laserFadeTitle => 'Laseraren iraupena';

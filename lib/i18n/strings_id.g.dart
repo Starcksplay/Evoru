@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$id extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Tahan tombol untuk penghapus sementara, klik dua kali untuk laso';
 	@override String get fingerTapDragLassoTitle => 'Gestur laso jari: ketuk + seret';
 	@override String get fingerTapDragLassoSubtitle => 'Ketuk sekali, lalu ketuk dan seret dengan satu jari untuk laso instan';
+	@override String get canonicalArrowMoldTitle => 'Cetakan panah otomatis';
+	@override String get canonicalArrowMoldSubtitle => 'Saat menghubungkan batang dan ujung, kepala diganti dengan mata panah simetris standar. Mati: mempertahankan ukuran dan sudut persis dari «<» yang Anda gambar';
 	@override String get squareLineCapsTitle => 'Ujung persegi pada garis dan bentuk';
 	@override String get squareLineCapsSubtitle => 'Gunakan ujung dan sudut persegi 90° yang tegas pada garis, bentuk, dan tabel baru';
 	@override String get laserFadeTitle => 'Durasi laser';

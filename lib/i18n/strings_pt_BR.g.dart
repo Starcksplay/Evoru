@@ -1063,6 +1063,8 @@ class _Translations$evoru$settings$pt_BR extends Translations$evoru$settings$pt 
 	@override String get lenovoStylusButtonSubtitle => 'Segure para borracha temporária, clique duplo para laço';
 	@override String get fingerTapDragLassoTitle => 'Gesto de laço com o dedo: tocar + arrastar';
 	@override String get fingerTapDragLassoSubtitle => 'Toque uma vez e em seguida toque e arraste com um dedo para ativar o laço instantâneo';
+	@override String get canonicalArrowMoldTitle => 'Molde automático de setas';
+	@override String get canonicalArrowMoldSubtitle => 'Ao conectar a haste e a ponta, substitui a cabeça por uma ponta de seta simétrica padrão. Desligado: mantém o tamanho e o ângulo exatos do «<» desenhado';
 	@override String get squareLineCapsTitle => 'Pontas quadradas em linhas e formas';
 	@override String get squareLineCapsSubtitle => 'Usar pontas e cantos retos de 90° em novas linhas, formas e tabelas';
 	@override String get laserFadeTitle => 'Tempo do laser';

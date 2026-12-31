@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Tieni premuto per gomma temporanea, doppio clic per lazo"
     fingerTapDragLassoTitle: "Gesto lazo con dito: tocca + trascina"
     fingerTapDragLassoSubtitle: "Tocca una volta, poi tocca e trascina con un dito per il lazo istantaneo"
+    canonicalArrowMoldTitle: "Stampo automatico per frecce"
+    canonicalArrowMoldSubtitle: "Collegando asta e punta, sostituisce la testa con una punta di freccia simmetrica standard. Disattivato: mantiene dimensione e angolo esatti del «<» disegnato"
     squareLineCapsTitle: "Estremità quadrate su linee e forme"
     squareLineCapsSubtitle: "Usa estremità e angoli netti a 90° su nuove linee, forme e tabelle"
     laserFadeTitle: "Durata del laser"

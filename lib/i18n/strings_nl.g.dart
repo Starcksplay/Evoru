@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$nl extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Ingedrukt houden voor tijdelijke gum, dubbelklikken voor lasso';
 	@override String get fingerTapDragLassoTitle => 'Vinger-lassogebaar: tikken + slepen';
 	@override String get fingerTapDragLassoSubtitle => 'Tik eenmaal en tik en sleep direct met één vinger voor directe lasso';
+	@override String get canonicalArrowMoldTitle => 'Automatische pijlmal';
+	@override String get canonicalArrowMoldSubtitle => 'Bij het verbinden van schacht en punt wordt de kop vervangen door een standaard symmetrische pijlpunt. Uit: behoudt de exacte grootte en hoek van de getekende «<»';
 	@override String get squareLineCapsTitle => 'Rechte uiteinden op lijnen en vormen';
 	@override String get squareLineCapsSubtitle => 'Gebruik strakke 90°-uiteinden en -hoeken op nieuwe lijnen, vormen en tabellen';
 	@override String get laserFadeTitle => 'Lasertijd';

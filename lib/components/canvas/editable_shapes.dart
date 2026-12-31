@@ -1672,6 +1672,12 @@ class EditableShapesController {
   /// Driven by the `evoruMirrorShapeHandles` setting, OFF by default:
   /// each handle moves independently unless the user enables it.
   bool mirrorHandles = false;
+
+  /// Replace a connected '<' head with the standard symmetric mold
+  /// (22% of the shaft, ±32°) instead of keeping the head exactly as
+  /// drawn. Driven by the `evoruCanonicalArrowMold` setting, OFF by
+  /// default: connecting shaft and '<' keeps its real size and angle.
+  bool canonicalArrowMold = false;
   final List<Map<String, dynamic>> _unknownShapesJson = [];
   EditableShape? selectedShape;
   int? activeHandleIndex;
@@ -1779,6 +1785,72 @@ class EditableShapesController {
     return true;
   }
 
+  /// Adds a recognized multi-stroke arrow as its two connected pieces
+  /// and returns them as (shaft, head), with the head selected.
+  ///
+  /// Default ([canonicalArrowMold] off): the head is the '<' exactly
+  /// as drawn ([MultiStrokeArrowMatch.arm1]/`headTip`/`arm2`, real
+  /// size and angle) and the shaft end is aligned exactly to its tip,
+  /// whichever order the strokes were drawn in. With the mold on, the
+  /// head is replaced by the standard symmetric arrowhead (22% of the
+  /// shaft, ±32°) via [EditableArrow]/[arrowPieces], as before.
+  (EditableLine, EditableChevron) addMultiStrokeArrow(
+    MultiStrokeArrowMatch match, {
+    required String id,
+    required Color color,
+    required double strokeWidth,
+    bool squareCaps = false,
+  }) {
+    if (canonicalArrowMold) {
+      final head = addShape(EditableArrow(
+        id: id,
+        tail: match.tail,
+        tip: match.tip,
+        color: color,
+        strokeWidth: strokeWidth,
+        squareCaps: squareCaps,
+      )) as EditableChevron;
+      return (partnerOf(head) as EditableLine, head);
+    }
+    final shaft = EditableLine(
+      id: '${id}_shaft',
+      start: match.tail,
+      end: match.headTip,
+      color: color,
+      strokeWidth: strokeWidth,
+      squareCaps: squareCaps,
+    );
+    final head = EditableChevron(
+      id: id,
+      arm1: match.arm1,
+      tip: match.headTip,
+      arm2: match.arm2,
+      color: color,
+      strokeWidth: strokeWidth,
+      squareCaps: squareCaps,
+    );
+    addShape(shaft);
+    addShape(head);
+    linkArrowPieces(shaft, head);
+    selectedShape = head;
+    return (shaft, head);
+  }
+
+  /// Applies the standard symmetric mold to [head] for [shaft]
+  /// (22% of the shaft, ±32°). Only called when the pieces are being
+  /// connected and [canonicalArrowMold] is on.
+  void _applyArrowMold(EditableLine shaft, EditableChevron head) {
+    final (w1, w2) = EditableShape.computeSymmetricArrowWings(
+      shaft.start,
+      shaft.end,
+      strokeWidth: head.strokeWidth,
+    );
+    head
+      ..arm1 = w1
+      ..tip = shaft.end
+      ..arm2 = w2;
+  }
+
   bool _withinLinkWindow(EditableShape other) {
     final at = other.createdAt;
     if (at == null) return false; // loaded/old ink never auto-links
@@ -1861,8 +1933,16 @@ class EditableShapesController {
   /// Magnetically snaps a newly created [EditableChevron] (`<` / `>`) onto a
   /// nearby [EditableLine] endpoint (or snaps a newly created [EditableLine]'s
   /// endpoint onto a nearby [EditableChevron.tip]) to seamlessly form an arrow.
+  ///
+  /// When the two pieces are actually connected (drawn within 5 s), the
+  /// '<' stays exactly where and how it was drawn and the shaft end is
+  /// aligned exactly to its tip (flipping the shaft if it was drawn
+  /// tip-first), unless [canonicalArrowMold] replaces the head with the
+  /// standard symmetric mold. Snapping onto old/already-linked ink only
+  /// aligns magnetically, as before, and never connects.
   bool snapNewShapeToNeighbors(EditableShape shape, {double snapRadius = 28.0}) {
     if (shape is EditableChevron) {
+      EditableLine? bestLine;
       Offset? bestTarget;
       double bestDist = snapRadius;
       for (final other in shapes) {
@@ -1873,61 +1953,65 @@ class EditableShapesController {
             if (d < bestDist) {
               bestDist = d;
               bestTarget = endPt;
+              bestLine = other;
             }
           }
         }
       }
-      if (bestTarget != null) {
+      if (bestLine == null || bestTarget == null) return false;
+      final shaft = bestLine;
+      // '<' drawn right after a line, near its end (or start): connect
+      // the two pieces. An old line never grabs a new '<' (5 s window).
+      if (!shaft.isArrow &&
+          shaft.linkId == null &&
+          _withinLinkWindow(shaft)) {
+        if ((shaft.start - shape.tip).distance <
+            (shaft.end - shape.tip).distance) {
+          // Shaft drawn tip-first: flip so end is the joint.
+          final tail = shaft.end;
+          shaft
+            ..start = tail
+            ..end = shape.tip;
+        }
+        linkArrowPieces(shaft, shape);
+        if (canonicalArrowMold) _applyArrowMold(shaft, shape);
+      } else {
         shape.translate(bestTarget - shape.tip);
-        // '<' drawn right after a line, touching its end (or start): connect the
-        // two pieces. An old line never grabs a new '<' (5 s window).
-        for (final other in shapes) {
-          if (other is EditableLine &&
-              !other.isArrow &&
-              other.linkId == null &&
-              _withinLinkWindow(other)) {
-            if ((other.end - shape.tip).distance < 1.0) {
-              linkArrowPieces(other, shape);
-              break;
-            } else if ((other.start - shape.tip).distance < 1.0) {
-              final oldEnd = other.end;
-              other
-                ..start = oldEnd
-                ..end = shape.tip;
-              linkArrowPieces(other, shape);
-              break;
-            }
-          }
-        }
-        return true;
       }
+      return true;
     } else if (shape is EditableLine) {
-      bool snapped = false;
+      EditableChevron? bestHead;
+      double bestDist = snapRadius;
       for (final other in shapes) {
         if (other.id == shape.id) continue;
         if (other is EditableChevron) {
-          final dStart = (shape.start - other.tip).distance;
-          final dEnd = (shape.end - other.tip).distance;
-          if (dEnd <= snapRadius && dEnd <= dStart) {
-            shape.end = other.tip;
-            snapped = true;
-            if (other.linkId == null && _withinLinkWindow(other)) {
-              linkArrowPieces(shape, other);
-            }
-          } else if (dStart <= snapRadius) {
-            // Shaft drawn tip-first: flip so end is the joint.
-            final tail = shape.end;
-            shape
-              ..start = tail
-              ..end = other.tip;
-            snapped = true;
-            if (other.linkId == null && _withinLinkWindow(other)) {
-              linkArrowPieces(shape, other);
-            }
+          final d = math.min(
+            (shape.start - other.tip).distance,
+            (shape.end - other.tip).distance,
+          );
+          if (d <= bestDist) {
+            bestDist = d;
+            bestHead = other;
           }
         }
       }
-      return snapped;
+      if (bestHead == null) return false;
+      final head = bestHead;
+      if ((shape.start - head.tip).distance <
+          (shape.end - head.tip).distance) {
+        // Shaft drawn tip-first: flip so end is the joint.
+        final tail = shape.end;
+        shape
+          ..start = tail
+          ..end = head.tip;
+      } else {
+        shape.end = head.tip;
+      }
+      if (head.linkId == null && _withinLinkWindow(head)) {
+        linkArrowPieces(shape, head);
+        if (canonicalArrowMold) _applyArrowMold(shape, head);
+      }
+      return true;
     }
     return false;
   }
@@ -2038,6 +2122,35 @@ class EditableShapesController {
     return matched;
   }
 
+  /// Which handle (if any) live-adjusts while the pen is still down
+  /// after Hold-to-Snap converted the stroke at [penEnd].
+  ///
+  /// A standalone chevron never live-adjusts: the pen ends on arm2
+  /// (handle 2), so grabbing the tip (handle 1) would teleport it onto
+  /// arm2 and collapse the '<' into a '7'. Any other shape only
+  /// live-adjusts the handle actually under the pen (within
+  /// `24.0 / scale`); in particular a shaft flipped by
+  /// [snapNewShapeToNeighbors] live-adjusts its tail (handle 0), not
+  /// the joint. No handle under the pen means no live adjust.
+  static int? liveAdjustHandleIndex(
+    EditableShape added,
+    Offset penEnd,
+    double scale,
+  ) {
+    if (added is EditableChevron && added.linkId == null) return null;
+    int? best;
+    double bestDist = 24.0 / scale;
+    final handles = added.handles;
+    for (int i = 0; i < handles.length; i++) {
+      final d = (handles[i] - penEnd).distance;
+      if (d <= bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
   void beginLiveAdjustAfterSnap(EditableShape shape, {int? handleIndex}) {
     selectedShape = shape;
     activeHandleIndex = handleIndex;
@@ -2116,6 +2229,20 @@ class EditableShapesController {
             _beforeEditJson = partner.toJson();
             _didModifyInDrag = false;
             return true;
+          }
+        } else if (sel is EditableLine && partner is EditableChevron) {
+          final phs = partner.handles;
+          for (int i = 0; i < phs.length; i++) {
+            if (i == 1) continue;
+            if ((worldPos - phs[i]).distance <= explicitTol) {
+              selectedShape = partner;
+              activeHandleIndex = i;
+              isDraggingBody = false;
+              lastSnap = null;
+              _beforeEditJson = partner.toJson();
+              _didModifyInDrag = false;
+              return true;
+            }
           }
         }
         if (partner != null) {
@@ -2463,6 +2590,14 @@ class EditableShapesController {
         if (partner is EditableLine) {
           canvas.drawCircle(partner.start, r, fill);
           canvas.drawCircle(partner.start, r, ring);
+        }
+      } else if (sel is EditableLine) {
+        final partner = partnerOf(sel);
+        if (partner is EditableChevron) {
+          for (final h in [partner.arm1, partner.arm2]) {
+            canvas.drawCircle(h, r, fill);
+            canvas.drawCircle(h, r, ring);
+          }
         }
       }
     }

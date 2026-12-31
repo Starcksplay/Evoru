@@ -124,6 +124,14 @@ class Stows {
     false,
     volatile: !_isOnMainIsolate,
   );
+  /// Replace a connected '<' head with the standard symmetric arrow
+  /// mold (22% of the shaft, ±32°). OFF by default: connecting shaft
+  /// and '<' keeps the head's real size and angle.
+  final evoruCanonicalArrowMold = PlainStow(
+    'evoruCanonicalArrowMold',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
   final evoruSquareLineCaps = PlainStow(
     'evoruSquareLineCaps',
     false,

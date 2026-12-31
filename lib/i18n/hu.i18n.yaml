@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Tartsd nyomva az ideiglenes radírhoz, dupla kattintás a lasszóhoz"
     fingerTapDragLassoTitle: "Ujj-lasszó gesztus: koppintás + húzás"
     fingerTapDragLassoSubtitle: "Koppints egyszer, majd koppints és húzd egy ujjal az azonnali lasszóhoz"
+    canonicalArrowMoldTitle: "Automatikus nyílsablon"
+    canonicalArrowMoldSubtitle: "A szár és a hegy összekapcsolásakor a fejet szabványos szimmetrikus nyílhegyre cseréli. Kikapcsolva: megőrzi a rajzolt „<” pontos méretét és szögét"
     squareLineCapsTitle: "Szögletes végek vonalakon és alakzatokon"
     squareLineCapsSubtitle: "Éles, 90°-os szögletes végek és sarkok használata új vonalaknál, alakzatoknál és táblázatoknál"
     laserFadeTitle: "Lézer megjelenítési ideje"

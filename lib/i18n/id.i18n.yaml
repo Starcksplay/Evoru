@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Tahan tombol untuk penghapus sementara, klik dua kali untuk laso"
     fingerTapDragLassoTitle: "Gestur laso jari: ketuk + seret"
     fingerTapDragLassoSubtitle: "Ketuk sekali, lalu ketuk dan seret dengan satu jari untuk laso instan"
+    canonicalArrowMoldTitle: "Cetakan panah otomatis"
+    canonicalArrowMoldSubtitle: "Saat menghubungkan batang dan ujung, kepala diganti dengan mata panah simetris standar. Mati: mempertahankan ukuran dan sudut persis dari «<» yang Anda gambar"
     squareLineCapsTitle: "Ujung persegi pada garis dan bentuk"
     squareLineCapsSubtitle: "Gunakan ujung dan sudut persegi 90° yang tegas pada garis, bentuk, dan tabel baru"
     laserFadeTitle: "Durasi laser"

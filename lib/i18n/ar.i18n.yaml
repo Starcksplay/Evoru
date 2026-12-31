@@ -537,6 +537,8 @@ evoru:
     lenovoStylusButtonSubtitle: "اضغط مطولاً للممحاة المؤقتة، وانقر مرتين لأداة التحديد الحر"
     fingerTapDragLassoTitle: "إيماءة التحديد بالإصبع: لمس + سحب"
     fingerTapDragLassoSubtitle: "المس مرة واحدة، ثم المس واسحب بإصبع واحد للتحديد الحر الفوري"
+    canonicalArrowMoldTitle: "قالب سهم تلقائي"
+    canonicalArrowMoldSubtitle: "عند وصل الخط برأس السهم، يُستبدل الرأس برأس سهم متماثل قياسي. إيقاف: يحتفظ بالحجم والزاوية الأصليين لعلامة «<» التي رسمتها"
     squareLineCapsTitle: "أطراف مربعة للخطوط والأشكال"
     squareLineCapsSubtitle: "استخدام أطراف وزوايا مربعة بزاوية 90° في الخطوط والأشكال والجداول الجديدة"
     laserFadeTitle: "مدة بقاء الليزر"

@@ -538,6 +538,8 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       if (detected == null) return;
 
       var shape = _buildEditableShapeFromDetected(detected, stroke);
+      _shapesController.canonicalArrowMold =
+          stows.evoruCanonicalArrowMold.value;
       _shapesController.snapNewShapeToNeighbors(shape);
       final (connectedShape, removedParabola) =
           _maybeConnectParabola(shape);
@@ -1569,6 +1571,8 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           }
           if (detected != null) {
             var shape = _buildEditableShapeFromDetected(detected, finished);
+            _shapesController.canonicalArrowMold =
+                stows.evoruCanonicalArrowMold.value;
             _shapesController.snapNewShapeToNeighbors(shape);
             final (connectedShape, removedParabola) =
                 _maybeConnectParabola(shape);
@@ -1616,7 +1620,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
 
   /// Checks if [finished] completes a 2-stroke (shaft + V-head) or 3-stroke
   /// (shaft + wing1 + wing2) arrow with recent strokes or recent [EditableLine]s,
-  /// replacing them with ONE canonical symmetric `.sbn2`-compatible arrow stroke.
+  /// replacing them with the two connected pieces of an arrow: the '<'
+  /// exactly as drawn by default, or the canonical symmetric mold when
+  /// `evoruCanonicalArrowMold` is on.
   bool _trySnapMultiStrokeCanonicalArrow(Stroke finished) {
     final finishedPts = finished.rawCenterPoints;
     if (finishedPts.length < 2) return false;
@@ -1645,21 +1651,22 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           final c = _spatialGrid.remove(s);
           if (c != null) dirtyCells.add(c);
         }
-        final arrowShape = EditableArrow(
+        _shapesController.canonicalArrowMold =
+            stows.evoruCanonicalArrowMold.value;
+        final (shaft, head) = _shapesController.addMultiStrokeArrow(
+          match,
           id: 'inf_shape_${DateTime.now().microsecondsSinceEpoch}_${++_nextShapeId}',
-          tail: match.tail,
-          tip: match.tip,
           color: finished.color,
           strokeWidth: finished.options.size,
           squareCaps: stows.evoruSquareLineCaps.value,
         );
-        _shapesController.addShape(arrowShape);
-        _shapesController.selectedShape ??= arrowShape;
         _pictureCache.invalidateCells(dirtyCells);
         _history.record(
           CompositeOp([
             RemoveStrokesOp(removed),
-            AddShapeOp(arrowShape),
+            // Both pieces, so redo restores shaft and head.
+            AddShapeOp(shaft),
+            AddShapeOp(head),
           ]),
         );
         _dirty = true;
@@ -1704,20 +1711,21 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           for (final sh in removedShapes) {
             _shapesController.removeById(sh.id);
           }
-          final arrowShape = EditableArrow(
+          _shapesController.canonicalArrowMold =
+              stows.evoruCanonicalArrowMold.value;
+          final (shaft, head) = _shapesController.addMultiStrokeArrow(
+            match,
             id: 'inf_shape_${DateTime.now().microsecondsSinceEpoch}_${++_nextShapeId}',
-            tail: match.tail,
-            tip: match.tip,
             color: finished.color,
             strokeWidth: finished.options.size,
             squareCaps: stows.evoruSquareLineCaps.value,
           );
-          _shapesController.addShape(arrowShape);
-          _shapesController.selectedShape ??= arrowShape;
           _history.record(
             CompositeOp([
               RemoveShapesOp(removedShapes),
-              AddShapeOp(arrowShape),
+              // Both pieces, so redo restores shaft and head.
+              AddShapeOp(shaft),
+              AddShapeOp(head),
             ]),
           );
           _dirty = true;

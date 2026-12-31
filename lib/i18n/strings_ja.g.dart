@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$ja extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => '長押しで一時消しゴム、ダブルクリックで投げ縄選択';
 	@override String get fingerTapDragLassoTitle => '指での投げ縄ジェスチャー：タップ＋ドラッグ';
 	@override String get fingerTapDragLassoSubtitle => '1回タップし、すぐ1本指でタップ＆ドラッグすると一時的な投げ縄になります';
+	@override String get canonicalArrowMoldTitle => '矢印の自動テンプレート';
+	@override String get canonicalArrowMoldSubtitle => '軸と先端をつなぐとき、頭部を標準の対称な矢じりに置き換えます。オフ：描いた「<」の大きさと角度をそのまま保ちます';
 	@override String get squareLineCapsTitle => '線と図形の角ばった端';
 	@override String get squareLineCapsSubtitle => '新しく描く線・図形・表でシャープな90°の端と角を使用します';
 	@override String get laserFadeTitle => 'レーザーの表示時間';

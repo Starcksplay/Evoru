@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$ru extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Удерживайте для временного ластика, двойное нажатие — лассо';
 	@override String get fingerTapDragLassoTitle => 'Жест лассо пальцем: касание + перетаскивание';
 	@override String get fingerTapDragLassoSubtitle => 'Коснитесь один раз, затем коснитесь и потяните одним пальцем для мгновенного лассо';
+	@override String get canonicalArrowMoldTitle => 'Автоматический шаблон стрелки';
+	@override String get canonicalArrowMoldSubtitle => 'При соединении стержня и наконечника заменяет головку стандартным симметричным наконечником стрелки. Выкл.: сохраняет точный размер и угол нарисованного «<»';
 	@override String get squareLineCapsTitle => 'Квадратные концы линий и фигур';
 	@override String get squareLineCapsSubtitle => 'Использовать чёткие прямоугольные концы и углы 90° для новых линий, фигур и таблиц';
 	@override String get laserFadeTitle => 'Время лазера';

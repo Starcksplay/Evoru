@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$ar extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'اضغط مطولاً للممحاة المؤقتة، وانقر مرتين لأداة التحديد الحر';
 	@override String get fingerTapDragLassoTitle => 'إيماءة التحديد بالإصبع: لمس + سحب';
 	@override String get fingerTapDragLassoSubtitle => 'المس مرة واحدة، ثم المس واسحب بإصبع واحد للتحديد الحر الفوري';
+	@override String get canonicalArrowMoldTitle => 'قالب سهم تلقائي';
+	@override String get canonicalArrowMoldSubtitle => 'عند وصل الخط برأس السهم، يُستبدل الرأس برأس سهم متماثل قياسي. إيقاف: يحتفظ بالحجم والزاوية الأصليين لعلامة «<» التي رسمتها';
 	@override String get squareLineCapsTitle => 'أطراف مربعة للخطوط والأشكال';
 	@override String get squareLineCapsSubtitle => 'استخدام أطراف وزوايا مربعة بزاوية 90° في الخطوط والأشكال والجداول الجديدة';
 	@override String get laserFadeTitle => 'مدة بقاء الليزر';

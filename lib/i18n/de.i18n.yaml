@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Gedrückt halten für temporären Radierer, Doppelklick für Lasso"
     fingerTapDragLassoTitle: "Finger-Lasso-Geste: Tippen + Ziehen"
     fingerTapDragLassoSubtitle: "Einmal tippen, dann mit einem Finger tippen und ziehen für sofortiges Lasso"
+    canonicalArrowMoldTitle: "Automatische Pfeilschablone"
+    canonicalArrowMoldSubtitle: "Beim Verbinden von Schaft und Spitze wird der Kopf durch eine standardmäßige symmetrische Pfeilspitze ersetzt. Aus: behält Größe und Winkel des gezeichneten „<“ exakt bei"
     squareLineCapsTitle: "Eckige Enden bei Linien und Formen"
     squareLineCapsSubtitle: "Scharfe 90°-Enden und -Ecken für neu gezeichnete Linien, Formen und Tabellen verwenden"
     laserFadeTitle: "Anzeigedauer des Lasers"

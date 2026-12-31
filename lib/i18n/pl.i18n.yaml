@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Przytrzymaj, aby włączyć tymczasową gumkę; kliknij dwukrotnie, aby włączyć lasso"
     fingerTapDragLassoTitle: "Gest lassa palcem: dotknij + przeciągnij"
     fingerTapDragLassoSubtitle: "Dotknij raz, a następnie dotknij i przeciągnij jednym palcem, aby włączyć szybkie lasso"
+    canonicalArrowMoldTitle: "Automatyczny szablon strzałki"
+    canonicalArrowMoldSubtitle: "Przy łączeniu trzonka i grotu zastępuje głowicę standardowym symetrycznym grotem strzałki. Wyłączone: zachowuje dokładny rozmiar i kąt narysowanego „<”"
     squareLineCapsTitle: "Kwadratowe zakończenia linii i kształtów"
     squareLineCapsSubtitle: "Używaj ostrych zakończeń i narożników 90° dla nowych linii, kształtów i tabel"
     laserFadeTitle: "Czas wyświetlania lasera"

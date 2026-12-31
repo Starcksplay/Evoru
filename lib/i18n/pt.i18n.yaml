@@ -518,6 +518,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Manter premido para borracha temporária, duplo clique para laço"
     fingerTapDragLassoTitle: "Gesto de laço com o dedo: tocar + arrastar"
     fingerTapDragLassoSubtitle: "Toca uma vez e logo a seguir toca e arrasta com um dedo para laço instantâneo"
+    canonicalArrowMoldTitle: "Molde automático de setas"
+    canonicalArrowMoldSubtitle: "Ao ligar a haste e a ponta, substitui a cabeça por uma ponta de seta simétrica padrão. Desligado: mantém o tamanho e o ângulo exatos do «<» desenhado"
     squareLineCapsTitle: "Pontas quadradas em linhas e formas"
     squareLineCapsSubtitle: "Usar extremidades e cantos retos de 90° em novas linhas, formas e tabelas"
     laserFadeTitle: "Tempo do laser"

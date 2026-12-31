@@ -1065,6 +1065,8 @@ class Translations$evoru$settings$zh_Hans_CN extends Translations$evoru$settings
 	@override String get lenovoStylusButtonSubtitle => '长按切换临时橡皮擦，双击切换套索';
 	@override String get fingerTapDragLassoTitle => '单指套索手势：轻点 + 拖动';
 	@override String get fingerTapDragLassoSubtitle => '轻点一次后立即单指按住拖动即可触发临时套索';
+	@override String get canonicalArrowMoldTitle => '自动箭头模板';
+	@override String get canonicalArrowMoldSubtitle => '连接箭杆和箭头时，将头部替换为标准对称箭头。关闭：保留所画「<」的确切大小和角度';
 	@override String get squareLineCapsTitle => '线条与图形使用直角端点';
 	@override String get squareLineCapsSubtitle => '在新绘制的线条、图形和表格上使用利落的 90° 方形端点和拐角';
 	@override String get laserFadeTitle => '激光停留时间';

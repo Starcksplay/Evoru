@@ -1028,6 +1028,8 @@ class _Translations$evoru$settings$ca extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Mantingues premut per a la goma temporal, doble clic per al llaç';
 	@override String get fingerTapDragLassoTitle => 'Gest de llaç amb el dit: toca + arrossega';
 	@override String get fingerTapDragLassoSubtitle => 'Toca un cop i tot seguit toca i arrossega amb un dit per al llaç instantani';
+	@override String get canonicalArrowMoldTitle => 'Motlle automàtic de fletxes';
+	@override String get canonicalArrowMoldSubtitle => 'En connectar el pal i la punta, substitueix el cap per una punta de fletxa simètrica estàndard. Desactivat: manté la mida i l’angle exactes del «<» que has dibuixat';
 	@override String get squareLineCapsTitle => 'Puntes quadrades en línies i formes';
 	@override String get squareLineCapsSubtitle => 'Utilitza extrems i cantonades quadrades de 90° en noves línies, formes i taules';
 	@override String get laserFadeTitle => 'Temps del làser';

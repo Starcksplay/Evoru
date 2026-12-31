@@ -539,6 +539,8 @@ evoru:
     fingerTapDragLassoSubtitle: "הקש פעם אחת, ואז הקש וגרור באצבע אחת ללאסו מיידי"
     mirrorShapeHandlesTitle: "הזזת ידיות במראה (חצים ופרבולות)"
     mirrorShapeHandlesSubtitle: "גרירת קצה אחד של החץ או צד אחד של הפרבולה מזיזה גם את הצד השני. כבוי: כל ידית זזה לבד"
+    canonicalArrowMoldTitle: "תבנית אוטומטית לחצים"
+    canonicalArrowMoldSubtitle: "בחיבור קו וראש חץ, מחליף את הראש לחץ סימטרי אחיד. כבוי: שומר על הגודל והזווית המקוריים של ה-\"<\" שציירת"
     squareLineCapsTitle: "קצוות מרובעים בקווים וצורות"
     squareLineCapsSubtitle: "שימוש בקצוות ופינות חדות של 90° בקווים, צורות וטבלאות חדשים"
     laserFadeTitle: "זמן הלייזר"

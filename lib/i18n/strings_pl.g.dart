@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$pl extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Przytrzymaj, aby włączyć tymczasową gumkę; kliknij dwukrotnie, aby włączyć lasso';
 	@override String get fingerTapDragLassoTitle => 'Gest lassa palcem: dotknij + przeciągnij';
 	@override String get fingerTapDragLassoSubtitle => 'Dotknij raz, a następnie dotknij i przeciągnij jednym palcem, aby włączyć szybkie lasso';
+	@override String get canonicalArrowMoldTitle => 'Automatyczny szablon strzałki';
+	@override String get canonicalArrowMoldSubtitle => 'Przy łączeniu trzonka i grotu zastępuje głowicę standardowym symetrycznym grotem strzałki. Wyłączone: zachowuje dokładny rozmiar i kąt narysowanego „<”';
 	@override String get squareLineCapsTitle => 'Kwadratowe zakończenia linii i kształtów';
 	@override String get squareLineCapsSubtitle => 'Używaj ostrych zakończeń i narożników 90° dla nowych linii, kształtów i tabel';
 	@override String get laserFadeTitle => 'Czas wyświetlania lasera';

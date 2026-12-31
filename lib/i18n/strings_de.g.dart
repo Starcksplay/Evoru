@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$de extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Gedrückt halten für temporären Radierer, Doppelklick für Lasso';
 	@override String get fingerTapDragLassoTitle => 'Finger-Lasso-Geste: Tippen + Ziehen';
 	@override String get fingerTapDragLassoSubtitle => 'Einmal tippen, dann mit einem Finger tippen und ziehen für sofortiges Lasso';
+	@override String get canonicalArrowMoldTitle => 'Automatische Pfeilschablone';
+	@override String get canonicalArrowMoldSubtitle => 'Beim Verbinden von Schaft und Spitze wird der Kopf durch eine standardmäßige symmetrische Pfeilspitze ersetzt. Aus: behält Größe und Winkel des gezeichneten „<“ exakt bei';
 	@override String get squareLineCapsTitle => 'Eckige Enden bei Linien und Formen';
 	@override String get squareLineCapsSubtitle => 'Scharfe 90°-Enden und -Ecken für neu gezeichnete Linien, Formen und Tabellen verwenden';
 	@override String get laserFadeTitle => 'Anzeigedauer des Lasers';

@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Tenu premita por provizora skrapgumo, duoble alklaku por lazo"
     fingerTapDragLassoTitle: "Fingra laza gesto: frapeti + treni"
     fingerTapDragLassoSubtitle: "Frapetu unufoje, poste frapetu kaj trenu per unu fingro por tuja lazo"
+    canonicalArrowMoldTitle: "Aŭtomata sagŝablono"
+    canonicalArrowMoldSubtitle: "Konektante tigon kaj pinton, anstataŭigas la kapon per norma simetria sagpinto. Malŝaltita: konservas la precizan grandecon kaj angulon de la desegnita «<»"
     squareLineCapsTitle: "Kvadratitaj finoj ĉe linioj kaj formoj"
     squareLineCapsSubtitle: "Uzi netajn 90°-kvadratitajn finojn kaj angulojn ĉe novaj linioj, formoj kaj tabeloj"
     laserFadeTitle: "Lasera malaperotempo"

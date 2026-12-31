@@ -1924,6 +1924,11 @@ class Translations$evoru$settings$en {
 	/// en: 'Square caps on lines and shapes'
 	String get mirrorShapeHandlesTitle => 'Mirror shape handles (arrows and parabolas)';
 	String get mirrorShapeHandlesSubtitle => 'Dragging one arrow wing tip or parabola side moves the other side too. Off: each handle moves on its own';
+	/// en: 'Automatic arrow mold'
+	String get canonicalArrowMoldTitle => 'Automatic arrow mold';
+
+	/// en: 'When connecting shaft and tip, replaces the head with a standard symmetric arrowhead. Off: keeps the exact size and angle of the \'<\' you drew'
+	String get canonicalArrowMoldSubtitle => 'When connecting shaft and tip, replaces the head with a standard symmetric arrowhead. Off: keeps the exact size and angle of the \'<\' you drew';
 	String get squareLineCapsTitle => 'Square caps on lines and shapes';
 
 	/// en: 'Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables'

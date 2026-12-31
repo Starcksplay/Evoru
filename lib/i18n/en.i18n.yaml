@@ -539,6 +539,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Tap once, then tap and drag with one finger for instant lasso"
     mirrorShapeHandlesTitle: "Mirror shape handles (arrows and parabolas)"
     mirrorShapeHandlesSubtitle: "Dragging one arrow wing tip or parabola side moves the other side too. Off: each handle moves on its own"
+    canonicalArrowMoldTitle: "Automatic arrow mold"
+    canonicalArrowMoldSubtitle: "When connecting shaft and tip, replaces the head with a standard symmetric arrowhead. Off: keeps the exact size and angle of the '<' you drew"
     squareLineCapsTitle: "Square caps on lines and shapes"
     squareLineCapsSubtitle: "Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables"
     laserFadeTitle: "Laser fade time"

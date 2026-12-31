@@ -1064,6 +1064,8 @@ class _Translations$evoru$settings$th extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'กดค้างเพื่อใช้ยางลบชั่วคราว กดสองครั้งเพื่อใช้บ่วงบาศ';
 	@override String get fingerTapDragLassoTitle => 'ท่าทางบ่วงบาศด้วยนิ้ว: แตะ + ลาก';
 	@override String get fingerTapDragLassoSubtitle => 'แตะหนึ่งครั้ง แล้วแตะค้างพร้อมลากด้วยนิ้วเดียวเพื่อใช้บ่วงบาศทันที';
+	@override String get canonicalArrowMoldTitle => 'แม่แบบลูกศรอัตโนมัติ';
+	@override String get canonicalArrowMoldSubtitle => 'เมื่อเชื่อมก้านและปลาย จะแทนที่หัวด้วยหัวลูกศรสมมาตรมาตรฐาน ปิด: คงขนาดและมุมที่แท้จริงของ «<» ที่วาดไว้';
 	@override String get squareLineCapsTitle => 'ปลายเหลี่ยมบนเส้นและรูปทรง';
 	@override String get squareLineCapsSubtitle => 'ใช้ปลายและมุมฉาก 90° ที่คมชัดสำหรับเส้น รูปทรง และตารางที่วาดใหม่';
 	@override String get laserFadeTitle => 'เวลาแสดงเลเซอร์';

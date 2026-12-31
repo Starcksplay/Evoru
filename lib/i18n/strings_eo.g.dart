@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$eo extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Tenu premita por provizora skrapgumo, duoble alklaku por lazo';
 	@override String get fingerTapDragLassoTitle => 'Fingra laza gesto: frapeti + treni';
 	@override String get fingerTapDragLassoSubtitle => 'Frapetu unufoje, poste frapetu kaj trenu per unu fingro por tuja lazo';
+	@override String get canonicalArrowMoldTitle => 'Aŭtomata sagŝablono';
+	@override String get canonicalArrowMoldSubtitle => 'Konektante tigon kaj pinton, anstataŭigas la kapon per norma simetria sagpinto. Malŝaltita: konservas la precizan grandecon kaj angulon de la desegnita «<»';
 	@override String get squareLineCapsTitle => 'Kvadratitaj finoj ĉe linioj kaj formoj';
 	@override String get squareLineCapsSubtitle => 'Uzi netajn 90°-kvadratitajn finojn kaj angulojn ĉe novaj linioj, formoj kaj tabeloj';
 	@override String get laserFadeTitle => 'Lasera malaperotempo';

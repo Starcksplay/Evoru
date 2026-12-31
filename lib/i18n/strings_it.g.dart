@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$it extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Tieni premuto per gomma temporanea, doppio clic per lazo';
 	@override String get fingerTapDragLassoTitle => 'Gesto lazo con dito: tocca + trascina';
 	@override String get fingerTapDragLassoSubtitle => 'Tocca una volta, poi tocca e trascina con un dito per il lazo istantaneo';
+	@override String get canonicalArrowMoldTitle => 'Stampo automatico per frecce';
+	@override String get canonicalArrowMoldSubtitle => 'Collegando asta e punta, sostituisce la testa con una punta di freccia simmetrica standard. Disattivato: mantiene dimensione e angolo esatti del «<» disegnato';
 	@override String get squareLineCapsTitle => 'Estremità quadrate su linee e forme';
 	@override String get squareLineCapsSubtitle => 'Usa estremità e angoli netti a 90° su nuove linee, forme e tabelle';
 	@override String get laserFadeTitle => 'Durata del laser';

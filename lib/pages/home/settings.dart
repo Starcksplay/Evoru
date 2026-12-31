@@ -370,6 +370,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.flip_rounded,
                   pref: stows.evoruMirrorShapeHandles,
                 ),
+                SettingsSwitch(
+                  title: t.evoru.settings.canonicalArrowMoldTitle,
+                  subtitle: t.evoru.settings.canonicalArrowMoldSubtitle,
+                  icon: Icons.straighten_rounded,
+                  pref: stows.evoruCanonicalArrowMold,
+                ),
                 SettingsSelection(
                   title: t.evoru.settings.laserFadeTitle,
                   subtitle: t.evoru.settings.laserFadeSubtitle,

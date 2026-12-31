@@ -581,6 +581,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         ..markPolygonNeedsUpdating();
       Pen.currentStroke = null;
       final controller = page.editableShapesController;
+      controller.canonicalArrowMold = stows.evoruCanonicalArrowMold.value;
+      controller.mirrorHandles = stows.evoruMirrorShapeHandles.value;
       controller.snapNewShapeToNeighbors(shape);
       final (connectedShape, removedParabola) = _maybeConnectParabola(
         controller,
@@ -597,9 +599,16 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           ),
         );
       }
+      // Only live-adjust the handle actually under the pen: a lone '<'
+      // ends on arm2, and grabbing its tip (handle 1) collapsed it
+      // into a '7'; a flipped shaft must adjust its tail, not the joint.
       controller.beginLiveAdjustAfterSnap(
         added,
-        handleIndex: (added is EditableLine || added is EditableChevron) ? 1 : null,
+        handleIndex: EditableShapesController.liveAdjustHandleIndex(
+          added,
+          stroke.rawCenterPoints.last,
+          _transformationController.value.approxScale,
+        ),
       );
       _editingEditableShape = true;
       _editableShapePageIndex = dragPageIndex;
@@ -2044,23 +2053,22 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               for (final s in removedShapes) {
                 ctrl.removeById(s.id);
               }
-              final arrowShape = EditableArrow(
+              createPage(newStroke.pageIndex);
+              ctrl.canonicalArrowMold = stows.evoruCanonicalArrowMold.value;
+              final (shaft, head) = ctrl.addMultiStrokeArrow(
+                shapeMatch,
                 id: 'shape_${++_nextEditableShapeId}',
-                tail: shapeMatch.tail,
-                tip: shapeMatch.tip,
                 color: newStroke.color,
                 strokeWidth: newStroke.options.size,
                 squareCaps: stows.evoruSquareLineCaps.value,
               );
-              createPage(newStroke.pageIndex);
-              ctrl.addShape(arrowShape);
-              ctrl.selectedShape ??= arrowShape;
               page.redrawStrokes();
               history.recordChange(
                 HistoricAdd(
                   strokes: [],
                   images: [],
-                  shapes: [arrowShape.clone()],
+                  // Both pieces, so redo restores shaft and head.
+                  shapes: [shaft.clone(), head.clone()],
                   shapesPageIndex: dragPageIndex,
                 ),
               );
@@ -2093,17 +2101,16 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               for (final st in removed) {
                 page.strokes.remove(st);
               }
-              final arrowShape = EditableArrow(
+              createPage(newStroke.pageIndex);
+              final ctrl = page.editableShapesController;
+              ctrl.canonicalArrowMold = stows.evoruCanonicalArrowMold.value;
+              final (shaft, head) = ctrl.addMultiStrokeArrow(
+                match,
                 id: 'shape_${++_nextEditableShapeId}',
-                tail: match.tail,
-                tip: match.tip,
                 color: newStroke.color,
                 strokeWidth: newStroke.options.size,
                 squareCaps: stows.evoruSquareLineCaps.value,
               );
-              createPage(newStroke.pageIndex);
-              page.editableShapesController.addShape(arrowShape);
-              page.editableShapesController.selectedShape ??= arrowShape;
               page.redrawStrokes();
               history.recordChange(
                 HistoricDelete(strokes: removed, images: []),
@@ -2112,7 +2119,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 HistoricAdd(
                   strokes: [],
                   images: [],
-                  shapes: [arrowShape.clone()],
+                  // Both pieces, so redo restores shaft and head.
+                  shapes: [shaft.clone(), head.clone()],
                   shapesPageIndex: dragPageIndex,
                 ),
               );
@@ -2133,6 +2141,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           if (detected != null) {
             var shape = _buildEditableShapeFromDetected(detected, newStroke);
             createPage(newStroke.pageIndex);
+            page.editableShapesController.canonicalArrowMold =
+                stows.evoruCanonicalArrowMold.value;
             page.editableShapesController.snapNewShapeToNeighbors(shape);
             final (connectedShape, removedParabola) = _maybeConnectParabola(
               page.editableShapesController,

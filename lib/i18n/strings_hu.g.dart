@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$hu extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Tartsd nyomva az ideiglenes radírhoz, dupla kattintás a lasszóhoz';
 	@override String get fingerTapDragLassoTitle => 'Ujj-lasszó gesztus: koppintás + húzás';
 	@override String get fingerTapDragLassoSubtitle => 'Koppints egyszer, majd koppints és húzd egy ujjal az azonnali lasszóhoz';
+	@override String get canonicalArrowMoldTitle => 'Automatikus nyílsablon';
+	@override String get canonicalArrowMoldSubtitle => 'A szár és a hegy összekapcsolásakor a fejet szabványos szimmetrikus nyílhegyre cseréli. Kikapcsolva: megőrzi a rajzolt „<” pontos méretét és szögét';
 	@override String get squareLineCapsTitle => 'Szögletes végek vonalakon és alakzatokon';
 	@override String get squareLineCapsSubtitle => 'Éles, 90°-os szögletes végek és sarkok használata új vonalaknál, alakzatoknál és táblázatoknál';
 	@override String get laserFadeTitle => 'Lézer megjelenítési ideje';

@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$tr extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Geçici silgi için basılı tutun, kement için çift tıklayın';
 	@override String get fingerTapDragLassoTitle => 'Parmakla kement hareketi: dokun + sürükle';
 	@override String get fingerTapDragLassoSubtitle => 'Anında kement için bir kez dokunun, ardından tek parmakla dokunup sürükleyin';
+	@override String get canonicalArrowMoldTitle => 'Otomatik ok kalıbı';
+	@override String get canonicalArrowMoldSubtitle => 'Gövde ve ucu bağlarken başı standart simetrik bir ok ucuyla değiştirir. Kapalı: çizdiğiniz «<» işaretinin tam boyutunu ve açısını korur';
 	@override String get squareLineCapsTitle => 'Çizgi ve şekillerde kare uçlar';
 	@override String get squareLineCapsSubtitle => 'Yeni çizilen çizgi, şekil ve tablolarda keskin 90° kare uçlar ve köşeler kullan';
 	@override String get laserFadeTitle => 'Lazer süresi';

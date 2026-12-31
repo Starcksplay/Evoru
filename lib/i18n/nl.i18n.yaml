@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Ingedrukt houden voor tijdelijke gum, dubbelklikken voor lasso"
     fingerTapDragLassoTitle: "Vinger-lassogebaar: tikken + slepen"
     fingerTapDragLassoSubtitle: "Tik eenmaal en tik en sleep direct met één vinger voor directe lasso"
+    canonicalArrowMoldTitle: "Automatische pijlmal"
+    canonicalArrowMoldSubtitle: "Bij het verbinden van schacht en punt wordt de kop vervangen door een standaard symmetrische pijlpunt. Uit: behoudt de exacte grootte en hoek van de getekende «<»"
     squareLineCapsTitle: "Rechte uiteinden op lijnen en vormen"
     squareLineCapsSubtitle: "Gebruik strakke 90°-uiteinden en -hoeken op nieuwe lijnen, vormen en tabellen"
     laserFadeTitle: "Lasertijd"

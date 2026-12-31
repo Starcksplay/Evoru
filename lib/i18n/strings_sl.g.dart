@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$sl extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Držite za začasno radirko, dvokliknite za laso';
 	@override String get fingerTapDragLassoTitle => 'Poteza lasa s prstom: tap + vlečenje';
 	@override String get fingerTapDragLassoSubtitle => 'Tapnite enkrat, nato tapnite in povlecite z enim prstom za takojšen laso';
+	@override String get canonicalArrowMoldTitle => 'Samodejna predloga puščice';
+	@override String get canonicalArrowMoldSubtitle => 'Ob povezovanju stebla in konice glavo zamenja s standardno simetrično konico puščice. Izklopljeno: ohrani natančno velikost in kot narisanega »<«';
 	@override String get squareLineCapsTitle => 'Kvadratni zaključki črt in oblik';
 	@override String get squareLineCapsSubtitle => 'Uporabi ostre 90° kvadratne zaključke in vogale pri novih črtah, oblikah in tabelah';
 	@override String get laserFadeTitle => 'Čas laserja';

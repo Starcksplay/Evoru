@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "길게 누르면 임시 지우개, 두 번 클릭하면 올가미"
     fingerTapDragLassoTitle: "손가락 올가미 제스처: 탭 + 드래그"
     fingerTapDragLassoSubtitle: "한 번 탭한 뒤 한 손가락으로 탭하고 드래그하여 즉시 올가미 실행"
+    canonicalArrowMoldTitle: "자동 화살표 틀"
+    canonicalArrowMoldSubtitle: "자루와 끝을 연결할 때 머리를 표준 대칭 화살촉으로 바꿉니다. 끔: 그린 «<»의 크기와 각도를 정확히 유지합니다"
     squareLineCapsTitle: "선 및 도형의 사각 끝 모양"
     squareLineCapsSubtitle: "새로 그린 선, 도형 및 표에 깔끔한 90° 사각 끝과 모서리 사용"
     laserFadeTitle: "레이저 표시 시간"

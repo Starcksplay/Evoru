@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Podržením aktivujete dočasnou gumu, dvojklikem laso"
     fingerTapDragLassoTitle: "Gesto lasa prstem: klepnout + táhnout"
     fingerTapDragLassoSubtitle: "Klepněte jednou a ihned klepněte a táhněte jedním prstem pro okamžité laso"
+    canonicalArrowMoldTitle: "Automatická šablona šipek"
+    canonicalArrowMoldSubtitle: "Při spojení dříku a hrotu nahradí hlavu standardním symetrickým hrotem šipky. Vypnuto: zachová přesnou velikost a úhel nakresleného „<“"
     squareLineCapsTitle: "Hranaté konce čar a tvarů"
     squareLineCapsSubtitle: "Použít ostré 90° konce a rohy u nově nakreslených čar, tvarů a tabulek"
     laserFadeTitle: "Doba zobrazení laseru"

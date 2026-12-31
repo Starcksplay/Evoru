@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Geçici silgi için basılı tutun, kement için çift tıklayın"
     fingerTapDragLassoTitle: "Parmakla kement hareketi: dokun + sürükle"
     fingerTapDragLassoSubtitle: "Anında kement için bir kez dokunun, ardından tek parmakla dokunup sürükleyin"
+    canonicalArrowMoldTitle: "Otomatik ok kalıbı"
+    canonicalArrowMoldSubtitle: "Gövde ve ucu bağlarken başı standart simetrik bir ok ucuyla değiştirir. Kapalı: çizdiğiniz «<» işaretinin tam boyutunu ve açısını korur"
     squareLineCapsTitle: "Çizgi ve şekillerde kare uçlar"
     squareLineCapsSubtitle: "Yeni çizilen çizgi, şekil ve tablolarda keskin 90° kare uçlar ve köşeler kullan"
     laserFadeTitle: "Lazer süresi"

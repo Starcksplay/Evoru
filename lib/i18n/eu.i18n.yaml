@@ -559,6 +559,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Eduki sakatuta aldi baterako borragomarako, klik bikoitza lazorako"
     fingerTapDragLassoTitle: "Hatz-lazo keinua: ukitu + arrastatu"
     fingerTapDragLassoSubtitle: "Ukitu behin, gero ukitu eta arrastatu hatz batekin berehalako lazorako"
+    canonicalArrowMoldTitle: "Gezi-molde automatikoa"
+    canonicalArrowMoldSubtitle: "Makila eta punta konektatzean, burua gezi-punta simetriko estandar batekin ordezkatzen du. Desaktibatuta: marraztutako «<»-ren tamaina eta angelua zehazki mantentzen ditu"
     squareLineCapsTitle: "Mutur karratuak lerro eta formetan"
     squareLineCapsSubtitle: "Erabili 90°-ko mutur eta izkina karratu garbiak lerro, forma eta taula berrietan"
     laserFadeTitle: "Laseraren iraupena"

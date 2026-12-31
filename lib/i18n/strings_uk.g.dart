@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$uk extends Translations$evoru$settings$en {
 	@override String get lenovoStylusButtonSubtitle => 'Утримуйте для тимчасової гумки, подвійне натискання — ласо';
 	@override String get fingerTapDragLassoTitle => 'Жест ласо пальцем: дотик + перетягування';
 	@override String get fingerTapDragLassoSubtitle => 'Торкніться один раз, а потім торкніться й потягніть одним пальцем для миттєвого ласо';
+	@override String get canonicalArrowMoldTitle => 'Автоматичний шаблон стрілки';
+	@override String get canonicalArrowMoldSubtitle => 'Під час з’єднання стрижня й наконечника замінює головку стандартним симетричним наконечником стрілки. Вимк.: зберігає точний розмір і кут намальованого «<»';
 	@override String get squareLineCapsTitle => 'Квадратні кінці ліній і фігур';
 	@override String get squareLineCapsSubtitle => 'Використовувати чіткі прямокутні кінці та кути 90° для нових ліній, фігур і таблиць';
 	@override String get laserFadeTitle => 'Час лазера';

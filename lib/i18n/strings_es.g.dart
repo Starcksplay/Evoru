@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$es extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Tocá una vez y enseguida tocá y arrastrá con un dedo para activar el lazo temporal';
 	@override String get mirrorShapeHandlesTitle => 'Mover handles en espejo (flechas y parábolas)';
 	@override String get mirrorShapeHandlesSubtitle => 'Al estirar una punta de la flecha o un costado de la parábola, el otro lado se mueve igual. Apagado: cada handle se mueve solo';
+	@override String get canonicalArrowMoldTitle => 'Molde automático en flechas';
+	@override String get canonicalArrowMoldSubtitle => 'Al conectar palo y punta, reemplaza la cabeza por una flecha simétrica estándar. Apagado: mantiene el tamaño y ángulo real de tu «<» conectado al palo';
 	@override String get squareLineCapsTitle => 'Puntas cuadradas en líneas y formas';
 	@override String get squareLineCapsSubtitle => 'Usa puntas cuadradas y esquinas limpias a 90° en nuevas líneas, formas y tablas';
 	@override String get laserFadeTitle => 'Tiempo del láser';

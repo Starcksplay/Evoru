@@ -538,6 +538,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Držite za začasno radirko, dvokliknite za laso"
     fingerTapDragLassoTitle: "Poteza lasa s prstom: tap + vlečenje"
     fingerTapDragLassoSubtitle: "Tapnite enkrat, nato tapnite in povlecite z enim prstom za takojšen laso"
+    canonicalArrowMoldTitle: "Samodejna predloga puščice"
+    canonicalArrowMoldSubtitle: "Ob povezovanju stebla in konice glavo zamenja s standardno simetrično konico puščice. Izklopljeno: ohrani natančno velikost in kot narisanega »<«"
     squareLineCapsTitle: "Kvadratni zaključki črt in oblik"
     squareLineCapsSubtitle: "Uporabi ostre 90° kvadratne zaključke in vogale pri novih črtah, oblikah in tabelah"
     laserFadeTitle: "Čas laserja"

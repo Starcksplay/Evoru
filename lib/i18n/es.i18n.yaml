@@ -537,6 +537,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Tocá una vez y enseguida tocá y arrastrá con un dedo para activar el lazo temporal"
     mirrorShapeHandlesTitle: "Mover handles en espejo (flechas y parábolas)"
     mirrorShapeHandlesSubtitle: "Al estirar una punta de la flecha o un costado de la parábola, el otro lado se mueve igual. Apagado: cada handle se mueve solo"
+    canonicalArrowMoldTitle: "Molde automático en flechas"
+    canonicalArrowMoldSubtitle: "Al conectar palo y punta, reemplaza la cabeza por una flecha simétrica estándar. Apagado: mantiene el tamaño y ángulo real de tu «<» conectado al palo"
     squareLineCapsTitle: "Puntas cuadradas en líneas y formas"
     squareLineCapsSubtitle: "Usa puntas cuadradas y esquinas limpias a 90° en nuevas líneas, formas y tablas"
     laserFadeTitle: "Tiempo del láser"

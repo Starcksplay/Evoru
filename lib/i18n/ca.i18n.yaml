@@ -525,6 +525,8 @@ evoru:
     lenovoStylusButtonSubtitle: "Mantingues premut per a la goma temporal, doble clic per al llaç"
     fingerTapDragLassoTitle: "Gest de llaç amb el dit: toca + arrossega"
     fingerTapDragLassoSubtitle: "Toca un cop i tot seguit toca i arrossega amb un dit per al llaç instantani"
+    canonicalArrowMoldTitle: "Motlle automàtic de fletxes"
+    canonicalArrowMoldSubtitle: "En connectar el pal i la punta, substitueix el cap per una punta de fletxa simètrica estàndard. Desactivat: manté la mida i l’angle exactes del «<» que has dibuixat"
     squareLineCapsTitle: "Puntes quadrades en línies i formes"
     squareLineCapsSubtitle: "Utilitza extrems i cantonades quadrades de 90° en noves línies, formes i taules"
     laserFadeTitle: "Temps del làser"
