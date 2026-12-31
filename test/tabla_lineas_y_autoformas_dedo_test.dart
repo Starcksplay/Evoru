@@ -1,0 +1,895 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:saber/components/canvas/editable_shapes.dart';
+import 'package:saber/components/canvas/shape_recognizer.dart';
+
+// Tabla solo líneas (sin rectángulo): una línea casi horizontal /
+// vertical que cruza o toca en T/esquina una perpendicular forma
+// una grilla con el mismo linkId 'table_...', enderezada a 0/90.
+// Mover el cuerpo de cualquier línea mueve el bloque entero;
+// el handle de punta alarga/acorta en su eje; al borrar hasta
+// quedar una sola línea, el link se limpia. La tabla con rect y
+// las flechas 'link_...' mantienen sus reglas.
+
+EditableLine _tablaLine(
+  String id,
+  Offset a,
+  Offset b, {
+  bool isArrow = false,
+}) =>
+    EditableLine(
+      id: id,
+      start: a,
+      end: b,
+      color: const Color(0xFF000000),
+      strokeWidth: 3,
+      isArrow: isArrow,
+    );
+
+/// Grilla 2x2 ya imantada: verticales x=150/350 (y 100..300) y
+/// horizontales y=150/250 pegadas/alineadas a x 150..350.
+EditableShapesController _tablaGrid() {
+  final ctrl = EditableShapesController();
+  ctrl.addShape(_tablaLine('v1', const Offset(150, 100), const Offset(150, 300)));
+  ctrl.addShape(_tablaLine('v2', const Offset(350, 100), const Offset(350, 300)));
+  final h1 = _tablaLine('h1', const Offset(140, 150), const Offset(360, 150));
+  expect(ctrl.snapNewShapeToNeighbors(h1), isTrue);
+  ctrl.addShape(h1);
+  final h2 = _tablaLine('h2', const Offset(118, 250), const Offset(382, 250));
+  expect(ctrl.snapNewShapeToNeighbors(h2), isTrue);
+  ctrl.addShape(h2);
+  return ctrl;
+}
+
+EditableLine _byId(EditableShapesController ctrl, String id) =>
+    ctrl.shapes.whereType<EditableLine>().singleWhere((l) => l.id == id);
+
+/// Polilínea muestreada con ruido perpendicular correlacionado,
+/// como el temblor de un dedo (no ruido independiente por punto).
+List<Offset> _dedoPoly(
+  List<Offset> verts, {
+  double step = 7,
+  double noise = 0,
+  double freq = 0.9,
+}) {
+  final out = <Offset>[];
+  var i = 0;
+  for (int s = 0; s < verts.length - 1; s++) {
+    final a = verts[s];
+    final b = verts[s + 1];
+    final len = (b - a).distance;
+    final n = math.max(2, (len / step).ceil());
+    final dir = (b - a) / len;
+    final perp = Offset(-dir.dy, dir.dx);
+    for (int k = 0; k < n; k++) {
+      var p = Offset.lerp(a, b, k / n)!;
+      if (noise != 0 && out.isNotEmpty) {
+        p += perp * (math.sin(i * freq) * noise);
+      }
+      out.add(p);
+      i++;
+    }
+  }
+  out.add(verts.last);
+  return out;
+}
+
+DetectedShape? _dedoLift(List<Offset> pts, {double scale = 1.0}) =>
+    ShapeRecognizer.recognizeOnLift(
+      pts,
+      enabled: true,
+      scale: scale,
+      isTouch: true,
+    );
+
+DetectedShape? _stylusLift(List<Offset> pts, {double scale = 1.0}) =>
+    ShapeRecognizer.recognizeOnLift(pts, enabled: true, scale: scale);
+
+void main() {
+  group('tabla solo líneas', () {
+    test('cruce forma tabla: endereza 0/90 y comparte table_<id>', () {
+      final ctrl = EditableShapesController();
+      final v = _tablaLine('v1', const Offset(200, 100), const Offset(204, 300));
+      ctrl.addShape(v);
+
+      final h = _tablaLine('h1', const Offset(100, 198), const Offset(300, 202));
+      expect(ctrl.snapNewShapeToNeighbors(h), isTrue);
+      ctrl.addShape(h);
+
+      expect(h.start, const Offset(100, 200));
+      expect(h.end, const Offset(300, 200));
+      expect(v.start, const Offset(202, 100));
+      expect(v.end, const Offset(202, 300));
+      expect(h.linkId, 'table_h1');
+      expect(v.linkId, h.linkId);
+      expect(ctrl.partnerOf(h), isNull);
+
+      // El link sobrevive guardar/cargar sin rect de por medio.
+      final restored = EditableShapesController()
+        ..loadFromJson(ctrl.toJson());
+      expect(
+        restored.shapes.whereType<EditableLine>().every(
+            (l) => l.linkId == 'table_h1'),
+        isTrue,
+      );
+    });
+
+    test('T: extremo corto se pega exacto sobre la perpendicular', () {
+      final ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('v1', const Offset(200, 100), const Offset(200, 300)));
+      final h = _tablaLine('h1', const Offset(100, 199), const Offset(185, 201));
+      expect(ctrl.snapNewShapeToNeighbors(h), isTrue);
+      ctrl.addShape(h);
+      expect(h.start, const Offset(100, 200));
+      expect(h.end, const Offset(200, 200));
+    });
+
+    test('T inversa: la perpendicular corta se extiende hasta la línea',
+        () {
+      final ctrl = EditableShapesController();
+      final v = _tablaLine('v1', const Offset(200, 100), const Offset(200, 185));
+      ctrl.addShape(v);
+      final h = _tablaLine('h1', const Offset(100, 200), const Offset(300, 200));
+      expect(ctrl.snapNewShapeToNeighbors(h), isTrue);
+      ctrl.addShape(h);
+      expect(v.start, const Offset(200, 100));
+      expect(v.end, const Offset(200, 200));
+      expect(v.linkId, h.linkId);
+    });
+
+    test('esquina: ambos extremos coinciden exactos', () {
+      final ctrl = EditableShapesController();
+      final v = _tablaLine('v1', const Offset(200, 100), const Offset(200, 285));
+      ctrl.addShape(v);
+      final h = _tablaLine('h1', const Offset(215, 300), const Offset(350, 302));
+      expect(ctrl.snapNewShapeToNeighbors(h), isTrue);
+      ctrl.addShape(h);
+      expect(h.start, const Offset(200, 301));
+      expect(v.end, const Offset(200, 301));
+      expect(v.linkId, h.linkId);
+    });
+
+    test('columna angosta: el extremo se pega a la perpendicular '
+        'exterior y la interior queda cruzada', () {
+      final ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('v1', const Offset(150, 100), const Offset(150, 300)));
+      ctrl.addShape(
+          _tablaLine('v2', const Offset(170, 100), const Offset(170, 300)));
+      final h1 = _tablaLine('h1', const Offset(160, 200), const Offset(300, 200));
+      expect(ctrl.snapNewShapeToNeighbors(h1), isTrue);
+      ctrl.addShape(h1);
+      expect(h1.start, const Offset(150, 200));
+      expect(h1.end, const Offset(300, 200));
+
+      final h2 = _tablaLine('h2', const Offset(100, 250), const Offset(160, 250));
+      expect(ctrl.snapNewShapeToNeighbors(h2), isTrue);
+      ctrl.addShape(h2);
+      expect(h2.start, const Offset(100, 250));
+      expect(h2.end, const Offset(170, 250));
+      expect(h2.linkId, h1.linkId);
+    });
+
+    test('fuera de snapRadius no forma y no muta; con radio mayor sí', () {
+      final ctrl = EditableShapesController();
+      final v = _tablaLine('v1', const Offset(200, 100), const Offset(200, 300));
+      ctrl.addShape(v);
+      final h = _tablaLine('h1', const Offset(100, 200), const Offset(160, 200));
+      expect(ctrl.snapNewShapeToNeighbors(h), isFalse);
+      expect(h.start, const Offset(100, 200));
+      expect(h.end, const Offset(160, 200));
+      expect(h.linkId, isNull);
+      expect(v.linkId, isNull);
+
+      expect(ctrl.snapNewShapeToNeighbors(h, snapRadius: 50), isTrue);
+      expect(h.end, const Offset(200, 200));
+      expect(v.linkId, h.linkId);
+    });
+
+    test('alinea extremos con paralelas de la tabla (1.5x) y pega '
+        'el sobrante corto', () {
+      final ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('v1', const Offset(150, 100), const Offset(150, 300)));
+      ctrl.addShape(
+          _tablaLine('v2', const Offset(350, 100), const Offset(350, 300)));
+      // Sobrante de 10 pasado cada vertical: se pega a la vertical.
+      final h1 = _tablaLine('h1', const Offset(140, 150), const Offset(360, 150));
+      expect(ctrl.snapNewShapeToNeighbors(h1), isTrue);
+      ctrl.addShape(h1);
+      expect(h1.start, const Offset(150, 150));
+      expect(h1.end, const Offset(350, 150));
+
+      // Extremos a 32 de los de h1 (<= 28*1.5): se alinean con h1.
+      final h2 = _tablaLine('h2', const Offset(118, 250), const Offset(382, 250));
+      expect(ctrl.snapNewShapeToNeighbors(h2), isTrue);
+      ctrl.addShape(h2);
+      expect(h2.start, const Offset(150, 250));
+      expect(h2.end, const Offset(350, 250));
+      expect(h2.linkId, h1.linkId);
+
+      // Extremos a 50 (> 42): entra a la tabla pero no se alinea.
+      final h3 = _tablaLine('h3', const Offset(100, 200), const Offset(400, 200));
+      expect(ctrl.snapNewShapeToNeighbors(h3), isTrue);
+      ctrl.addShape(h3);
+      expect(h3.start, const Offset(100, 200));
+      expect(h3.end, const Offset(400, 200));
+      expect(h3.linkId, h1.linkId);
+    });
+
+    test('paralela plana que toca la perpendicular también entra', () {
+      final ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('v1', const Offset(200, 100), const Offset(200, 300)));
+      // Ink cargada sin link: cruza la vertical pero nadie la imantó.
+      final h1 = _tablaLine('h1', const Offset(120, 150), const Offset(280, 150));
+      ctrl.addShape(h1);
+      final h2 = _tablaLine('h2', const Offset(100, 250), const Offset(300, 250));
+      expect(ctrl.snapNewShapeToNeighbors(h2), isTrue);
+      ctrl.addShape(h2);
+      expect(h1.linkId, h2.linkId);
+      expect(h2.start, const Offset(120, 250));
+      expect(h2.end, const Offset(280, 250));
+    });
+
+    test('tocar dos grupos fusiona todo en un solo link', () {
+      final ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('va', const Offset(150, 100), const Offset(150, 300)));
+      final ha = _tablaLine('ha', const Offset(100, 150), const Offset(250, 150));
+      expect(ctrl.snapNewShapeToNeighbors(ha), isTrue);
+      ctrl.addShape(ha);
+      ctrl.addShape(
+          _tablaLine('vb', const Offset(350, 100), const Offset(350, 300)));
+      final hb = _tablaLine('hb', const Offset(300, 250), const Offset(400, 250));
+      expect(ctrl.snapNewShapeToNeighbors(hb), isTrue);
+      ctrl.addShape(hb);
+      expect(ha.linkId, 'table_ha');
+      expect(hb.linkId, 'table_hb');
+
+      final hc = _tablaLine('hc', const Offset(100, 200), const Offset(400, 200));
+      expect(ctrl.snapNewShapeToNeighbors(hc), isTrue);
+      ctrl.addShape(hc);
+      expect(
+        ctrl.shapes.whereType<EditableLine>().every(
+            (l) => l.linkId == 'table_ha'),
+        isTrue,
+      );
+      expect(ctrl.dragGroupOf(hc), hasLength(5));
+    });
+
+    test('negativos: paralela, diagonal, lejos, flecha y link_', () {
+      // Solo paralelas cercanas: no hay tabla.
+      var ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('h1', const Offset(100, 150), const Offset(300, 150)));
+      var line =
+          _tablaLine('h2', const Offset(100, 170), const Offset(300, 170));
+      expect(ctrl.snapNewShapeToNeighbors(line), isFalse);
+      expect(line.linkId, isNull);
+
+      // Diagonal nueva cruzando una vertical.
+      ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('v1', const Offset(200, 100), const Offset(200, 300)));
+      line = _tablaLine('d1', const Offset(100, 100), const Offset(300, 300));
+      expect(ctrl.snapNewShapeToNeighbors(line), isFalse);
+      expect(line.linkId, isNull);
+
+      // Perpendicular diagonal existente.
+      ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('d1', const Offset(100, 100), const Offset(300, 300)));
+      line = _tablaLine('h1', const Offset(100, 200), const Offset(300, 200));
+      expect(ctrl.snapNewShapeToNeighbors(line), isFalse);
+      expect(line.linkId, isNull);
+
+      // Perpendicular que termina lejos (> snapRadius).
+      ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('v1', const Offset(200, 100), const Offset(200, 180)));
+      line = _tablaLine('h1', const Offset(100, 220), const Offset(300, 220));
+      expect(ctrl.snapNewShapeToNeighbors(line), isFalse);
+      expect(line.linkId, isNull);
+
+      // Flecha existente (isArrow) no entra.
+      ctrl = EditableShapesController();
+      final arrow = _tablaLine(
+          'a1', const Offset(200, 100), const Offset(200, 300),
+          isArrow: true);
+      ctrl.addShape(arrow);
+      line = _tablaLine('h1', const Offset(100, 200), const Offset(300, 200));
+      expect(ctrl.snapNewShapeToNeighbors(line), isFalse);
+      expect(line.linkId, isNull);
+      expect(arrow.linkId, isNull);
+
+      // Línea nueva flecha no entra.
+      ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('v1', const Offset(200, 100), const Offset(200, 300)));
+      line = _tablaLine('a1', const Offset(100, 200), const Offset(300, 200),
+          isArrow: true);
+      expect(ctrl.snapNewShapeToNeighbors(line), isFalse);
+      expect(line.linkId, isNull);
+
+      // Palo de flecha en dos piezas ('link_...') no entra ni se roba.
+      ctrl = EditableShapesController();
+      final shaft =
+          _tablaLine('shaft', const Offset(200, 100), const Offset(200, 300))
+            ..linkId = 'link_head1';
+      ctrl.addShape(shaft);
+      line = _tablaLine('h1', const Offset(100, 200), const Offset(300, 200));
+      expect(ctrl.snapNewShapeToNeighbors(line), isFalse);
+      expect(line.linkId, isNull);
+      expect(shaft.linkId, 'link_head1');
+
+      // Línea nueva ya enlazada tampoco.
+      ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('v1', const Offset(200, 100), const Offset(200, 300)));
+      line = _tablaLine('shaft', const Offset(100, 200), const Offset(300, 200))
+        ..linkId = 'link_head1';
+      expect(ctrl.snapNewShapeToNeighbors(line), isFalse);
+      expect(line.linkId, 'link_head1');
+    });
+
+    test('divisora de tabla con rect no se roba a tabla de líneas', () {
+      final ctrl = EditableShapesController();
+      final rect = EditableRect(
+        id: 'rect1',
+        rect: const Rect.fromLTRB(100, 100, 300, 260),
+        color: const Color(0xFF000000),
+        strokeWidth: 3,
+      );
+      ctrl.addShape(rect);
+      final row =
+          _tablaLine('row1', const Offset(110, 180), const Offset(290, 180));
+      expect(ctrl.snapNewShapeToNeighbors(row), isTrue);
+      ctrl.addShape(row);
+      expect(row.linkId, 'table_rect1');
+
+      // Vertical corta cruzando la divisora, sin abarcar el rect:
+      // ni divisora nueva ni tabla de líneas con la divisora.
+      final short =
+          _tablaLine('short', const Offset(200, 150), const Offset(200, 210));
+      expect(ctrl.snapNewShapeToNeighbors(short), isFalse);
+      expect(short.linkId, isNull);
+      expect(row.start, const Offset(100, 180));
+      expect(row.end, const Offset(300, 180));
+    });
+
+    test('palo hacia un < recién dibujado sigue siendo flecha', () {
+      final ctrl = EditableShapesController();
+      final v = _tablaLine('v1', const Offset(200, 100), const Offset(200, 300));
+      ctrl.addShape(v);
+      final head = EditableChevron(
+        id: 'head',
+        arm1: const Offset(280, 180),
+        tip: const Offset(300, 200),
+        arm2: const Offset(280, 220),
+        color: const Color(0xFF000000),
+        strokeWidth: 3,
+      );
+      ctrl.addShape(head);
+      final shaft =
+          _tablaLine('shaft', const Offset(100, 200), const Offset(295, 200));
+      expect(ctrl.snapNewShapeToNeighbors(shaft), isTrue);
+      ctrl.addShape(shaft);
+      expect(shaft.linkId, 'link_head');
+      expect(shaft.end, const Offset(300, 200));
+      expect(v.linkId, isNull);
+
+      // Y un '<' nuevo no se imanta a una línea de tabla.
+      final ctrl2 = EditableShapesController();
+      ctrl2.addShape(
+          _tablaLine('v1', const Offset(200, 100), const Offset(200, 300)));
+      final h = _tablaLine('h1', const Offset(100, 200), const Offset(300, 200));
+      ctrl2.snapNewShapeToNeighbors(h);
+      ctrl2.addShape(h);
+      final chevron = EditableChevron(
+        id: 'head2',
+        arm1: const Offset(285, 180),
+        tip: const Offset(305, 200),
+        arm2: const Offset(285, 220),
+        color: const Color(0xFF000000),
+        strokeWidth: 3,
+      );
+      expect(ctrl2.snapNewShapeToNeighbors(chevron), isFalse);
+      expect(chevron.linkId, isNull);
+    });
+
+    test('arrastrar el cuerpo de cualquier línea mueve el bloque, '
+        'paredes A4 y Undo en un paso', () {
+      final ctrl = _tablaGrid();
+      ctrl.pageBounds = const Rect.fromLTRB(0, 0, 500, 400);
+      for (final l in ctrl.shapes.whereType<EditableLine>()) {
+        expect(ctrl.dragGroupOf(l), hasLength(4), reason: l.id);
+      }
+
+      // Agarrar h2 por el cuerpo y empujar contra la esquina A4.
+      expect(
+        ctrl.onPointerDown(
+            const Offset(250, 250), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      ctrl.onPointerMove(const Offset(550, 450), 1.0);
+      final delta = ctrl.onPointerUp();
+      // Bloque 150..350 x 100..300: solo avanza +150/+100.
+      expect(_byId(ctrl, 'h2').start, const Offset(300, 350));
+      expect(_byId(ctrl, 'h2').end, const Offset(500, 350));
+      expect(_byId(ctrl, 'v1').start, const Offset(300, 200));
+      expect(_byId(ctrl, 'v1').end, const Offset(300, 400));
+      expect(_byId(ctrl, 'h1').start, const Offset(300, 250));
+      expect(_byId(ctrl, 'v2').end, const Offset(500, 400));
+      // Un solo paso de Undo: las otras tres van como extraEdits.
+      expect(delta, isNotNull);
+      expect(delta!.id, 'h2');
+      expect(
+        delta.extraEdits.map((e) => e.id).toSet(),
+        {'v1', 'v2', 'h1'},
+      );
+
+      // Agarrar una vertical también mueve todo el bloque.
+      expect(
+        ctrl.onPointerDown(
+            const Offset(300, 300), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      ctrl.onPointerMove(const Offset(250, 260), 1.0);
+      final delta2 = ctrl.onPointerUp();
+      expect(_byId(ctrl, 'v1').start, const Offset(250, 160));
+      expect(_byId(ctrl, 'h2').start, const Offset(250, 310));
+      expect(delta2!.extraEdits.map((e) => e.id).toSet(),
+          {'v2', 'h1', 'h2'});
+    });
+
+    test('pizarra infinita: sin paredes el bloque va entero '
+        '(grupo de capa viva)', () {
+      final ctrl = _tablaGrid();
+      ctrl.pageBounds = null;
+      expect(
+        ctrl.onPointerDown(
+            const Offset(250, 150), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      // La capa viva pinta dragGroupOf: las 4 líneas, no una sola.
+      expect(ctrl.dragGroupOf(ctrl.selectedShape!), hasLength(4));
+      ctrl.onPointerMove(const Offset(-750, -850), 1.0);
+      ctrl.onPointerUp();
+      expect(_byId(ctrl, 'h1').start, const Offset(-850, -850));
+      expect(_byId(ctrl, 'v2').end, const Offset(-650, -700));
+      expect(_byId(ctrl, 'h2').end, const Offset(-650, -750));
+    });
+
+    test('handle de punta alarga/acorta en el eje, sin inclinar '
+        'ni mover el resto', () {
+      final ctrl = _tablaGrid();
+      // Seleccionar h2 tocando su cuerpo.
+      expect(
+        ctrl.onPointerDown(
+            const Offset(250, 250), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      ctrl.onPointerUp();
+      // Agarrar su punta derecha y tirar en diagonal.
+      expect(
+        ctrl.onPointerDown(
+            const Offset(350, 250), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      ctrl.onPointerMove(const Offset(430, 340), 1.0);
+      final delta = ctrl.onPointerUp();
+      expect(_byId(ctrl, 'h2').start, const Offset(150, 250));
+      expect(_byId(ctrl, 'h2').end, const Offset(430, 250));
+      expect(_byId(ctrl, 'v2').start, const Offset(350, 100));
+      expect(_byId(ctrl, 'v2').end, const Offset(350, 300));
+      expect(delta!.extraEdits, isEmpty);
+
+      // Acortar pasando el otro extremo: no se da vuelta ni colapsa.
+      expect(
+        ctrl.onPointerDown(
+            const Offset(430, 250), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      ctrl.onPointerMove(const Offset(100, 400), 1.0);
+      ctrl.onPointerUp();
+      expect(_byId(ctrl, 'h2').start, const Offset(150, 250));
+      expect(_byId(ctrl, 'h2').end, const Offset(158, 250));
+    });
+
+    test('borrar hasta quedar una línea limpia el link', () {
+      // removeById (borrar selección / Undo de creación).
+      var ctrl = EditableShapesController();
+      final v = _tablaLine('v1', const Offset(200, 100), const Offset(200, 300));
+      ctrl.addShape(v);
+      final h = _tablaLine('h1', const Offset(100, 200), const Offset(300, 200));
+      ctrl.snapNewShapeToNeighbors(h);
+      ctrl.addShape(h);
+      expect(ctrl.removeById('h1'), isTrue);
+      expect(ctrl.shapes, hasLength(1));
+      expect(v.linkId, isNull);
+
+      // Goma (eraseAt): de 4 a 3 y a 2 el link queda; a 1 se limpia.
+      ctrl = _tablaGrid();
+      final link = _byId(ctrl, 'h1').linkId;
+      expect(link, isNotNull);
+      expect(ctrl.eraseAt(const Offset(250, 250), 2).map((s) => s.id).toList(),
+          ['h2']);
+      expect(_byId(ctrl, 'h1').linkId, link);
+      expect(ctrl.eraseAt(const Offset(250, 150), 2).map((s) => s.id).toList(),
+          ['h1']);
+      expect(_byId(ctrl, 'v1').linkId, link);
+      expect(_byId(ctrl, 'v2').linkId, link);
+      expect(ctrl.eraseAt(const Offset(150, 200), 2).map((s) => s.id).toList(),
+          ['v1']);
+      expect(_byId(ctrl, 'v2').linkId, isNull);
+
+      // Tachón (eraseAlongPoints) igual.
+      ctrl = EditableShapesController();
+      final v2 =
+          _tablaLine('v1', const Offset(200, 100), const Offset(200, 300));
+      ctrl.addShape(v2);
+      final h2 = _tablaLine('h1', const Offset(100, 200), const Offset(300, 200));
+      ctrl.snapNewShapeToNeighbors(h2);
+      ctrl.addShape(h2);
+      expect(
+        ctrl
+            .eraseAlongPoints(const [Offset(250, 200)], 2)
+            .map((s) => s.id).toList(),
+        ['h1'],
+      );
+      expect(v2.linkId, isNull);
+    });
+
+    test('tabla con rect mantiene sus reglas', () {
+      final ctrl = EditableShapesController();
+      final rect = EditableRect(
+        id: 'rect1',
+        rect: const Rect.fromLTRB(100, 100, 300, 260),
+        color: const Color(0xFF000000),
+        strokeWidth: 3,
+      );
+      ctrl.addShape(rect);
+      final row =
+          _tablaLine('row1', const Offset(110, 180), const Offset(290, 180));
+      ctrl.snapNewShapeToNeighbors(row);
+      ctrl.addShape(row);
+
+      // La divisora se desliza solo en su eje; el rect no se mueve
+      // y no es un arrastre de bloque.
+      expect(
+        ctrl.onPointerDown(
+            const Offset(200, 180), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      ctrl.onPointerMove(const Offset(260, 230), 1.0);
+      final delta = ctrl.onPointerUp();
+      expect(row.start, const Offset(100, 230));
+      expect(row.end, const Offset(300, 230));
+      expect(rect.rect, const Rect.fromLTRB(100, 100, 300, 260));
+      expect(delta!.extraEdits, isEmpty);
+
+      // Borrar la divisora deja el rect con su link; borrar el
+      // rect se lleva las divisoras.
+      expect(ctrl.removeById('row1'), isTrue);
+      expect(rect.linkId, 'table_rect1');
+      final row2 =
+          _tablaLine('row2', const Offset(110, 180), const Offset(290, 180));
+      ctrl.snapNewShapeToNeighbors(row2);
+      ctrl.addShape(row2);
+      expect(ctrl.removeById('rect1'), isTrue);
+      expect(ctrl.shapes, isEmpty);
+    });
+  });
+  group('autoformas dedo (recognizeOnLift isTouch)', () {
+    test('línea arqueada de dedo sí, de stylus no, también con zoom', () {
+      List<Offset> bowLine(double coordScale) => [
+            for (int i = 0; i <= 28; i++)
+              Offset(
+                (20 + 140 * i / 28) * coordScale,
+                (100 + 14 * math.sin(math.pi * i / 28)) * coordScale,
+              ),
+          ];
+      expect(_stylusLift(bowLine(1)), isNull);
+      expect(_dedoLift(bowLine(1)), isA<DetectedLine>());
+      // Misma línea en pantalla a 200% de zoom: mitad de coordenadas.
+      expect(_stylusLift(bowLine(0.5), scale: 2), isNull);
+      expect(_dedoLift(bowLine(0.5), scale: 2), isA<DetectedLine>());
+    });
+
+    test('tirón brusco al levantar se recorta y no corre el extremo', () {
+      final pts = [
+        ..._dedoPoly(const [Offset(20, 100), Offset(220, 100)], step: 10),
+        const Offset(224, 108),
+        const Offset(230, 104),
+      ];
+      final stylus = _stylusLift(pts)! as DetectedLine;
+      expect(stylus.end.dx, greaterThan(228));
+      final dedo = _dedoLift(pts)! as DetectedLine;
+      expect(dedo.end.dx, closeTo(220, 1));
+      expect(dedo.end.dy, closeTo(100, 1));
+    });
+
+    test('rectángulo ruidoso de dedo sí; stylus y Hold-to-Snap no', () {
+      final pts = _dedoPoly(
+        const [
+          Offset(40, 40),
+          Offset(130, 40),
+          Offset(130, 105),
+          Offset(40, 105),
+          Offset(40, 40),
+        ],
+        step: 7,
+        noise: 4,
+        freq: 0.6,
+      );
+      // Sin isTouch el ruido de los lados cortos lo marca como tachado.
+      expect(_stylusLift(pts), isNull);
+      expect(ShapeRecognizer.recognize(pts), isNull);
+      expect(_dedoLift(pts), isA<DetectedRect>());
+    });
+
+    test('círculo y óvalo ruidosos de dedo son óvalo, no rectángulo', () {
+      final circle = [
+        for (int i = 0; i < 56; i++)
+          Offset(
+            110 +
+                (45 + math.sin(i * 0.55) * 10) *
+                    math.cos(i / 55 * 2 * math.pi),
+            110 +
+                (45 + math.sin(i * 0.55) * 10) *
+                    math.sin(i / 55 * 2 * math.pi),
+          ),
+      ];
+      expect(_stylusLift(circle), isNull);
+      expect(_dedoLift(circle), isA<DetectedOval>());
+
+      final oval = [
+        for (int i = 0; i < 60; i++)
+          Offset(
+            110 + (58 + math.sin(i * 0.5) * 9) * math.cos(i / 59 * 2 * math.pi),
+            110 + (38 + math.sin(i * 0.5) * 9) * math.sin(i / 59 * 2 * math.pi),
+          ),
+      ];
+      expect(_dedoLift(oval), isA<DetectedOval>());
+      expect(_dedoLift(oval), isNot(isA<DetectedRect>()));
+    });
+
+    test('triángulo ruidoso de dedo sí, de stylus no', () {
+      final pts = _dedoPoly(
+        const [
+          Offset(95, 25),
+          Offset(160, 130),
+          Offset(30, 130),
+          Offset(95, 25),
+        ],
+        step: 7,
+        noise: 8,
+        freq: 0.45,
+      );
+      expect(_stylusLift(pts), isNull);
+      expect(_dedoLift(pts), isA<DetectedPolygon>());
+    });
+
+    test('flecha de un trazo con palo arqueado de dedo sí, stylus no', () {
+      final pts = [
+        for (int i = 0; i <= 20; i++)
+          Offset(20 + 110 * i / 20, 110 + 18 * math.sin(math.pi * i / 20)),
+        ..._dedoPoly(
+          const [Offset(130, 110), Offset(98, 82), Offset(98, 138)],
+          step: 8,
+        ).skip(1),
+      ];
+      expect(_stylusLift(pts), isNull);
+      expect(_dedoLift(pts), isA<DetectedArrow>());
+    });
+
+    test('llave de pico chato y montaña de 3 asimétrica de dedo', () {
+      final brace = _dedoPoly(
+        const [
+          Offset(70, 20),
+          Offset(92, 28),
+          Offset(106, 55),
+          Offset(112, 80),
+          Offset(106, 105),
+          Offset(92, 132),
+          Offset(70, 140),
+        ],
+        step: 7,
+        noise: 1.2,
+      );
+      expect(_stylusLift(brace), isNull);
+      final dedoBrace = _dedoLift(brace);
+      expect(dedoBrace, isA<DetectedDelimiter>());
+      expect(
+        (dedoBrace! as DetectedDelimiter).kind,
+        DelimiterKind.brace,
+      );
+
+      final three = [
+        ..._dedoPoly(
+          const [
+            Offset(70, 20),
+            Offset(104, 50),
+            Offset(82, 80),
+            Offset(93.5, 110),
+            Offset(70, 140),
+          ],
+          step: 6,
+          noise: 1,
+        ),
+        // Tirón al levantar al final de la segunda panza.
+        const Offset(64, 146),
+      ];
+      final dedoThree = _dedoLift(three);
+      expect(dedoThree, isA<DetectedDelimiter>());
+      expect(
+        (dedoThree! as DetectedDelimiter).kind,
+        DelimiterKind.brace,
+      );
+    });
+
+    test('círculo chico de dedo convierte; Hold-to-Snap sigue sin', () {
+      final pts = [
+        for (int i = 0; i < 40; i++)
+          Offset(
+            60 + 20 * math.cos(i / 39 * 2 * math.pi),
+            60 + 20 * math.sin(i / 39 * 2 * math.pi),
+          ),
+      ];
+      expect(_dedoLift(pts), isNotNull);
+      expect(ShapeRecognizer.recognize(pts), isNull);
+    });
+
+    test('negativos de dedo: tachados, muy cortos y desactivado', () {
+      // Tachado en zigzag.
+      final scratch = [
+        for (int i = 0; i <= 60; i++)
+          Offset(40.0 + (i.isEven ? 0 : 90), 60.0 + i * 0.7),
+      ];
+      expect(_dedoLift(scratch), isNull);
+
+      // Relleno ida y vuelta por filas, termina cerca del inicio:
+      // la excepción de forma cerrada no lo puede convertir.
+      final fill = <Offset>[];
+      for (int r = 0; r < 6; r++) {
+        final y = 40.0 + r * 16;
+        final row = [
+          for (int i = 0; i <= 20; i++) Offset(40 + 120 * i / 20, y),
+        ];
+        fill.addAll(r.isEven ? row : row.reversed);
+      }
+      expect(_dedoLift(fill), isNull);
+
+      // Muy cortos: los mínimos no se aflojan con dedo.
+      expect(
+        _dedoLift(_dedoPoly(const [Offset(20, 100), Offset(32, 100)], step: 3)),
+        isNull,
+      );
+      final tinyCircle = [
+        for (int i = 0; i < 24; i++)
+          Offset(
+            50 + 5 * math.cos(i / 23 * 2 * math.pi),
+            50 + 5 * math.sin(i / 23 * 2 * math.pi),
+          ),
+      ];
+      expect(_dedoLift(tinyCircle), isNull);
+      final tinyBrace = _dedoPoly(
+        const [
+          Offset(70, 68),
+          Offset(76, 70),
+          Offset(82, 74),
+          Offset(84, 80),
+          Offset(82, 86),
+          Offset(76, 90),
+          Offset(70, 92),
+        ],
+        step: 3,
+        noise: 0.3,
+      );
+      expect(_dedoLift(tinyBrace), isNot(isA<DetectedDelimiter>()));
+
+      // Con el toggle apagado, dedo tampoco convierte.
+      expect(
+        ShapeRecognizer.recognizeOnLift(
+          _dedoPoly(const [Offset(20, 100), Offset(220, 100)], step: 10),
+          enabled: false,
+          isTouch: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('negativos de tipo con dedo: L, C, (, [, sin, parábola, <', () {
+      final lShape = _dedoLift(
+        _dedoPoly(
+          const [Offset(70, 20), Offset(70, 140), Offset(125, 140)],
+          step: 8,
+          noise: 0.8,
+        ),
+      );
+      expect(lShape, isNot(isA<DetectedRect>()));
+      expect(lShape, isNot(isA<DetectedDelimiter>()));
+
+      final cShape = _dedoLift([
+        for (int i = 0; i <= 60; i++)
+          Offset(
+            100 -
+                34 *
+                    math.sqrt(
+                      math.max(
+                        0.0,
+                        1 - math.pow(2 * (0.08 + 0.84 * i / 60) - 1, 2),
+                      ),
+                    ),
+            20 + 120 * (0.08 + 0.84 * i / 60),
+          ),
+      ]);
+      expect(cShape, isNot(isA<DetectedOval>()));
+      expect(cShape, isNot(isA<DetectedRect>()));
+      expect(
+        cShape is DetectedDelimiter ? cShape.kind : null,
+        isNot(DelimiterKind.brace),
+      );
+
+      final paren = _dedoLift([
+        for (int i = 0; i <= 60; i++)
+          Offset(
+            100 -
+                26 *
+                    math.sqrt(
+                      math.max(0.0, 1 - math.pow(2 * i / 60 - 1, 2)),
+                    ),
+            20 + 120 * i / 60,
+          ),
+      ]);
+      expect(paren, isA<DetectedDelimiter>());
+      expect((paren! as DetectedDelimiter).kind, DelimiterKind.paren);
+
+      final bracket = _dedoLift(
+        _dedoPoly(
+          const [
+            Offset(100, 20),
+            Offset(70, 20),
+            Offset(70, 140),
+            Offset(100, 140),
+          ],
+          step: 8,
+          noise: 0.8,
+        ),
+      );
+      expect(bracket, isA<DetectedDelimiter>());
+      expect((bracket! as DetectedDelimiter).kind, DelimiterKind.bracket);
+
+      final sine = _dedoLift([
+        for (int i = 0; i <= 80; i++)
+          Offset(20.0 + i * 2, 100 + 35 * math.sin(i / 80 * 4 * math.pi)),
+      ]);
+      expect(sine, isA<DetectedSine>());
+
+      final parabola = _dedoLift([
+        for (int i = 0; i <= 60; i++)
+          Offset(
+            20.0 + i * 2,
+            20 + 60 * (1 - math.pow(i / 30 - 1, 2).toDouble()),
+          ),
+      ]);
+      expect(parabola, isA<DetectedParabola>());
+
+      final chevron = _dedoLift(
+        _dedoPoly(
+          const [Offset(130, 20), Offset(75, 80), Offset(130, 140)],
+          step: 3,
+          noise: 0.8,
+        ),
+      );
+      expect(chevron, isA<DetectedChevron>());
+      expect(chevron, isNot(isA<DetectedDelimiter>()));
+      expect(chevron, isNot(isA<DetectedArrow>()));
+    });
+  });
+}

@@ -1867,6 +1867,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
               finished.rawCenterPoints,
               enabled: true,
               scale: _camera.scale,
+              // Finger only: kind decides, never pressure (a finger
+              // can report pressure and a stylus can report none).
+              isTouch: event.kind == PointerDeviceKind.touch,
             );
           } catch (_) {
             detected = null;

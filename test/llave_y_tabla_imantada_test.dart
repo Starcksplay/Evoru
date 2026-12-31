@@ -316,4 +316,79 @@ void main() {
       expect(ctrl.shapes.whereType<EditableLine>(), hasLength(1));
     });
   });
+
+  // Pared A4 sin margen interno: el editor pasa el rect completo de
+  // la página como pageBounds (_pageWallRect, privado), así que el
+  // contrato que se prueba acá es con ese rect exacto: llegar al
+  // borde de la hoja, sin quedarse 6px corto ni pasarse.
+  group('pared de página sin margen interno', () {
+    const page = Rect.fromLTRB(0, 0, 340, 400);
+
+    test('handle arrastrado más allá llega a la esquina exacta y se '
+        'vuelve a agarrar desde adentro', () {
+      final ctrl = EditableShapesController()..pageBounds = page;
+      final line = _line('l1', const Offset(100, 200), const Offset(200, 200));
+      ctrl.addShape(line);
+
+      expect(
+        ctrl.onPointerDown(
+            const Offset(200, 200), 1.0, PointerDeviceKind.stylus),
+        isTrue,
+      );
+      ctrl.onPointerMove(const Offset(500, 500), 1.0);
+      ctrl.onPointerUp();
+      // Borde exacto (340, 400), no 6px adentro ni fuera de la hoja.
+      expect(line.end, const Offset(340, 400));
+
+      // Handle en la esquina: agarrable tocando adentro de la página,
+      // dentro del radio de agarre (34/zoom), y no queda pegado.
+      expect(
+        ctrl.onPointerDown(
+            const Offset(322, 382), 1.0, PointerDeviceKind.stylus),
+        isTrue,
+      );
+      expect(ctrl.activeHandleIndex, 1);
+      ctrl.onPointerMove(const Offset(280, 340), 1.0);
+      ctrl.onPointerUp();
+      expect(line.end, const Offset(280, 340));
+    });
+
+    test('cuerpo arrastrado llega a los bordes derecho e inferior', () {
+      final ctrl = EditableShapesController()..pageBounds = page;
+      final rect = EditableRect(
+        id: 'r1',
+        rect: const Rect.fromLTRB(100, 100, 300, 260),
+        color: const Color(0xFF000000),
+        strokeWidth: 3,
+      );
+      ctrl.addShape(rect);
+
+      expect(
+        ctrl.onPointerDown(
+            const Offset(100, 130), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      ctrl.onPointerMove(const Offset(500, 600), 1.0);
+      ctrl.onPointerUp();
+      expect(rect.rect, const Rect.fromLTRB(140, 240, 340, 400));
+    });
+
+    test('helpers de selección: borde exacto permitido, fuera no', () {
+      // Stretch/resize de selección (clampPointToPage) y move
+      // (clampDeltaToPage) usan la misma pared que las formas.
+      expect(clampPointToPage(const Offset(999, -5), page),
+          const Offset(340, 0));
+      expect(clampPointToPage(const Offset(340, 400), page),
+          const Offset(340, 400));
+      const bounds = Rect.fromLTRB(300, 360, 340, 400);
+      expect(clampDeltaToPage(bounds, const Offset(50, 50), page),
+          Offset.zero);
+      expect(clampDeltaToPage(bounds, const Offset(-50, -50), page),
+          const Offset(-50, -50));
+      // Rotación: contenido tocando el borde no es overflow.
+      expect(pageOverflowAmount(bounds, page), 0);
+      expect(
+          pageOverflowAmount(bounds.shift(const Offset(1, 0)), page), 1);
+    });
+  });
 }

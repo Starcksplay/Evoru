@@ -112,59 +112,117 @@ class ShapeRecognizer {
   /// [isScratchLike], so scratch-to-erase never becomes a shape.
   /// Every size gate is in screen px divided by [scale], so the same
   /// on-screen shape recognizes identically at 50/100/250/600% zoom.
+  ///
+  /// [isTouch] (finger, `PointerDeviceKind.touch`) only widens the
+  /// noise/deviation tolerances a little and cleans the stroke first
+  /// (see [_prepareTouchLiftPoints]); it never lowers a size minimum
+  /// and never lets a scratch through. It defaults to false, so
+  /// stylus and every existing caller/test keep the exact old path.
   static DetectedShape? recognizeOnLift(
     List<Offset> rawPoints, {
     required bool enabled,
     double scale = 1.0,
+    bool isTouch = false,
   }) {
     if (!enabled) return null;
     if (rawPoints.length < 2) return null;
 
     final safeScale = scale.clamp(0.10, 10.0);
-    final pathLen = _pathLength(rawPoints);
-    // Ignore tiny taps / dots (< 18 screen px)
-    if (pathLen < liftMinTapIgnorePx / safeScale) return null;
-    // Scratch-to-erase must never become any shape in Shapes Mode.
-    if (isScratchLike(rawPoints, scale: safeScale)) return null;
+    // Anti-tap and scratch are judged on the RAW stroke, before any
+    // touch cleanup, so trimming/smoothing can never launder a tap
+    // or a tachado into a shape. The size minimums below are the
+    // same for finger and stylus: touch only loosens noise/deviation
+    // tolerances, never how short a stroke may be.
+    if (_pathLength(rawPoints) < liftMinTapIgnorePx / safeScale) return null;
 
-    final start = rawPoints.first;
-    final end = rawPoints.last;
+    // Finger strokes wobble more than stylus strokes and often end
+    // with a small lift-off jerk. Touch gets a cleaned copy (tail
+    // jerk trimmed, 3-point smoothing) plus slightly wider deviation
+    // tolerances (factor 1.30, capped per shape in the helpers).
+    // Stylus (isTouch == false, the default) evaluates the raw points
+    // with factor 1.0, exactly as before; Hold-to-Snap ([recognize])
+    // never passes a factor, so it is unchanged too.
+    final pts = isTouch ? _prepareTouchLiftPoints(rawPoints) : rawPoints;
+    final toleranceFactor = isTouch ? 1.30 : 1.0;
+
+    final pathLen = _pathLength(pts);
+    final start = pts.first;
+    final end = pts.last;
     final chord = (end - start).distance;
-    final bounds = _computeBounds(rawPoints);
+    final bounds = _computeBounds(pts);
     final diag = _hypot(bounds.width, bounds.height);
-    final isClosed = chord <= diag * 0.25;
+    // A finger circle/rect often stops a bit farther from its start:
+    // closure gap 25% -> 30% of the diagonal, touch only. An open arc
+    // (C, 270-320 degrees) still has a far larger chord/diag ratio.
+    final isClosed = chord <= diag * (isTouch ? 0.30 : 0.25);
+    final closedSized =
+        isClosed && diag >= 18.0 / safeScale && pathLen >= 18.0 / safeScale;
 
     // 1. Closed shapes (circle/oval, rect/square, triangle), any size
     //    above the anti-tap minimum.
-    if (isClosed &&
-        diag >= 18.0 / safeScale &&
-        pathLen >= 18.0 / safeScale) {
-      final closed = _fitClosedShape(rawPoints, bounds, diag, safeScale);
+    var closedTried = false;
+    if (isTouch && closedSized) {
+      // A wobbly finger rectangle trips isScratchLike: along the main
+      // axis it goes forward on one long edge, back on the opposite
+      // edge (backtrack ~ span), and the noisy short edges add the
+      // direction reversals. So for touch, a stroke that already fits
+      // a closed shape geometrically is not a tachado. The closed fit
+      // itself rejects scribble-fill (perimeter ratio, mean edge
+      // distance, octant coverage), and every non-closed touch stroke
+      // still goes through the raw scratch check below.
+      closedTried = true;
+      final closed = _fitClosedShape(
+        pts,
+        bounds,
+        diag,
+        safeScale,
+        toleranceFactor: toleranceFactor,
+      );
+      if (closed != null) return closed;
+    }
+    // Scratch-to-erase must never become any shape in Shapes Mode.
+    if (isScratchLike(rawPoints, scale: safeScale)) return null;
+    if (!closedTried && closedSized) {
+      final closed = _fitClosedShape(
+        pts,
+        bounds,
+        diag,
+        safeScale,
+        toleranceFactor: toleranceFactor,
+      );
       if (closed != null) return closed;
     }
 
     // 2. Math delimiters { [ ( before arrow/line/parabola/chevron: a
     //    shallow '(' passes the line test and a vertical '(' is a
-    //    sideways parabola to tryFitParabola.
-    final delimiter =
-        tryFitDelimiter(rawPoints, scale: safeScale, shapesMode: true);
+    //    sideways parabola to tryFitParabola. Touch tolerance applies
+    //    to the brace (llave) checks only; bracket/paren keep theirs.
+    final delimiter = tryFitDelimiter(
+      pts,
+      scale: safeScale,
+      shapesMode: true,
+      toleranceFactor: toleranceFactor,
+    );
     if (delimiter != null) return delimiter;
 
     // 3. Single-stroke arrow BEFORE line: a shaft+head can pass the
     //    line straightness test on its chord.
     final arrow = _tryFitSingleStrokeArrow(
-      rawPoints,
+      pts,
       minShaftLen: liftMinArrowShaftLenPx / safeScale,
       scale: safeScale,
+      toleranceFactor: toleranceFactor,
     );
     if (arrow != null) return arrow;
 
     // 4. Open straight line.
-    if (chord >= liftMinLineLenPx / safeScale && (pathLen / chord) <= 1.12) {
-      final maxAllowedPerp = math.max(2.8 / safeScale, chord * 0.08);
+    if (chord >= liftMinLineLenPx / safeScale &&
+        (pathLen / chord) <= (isTouch ? 1.15 : 1.12)) {
+      final maxAllowedPerp =
+          math.max(2.8 / safeScale, chord * 0.08) * toleranceFactor;
       bool allClose = true;
-      for (int i = 1; i < rawPoints.length - 1; i++) {
-        if (distPointToSegment(rawPoints[i], start, end) > maxAllowedPerp) {
+      for (int i = 1; i < pts.length - 1; i++) {
+        if (distPointToSegment(pts[i], start, end) > maxAllowedPerp) {
           allClose = false;
           break;
         }
@@ -174,32 +232,89 @@ class ShapeRecognizer {
       }
     }
 
-    if (rawPoints.length < 6) return null;
+    if (pts.length < 6) return null;
 
     // 5. Open math curves BEFORE chevron: a shallow parabola's arms are
     //    straight enough to be stolen as a V chevron. The parabola fit
     //    itself rejects sharp V corners, so real chevrons fall through.
+    //    No touch tolerance here (only the smoothing above): loosening
+    //    curves would blur the parabola/chevron/line boundaries.
     if (!isClosed && diag >= 18.0 / safeScale && pathLen >= 18.0 / safeScale) {
-      final sine =
-          tryFitSineWave(rawPoints, scale: safeScale, shapesMode: true);
+      final sine = tryFitSineWave(pts, scale: safeScale, shapesMode: true);
       if (sine != null) return sine;
       final dbl =
-          tryFitDoubleParabola(rawPoints, scale: safeScale, shapesMode: true);
+          tryFitDoubleParabola(pts, scale: safeScale, shapesMode: true);
       if (dbl != null) return dbl;
       final parabola =
-          tryFitParabola(rawPoints, scale: safeScale, shapesMode: true);
+          tryFitParabola(pts, scale: safeScale, shapesMode: true);
       if (parabola != null) return parabola;
     }
 
     // 6. Chevron / arrowhead (<, >, ^, v).
     final chevron = _tryFitChevron(
-      rawPoints,
+      pts,
       minArmLen: 12.0 / safeScale,
       scale: safeScale,
+      toleranceFactor: toleranceFactor,
     );
     if (chevron != null) return chevron;
 
     return null;
+  }
+
+  /// 0 at the stylus factor (1.0), 1 at the touch factor (1.30).
+  /// Lets a threshold move by a fixed amount for touch while staying
+  /// exactly at its original value for every existing caller.
+  static double _touchAmount(double toleranceFactor) =>
+      ((toleranceFactor - 1.0) / 0.30).clamp(0.0, 1.0);
+
+  /// Touch-only cleanup before [recognizeOnLift] evaluates a finger
+  /// stroke. Two steps, in this order so the jerk cannot contaminate
+  /// its neighbours through the smoothing:
+  ///
+  /// 1. Trim the lift-off jerk: up to 3 trailing points whose segment
+  ///    turns abruptly against the previous segment (cos < 0.55, i.e.
+  ///    more than ~57 degrees), as long as the trimmed length stays
+  ///    within the last 8% of the stroke. A long final leg (arrow
+  ///    wing, chevron arm, brace hook sampled densely) either turns
+  ///    gradually or exceeds that budget, so it is kept; a short
+  ///    overshoot past a rect/triangle corner is exactly what goes.
+  /// 2. 3-point moving-average smoothing, weighted [1, 2, 1] / 4 so
+  ///    corners/peaks/tips are rounded less than with a plain mean,
+  ///    preserving the first and last points exactly.
+  static List<Offset> _prepareTouchLiftPoints(List<Offset> rawPoints) {
+    if (rawPoints.length < 8) return rawPoints;
+    final pts = List<Offset>.of(rawPoints);
+    final trimBudget = _pathLength(pts) * 0.08;
+    var trimmedLen = 0.0;
+    var trimmed = 0;
+    while (trimmed < 3 && pts.length > 8) {
+      final lastSeg = pts.last - pts[pts.length - 2];
+      final prevSeg = pts[pts.length - 2] - pts[pts.length - 3];
+      final lastLen = lastSeg.distance;
+      if (lastLen < 1e-6) {
+        // Duplicate lift-off sample: no geometry, just drop it.
+        pts.removeLast();
+        trimmed++;
+        continue;
+      }
+      if (trimmedLen + lastLen > trimBudget) break;
+      final prevLen = prevSeg.distance;
+      if (prevLen < 1e-6) break;
+      final cos = (lastSeg.dx * prevSeg.dx + lastSeg.dy * prevSeg.dy) /
+          (lastLen * prevLen);
+      if (cos >= 0.55) break;
+      trimmedLen += lastLen;
+      pts.removeLast();
+      trimmed++;
+    }
+    if (pts.length < 5) return pts;
+    return [
+      pts.first,
+      for (int i = 1; i < pts.length - 1; i++)
+        (pts[i - 1] + pts[i] * 2.0 + pts[i + 1]) / 4.0,
+      pts.last,
+    ];
   }
 
   /// Closed-shape fit shared by Shapes Mode and Hold-to-Snap: micro-AI
@@ -210,21 +325,25 @@ class ShapeRecognizer {
     List<Offset> rawPoints,
     Rect bounds,
     double diag,
-    double safeScale,
-  ) {
+    double safeScale, {
+    double toleranceFactor = 1.0,
+  }) {
     final pathLen = _pathLength(rawPoints);
     final pred = ShapeAI.predict(rawPoints, minConfidence: 0.68);
     switch (pred.kind) {
       case ShapeKind.oval:
-        final oval = _tryFitOvalOrCircle(rawPoints, bounds, scale: safeScale);
+        final oval = _tryFitOvalOrCircle(rawPoints, bounds,
+            scale: safeScale, toleranceFactor: toleranceFactor);
         if (oval != null) return oval;
         break;
       case ShapeKind.rect:
-        final rect = _fitRect(rawPoints, bounds, diag, pathLen, safeScale);
+        final rect = _fitRect(rawPoints, bounds, diag, pathLen, safeScale,
+            toleranceFactor: toleranceFactor);
         if (rect != null) return rect;
         break;
       case ShapeKind.triangle:
-        final tri = _tryFitStrictTriangle(rawPoints, diag, scale: safeScale);
+        final tri = _tryFitStrictTriangle(rawPoints, diag,
+            scale: safeScale, toleranceFactor: toleranceFactor);
         if (tri != null) return tri;
         break;
       case ShapeKind.line:
@@ -233,11 +352,14 @@ class ShapeRecognizer {
         break;
     }
     // Geometric fallbacks, most specific first.
-    final tri = _tryFitStrictTriangle(rawPoints, diag, scale: safeScale);
+    final tri = _tryFitStrictTriangle(rawPoints, diag,
+        scale: safeScale, toleranceFactor: toleranceFactor);
     if (tri != null) return tri;
-    final rect = _fitRect(rawPoints, bounds, diag, pathLen, safeScale);
+    final rect = _fitRect(rawPoints, bounds, diag, pathLen, safeScale,
+        toleranceFactor: toleranceFactor);
     if (rect != null) return rect;
-    return _tryFitOvalOrCircle(rawPoints, bounds, scale: safeScale);
+    return _tryFitOvalOrCircle(rawPoints, bounds,
+        scale: safeScale, toleranceFactor: toleranceFactor);
   }
 
   static DetectedRect? _fitRect(
@@ -245,15 +367,22 @@ class ShapeRecognizer {
     Rect bounds,
     double diag,
     double pathLen,
-    double safeScale,
-  ) {
+    double safeScale, {
+    double toleranceFactor = 1.0,
+  }) {
     if (bounds.width < 8.0 / safeScale || bounds.height < 8.0 / safeScale) {
       return null;
     }
     final perim = 2.0 * (bounds.width + bounds.height);
     final ratio = pathLen / math.max(1.0 / safeScale, perim);
-    if (ratio < 0.78 || ratio > 1.30) return null;
-    if (!_fitsRectEdgesStrictly(rawPoints, bounds, diag, scale: safeScale)) {
+    // Touch: a finger rect may stop short of closing (ratio a bit
+    // under 0.78) or wobble its perimeter longer (up to ~1.43).
+    if (ratio < 0.78 / math.min(toleranceFactor, 1.08) ||
+        ratio > 1.30 * math.min(toleranceFactor, 1.10)) {
+      return null;
+    }
+    if (!_fitsRectEdgesStrictly(rawPoints, bounds, diag,
+        scale: safeScale, toleranceFactor: toleranceFactor)) {
       return null;
     }
     final w = bounds.width;
@@ -274,6 +403,7 @@ class ShapeRecognizer {
     List<Offset> rawPoints, {
     required double minShaftLen,
     double scale = 1.0,
+    double toleranceFactor = 1.0,
   }) {
     final safeScale = scale.clamp(0.10, 10.0);
     if (rawPoints.length < 6) return null;
@@ -296,9 +426,13 @@ class ShapeRecognizer {
     final tip = rawPoints[tipIdx];
     final shaftPts = rawPoints.sublist(0, tipIdx + 1);
     final shaftPathLen = _pathLength(shaftPts);
-    if (shaftPathLen <= 0.0 || (shaftLen / shaftPathLen) < 0.80) return null;
+    if (shaftPathLen <= 0.0 ||
+        (shaftLen / shaftPathLen) < 0.80 / math.min(toleranceFactor, 1.07)) {
+      return null;
+    }
 
-    final maxShaftDev = math.max(10.0 / safeScale, shaftLen * 0.15);
+    final maxShaftDev = math.max(10.0 / safeScale, shaftLen * 0.15) *
+        math.min(toleranceFactor, 1.25);
     for (int i = 1; i < tipIdx; i++) {
       if (distPointToSegment(rawPoints[i], start, tip) > maxShaftDev) {
         return null;
@@ -309,7 +443,9 @@ class ShapeRecognizer {
     final headPts = rawPoints.sublist(tipIdx);
     final headPathLen = _pathLength(headPts);
     if (headPathLen < math.max(8.0 / safeScale, shaftLen * 0.07)) return null;
-    if (headPathLen > shaftLen * 1.25) return null;
+    if (headPathLen > shaftLen * 1.25 * math.min(toleranceFactor, 1.12)) {
+      return null;
+    }
 
     final dir = _normalize(tip - start);
     final maxHeadRadius = math.max(64.0 / safeScale, shaftLen * 0.70);
@@ -582,6 +718,7 @@ class ShapeRecognizer {
     List<Offset> rawPoints, {
     required double minArmLen,
     double scale = 1.0,
+    double toleranceFactor = 1.0,
   }) {
     final safeScale = scale.clamp(0.10, 10.0);
     if (rawPoints.length < 5) return null;
@@ -626,15 +763,21 @@ class ShapeRecognizer {
     final arm1Path = _pathLength(arm1Pts);
     final arm2Path = _pathLength(arm2Pts);
     if (arm1Path <= 0.0 || arm2Path <= 0.0) return null;
-    if (arm1Len / arm1Path < 0.82 || arm2Len / arm2Path < 0.82) return null;
+    final minArmStraightness = 0.82 / math.min(toleranceFactor, 1.04);
+    if (arm1Len / arm1Path < minArmStraightness ||
+        arm2Len / arm2Path < minArmStraightness) {
+      return null;
+    }
 
     // A parabola arm bulges away from its chord segment; a '<' arm is
     // straight. 8% (was 12%) keeps smooth curves out of the chevron.
-    final maxDev1 = math.max(5.0 / safeScale, arm1Len * 0.08);
+    final maxDev1 = math.max(5.0 / safeScale, arm1Len * 0.08) *
+        math.min(toleranceFactor, 1.20);
     for (int i = 1; i < tipIdx; i++) {
       if (distPointToSegment(rawPoints[i], start, tip) > maxDev1) return null;
     }
-    final maxDev2 = math.max(5.0 / safeScale, arm2Len * 0.08);
+    final maxDev2 = math.max(5.0 / safeScale, arm2Len * 0.08) *
+        math.min(toleranceFactor, 1.20);
     for (int i = tipIdx + 1; i < rawPoints.length - 1; i++) {
       if (distPointToSegment(rawPoints[i], tip, end) > maxDev2) return null;
     }
@@ -700,9 +843,15 @@ class ShapeRecognizer {
     Rect bounds,
     double diag, {
     double scale = 1.0,
+    double toleranceFactor = 1.0,
   }) {
     final safeScale = scale.clamp(0.10, 10.0);
-    final maxAllowed = math.max(9.0 / safeScale, diag * 0.08);
+    // Capped at 1.15, not the full touch 1.30: a circle's farthest
+    // point sits ~0.146 * side from the rect edges (diag * 0.103 for
+    // a square), so 0.08 * 1.15 = 0.092 of diag still rejects it and
+    // a finger oval cannot be stolen as a rectangle.
+    final edgeFactor = math.min(toleranceFactor, 1.15);
+    final maxAllowed = math.max(9.0 / safeScale, diag * 0.08) * edgeFactor;
     double sumDist = 0.0;
     for (final p in pts) {
       final dTop = distPointToSegment(p, bounds.topLeft, bounds.topRight);
@@ -717,17 +866,21 @@ class ShapeRecognizer {
       if (d > maxAllowed) return false;
       sumDist += d;
     }
-    return (sumDist / pts.length) <= math.max(4.5 / safeScale, diag * 0.04);
+    return (sumDist / pts.length) <=
+        math.max(4.5 / safeScale, diag * 0.04) * edgeFactor;
   }
 
   static DetectedPolygon? _tryFitStrictTriangle(
     List<Offset> rawPoints,
     double diag, {
     double scale = 1.0,
+    double toleranceFactor = 1.0,
   }) {
     final safeScale = scale.clamp(0.10, 10.0);
+    final edgeFactor = math.min(toleranceFactor, 1.25);
     final sampled = _resample(rawPoints, 64);
-    final simplified = _rdp(sampled, math.max(6.0 / safeScale, diag * 0.06));
+    final simplified =
+        _rdp(sampled, math.max(6.0 / safeScale, diag * 0.06) * edgeFactor);
     final verts = _extractCleanClosedVertices(simplified, diag);
     if (verts.length < 3 || verts.length > 4) return null;
     final triVerts = verts.length == 3 ? verts : _reduceToThreeVertices(verts);
@@ -740,7 +893,7 @@ class ShapeRecognizer {
     final minEdge = diag * 0.30;
     if (e0 < minEdge || e1 < minEdge || e2 < minEdge) return null;
 
-    final maxAllowed = math.max(10.0 / safeScale, diag * 0.08);
+    final maxAllowed = math.max(10.0 / safeScale, diag * 0.08) * edgeFactor;
     double sumDist = 0.0;
     for (final p in rawPoints) {
       final d0 = distPointToSegment(p, triVerts[0], triVerts[1]);
@@ -750,7 +903,10 @@ class ShapeRecognizer {
       if (d > maxAllowed) return null;
       sumDist += d;
     }
-    if ((sumDist / rawPoints.length) > math.max(5.0 / safeScale, diag * 0.04)) return null;
+    if ((sumDist / rawPoints.length) >
+        math.max(5.0 / safeScale, diag * 0.04) * edgeFactor) {
+      return null;
+    }
     return DetectedPolygon(triVerts);
   }
 
@@ -1658,6 +1814,7 @@ class ShapeRecognizer {
     List<Offset> rawPoints, {
     double scale = 1.0,
     bool shapesMode = false,
+    double toleranceFactor = 1.0,
   }) {
     final safeScale = scale.clamp(0.10, 10.0);
     if (rawPoints.length < 8) return null;
@@ -1681,7 +1838,8 @@ class ShapeRecognizer {
     // filter beyond the anti-tap span above), in both Auto-shapes
     // and Hold-to-Snap. Checked before the classic size gates and
     // before bracket/paren so the bellies are never stolen.
-    final threeBrace = _tryFitThreeBrace(frame, safeScale);
+    final threeBrace =
+        _tryFitThreeBrace(frame, safeScale, toleranceFactor);
     if (threeBrace != null) return threeBrace;
     if (frame.span < (shapesMode ? 28.0 : 36.0) / safeScale) return null;
     if (frame.depth.abs() < 6.0 / safeScale) return null;
@@ -1690,16 +1848,22 @@ class ShapeRecognizer {
     // '{' often starts/ends with a tiny curl or overshoot past
     // the tip line. Bracket/paren keep the firmer 0.30 bound, so
     // sine (excursion ~1.0x depth) stays rejected for everything.
-    if (frame.oppositeExcursion > frame.depth.abs() * 0.35) return null;
+    // Touch widens only the brace side of this gate: past 0.30 the
+    // stroke can still only become a brace, never a bracket/paren,
+    // and a sine (excursion ~1.0x depth) stays rejected for all.
+    if (frame.oppositeExcursion >
+        frame.depth.abs() * 0.35 * math.min(toleranceFactor, 1.30)) {
+      return null;
+    }
     if (frame.oppositeExcursion > frame.depth.abs() * 0.30) {
-      return _tryFitBrace(frame, safeScale);
+      return _tryFitBrace(frame, safeScale, toleranceFactor);
     }
 
     // Brace before bracket: a real brace with a marked central
     // peak must not be stolen by the bracket corner search. The
     // reverse steal is impossible: a '[' has flat-spine shoulders
     // ~0.95+ of depth and no peak drop, both firm brace rejects.
-    return _tryFitBrace(frame, safeScale) ??
+    return _tryFitBrace(frame, safeScale, toleranceFactor) ??
         _tryFitBracket(frame, safeScale) ??
         _tryFitParen(frame, safeScale);
   }
@@ -1821,13 +1985,17 @@ class ShapeRecognizer {
   /// (flat spine, valley ~1), '<' (central peak) and L (axis not
   /// vertical, one belly). No size filter: only relative ratios.
   static DetectedDelimiter? _tryFitThreeBrace(
-      _DelimiterFrame f, double safeScale) {
+      _DelimiterFrame f, double safeScale,
+      [double toleranceFactor = 1.0]) {
     // Vertical stroke only (axis within ~35 degrees of vertical).
     if (f.u.dy.abs() < 0.819) return null;
     if (f.depth.abs() < 2.5 / safeScale) return null;
     final ratio = f.depth.abs() / f.span;
     if (ratio < 0.08 || ratio > 0.60) return null;
-    if (f.oppositeExcursion > f.depth.abs() * 0.35) return null;
+    if (f.oppositeExcursion >
+        f.depth.abs() * 0.35 * math.min(toleranceFactor, 1.30)) {
+      return null;
+    }
     double w(double t) => f.vAtT(t) / f.depth;
     double maxW(double a, double b) {
       var m = -double.infinity;
@@ -1847,20 +2015,31 @@ class ShapeRecognizer {
 
     final belly1 = maxW(0.12, 0.42);
     final belly2 = maxW(0.58, 0.88);
-    if (belly1 < 0.72 || belly2 < 0.72) return null;
+    // Touch: one belly drawn a bit smaller/flatter than the other.
+    final touchAmt = _touchAmount(toleranceFactor);
+    if (belly1 < 0.72 - 0.05 * touchAmt ||
+        belly2 < 0.72 - 0.05 * touchAmt) {
+      return null;
+    }
     final valley = minW(0.40, 0.60);
-    if (valley > math.min(belly1, belly2) - 0.22) return null;
+    if (valley > math.min(belly1, belly2) - (0.22 - 0.04 * touchAmt)) {
+      return null;
+    }
     // Indent may touch the chord but must not cross far past it
     // (that is a sine/scratch crossing to the other side).
     if (valley < -0.20) return null;
     // Bellies must rise clearly from the tips: a flat spine '['
     // is already deep at the tips' neighbourhood and has no
     // valley; a '<' peaks in the middle instead.
-    if (belly1 < w(0.04) + 0.12 || belly2 < w(0.96) + 0.12) return null;
+    if (belly1 < w(0.04) + 0.12 - 0.03 * touchAmt ||
+        belly2 < w(0.96) + 0.12 - 0.03 * touchAmt) {
+      return null;
+    }
     return f.finish(DelimiterKind.brace, f.depth);
   }
 
-  static DetectedDelimiter? _tryFitBrace(_DelimiterFrame f, double safeScale) {
+  static DetectedDelimiter? _tryFitBrace(_DelimiterFrame f, double safeScale,
+      [double toleranceFactor = 1.0]) {
     final ratio = f.depth.abs() / f.span;
     // Human braces: nobody draws them symmetric or with a print
     // cusp. Very thin and very wide braces both count; the
@@ -1877,29 +2056,42 @@ class ShapeRecognizer {
     final shoulder2 = f.shoulderAvg(1);
     if (shoulder1 < 0.18 || shoulder1 > 0.90) return null;
     if (shoulder2 < 0.18 || shoulder2 > 0.90) return null;
-    if (1.0 - shoulder1 < 0.10 || 1.0 - shoulder2 < 0.10) return null;
-    if (1.0 - (shoulder1 + shoulder2) / 2 < 0.14) return null;
+    final prominenceFactor = math.min(toleranceFactor, 1.25);
+    if (1.0 - shoulder1 < 0.10 / prominenceFactor ||
+        1.0 - shoulder2 < 0.10 / prominenceFactor) {
+      return null;
+    }
+    if (1.0 - (shoulder1 + shoulder2) / 2 < 0.14 / prominenceFactor) {
+      return null;
+    }
     // Rounded peak allowed: at hand speed the central point is
     // smoothed, not a live corner, so the angle bound is 168.
-    if (f.angleAtPeak(0.12) > 168.0) return null;
+    if (f.angleAtPeak(0.12) > 168.0 + 4.0 * _touchAmount(toleranceFactor)) {
+      return null;
+    }
     // What still separates a brace from '(' / C / a parabola
     // belly at that loose angle is the peak DROP: 0.10 of span
     // either side of the peak, a brace has already fallen back
     // toward its shoulders (drop >= ~0.17 measured), while a
     // smooth belly is still at ~0.95 of depth (drop <= ~0.05).
     // Without this, loosening the angle to 168 would steal '('.
+    // Touch lowers it to 0.065 (a finger peak is rounder/flatter),
+    // still above a smooth belly's ~0.05, and the angle guard above
+    // (172 max) still rejects '(' / C outright.
     final drop10 = 1.0 -
         (f.vAtT(math.max(0.0, f.peakT - 0.10)) +
                 f.vAtT(math.min(1.0, f.peakT + 0.10))) /
             2 /
             f.depth;
-    if (drop10 < 0.10) return null;
+    if (drop10 < 0.10 - 0.035 * _touchAmount(toleranceFactor)) return null;
     // Not two straight '<' arms: a real brace bows away from the
     // tip->peak chords in the middle band (shoulders/hooks), a
     // chevron lies on them (~0.04). The upper bound is wide for
     // fast braces with soft or exaggerated hooks. (A '3' never
     // reaches here: _tryFitThreeBrace claims it first.)
     final chordDev = f.chordDeviationMid();
+    // chordDev bounds are NOT loosened for touch: the upper bound is
+    // what keeps a noisy '<' / '(' belly (chordDev ~0.41+) out.
     if (chordDev < 0.055 || chordDev > 0.40) return null;
     // Hooks may leave the tips fully sideways (horizontal hooks
     // read ~1.0) or curl a little past the tip line: only reject
@@ -1909,9 +2101,14 @@ class ShapeRecognizer {
     final sign = f.depth >= 0 ? 1.0 : -1.0;
     final headPerp = (headDir.dx * f.perp.dx + headDir.dy * f.perp.dy) * sign;
     final tailPerp = (tailDir.dx * f.perp.dx + tailDir.dy * f.perp.dy) * sign;
-    if (headPerp < -0.25 || tailPerp > 0.25) return null;
+    final hookLimit = 0.25 + 0.35 * _touchAmount(toleranceFactor);
+    if (headPerp < -hookLimit || tailPerp > hookLimit) return null;
+    final profileFactor = math.min(toleranceFactor, 1.25);
     if (!f.matchesProfile(DelimiterKind.brace, safeScale,
-        rmsPx: 14.0, rmsSpan: 0.16, maxPx: 28.0, maxSpan: 0.30)) {
+        rmsPx: 14.0 * profileFactor,
+        rmsSpan: 0.16 * profileFactor,
+        maxPx: 28.0 * profileFactor,
+        maxSpan: 0.30 * profileFactor)) {
       return null;
     }
     return f.finish(DelimiterKind.brace, f.depth);
@@ -2007,7 +2204,7 @@ class ShapeRecognizer {
   /// Detecta círculos y óvalos comparando el ajuste contra elipse vs. rectángulo.
   /// Al normalizar por rx y ry funciona igual para círculos redondos y estirados.
   static DetectedOval? _tryFitOvalOrCircle(List<Offset> pts, Rect bounds,
-      {double scale = 1.0}) {
+      {double scale = 1.0, double toleranceFactor = 1.0}) {
     final safeScale = scale.clamp(0.10, 10.0);
     final rx = bounds.width * 0.5;
     final ry = bounds.height * 0.5;
@@ -2053,8 +2250,12 @@ class ShapeRecognizer {
     final ellipseErr = sumEllipseErr / pts.length;
     final rectErr = sumRectErr / pts.length;
 
-    // Si ajusta mucho mejor a elipse que a rectángulo y el error es bajo -> círculo u óvalo
-    if (ellipseErr < 0.16 && ellipseErr < rectErr * 0.95) {
+    // Si ajusta mucho mejor a elipse que a rectángulo y el error es bajo -> círculo u óvalo.
+    // Touch raises only the absolute error cap (0.16 -> 0.20); the
+    // ellipse-vs-rect comparison is unchanged, so a finger rectangle
+    // (rectErr ~ 0) still cannot be stolen as an oval.
+    if (ellipseErr < 0.16 * math.min(toleranceFactor, 1.25) &&
+        ellipseErr < rectErr * 0.95) {
       final ratio = rx / ry;
       // Si es casi redondo, lo endereza a círculo exacto
       if (ratio >= 0.84 && ratio <= 1.19) {

@@ -434,11 +434,16 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   Rect? _resizeOrigBounds;
   List<Map<String, dynamic>> _resizeOrigShapeJsons = const [];
 
-  /// A4 hard-wall rect: page with a ~6px inner margin. Shape drags
+  /// A4 hard-wall rect: the full page, no inner margin, so shapes
+  /// and selections can be written/dragged right up to the sheet
+  /// edge (same rect creation already clamped to). Shape drags
   /// (via the controller) and lasso move/resize/rotate/stretch all
   /// stop here; the infinite whiteboard never sets pageBounds.
-  static Rect _pageWallRect(Size pageSize) =>
-      (Offset.zero & pageSize).deflate(6.0);
+  /// A handle landing exactly on the edge stays grabbable: its
+  /// hit radius (34/zoom for shapes, ~44/scale for selections)
+  /// extends well inside the page, and the painted circle keeps
+  /// its inner half visible under the page clip.
+  static Rect _pageWallRect(Size pageSize) => Offset.zero & pageSize;
 
   // Parametric editable shapes + Hold-to-Snap (deliberate 700ms still pause)
   bool _editingEditableShape = false;
@@ -2567,6 +2572,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               newStroke.rawCenterPoints,
               enabled: true,
               scale: _transformationController.value.approxScale,
+              // Finger only: kind decides, never pressure (a finger
+              // can report pressure and a stylus can report none).
+              isTouch: currentPointerKind == PointerDeviceKind.touch,
             );
           } catch (_) {
             detected = null;

@@ -183,9 +183,11 @@ abstract class EditableShape {
   /// Link group id, persisted as 'link' (older versions ignore the
   /// unknown key). Two kinds: 'link_...' = two-piece arrow (shaft
   /// [EditableLine] + head [EditableChevron] joined at the joint);
-  /// 'table_...' = quick table (one [EditableRect] + its internal
-  /// divider [EditableLine]s snapped wall to wall). Null =
-  /// standalone shape.
+  /// 'table_...' = quick table, in two flavours sharing the link:
+  /// one [EditableRect] + its internal divider [EditableLine]s
+  /// snapped wall to wall, or a lines-only grid of horizontal /
+  /// vertical [EditableLine]s that cross or T-touch each other (no
+  /// rect). Null = standalone shape.
   String? linkId;
 
   EditableShape({
@@ -2423,9 +2425,10 @@ class EditableShapesController {
   /// default: connecting shaft and '<' keeps its real size and angle.
   bool canonicalArrowMold = false;
 
-  /// A4 hard walls: when set (editor passes the page rect deflated by
-  /// ~6px), handle/body drags cannot leave it. Null = infinite
-  /// whiteboard, completely free (including negative coordinates).
+  /// A4 hard walls: when set (editor passes the full page rect, no
+  /// inner margin), handle/body drags cannot leave it but can reach
+  /// the exact sheet edge. Null = infinite whiteboard, completely
+  /// free (including negative coordinates).
   Rect? pageBounds;
   final List<Map<String, dynamic>> _unknownShapesJson = [];
   EditableShape? selectedShape;
@@ -2817,7 +2820,7 @@ class EditableShapesController {
   }
 
 
-  // --- QUICK TABLE (rect + internal divider lines, 'table_' link) ---
+  // --- QUICK TABLE ('table_' link: rect + dividers, or lines only) ---
 
   static bool _isTableLink(String? link) =>
       link != null && link.startsWith('table_');
@@ -2839,12 +2842,19 @@ class EditableShapesController {
           if (s is EditableLine && s.linkId == link) s,
       ];
 
-  /// Whole table group (rect + dividers) when [shape] is the rect,
-  /// just [shape] otherwise. Body-dragging the rect moves the
-  /// group; dragging a divider slides only that divider.
+  /// True when [link] is a lines-only table: a 'table_' group with
+  /// no [EditableRect] in it. Rect tables keep their own rules
+  /// (divider slides, rect moves the group, resize re-stretches).
+  bool _isLinesOnlyTableLink(String? link) {
+    if (!_isTableLink(link)) return false;
+    return !shapes.any((s) => s is EditableRect && s.linkId == link);
+  }
+
   /// Shapes that move together when [shape] is dragged: the whole
-  /// table when the rect is dragged, both arrow pieces, else just
-  /// [shape]. Painters use it to keep the group in the live layer.
+  /// table (rect dragged, or any line of a lines-only table), both
+  /// arrow pieces, else just [shape]. Painters use it to keep the
+  /// group in the live layer (and out of the dry layer) on the
+  /// infinite whiteboard.
   List<EditableShape> dragGroupOf(EditableShape shape) {
     final group = _tableGroupOf(shape);
     if (group.length > 1) return group;
@@ -2852,9 +2862,17 @@ class EditableShapesController {
     return partner == null ? group : [shape, partner];
   }
 
+  /// Drag group of a table member. Rect table: the whole group
+  /// only when the rect itself is dragged; a divider slides alone
+  /// inside the rect. Lines-only table: every line of the group,
+  /// whichever line is grabbed, so the block moves as one.
   List<EditableShape> _tableGroupOf(EditableShape shape) {
-    if (shape is EditableRect && _isTableLink(shape.linkId)) {
+    if (!_isTableLink(shape.linkId)) return [shape];
+    if (shape is EditableRect) {
       return [shape, ..._tableLines(shape.linkId!)];
+    }
+    if (shape is EditableLine && _isLinesOnlyTableLink(shape.linkId)) {
+      return _tableLines(shape.linkId!);
     }
     return [shape];
   }
@@ -2867,7 +2885,8 @@ class EditableShapesController {
   /// the interior width/height, or its ends land near opposite
   /// walls. Returns true when snapped.
   bool _snapLineIntoTable(EditableLine line, double snapRadius) {
-    if (line.isArrow || _isTableLink(line.linkId)) return false;
+    // A linked arrow shaft ('link_...') is never stolen into a table.
+    if (line.isArrow || line.linkId != null) return false;
     final dx = (line.end.dx - line.start.dx).abs();
     final dy = (line.end.dy - line.start.dy).abs();
     final horizontal = dy <= dx * 0.36;
@@ -2946,6 +2965,274 @@ class EditableShapesController {
     }
   }
 
+  /// Near-axis orientation of [line]: true = near-horizontal,
+  /// false = near-vertical, null = diagonal or degenerate. Same
+  /// 0.36 ratio (~20 degrees) as the rect-divider snap.
+  static bool? _nearAxisHorizontal(EditableLine line) {
+    final dx = (line.end.dx - line.start.dx).abs();
+    final dy = (line.end.dy - line.start.dy).abs();
+    if (dx <= 1e-6 && dy <= 1e-6) return null;
+    if (dy <= dx * 0.36) return true;
+    if (dx <= dy * 0.36) return false;
+    return null;
+  }
+
+  /// Endpoints [line] would have straightened to 0/90 degrees,
+  /// keeping each endpoint's along-axis coordinate and the line's
+  /// mean cross-axis coordinate (so length and centre barely move).
+  static (Offset, Offset) _straightenedEnds(
+    EditableLine line,
+    bool horizontal,
+  ) {
+    if (horizontal) {
+      final y = (line.start.dy + line.end.dy) / 2;
+      return (Offset(line.start.dx, y), Offset(line.end.dx, y));
+    }
+    final x = (line.start.dx + line.end.dx) / 2;
+    return (Offset(x, line.start.dy), Offset(x, line.end.dy));
+  }
+
+  static void _straightenLine(EditableLine line, bool horizontal) {
+    final (a, b) = _straightenedEnds(line, horizontal);
+    line.start = a;
+    line.end = b;
+  }
+
+  /// Distance between two segments: 0 when they cross, else the
+  /// smallest endpoint-to-segment distance (T gap / corner gap).
+  static double _segmentDistance(
+    Offset a1,
+    Offset a2,
+    Offset b1,
+    Offset b2,
+  ) {
+    double cross(Offset o, Offset p, Offset q) =>
+        (p.dx - o.dx) * (q.dy - o.dy) - (p.dy - o.dy) * (q.dx - o.dx);
+    final d1 = cross(b1, b2, a1);
+    final d2 = cross(b1, b2, a2);
+    final d3 = cross(a1, a2, b1);
+    final d4 = cross(a1, a2, b2);
+    if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) &&
+        ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) {
+      return 0;
+    }
+    return math.min(
+      math.min(
+        ShapeRecognizer.distPointToSegment(a1, b1, b2),
+        ShapeRecognizer.distPointToSegment(a2, b1, b2),
+      ),
+      math.min(
+        ShapeRecognizer.distPointToSegment(b1, a1, a2),
+        ShapeRecognizer.distPointToSegment(b2, a1, a2),
+      ),
+    );
+  }
+
+  /// Lines-only table: a freshly drawn near-horizontal/vertical
+  /// [line] (not an arrow, not already linked, and not snapped
+  /// into a rect as a divider) that crosses, T-touches or
+  /// corner-touches at least one perpendicular plain line within
+  /// [snapRadius] forms / joins a table grid with it.
+  ///
+  /// Everything that joins is straightened to exactly 0/90
+  /// degrees and shares one 'table_<id>' linkId; touching two
+  /// existing lines-only groups merges them into one. An endpoint
+  /// forming a T (or a corner) is pegged exactly onto the
+  /// perpendicular, and the new line's endpoints align with the
+  /// same-side endpoints of parallel table lines when they land
+  /// within `snapRadius * 1.5`. Arrow pieces ('link_...', arrow
+  /// lines) and rect-table dividers never join: a rect table
+  /// keeps its own rules, and a shaft drawn to a fresh '<' tip
+  /// still becomes an arrow instead of a table row.
+  bool _snapLineIntoLineTable(EditableLine line, double snapRadius) {
+    if (line.isArrow || line.linkId != null) return false;
+    final horizontal = _nearAxisHorizontal(line);
+    if (horizontal == null) return false;
+    // A '<' drawn moments ago whose tip is at an endpoint of this
+    // line wins: the line is its shaft, not a table row.
+    for (final s in shapes) {
+      if (s is EditableChevron &&
+          s.linkId == null &&
+          _withinLinkWindow(s) &&
+          math.min((line.start - s.tip).distance,
+                  (line.end - s.tip).distance) <=
+              snapRadius) {
+        return false;
+      }
+    }
+    bool eligible(EditableShape s) =>
+        s is EditableLine &&
+        s.id != line.id &&
+        !s.isArrow &&
+        (s.linkId == null || _isLinesOnlyTableLink(s.linkId));
+    final (n1, n2) = _straightenedEnds(line, horizontal);
+    final perpendiculars = <EditableLine>[];
+    for (final s in shapes) {
+      if (!eligible(s)) continue;
+      final other = s as EditableLine;
+      if (_nearAxisHorizontal(other) != !horizontal) continue;
+      final (o1, o2) = _straightenedEnds(other, !horizontal);
+      if (_segmentDistance(n1, n2, o1, o2) <= snapRadius) {
+        perpendiculars.add(other);
+      }
+    }
+    if (perpendiculars.isEmpty) return false;
+    // Parallel table lines: already in a touched group, or plain
+    // lines touching a touched perpendicular (e.g. loaded ink
+    // that never got linked). They join too, so the block move
+    // cannot leave a row/column behind; unrelated parallels
+    // elsewhere on the page are not grabbed.
+    final touchedLinks = <String>{
+      for (final m in perpendiculars)
+        if (_isTableLink(m.linkId)) m.linkId!,
+    };
+    final parallels = <EditableLine>[];
+    for (final s in shapes) {
+      if (!eligible(s) || perpendiculars.contains(s)) continue;
+      final other = s as EditableLine;
+      if (_nearAxisHorizontal(other) != horizontal) continue;
+      final inTouchedGroup =
+          other.linkId != null && touchedLinks.contains(other.linkId);
+      final (o1, o2) = _straightenedEnds(other, horizontal);
+      final touchesPerpendicular = perpendiculars.any((m) {
+        final (m1, m2) = _straightenedEnds(m, !horizontal);
+        return _segmentDistance(o1, o2, m1, m2) <= snapRadius;
+      });
+      if (inTouchedGroup || touchesPerpendicular) parallels.add(other);
+    }
+    // One link for all: keep an existing group's link when there
+    // is one (merging any other touched groups into it), else
+    // name the new group after the line that created it.
+    String? canonical;
+    for (final m in [...perpendiculars, ...parallels]) {
+      if (_isTableLink(m.linkId)) {
+        canonical = m.linkId;
+        break;
+      }
+    }
+    canonical ??= 'table_${line.id}';
+    final mergeLinks = <String>{
+      ...touchedLinks,
+      for (final p in parallels)
+        if (_isTableLink(p.linkId)) p.linkId!,
+    };
+    for (final s in shapes) {
+      if (s.linkId != null && mergeLinks.contains(s.linkId)) {
+        s.linkId = canonical;
+      }
+    }
+    _straightenLine(line, horizontal);
+    for (final m in perpendiculars) {
+      _straightenLine(m, !horizontal);
+      m.linkId = canonical;
+    }
+    for (final p in parallels) {
+      _straightenLine(p, horizontal);
+      p.linkId = canonical;
+    }
+    line.linkId = canonical;
+
+    double axisOf(Offset p) => horizontal ? p.dx : p.dy;
+    double fixedOf(Offset p) => horizontal ? p.dy : p.dx;
+    Offset withAxis(Offset p, double axis) =>
+        horizontal ? Offset(axis, p.dy) : Offset(p.dx, axis);
+    Offset withFixed(Offset p, double fixed) =>
+        horizontal ? Offset(p.dx, fixed) : Offset(fixed, p.dy);
+
+    // Peg a T / corner endpoint of the new line exactly onto a
+    // perpendicular it touches. A small overshoot past the
+    // perpendicular is pulled back onto it, so the table edge is
+    // clean; a crossing endpoint far past it is left. When the
+    // endpoint is near two perpendiculars (narrow column), peg
+    // to the outermost one on that side so the inner one stays
+    // crossed instead of being disconnected.
+    final pegged = <int>{};
+    for (var i = 0; i < 2; i++) {
+      final end = i == 0 ? line.start : line.end;
+      final other = i == 0 ? line.end : line.start;
+      final isLo = axisOf(end) <= axisOf(other);
+      EditableLine? best;
+      for (final m in perpendiculars) {
+        final d =
+            ShapeRecognizer.distPointToSegment(end, m.start, m.end);
+        if (d > snapRadius) continue;
+        if (best == null ||
+            (isLo
+                ? axisOf(m.start) < axisOf(best.start)
+                : axisOf(m.start) > axisOf(best.start))) {
+          best = m;
+        }
+      }
+      if (best == null) continue;
+      final moved = withAxis(end, axisOf(best.start));
+      // Never collapse the line onto one perpendicular.
+      if ((moved - other).distance < 8.0) continue;
+      if (i == 0) {
+        line.start = moved;
+      } else {
+        line.end = moved;
+      }
+      pegged.add(i);
+    }
+    // Peg the near endpoint of each perpendicular exactly onto
+    // the new line (extending a short border to the new row, or
+    // pulling a small overshoot back). A short perpendicular
+    // crossing the line with both ends near it is a cross, not a
+    // T, and is left alone.
+    for (final m in perpendiculars) {
+      final dStart =
+          ShapeRecognizer.distPointToSegment(m.start, line.start, line.end);
+      final dEnd =
+          ShapeRecognizer.distPointToSegment(m.end, line.start, line.end);
+      if (dStart <= snapRadius && dEnd <= snapRadius) continue;
+      if (dStart <= snapRadius && dStart <= dEnd) {
+        m.start = withFixed(m.start, fixedOf(line.start));
+      } else if (dEnd <= snapRadius) {
+        m.end = withFixed(m.end, fixedOf(line.start));
+      }
+    }
+    // Align each unpegged endpoint with the same-side endpoint of
+    // a parallel table line within snapRadius * 1.5, without
+    // shortening the line back across a perpendicular it crossed.
+    final crossedAxes = [
+      for (final m in perpendiculars) axisOf(m.start),
+    ];
+    for (var i = 0; i < 2; i++) {
+      if (pegged.contains(i)) continue;
+      final end = i == 0 ? line.start : line.end;
+      final other = i == 0 ? line.end : line.start;
+      final isLo = axisOf(end) <= axisOf(other);
+      double? bestAxis;
+      var bestDiff = snapRadius * 1.5;
+      for (final p in parallels) {
+        final pAxis = isLo
+            ? math.min(axisOf(p.start), axisOf(p.end))
+            : math.max(axisOf(p.start), axisOf(p.end));
+        final diff = (pAxis - axisOf(end)).abs();
+        if (diff <= bestDiff) {
+          bestDiff = diff;
+          bestAxis = pAxis;
+        }
+      }
+      if (bestAxis == null) continue;
+      final moved = withAxis(end, bestAxis);
+      if ((moved - other).distance < 8.0) continue;
+      final lo = math.min(axisOf(moved), axisOf(other));
+      final hi = math.max(axisOf(moved), axisOf(other));
+      final origLo = math.min(axisOf(end), axisOf(other));
+      final origHi = math.max(axisOf(end), axisOf(other));
+      final disconnects = crossedAxes.any((a) =>
+          (a >= origLo && a <= origHi) && (a < lo || a > hi));
+      if (disconnects) continue;
+      if (i == 0) {
+        line.start = moved;
+      } else {
+        line.end = moved;
+      }
+    }
+    return true;
+  }
+
   /// After a rect handle drag resized the table from [oldRect] to
   /// its new bounds, re-stretch every divider wall to wall keeping
   /// its relative position inside the rect.
@@ -2994,9 +3281,12 @@ class EditableShapesController {
   /// aligns magnetically, as before, and never connects.
   bool snapNewShapeToNeighbors(EditableShape shape, {double snapRadius = 28.0}) {
     // Quick table first: a line drawn across an existing rect
-    // becomes its divider instead of hunting for a chevron tip.
+    // becomes its divider instead of hunting for a chevron tip;
+    // failing that, a line crossing / T-touching a perpendicular
+    // plain line forms a lines-only table with it.
     if (shape is EditableLine &&
-        _snapLineIntoTable(shape, snapRadius)) {
+        (_snapLineIntoTable(shape, snapRadius) ||
+            _snapLineIntoLineTable(shape, snapRadius))) {
       return true;
     }
     if (shape is EditableChevron) {
@@ -3091,11 +3381,14 @@ class EditableShapesController {
     final link = target?.linkId;
     if (_isTableLink(link)) {
       // Removing the table rect removes its dividers with it;
-      // removing one divider removes only that row/column.
+      // removing one divider / lines-only table line removes only
+      // that line. A lines-only table left with a single line is
+      // no longer a table: its link is cleared below.
       if (target is EditableRect) {
         shapes.removeWhere((s) => s.linkId == link);
       } else {
         shapes.removeWhere((s) => s.id == id);
+        _clearSoloLineTableLink(link);
       }
     } else {
       shapes.removeWhere(
@@ -3116,14 +3409,33 @@ class EditableShapesController {
     }
   }
 
+  /// A lines-only table reduced to one remaining line is just a
+  /// plain line again: clear its dangling table link. (A rect
+  /// left alone keeps its link, so the next divider reuses it.)
+  void _clearSoloLineTableLink(String? link) {
+    if (!_isLinesOnlyTableLink(link)) return;
+    final lines = _tableLines(link!);
+    if (lines.length == 1) lines.single.linkId = null;
+  }
+
   /// If a table rect was erased, its dividers become plain lines
-  /// again instead of keeping a dangling table link.
+  /// again instead of keeping a dangling table link. Erasing
+  /// lines of a lines-only table down to one clears that last
+  /// line's link the same way.
   void _clearOrphanTableLinks(List<EditableShape> removed) {
-    for (final s in removed) {
-      if (s is EditableRect && _isTableLink(s.linkId)) {
-        for (final line in _tableLines(s.linkId!)) {
+    final links = <String>{
+      for (final s in removed)
+        if (_isTableLink(s.linkId)) s.linkId!,
+    };
+    for (final link in links) {
+      final rectErased =
+          removed.any((s) => s is EditableRect && s.linkId == link);
+      if (rectErased) {
+        for (final line in _tableLines(link)) {
           line.linkId = null;
         }
+      } else {
+        _clearSoloLineTableLink(link);
       }
     }
   }
@@ -3524,12 +3836,15 @@ class EditableShapesController {
     final shape = selectedShape;
     if (shape == null) return false;
     // Table group snapshot before the first modification of this
-    // drag, so rect + dividers undo as one edit.
+    // drag, so the whole block (rect + dividers, or every line of
+    // a lines-only table) undoes as one edit via extraEdits. A
+    // divider sliding inside its rect is a group of one here and
+    // needs no snapshot beyond its own before-json.
     if (_beforeGroupJson == null) {
-      final tableRect = _tableRectOf(shape);
-      if (tableRect != null) {
+      final group = _tableGroupOf(shape);
+      if (group.length > 1) {
         _beforeGroupJson = {
-          for (final g in _tableGroupOf(tableRect)) g.id: g.toJson(),
+          for (final g in group) g.id: g.toJson(),
         };
       }
     }
@@ -3570,7 +3885,42 @@ class EditableShapesController {
             : Offset(target.dx.clamp(r.left + 2, r.right - 2).toDouble(),
                 dragged.dy);
       }
-      lastSnap = wall == null || target == snap.point
+      // Lines-only table handle: the endpoint only lengthens /
+      // shortens its line along its own axis, never tilts it and
+      // never flips it past the other endpoint. The other lines
+      // of the block do not move.
+      var axisConstrained = false;
+      if (shape is EditableLine &&
+          dividerRect == null &&
+          _isLinesOnlyTableLink(shape.linkId)) {
+        final horizontal = (shape.end.dy - shape.start.dy).abs() <=
+            (shape.end.dx - shape.start.dx).abs();
+        final dragged =
+            activeHandleIndex == 0 ? shape.start : shape.end;
+        final other = activeHandleIndex == 0 ? shape.end : shape.start;
+        final minLength =
+            math.min(8.0, (dragged - other).distance);
+        if (horizontal) {
+          var x = target.dx;
+          if (dragged.dx > other.dx) {
+            x = math.max(x, other.dx + minLength);
+          } else if (dragged.dx < other.dx) {
+            x = math.min(x, other.dx - minLength);
+          }
+          target = Offset(x, other.dy);
+        } else {
+          var y = target.dy;
+          if (dragged.dy > other.dy) {
+            y = math.max(y, other.dy + minLength);
+          } else if (dragged.dy < other.dy) {
+            y = math.min(y, other.dy - minLength);
+          }
+          target = Offset(other.dx, y);
+        }
+        axisConstrained = true;
+      }
+      lastSnap = (wall == null && !axisConstrained) ||
+              target == snap.point
           ? snap
           : SnapResult(target, SnapKind.none);
       final partner = partnerOf(shape);
@@ -3721,7 +4071,9 @@ class EditableShapesController {
       // stays glued to the shaft end frame after frame.
       var rawDelta = delta - _lastBodySnapCorrection;
       final wall = pageBounds;
-      // Table body drag: rect moves its whole group; a divider
+      // Table body drag: the rect moves its whole group and any
+      // line of a lines-only table moves its whole block (both
+      // clamped as one against the A4 walls below); a divider
       // slides only on its perpendicular axis, clamped inside the
       // rect, staying glued wall to wall.
       final tableGroup = _tableGroupOf(shape);
@@ -3807,9 +4159,15 @@ class EditableShapesController {
       var appliedCorrection = bestCorrection;
       if (bestSnap != null && appliedCorrection != null) {
         if (wall != null) {
+          // Whole block, not just the grabbed line: the magnetic
+          // correction must not push another table line (or the
+          // rect's dividers) through the A4 wall.
           var combined = shape.bounds;
           final p = partnerOf(shape);
           if (p != null) combined = combined.expandToInclude(p.bounds);
+          for (final g in tableGroup) {
+            combined = combined.expandToInclude(g.bounds);
+          }
           appliedCorrection =
               clampDeltaToPage(combined, appliedCorrection, wall);
         }
@@ -4009,9 +4367,10 @@ class EditableShapesController {
   /// Paints shape bodies + selection handles + snap ring.
   ///
   /// With [onlySelectedAndPartner] (whiteboard live layer) only the
-  /// selected shape and its linked partner are painted: during a drag the
-  /// dry layer skips exactly those two, so the moving arrow is painted
-  /// once per frame in the live layer and the dry ink is never repainted.
+  /// selected shape's drag group is painted (arrow pair, rect table
+  /// or lines-only table block): during a drag the dry layer skips
+  /// exactly that group, so the moving shapes are painted once per
+  /// frame in the live layer and the dry ink is never repainted.
   /// The A4 shapes layer leaves it off and paints every shape (still
   /// without touching the dry ink layer underneath).
   void paintOverlay(
