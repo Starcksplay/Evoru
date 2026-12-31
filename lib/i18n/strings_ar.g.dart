@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$ar extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'المس مرة واحدة، ثم المس واسحب بإصبع واحد للتحديد الحر الفوري';
 	@override String get squareLineCapsTitle => 'أطراف مربعة للخطوط والأشكال';
 	@override String get squareLineCapsSubtitle => 'استخدام أطراف وزوايا مربعة بزاوية 90° في الخطوط والأشكال والجداول الجديدة';
+	@override String get laserFadeTitle => 'مدة بقاء الليزر';
+	@override String get laserFadeSubtitle => 'كم يبقى خط الليزر قبل أن يبدأ بالاختفاء';
 	@override String get recolorPenAutoOpenColorBarTitle => 'فتح شريط الألوان تلقائيًا عند استخدام فرشاة تغيير اللون';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'عند التعطيل، يتم تفعيل الفرشاة دون فتح اللوحة لاختيار اللون من زر الألوان';
 	@override String get whiteboardScreenConstantInkTitle => 'حجم حبر متكيف مع التكبير في السبورة اللانهائية';

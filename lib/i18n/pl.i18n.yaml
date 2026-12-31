@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Dotknij raz, a następnie dotknij i przeciągnij jednym palcem, aby włączyć szybkie lasso"
     squareLineCapsTitle: "Kwadratowe zakończenia linii i kształtów"
     squareLineCapsSubtitle: "Używaj ostrych zakończeń i narożników 90° dla nowych linii, kształtów i tabel"
+    laserFadeTitle: "Czas wyświetlania lasera"
+    laserFadeSubtitle: "Jak długo linia lasera pozostaje, zanim zacznie znikać"
     recolorPenAutoOpenColorBarTitle: "Automatycznie otwieraj kolory przy pędzlu zmiany koloru"
     recolorPenAutoOpenColorBarSubtitle: "Gdy wyłączone, aktywuje pędzel bez otwierania palety, a kolor wybierzesz przyciskiem kolorów"
     whiteboardScreenConstantInkTitle: "Adaptacyjna grubość tuszu na nieskończonej tablicy"

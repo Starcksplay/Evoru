@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Tocca una volta, poi tocca e trascina con un dito per il lazo istantaneo"
     squareLineCapsTitle: "Estremità quadrate su linee e forme"
     squareLineCapsSubtitle: "Usa estremità e angoli netti a 90° su nuove linee, forme e tabelle"
+    laserFadeTitle: "Durata del laser"
+    laserFadeSubtitle: "Per quanto tempo il tratto laser resta prima di iniziare a scomparire"
     recolorPenAutoOpenColorBarTitle: "Apri automaticamente i colori con il pennello ricolora"
     recolorPenAutoOpenColorBarSubtitle: "Se disattivato, attiva il pennello senza aprire la tavolozza per scegliere i colori dal pulsante colori"
     whiteboardScreenConstantInkTitle: "Spessore inchiostro adattivo sulla lavagna infinita"

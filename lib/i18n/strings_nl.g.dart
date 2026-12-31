@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$nl extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Tik eenmaal en tik en sleep direct met één vinger voor directe lasso';
 	@override String get squareLineCapsTitle => 'Rechte uiteinden op lijnen en vormen';
 	@override String get squareLineCapsSubtitle => 'Gebruik strakke 90°-uiteinden en -hoeken op nieuwe lijnen, vormen en tabellen';
+	@override String get laserFadeTitle => 'Lasertijd';
+	@override String get laserFadeSubtitle => 'Hoe lang de laserlijn blijft voordat deze begint te verdwijnen';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Kleuren automatisch openen bij omkleurpenselen';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Indien uitgeschakeld wordt het penseel geactiveerd zonder het palet te openen en kies je kleuren via de kleurknop';
 	@override String get whiteboardScreenConstantInkTitle => 'Adaptieve inktdikte op oneindig whiteboard';

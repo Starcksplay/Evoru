@@ -539,6 +539,8 @@ evoru:
     mirrorShapeHandlesSubtitle: "Al estirar una punta de la flecha o un costado de la parábola, el otro lado se mueve igual. Apagado: cada handle se mueve solo"
     squareLineCapsTitle: "Puntas cuadradas en líneas y formas"
     squareLineCapsSubtitle: "Usa puntas cuadradas y esquinas limpias a 90° en nuevas líneas, formas y tablas"
+    laserFadeTitle: "Tiempo del láser"
+    laserFadeSubtitle: "Cuánto tiempo queda el trazo del láser antes de empezar a desaparecer"
     recolorPenAutoOpenColorBarTitle: "Abrir colores automáticamente al usar el pincel cambiador"
     recolorPenAutoOpenColorBarSubtitle: "Si está desactivado, seleccionás el pincel sin abrir la paleta y cambiás el color desde el botón de colores"
     whiteboardScreenConstantInkTitle: "Grosor adaptativo al zoom en pizarra infinita"

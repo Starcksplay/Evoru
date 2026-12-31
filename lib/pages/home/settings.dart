@@ -370,6 +370,20 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.flip_rounded,
                   pref: stows.evoruMirrorShapeHandles,
                 ),
+                SettingsSelection(
+                  title: t.evoru.settings.laserFadeTitle,
+                  subtitle: t.evoru.settings.laserFadeSubtitle,
+                  icon: Icons.highlight_alt_rounded,
+                  pref: stows.evoruLaserFadeDelayMs,
+                  optionsWidth: 56,
+                  options: const [
+                    ToggleButtonsOption(500, Text('0.5s')),
+                    ToggleButtonsOption(1000, Text('1s')),
+                    ToggleButtonsOption(2000, Text('2s')),
+                    ToggleButtonsOption(3000, Text('3s')),
+                    ToggleButtonsOption(5000, Text('5s')),
+                  ],
+                ),
                 SettingsSwitch(
                   title: t.evoru.settings.squareLineCapsTitle,
                   subtitle: t.evoru.settings.squareLineCapsSubtitle,
@@ -717,9 +731,20 @@ class _SettingsPageState extends State<SettingsPage> {
                   pref: stows.evoruAutoUpdateNotifications,
                   afterChange: (enabled) => EvoruUpdater.configureUpdateNotifier(
                     isBetaBuild: kEvoruBetaBuild,
-                    receiveBetaUpdates:
-                        kEvoruBetaBuild && stows.evoruReceiveBetaUpdates.value,
+                    receiveBetaUpdates: stows.evoruReceiveBetaUpdates.value,
                     enabled: enabled,
+                  ),
+                ),
+                SettingsSwitch(
+                  title: t.evoru.settings.receiveBetaUpdatesTitle,
+                  subtitle: t.evoru.settings.receiveBetaUpdatesSubtitle,
+                  icon: Icons.new_releases_outlined,
+                  pref: stows.evoruReceiveBetaUpdates,
+                  afterChange: (receiveBeta) =>
+                      EvoruUpdater.configureUpdateNotifier(
+                    isBetaBuild: kEvoruBetaBuild,
+                    receiveBetaUpdates: receiveBeta,
+                    enabled: stows.evoruAutoUpdateNotifications.value,
                   ),
                 ),
                 if (kEvoruBetaBuild) ...[
@@ -732,18 +757,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     icon: Icons.science_outlined,
                     pref: stows.evoruExperimentalPenTuning,
                     afterChange: (_) => Pen.refreshActivePenOptions(),
-                  ),
-                  SettingsSwitch(
-                    title: t.evoru.settings.receiveBetaUpdatesTitle,
-                    subtitle: t.evoru.settings.receiveBetaUpdatesSubtitle,
-                    icon: Icons.new_releases_outlined,
-                    pref: stows.evoruReceiveBetaUpdates,
-                    afterChange: (receiveBeta) =>
-                        EvoruUpdater.configureUpdateNotifier(
-                      isBetaBuild: kEvoruBetaBuild,
-                      receiveBetaUpdates: receiveBeta,
-                      enabled: stows.evoruAutoUpdateNotifications.value,
-                    ),
                   ),
                 ],
                 const Divider(height: 24),

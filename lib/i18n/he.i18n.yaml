@@ -541,6 +541,8 @@ evoru:
     mirrorShapeHandlesSubtitle: "גרירת קצה אחד של החץ או צד אחד של הפרבולה מזיזה גם את הצד השני. כבוי: כל ידית זזה לבד"
     squareLineCapsTitle: "קצוות מרובעים בקווים וצורות"
     squareLineCapsSubtitle: "שימוש בקצוות ופינות חדות של 90° בקווים, צורות וטבלאות חדשים"
+    laserFadeTitle: "זמן הלייזר"
+    laserFadeSubtitle: "כמה זמן קו הלייזר נשאר לפני שהוא מתחיל להיעלם"
     recolorPenAutoOpenColorBarTitle: "פתיחה אוטומטית של צבעים במברשת שינוי צבע"
     recolorPenAutoOpenColorBarSubtitle: "כשכבוי, מפעיל את המברשת ללא פתיחת הפלטה לבחירת צבע מכפתור הצבעים"
     whiteboardScreenConstantInkTitle: "עובי דיו מותאם בלוח אינסופי"

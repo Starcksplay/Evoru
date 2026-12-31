@@ -70,8 +70,7 @@ class _HomePageState extends State<HomePage> {
       stows.evoruLastDismissedUpdateTag.waitUntilRead(),
     ]);
 
-    final includeBeta =
-        kEvoruBetaBuild && stows.evoruReceiveBetaUpdates.value;
+    final includeBeta = stows.evoruReceiveBetaUpdates.value;
     final notificationsEnabled = stows.evoruAutoUpdateNotifications.value;
 
     // Configure native Android WorkManager background notifier (non-blocking)
@@ -117,8 +116,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _handleOpenFromUpdateNotification() {
-    final includeBeta =
-        kEvoruBetaBuild && stows.evoruReceiveBetaUpdates.value;
+    final includeBeta = stows.evoruReceiveBetaUpdates.value;
     _openUpdateFromNotification(includeBeta: includeBeta);
   }
 

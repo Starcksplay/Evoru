@@ -561,6 +561,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Ukitu behin, gero ukitu eta arrastatu hatz batekin berehalako lazorako"
     squareLineCapsTitle: "Mutur karratuak lerro eta formetan"
     squareLineCapsSubtitle: "Erabili 90°-ko mutur eta izkina karratu garbiak lerro, forma eta taula berrietan"
+    laserFadeTitle: "Laseraren iraupena"
+    laserFadeSubtitle: "Zenbat denbora geratzen den laser-marrazkia desagertzen hasi aurretik"
     recolorPenAutoOpenColorBarTitle: "Ireki koloreak automatikoki kolorez aldatzeko pintzelarekin"
     recolorPenAutoOpenColorBarSubtitle: "Desgaituta dagoenean, pintzela paleta ireki gabe aktibatzen du kolore-botoitik aukeratzeko"
     whiteboardScreenConstantInkTitle: "Tinta-tamaina moldakorra arbel infinituan"

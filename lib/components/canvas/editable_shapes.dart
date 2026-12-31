@@ -34,6 +34,13 @@ abstract class EditableShape {
   /// with a line drawn later into an arrow (5-second window).
   DateTime? createdAt;
 
+  /// Two-piece arrow link: a shaft [EditableLine] and a head
+  /// [EditableChevron] sharing a linkId are connected at the joint
+  /// (line.end == chevron.tip). Null = standalone shape. Persisted as
+  /// 'link' so the connection survives save/load; older versions ignore
+  /// the unknown key and just see a line and a chevron.
+  String? linkId;
+
   EditableShape({
     required this.id,
     required this.color,
@@ -167,7 +174,7 @@ abstract class EditableShape {
           strokeWidth: strokeWidth,
           squareCaps: squareCaps,
           isArrow: json['isArrow'] == true,
-        );
+        )..linkId = json['link'] as String?;
       case 'rect':
         return EditableRect(
           id: id,
@@ -219,7 +226,7 @@ abstract class EditableShape {
           color: color,
           strokeWidth: strokeWidth,
           squareCaps: squareCaps,
-        );
+        )..linkId = json['link'] as String?;
       case 'arrow':
         return EditableArrow(
           id: id,
@@ -518,7 +525,17 @@ class EditableLine extends EditableShape {
       ..strokeMiterLimit = EditableShape.defaultMiterLimit
       ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
       ..strokeJoin = squareCaps ? StrokeJoin.miter : StrokeJoin.round;
-    canvas.drawLine(start, end, paint);
+    var drawEnd = end;
+    if (linkId != null && squareCaps) {
+      final d = end - start;
+      final len = d.distance;
+      if (len > 1e-6) {
+        final u = d / len;
+        final retract = math.min(strokeWidth * 0.55, len * 0.4);
+        drawEnd = end - u * retract;
+      }
+    }
+    canvas.drawLine(start, drawEnd, paint);
   }
 
   @override
@@ -529,6 +546,7 @@ class EditableLine extends EditableShape {
         'strokeWidth': strokeWidth,
         if (squareCaps) 'squareCaps': true,
         if (isArrow) 'isArrow': true,
+        if (linkId != null) 'link': linkId,
         'x1': start.dx,
         'y1': start.dy,
         'x2': end.dx,
@@ -945,6 +963,7 @@ class EditableChevron extends EditableShape {
         'color': color.value,
         'strokeWidth': strokeWidth,
         if (squareCaps) 'squareCaps': true,
+        if (linkId != null) 'link': linkId,
         'ax1': arm1.dx,
         'ay1': arm1.dy,
         'tx': tip.dx,
@@ -1303,33 +1322,44 @@ class EditableParabola extends EditableCurveShape {
     required Color color,
     required double strokeWidth,
     bool squareCaps = false,
+    bool rectifyAxis = true,
   }) {
-    // Always symmetric: lengthen the short side to the long side.
+    // Straightened + always symmetric. The old version kept the raw
+    // first->last chord as the axis, so noisy endpoints tilted the
+    // whole parabola ("salen torcidas"). Now the axis is rectified to
+    // the nearest clean direction (horizontal/vertical) when the
+    // drawn chord is within ~25 degrees of it, the apex stays where
+    // it was drawn, endpoints land at the same height, and the short
+    // side is lengthened to match the long side.
     final apexPt = EditableCurveShape.apexOf(points);
-    final axis = points.last - points.first;
-    final axisLen = axis.distance;
-    var leftPt = points.first;
-    var rightPt = points.last;
-    if (axisLen > 1e-6) {
-      final u = axis / axisLen;
-      final perp = Offset(-u.dy, u.dx);
-      double sOf(Offset q) =>
-          (q - points.first).dx * u.dx + (q - points.first).dy * u.dy;
-      double vOf(Offset q) =>
-          (q - points.first).dx * perp.dx + (q - points.first).dy * perp.dy;
-      final apexS = sOf(apexPt);
-      final half = math.max(apexS, axisLen - apexS);
-      final endV = math.max(vOf(leftPt), vOf(rightPt)) ==
-              vOf(leftPt)
-          ? vOf(leftPt)
-          : vOf(rightPt);
-      // Endpoint height: the farther-from-apex side's height.
-      final longEndV =
-          apexS >= axisLen - apexS ? vOf(leftPt) : vOf(rightPt);
-      final v = longEndV == 0 ? endV : longEndV;
-      leftPt = points.first + u * (apexS - half) + perp * v;
-      rightPt = points.first + u * (apexS + half) + perp * v;
+    final chord = points.last - points.first;
+    var u = chord.distance <= 1e-6
+        ? const Offset(1, 0)
+        : chord / chord.distance;
+    if (rectifyAxis) {
+      final angle = math.atan2(u.dy.abs(), u.dx.abs());
+      if (angle <= 25.0 * math.pi / 180.0) {
+        u = Offset(u.dx < 0 ? -1 : 1, 0);
+      } else if (angle >= 65.0 * math.pi / 180.0) {
+        u = Offset(0, u.dy < 0 ? -1 : 1);
+      }
+      // Between 25 and 65 degrees the tilt looks intentional: keep it.
     }
+    final perp = Offset(-u.dy, u.dx);
+    double along(Offset q) =>
+        (q - apexPt).dx * u.dx + (q - apexPt).dy * u.dy;
+    double across(Offset q) =>
+        (q - apexPt).dx * perp.dx + (q - apexPt).dy * perp.dy;
+    final half = math.max(along(points.first).abs(),
+        along(points.last).abs());
+    // Endpoint height from the farther side, so the short side is
+    // lengthened up to the long side instead of shrinking the curve.
+    final endAcross = across(points.first).abs() >=
+            across(points.last).abs()
+        ? across(points.first)
+        : across(points.last);
+    final leftPt = apexPt - u * half + perp * endAcross;
+    final rightPt = apexPt + u * half + perp * endAcross;
     return EditableParabola(
       id: id,
       left: leftPt,
@@ -1601,6 +1631,40 @@ class EditableSine extends EditableCurveShape {
 }
 
 
+
+/// Splits a canonical [EditableArrow] into its two separate, connected
+/// pieces: shaft line + chevron head, joined at the tip. This is the
+/// only way arrows are created now: a '<' alone stays a chevron, and an
+/// arrow is literally those two editable shapes linked together.
+/// The chevron keeps the arrow's id so existing history ops that
+/// add/remove by that id keep working (removeById drops both pieces).
+(EditableLine, EditableChevron) arrowPieces(EditableArrow arrow) {
+  final (w1, w2) = arrow.wings;
+  final link = 'link_${arrow.id}';
+  final shaft = EditableLine(
+    id: '${arrow.id}_shaft',
+    start: arrow.tail,
+    end: arrow.tip,
+    color: arrow.color,
+    strokeWidth: arrow.strokeWidth,
+    squareCaps: arrow.squareCaps,
+  )
+    ..linkId = link
+    ..createdAt = arrow.createdAt;
+  final head = EditableChevron(
+    id: arrow.id,
+    arm1: w1,
+    tip: arrow.tip,
+    arm2: w2,
+    color: arrow.color,
+    strokeWidth: arrow.strokeWidth,
+    squareCaps: arrow.squareCaps,
+  )
+    ..linkId = link
+    ..createdAt = arrow.createdAt;
+  return (shaft, head);
+}
+
 class EditableShapesController {
   final List<EditableShape> shapes = [];
 
@@ -1617,6 +1681,10 @@ class EditableShapesController {
 
   Map<String, dynamic>? _beforeEditJson;
   bool _didModifyInDrag = false;
+
+  // Double-tap on a two-piece arrow joint disconnects the pieces.
+  DateTime? _lastJointTapAt;
+  Offset? _lastJointTapPos;
 
   bool get isInteracting => activeHandleIndex != null || isDraggingBody;
 
@@ -1653,11 +1721,68 @@ class EditableShapesController {
   }
 
   // --- HELPERS PARA UNDO / REDO Y GOMA ---
-  void addShape(EditableShape shape) {
+  /// Adds [shape]. An [EditableArrow] is never stored as one piece:
+  /// it is split into a linked shaft line + chevron head (see
+  /// [arrowPieces]) and the head becomes the selection. Returns the
+  /// shape that represents the addition (the head for arrows).
+  EditableShape addShape(EditableShape shape) {
+    if (shape is EditableArrow) {
+      shape.createdAt ??= DateTime.now();
+      final (shaft, head) = arrowPieces(shape);
+      for (final piece in [shaft, head]) {
+        if (!shapes.any((s) => s.id == piece.id)) shapes.add(piece);
+      }
+      selectedShape = head;
+      return head;
+    }
     if (!shapes.any((s) => s.id == shape.id)) {
       shape.createdAt ??= DateTime.now();
       shapes.add(shape);
     }
+    return shape;
+  }
+
+  /// The other piece of a two-piece arrow, or null if standalone.
+  EditableShape? partnerOf(EditableShape shape) {
+    final link = shape.linkId;
+    if (link == null) return null;
+    for (final s in shapes) {
+      if (s.id != shape.id && s.linkId == link) return s;
+    }
+    return null;
+  }
+
+  /// Joint point of a linked piece (line end / chevron tip).
+  static Offset? jointOf(EditableShape shape) => switch (shape) {
+        EditableChevron(:final tip) => tip,
+        EditableLine(:final end) => end,
+        _ => null,
+      };
+
+  /// Connects [shaft] and [head] into a two-piece arrow: the shaft end
+  /// is aligned to the head tip and both share a linkId.
+  void linkArrowPieces(EditableLine shaft, EditableChevron head) {
+    final link = 'link_${head.id}';
+    shaft
+      ..end = head.tip
+      ..linkId = link;
+    head.linkId = link;
+  }
+
+  /// Disconnects a two-piece arrow. Only called from the double-tap
+  /// gesture on the joint; dragging never disconnects.
+  bool unlinkArrowPieces(EditableShape shape) {
+    final partner = partnerOf(shape);
+    if (partner == null) return false;
+    shape.linkId = null;
+    partner.linkId = null;
+    return true;
+  }
+
+  bool _withinLinkWindow(EditableShape other) {
+    final at = other.createdAt;
+    if (at == null) return false; // loaded/old ink never auto-links
+    return DateTime.now().difference(at) <= const Duration(seconds: 5);
   }
 
   /// Connects a freshly drawn [parabola] to an existing parabola that
@@ -1754,6 +1879,26 @@ class EditableShapesController {
       }
       if (bestTarget != null) {
         shape.translate(bestTarget - shape.tip);
+        // '<' drawn right after a line, touching its end (or start): connect the
+        // two pieces. An old line never grabs a new '<' (5 s window).
+        for (final other in shapes) {
+          if (other is EditableLine &&
+              !other.isArrow &&
+              other.linkId == null &&
+              _withinLinkWindow(other)) {
+            if ((other.end - shape.tip).distance < 1.0) {
+              linkArrowPieces(other, shape);
+              break;
+            } else if ((other.start - shape.tip).distance < 1.0) {
+              final oldEnd = other.end;
+              other
+                ..start = oldEnd
+                ..end = shape.tip;
+              linkArrowPieces(other, shape);
+              break;
+            }
+          }
+        }
         return true;
       }
     } else if (shape is EditableLine) {
@@ -1766,9 +1911,19 @@ class EditableShapesController {
           if (dEnd <= snapRadius && dEnd <= dStart) {
             shape.end = other.tip;
             snapped = true;
+            if (other.linkId == null && _withinLinkWindow(other)) {
+              linkArrowPieces(shape, other);
+            }
           } else if (dStart <= snapRadius) {
-            shape.start = other.tip;
+            // Shaft drawn tip-first: flip so end is the joint.
+            final tail = shape.end;
+            shape
+              ..start = tail
+              ..end = other.tip;
             snapped = true;
+            if (other.linkId == null && _withinLinkWindow(other)) {
+              linkArrowPieces(shape, other);
+            }
           }
         }
       }
@@ -1784,7 +1939,15 @@ class EditableShapesController {
       isDraggingBody = false;
     }
     final before = shapes.length;
-    shapes.removeWhere((s) => s.id == id);
+    // Removing one piece of a two-piece arrow removes both, so undo of
+    // an arrow creation (recorded under the head id) leaves no orphan
+    // shaft behind.
+    EditableShape? target;
+    for (final s in shapes) {
+      if (s.id == id) { target = s; break; }
+    }
+    final link = target?.linkId;
+    shapes.removeWhere((s) => s.id == id || (link != null && s.linkId == link));
     return shapes.length != before;
   }
 
@@ -1885,7 +2048,99 @@ class EditableShapesController {
     _didModifyInDrag = false;
   }
 
-  bool onPointerDown(Offset worldPos, double zoom, PointerDeviceKind kind) {
+  /// [drawingTool] = a pen-like tool is active: drawing wins over
+  /// grabbing shapes. Only an explicit, precise touch on a handle of
+  /// the already-selected shape grabs it; touching near (or on) any
+  /// other shape just starts a new stroke. This stops the shaft of a
+  /// new arrow from selecting/moving the head it is drawn next to.
+  /// With the Select tool (or finger while finger-drawing is off)
+  /// [drawingTool] is false and shapes grab as before.
+  bool onPointerDown(
+    Offset worldPos,
+    double zoom,
+    PointerDeviceKind kind, {
+    bool drawingTool = false,
+  }) {
+    // Double-tap on the joint of a two-piece arrow disconnects the
+    // head from the shaft. This is the ONLY way to disconnect:
+    // dragging a piece always keeps the connection.
+    final jointTol = 28.0 / zoom;
+    for (final s in shapes) {
+      if (s.linkId == null) continue;
+      final joint = jointOf(s);
+      if (joint == null || (worldPos - joint).distance > jointTol) continue;
+      final now = DateTime.now();
+      final isDoubleTap = _lastJointTapAt != null &&
+          now.difference(_lastJointTapAt!) <=
+              const Duration(milliseconds: 450) &&
+          _lastJointTapPos != null &&
+          (worldPos - _lastJointTapPos!).distance <= jointTol;
+      _lastJointTapAt = now;
+      _lastJointTapPos = worldPos;
+      if (isDoubleTap) {
+        _lastJointTapAt = null;
+        _lastJointTapPos = null;
+        _beforeEditJson = s.toJson();
+        unlinkArrowPieces(s);
+        selectedShape = s;
+        activeHandleIndex = null;
+        isDraggingBody = false;
+        lastSnap = null;
+        _didModifyInDrag = true;
+        return true;
+      }
+      break;
+    }
+    if (drawingTool) {
+      final sel = selectedShape;
+      if (sel != null) {
+        final explicitTol = 18.0 / zoom;
+        final hs = sel.handles;
+        for (int i = 0; i < hs.length; i++) {
+          if ((worldPos - hs[i]).distance <= explicitTol) {
+            activeHandleIndex = i;
+            isDraggingBody = false;
+            lastSnap = null;
+            _beforeEditJson = sel.toJson();
+            _didModifyInDrag = false;
+            return true;
+          }
+        }
+        final partner = partnerOf(sel);
+        if (sel is EditableChevron && partner is EditableLine) {
+          if ((worldPos - partner.start).distance <= explicitTol) {
+            selectedShape = partner;
+            activeHandleIndex = 0;
+            isDraggingBody = false;
+            lastSnap = null;
+            _beforeEditJson = partner.toJson();
+            _didModifyInDrag = false;
+            return true;
+          }
+        }
+        if (partner != null) {
+          final shaft = sel is EditableLine
+              ? sel
+              : (partner is EditableLine ? partner : null);
+          if (shaft != null && shaft.hitTestBody(worldPos, explicitTol)) {
+            activeHandleIndex = null;
+            isDraggingBody = true;
+            lastDragPos = worldPos;
+            lastSnap = null;
+            _beforeEditJson = sel.toJson();
+            _didModifyInDrag = false;
+            return true;
+          }
+        }
+      }
+      // Draw, don't grab: clear the selection so handles vanish and
+      // the new stroke starts cleanly next to existing shapes.
+      selectedShape = null;
+      activeHandleIndex = null;
+      isDraggingBody = false;
+      lastSnap = null;
+      return false;
+    }
     final isStylus = kind == PointerDeviceKind.stylus ||
         kind == PointerDeviceKind.invertedStylus;
     // Generous handle grab radius (screen px) for finger AND stylus:
@@ -1969,7 +2224,86 @@ class EditableShapesController {
         angleAnchor: anchor,
       );
       lastSnap = snap;
+      final partner = partnerOf(shape);
+      final jointBefore = jointOf(shape);
+      final shaftBefore = shape is EditableLine
+          ? shape
+          : (partner is EditableLine ? partner : null);
+      final headBefore = shape is EditableChevron
+          ? shape
+          : (partner is EditableChevron ? partner : null);
+      double? oldShaftAngle;
+      Offset? v1Before;
+      Offset? v2Before;
+      if (shaftBefore != null && headBefore != null) {
+        final vec = shaftBefore.end - shaftBefore.start;
+        if (vec.distance > 1e-6) {
+          oldShaftAngle = math.atan2(vec.dy, vec.dx);
+        }
+        v1Before = headBefore.arm1 - headBefore.tip;
+        v2Before = headBefore.arm2 - headBefore.tip;
+      }
+      Offset rotVec(Offset v, double a) {
+        final c = math.cos(a);
+        final s = math.sin(a);
+        return Offset(v.dx * c - v.dy * s, v.dx * s + v.dy * c);
+      }
+
       shape.moveHandle(activeHandleIndex!, snap.point, mirrorHandles: mirrorHandles);
+      // Two-piece arrow behaviors:
+      // 1) Tip/joint drag (head handle 1 or shaft handle 1): compass around
+      //    fixed shaft.start, rotating both wings cleanly by dAngle.
+      // 2) Tail drag (shaft handle 0): keep head.tip fixed and rotate both
+      //    wings around head.tip by shaft dAngle.
+      // 3) Wing drag with mirrorHandles ON: reflect opposite wing across shaft axis.
+      if (shaftBefore != null && headBefore != null) {
+        if (activeHandleIndex == 1 && jointBefore != null) {
+          final jointAfter = snap.point;
+          shaftBefore.end = jointAfter;
+          headBefore.tip = jointAfter;
+          final newVec = jointAfter - shaftBefore.start;
+          if (oldShaftAngle != null &&
+              newVec.distance > 1e-6 &&
+              v1Before != null &&
+              v2Before != null) {
+            final newAngle = math.atan2(newVec.dy, newVec.dx);
+            final dAngle = newAngle - oldShaftAngle;
+            headBefore.arm1 = jointAfter + rotVec(v1Before, dAngle);
+            headBefore.arm2 = jointAfter + rotVec(v2Before, dAngle);
+          } else if (v1Before != null && v2Before != null) {
+            headBefore.arm1 = jointAfter + v1Before;
+            headBefore.arm2 = jointAfter + v2Before;
+          }
+        } else if (shape is EditableLine && activeHandleIndex == 0) {
+          final newVec = shaftBefore.end - shaftBefore.start;
+          if (oldShaftAngle != null &&
+              newVec.distance > 1e-6 &&
+              v1Before != null &&
+              v2Before != null) {
+            final newAngle = math.atan2(newVec.dy, newVec.dx);
+            final dAngle = newAngle - oldShaftAngle;
+            headBefore.arm1 = headBefore.tip + rotVec(v1Before, dAngle);
+            headBefore.arm2 = headBefore.tip + rotVec(v2Before, dAngle);
+          }
+        } else if (shape is EditableChevron &&
+            mirrorHandles &&
+            (activeHandleIndex == 0 || activeHandleIndex == 2)) {
+          final axis = shaftBefore.end - shaftBefore.start;
+          final axisLen = axis.distance;
+          if (axisLen > 1e-6) {
+            final u = axis / axisLen;
+            final w =
+                (activeHandleIndex == 0 ? shape.arm1 : shape.arm2) - shape.tip;
+            final proj = w.dx * u.dx + w.dy * u.dy;
+            final mirrored = u * (2.0 * proj) - w;
+            if (activeHandleIndex == 0) {
+              shape.arm2 = shape.tip + mirrored;
+            } else {
+              shape.arm1 = shape.tip + mirrored;
+            }
+          }
+        }
+      }
       _didModifyInDrag = true;
       return true;
     }
@@ -1978,6 +2312,8 @@ class EditableShapesController {
       final delta = worldPos - lastDragPos!;
       if (delta.distance > 0.1) _didModifyInDrag = true;
       shape.translate(delta);
+      // Moving one piece of a two-piece arrow moves the other with it.
+      partnerOf(shape)?.translate(delta);
       lastDragPos = worldPos;
 
       if (shape is EditableLine) {
@@ -1989,6 +2325,7 @@ class EditableShapesController {
             allowEdgeSnap: false,
           );
           if (snap.kind == SnapKind.vertex) {
+            partnerOf(shape)?.translate(snap.point - pt);
             shape.translate(snap.point - pt);
             lastSnap = snap;
             break;
@@ -2002,6 +2339,7 @@ class EditableShapesController {
           allowEdgeSnap: false,
         );
         if (snap.kind == SnapKind.vertex) {
+          partnerOf(shape)?.translate(snap.point - shape.tip);
           shape.translate(snap.point - shape.tip);
           lastSnap = snap;
         }
@@ -2119,6 +2457,13 @@ class EditableShapesController {
       for (final h in sel.handles) {
         canvas.drawCircle(h, r, fill);
         canvas.drawCircle(h, r, ring);
+      }
+      if (sel is EditableChevron) {
+        final partner = partnerOf(sel);
+        if (partner is EditableLine) {
+          canvas.drawCircle(partner.start, r, fill);
+          canvas.drawCircle(partner.start, r, ring);
+        }
       }
     }
 

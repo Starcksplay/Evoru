@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "轻点一次后立即单指按住拖动即可触发临时套索"
     squareLineCapsTitle: "线条与图形使用直角端点"
     squareLineCapsSubtitle: "在新绘制的线条、图形和表格上使用利落的 90° 方形端点和拐角"
+    laserFadeTitle: "激光停留时间"
+    laserFadeSubtitle: "激光线条在开始消失前停留多久"
     recolorPenAutoOpenColorBarTitle: "使用改色笔刷时自动展开颜色栏"
     recolorPenAutoOpenColorBarSubtitle: "关闭后仅激活笔刷而不弹出调色板，可通过颜色按钮选色"
     whiteboardScreenConstantInkTitle: "无限白板自适应笔迹粗细"

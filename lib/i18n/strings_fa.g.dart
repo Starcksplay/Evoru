@@ -1065,6 +1065,8 @@ class _Translations$evoru$settings$fa extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'یک بار ضربه بزنید، سپس با یک انگشت ضربه بزنید و بکشید تا کمند فوری فعال شود';
 	@override String get squareLineCapsTitle => 'انتهای مربعی در خطوط و اشکال';
 	@override String get squareLineCapsSubtitle => 'استفاده از لبه‌ها و گوشه‌های تیز ۹۰ درجه در خطوط، اشکال و جدول‌های جدید';
+	@override String get laserFadeTitle => 'زمان ماندگاری لیزر';
+	@override String get laserFadeSubtitle => 'خط لیزر چه مدت می‌ماند پیش از آن‌که شروع به ناپدید شدن کند';
 	@override String get recolorPenAutoOpenColorBarTitle => 'باز شدن خودکار رنگ‌ها هنگام انتخاب قلم تغییر رنگ';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'در صورت غیرفعال بودن، قلم بدون باز کردن پالت فعال می‌شود و رنگ را از دکمه رنگ انتخاب می‌کنید';
 	@override String get whiteboardScreenConstantInkTitle => 'اندازه جوهر تطبیقی در تخته سفید بی‌نهایت';

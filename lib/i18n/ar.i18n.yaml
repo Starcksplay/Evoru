@@ -539,6 +539,8 @@ evoru:
     fingerTapDragLassoSubtitle: "المس مرة واحدة، ثم المس واسحب بإصبع واحد للتحديد الحر الفوري"
     squareLineCapsTitle: "أطراف مربعة للخطوط والأشكال"
     squareLineCapsSubtitle: "استخدام أطراف وزوايا مربعة بزاوية 90° في الخطوط والأشكال والجداول الجديدة"
+    laserFadeTitle: "مدة بقاء الليزر"
+    laserFadeSubtitle: "كم يبقى خط الليزر قبل أن يبدأ بالاختفاء"
     recolorPenAutoOpenColorBarTitle: "فتح شريط الألوان تلقائيًا عند استخدام فرشاة تغيير اللون"
     recolorPenAutoOpenColorBarSubtitle: "عند التعطيل، يتم تفعيل الفرشاة دون فتح اللوحة لاختيار اللون من زر الألوان"
     whiteboardScreenConstantInkTitle: "حجم حبر متكيف مع التكبير في السبورة اللانهائية"

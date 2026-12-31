@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$hu extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Koppints egyszer, majd koppints és húzd egy ujjal az azonnali lasszóhoz';
 	@override String get squareLineCapsTitle => 'Szögletes végek vonalakon és alakzatokon';
 	@override String get squareLineCapsSubtitle => 'Éles, 90°-os szögletes végek és sarkok használata új vonalaknál, alakzatoknál és táblázatoknál';
+	@override String get laserFadeTitle => 'Lézer megjelenítési ideje';
+	@override String get laserFadeSubtitle => 'Mennyi ideig marad a lézervonal, mielőtt eltűnni kezdene';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Színek automatikus megnyitása az átszínező ecsetnél';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Kikapcsolva a paletta megnyitása nélkül aktiválja az ecsetet, a színt pedig a színgombbal választhatod ki';
 	@override String get whiteboardScreenConstantInkTitle => 'Adaptív tintaméret a végtelen táblán';

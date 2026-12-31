@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Tapnite enkrat, nato tapnite in povlecite z enim prstom za takojšen laso"
     squareLineCapsTitle: "Kvadratni zaključki črt in oblik"
     squareLineCapsSubtitle: "Uporabi ostre 90° kvadratne zaključke in vogale pri novih črtah, oblikah in tabelah"
+    laserFadeTitle: "Čas laserja"
+    laserFadeSubtitle: "Kako dolgo ostane laserska črta, preden začne izginjati"
     recolorPenAutoOpenColorBarTitle: "Samodejno odpri barve ob uporabi čopiča za prebarvanje"
     recolorPenAutoOpenColorBarSubtitle: "Če je izklopljeno, aktivira čopič brez odpiranja palete in barvo izberete prek gumba za barve"
     whiteboardScreenConstantInkTitle: "Prilagodljiva debelina črnila na neskončni tabli"

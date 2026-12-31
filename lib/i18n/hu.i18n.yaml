@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Koppints egyszer, majd koppints és húzd egy ujjal az azonnali lasszóhoz"
     squareLineCapsTitle: "Szögletes végek vonalakon és alakzatokon"
     squareLineCapsSubtitle: "Éles, 90°-os szögletes végek és sarkok használata új vonalaknál, alakzatoknál és táblázatoknál"
+    laserFadeTitle: "Lézer megjelenítési ideje"
+    laserFadeSubtitle: "Mennyi ideig marad a lézervonal, mielőtt eltűnni kezdene"
     recolorPenAutoOpenColorBarTitle: "Színek automatikus megnyitása az átszínező ecsetnél"
     recolorPenAutoOpenColorBarSubtitle: "Kikapcsolva a paletta megnyitása nélkül aktiválja az ecsetet, a színt pedig a színgombbal választhatod ki"
     whiteboardScreenConstantInkTitle: "Adaptív tintaméret a végtelen táblán"

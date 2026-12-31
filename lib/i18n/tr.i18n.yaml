@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Anında kement için bir kez dokunun, ardından tek parmakla dokunup sürükleyin"
     squareLineCapsTitle: "Çizgi ve şekillerde kare uçlar"
     squareLineCapsSubtitle: "Yeni çizilen çizgi, şekil ve tablolarda keskin 90° kare uçlar ve köşeler kullan"
+    laserFadeTitle: "Lazer süresi"
+    laserFadeSubtitle: "Lazer çizgisinin kaybolmaya başlamadan önce ne kadar kaldığı"
     recolorPenAutoOpenColorBarTitle: "Renk değiştirme fırçasında renkleri otomatik aç"
     recolorPenAutoOpenColorBarSubtitle: "Kapalıyken paleti açmadan fırçayı etkinleştirir; rengi renk düğmesinden seçebilirsiniz"
     whiteboardScreenConstantInkTitle: "Sonsuz tahtada yakınlaştırmaya uyumlu mürekkep kalınlığı"

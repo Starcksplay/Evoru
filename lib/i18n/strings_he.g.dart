@@ -1069,6 +1069,8 @@ class _Translations$evoru$settings$he extends Translations$evoru$settings$en {
 	@override String get mirrorShapeHandlesSubtitle => 'גרירת קצה אחד של החץ או צד אחד של הפרבולה מזיזה גם את הצד השני. כבוי: כל ידית זזה לבד';
 	@override String get squareLineCapsTitle => 'קצוות מרובעים בקווים וצורות';
 	@override String get squareLineCapsSubtitle => 'שימוש בקצוות ופינות חדות של 90° בקווים, צורות וטבלאות חדשים';
+	@override String get laserFadeTitle => 'זמן הלייזר';
+	@override String get laserFadeSubtitle => 'כמה זמן קו הלייזר נשאר לפני שהוא מתחיל להיעלם';
 	@override String get recolorPenAutoOpenColorBarTitle => 'פתיחה אוטומטית של צבעים במברשת שינוי צבע';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'כשכבוי, מפעיל את המברשת ללא פתיחת הפלטה לבחירת צבע מכפתור הצבעים';
 	@override String get whiteboardScreenConstantInkTitle => 'עובי דיו מותאם בלוח אינסופי';

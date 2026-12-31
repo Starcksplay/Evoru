@@ -1066,6 +1066,8 @@ class _Translations$evoru$settings$eu extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Ukitu behin, gero ukitu eta arrastatu hatz batekin berehalako lazorako';
 	@override String get squareLineCapsTitle => 'Mutur karratuak lerro eta formetan';
 	@override String get squareLineCapsSubtitle => 'Erabili 90°-ko mutur eta izkina karratu garbiak lerro, forma eta taula berrietan';
+	@override String get laserFadeTitle => 'Laseraren iraupena';
+	@override String get laserFadeSubtitle => 'Zenbat denbora geratzen den laser-marrazkia desagertzen hasi aurretik';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Ireki koloreak automatikoki kolorez aldatzeko pintzelarekin';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Desgaituta dagoenean, pintzela paleta ireki gabe aktibatzen du kolore-botoitik aukeratzeko';
 	@override String get whiteboardScreenConstantInkTitle => 'Tinta-tamaina moldakorra arbel infinituan';

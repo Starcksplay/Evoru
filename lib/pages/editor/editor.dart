@@ -588,7 +588,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         _transformationController.value.approxScale,
       );
       shape = connectedShape;
-      controller.addShape(shape);
+      final added = controller.addShape(shape);
       if (removedParabola != null) {
         history.recordChange(
           HistoricShapeDelete(
@@ -598,8 +598,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         );
       }
       controller.beginLiveAdjustAfterSnap(
-        shape,
-        handleIndex: shape is EditableLine ? 1 : null,
+        added,
+        handleIndex: (added is EditableLine || added is EditableChevron) ? 1 : null,
       );
       _editingEditableShape = true;
       _editableShapePageIndex = dragPageIndex;
@@ -1300,7 +1300,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         (currentTool is Select && !Select.currentSelect.doneSelecting)) {
       if ((page.editableShapesController
               ..mirrorHandles = stows.evoruMirrorShapeHandles.value)
-          .onPointerDown(position, scale, kind)) {
+          .onPointerDown(position, scale, kind,
+              drawingTool: currentTool is Pen)) {
         _editingEditableShape = true;
         _editableShapePageIndex = dragPageIndex;
         _cancelHoldToSnap();
@@ -2053,7 +2054,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               );
               createPage(newStroke.pageIndex);
               ctrl.addShape(arrowShape);
-              ctrl.selectedShape = arrowShape;
+              ctrl.selectedShape ??= arrowShape;
               page.redrawStrokes();
               history.recordChange(
                 HistoricAdd(
@@ -2102,7 +2103,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               );
               createPage(newStroke.pageIndex);
               page.editableShapesController.addShape(arrowShape);
-              page.editableShapesController.selectedShape = arrowShape;
+              page.editableShapesController.selectedShape ??= arrowShape;
               page.redrawStrokes();
               history.recordChange(
                 HistoricDelete(strokes: removed, images: []),
@@ -2139,7 +2140,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               _transformationController.value.approxScale,
             );
             shape = connectedShape;
-            page.editableShapesController.addShape(shape);
+            final added = page.editableShapesController.addShape(shape);
             if (removedParabola != null) {
               history.recordChange(
                 HistoricShapeDelete(
@@ -2148,7 +2149,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 ),
               );
             }
-            page.editableShapesController.selectedShape = shape;
+            final isUnlinkedPiece = (added is EditableChevron ||
+                    (added is EditableLine && !added.isArrow)) &&
+                added.linkId == null;
+            page.editableShapesController.selectedShape =
+                isUnlinkedPiece ? null : added;
             page.redrawStrokes();
             history.recordChange(HistoricAdd(strokes: [newStroke], images: []));
             history.recordChange(

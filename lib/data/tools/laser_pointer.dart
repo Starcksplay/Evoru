@@ -5,6 +5,7 @@ import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/canvas/_stroke.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/list_extensions.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/_tool.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:sbn/tool_id.dart';
@@ -84,8 +85,12 @@ class LaserPointer extends Tool {
       ..markPolygonNeedsUpdating();
   }
 
+  /// How long the stroke stays fully visible before disappearing,
+  /// from the `evoruLaserFadeDelayMs` setting (default 2 s).
   @visibleForTesting
-  static const fadeOutDelay = Duration(seconds: 2);
+  static Duration get fadeOutDelay => Duration(
+    milliseconds: stows.evoruLaserFadeDelayMs.value.clamp(300, 5000).toInt(),
+  );
   @visibleForTesting
   static Future<void> fadeOutStroke({
     required LaserStroke stroke,
@@ -93,8 +98,10 @@ class LaserPointer extends Tool {
     required VoidCallback redrawPage,
     required void Function(LaserStroke) deleteStroke,
     @visibleForTesting Future<void> Function(Duration) wait = Future.delayed,
+    @visibleForTesting Duration? fadeDelay,
   }) async {
-    await wait(fadeOutDelay);
+    final initialDelay = fadeDelay ?? fadeOutDelay;
+    await wait(initialDelay);
 
     for (final delay in strokePointDelays) {
       await wait(delay);
@@ -109,7 +116,9 @@ class LaserPointer extends Tool {
         const waitTime = Duration(milliseconds: 100);
         while (isDrawing) await wait(waitTime);
         // now wait the normal delay before continuing
-        await wait(fadeOutDelay - waitTime);
+        await wait(
+          initialDelay > waitTime ? initialDelay - waitTime : Duration.zero,
+        );
       }
     }
 

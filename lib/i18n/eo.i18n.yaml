@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Frapetu unufoje, poste frapetu kaj trenu per unu fingro por tuja lazo"
     squareLineCapsTitle: "Kvadratitaj finoj ĉe linioj kaj formoj"
     squareLineCapsSubtitle: "Uzi netajn 90°-kvadratitajn finojn kaj angulojn ĉe novaj linioj, formoj kaj tabeloj"
+    laserFadeTitle: "Lasera malaperotempo"
+    laserFadeSubtitle: "Kiom longe la lasera streko restas antaŭ ol ĝi komencas malaperi"
     recolorPenAutoOpenColorBarTitle: "Aŭtomate malfermi kolorojn dum uzo de rekoloriga peniko"
     recolorPenAutoOpenColorBarSubtitle: "Kiam malŝaltita, aktivigas la penikon sen malfermi la paletron por elekti kolorojn per la kolorbutono"
     whiteboardScreenConstantInkTitle: "Adapta inkdikeco en senfina tabulo"

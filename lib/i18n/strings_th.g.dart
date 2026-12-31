@@ -1066,6 +1066,8 @@ class _Translations$evoru$settings$th extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'แตะหนึ่งครั้ง แล้วแตะค้างพร้อมลากด้วยนิ้วเดียวเพื่อใช้บ่วงบาศทันที';
 	@override String get squareLineCapsTitle => 'ปลายเหลี่ยมบนเส้นและรูปทรง';
 	@override String get squareLineCapsSubtitle => 'ใช้ปลายและมุมฉาก 90° ที่คมชัดสำหรับเส้น รูปทรง และตารางที่วาดใหม่';
+	@override String get laserFadeTitle => 'เวลาแสดงเลเซอร์';
+	@override String get laserFadeSubtitle => 'เส้นเลเซอร์อยู่ได้นานแค่ไหนก่อนเริ่มหายไป';
 	@override String get recolorPenAutoOpenColorBarTitle => 'เปิดแถบสีอัตโนมัติเมื่อใช้แปรงเปลี่ยนสี';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'เมื่อปิดไว้ จะเปิดใช้แปรงโดยไม่เปิดจานสี และเลือกสีได้จากปุ่มสี';
 	@override String get whiteboardScreenConstantInkTitle => 'ขนาดหมึกปรับตามซูมในไวท์บอร์ดไร้ขีดจำกัด';

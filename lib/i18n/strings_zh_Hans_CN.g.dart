@@ -1067,6 +1067,8 @@ class Translations$evoru$settings$zh_Hans_CN extends Translations$evoru$settings
 	@override String get fingerTapDragLassoSubtitle => '轻点一次后立即单指按住拖动即可触发临时套索';
 	@override String get squareLineCapsTitle => '线条与图形使用直角端点';
 	@override String get squareLineCapsSubtitle => '在新绘制的线条、图形和表格上使用利落的 90° 方形端点和拐角';
+	@override String get laserFadeTitle => '激光停留时间';
+	@override String get laserFadeSubtitle => '激光线条在开始消失前停留多久';
 	@override String get recolorPenAutoOpenColorBarTitle => '使用改色笔刷时自动展开颜色栏';
 	@override String get recolorPenAutoOpenColorBarSubtitle => '关闭后仅激活笔刷而不弹出调色板，可通过颜色按钮选色';
 	@override String get whiteboardScreenConstantInkTitle => '无限白板自适应笔迹粗细';

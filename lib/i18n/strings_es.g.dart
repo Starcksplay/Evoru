@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$es extends Translations$evoru$settings$en {
 	@override String get mirrorShapeHandlesSubtitle => 'Al estirar una punta de la flecha o un costado de la parábola, el otro lado se mueve igual. Apagado: cada handle se mueve solo';
 	@override String get squareLineCapsTitle => 'Puntas cuadradas en líneas y formas';
 	@override String get squareLineCapsSubtitle => 'Usa puntas cuadradas y esquinas limpias a 90° en nuevas líneas, formas y tablas';
+	@override String get laserFadeTitle => 'Tiempo del láser';
+	@override String get laserFadeSubtitle => 'Cuánto tiempo queda el trazo del láser antes de empezar a desaparecer';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Abrir colores automáticamente al usar el pincel cambiador';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Si está desactivado, seleccionás el pincel sin abrir la paleta y cambiás el color desde el botón de colores';
 	@override String get whiteboardScreenConstantInkTitle => 'Grosor adaptativo al zoom en pizarra infinita';

@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Tik eenmaal en tik en sleep direct met één vinger voor directe lasso"
     squareLineCapsTitle: "Rechte uiteinden op lijnen en vormen"
     squareLineCapsSubtitle: "Gebruik strakke 90°-uiteinden en -hoeken op nieuwe lijnen, vormen en tabellen"
+    laserFadeTitle: "Lasertijd"
+    laserFadeSubtitle: "Hoe lang de laserlijn blijft voordat deze begint te verdwijnen"
     recolorPenAutoOpenColorBarTitle: "Kleuren automatisch openen bij omkleurpenselen"
     recolorPenAutoOpenColorBarSubtitle: "Indien uitgeschakeld wordt het penseel geactiveerd zonder het palet te openen en kies je kleuren via de kleurknop"
     whiteboardScreenConstantInkTitle: "Adaptieve inktdikte op oneindig whiteboard"

@@ -129,6 +129,12 @@ class Stows {
     false,
     volatile: !_isOnMainIsolate,
   );
+  /// How long a laser stroke stays before it starts disappearing (ms).
+  final evoruLaserFadeDelayMs = PlainStow(
+    'evoruLaserFadeDelayMs',
+    2000,
+    volatile: !_isOnMainIsolate,
+  );
   /// Whiteboard mode: `'infinite'` (default) or `'a4'`.
   final evoruWhiteboardMode = PlainStow(
     'evoruWhiteboardMode',
@@ -180,10 +186,10 @@ class Stows {
     volatile: !_isOnMainIsolate,
   );
   /// Opt-in to receive pre-release / beta builds from GitHub Releases.
-  /// Defaults to `true` in Beta builds and `false` in Stable builds.
+  /// Defaults to `false` (OFF) in both Beta and Stable builds.
   final evoruReceiveBetaUpdates = PlainStow(
     'evoruReceiveBetaUpdates',
-    kEvoruBetaBuild,
+    false,
     volatile: !_isOnMainIsolate,
   );
   /// Enables periodic background notifications and silent startup popup for updates.

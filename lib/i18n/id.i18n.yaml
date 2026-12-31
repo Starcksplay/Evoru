@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Ketuk sekali, lalu ketuk dan seret dengan satu jari untuk laso instan"
     squareLineCapsTitle: "Ujung persegi pada garis dan bentuk"
     squareLineCapsSubtitle: "Gunakan ujung dan sudut persegi 90° yang tegas pada garis, bentuk, dan tabel baru"
+    laserFadeTitle: "Durasi laser"
+    laserFadeSubtitle: "Berapa lama goresan laser bertahan sebelum mulai menghilang"
     recolorPenAutoOpenColorBarTitle: "Buka warna otomatis saat memakai kuas ganti warna"
     recolorPenAutoOpenColorBarSubtitle: "Jika dinonaktifkan, mengaktifkan kuas tanpa membuka palet sehingga Anda dapat memilih warna dari tombol warna"
     whiteboardScreenConstantInkTitle: "Ukuran tinta adaptif di papan tulis tanpa batas"

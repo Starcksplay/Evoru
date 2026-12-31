@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$cs extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Klepněte jednou a ihned klepněte a táhněte jedním prstem pro okamžité laso';
 	@override String get squareLineCapsTitle => 'Hranaté konce čar a tvarů';
 	@override String get squareLineCapsSubtitle => 'Použít ostré 90° konce a rohy u nově nakreslených čar, tvarů a tabulek';
+	@override String get laserFadeTitle => 'Doba zobrazení laseru';
+	@override String get laserFadeSubtitle => 'Jak dlouho zůstane laserová čára, než začne mizet';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Automaticky otevřít barvy při použití štětce přebarvení';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Při vypnutí aktivuje štětec bez otevření palety a barvu vyberete tlačítkem barev';
 	@override String get whiteboardScreenConstantInkTitle => 'Adaptivní tloušťka inkoustu na nekonečné tabuli';

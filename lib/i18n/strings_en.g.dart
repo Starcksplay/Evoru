@@ -1928,6 +1928,8 @@ class Translations$evoru$settings$en {
 
 	/// en: 'Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables'
 	String get squareLineCapsSubtitle => 'Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables';
+	String get laserFadeTitle => 'Laser fade time';
+	String get laserFadeSubtitle => 'How long the laser stroke stays before it starts disappearing';
 
 	/// en: 'Auto-open colors when using recolor brush'
 	String get recolorPenAutoOpenColorBarTitle => 'Auto-open colors when using recolor brush';

@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$vi extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Chạm một lần, sau đó chạm và kéo bằng một ngón tay để kích hoạt thòng lọng tức thì';
 	@override String get squareLineCapsTitle => 'Đầu vuông cho đường kẻ và hình khối';
 	@override String get squareLineCapsSubtitle => 'Sử dụng đầu và góc vuông 90° sắc nét cho đường kẻ, hình khối và bảng mới';
+	@override String get laserFadeTitle => 'Thời gian laser';
+	@override String get laserFadeSubtitle => 'Nét laser tồn tại bao lâu trước khi bắt đầu biến mất';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Tự động mở bảng màu khi dùng cọ đổi màu';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Khi tắt, kích hoạt cọ mà không mở bảng màu để bạn chọn màu từ nút màu sắc';
 	@override String get whiteboardScreenConstantInkTitle => 'Độ dày mực thích ứng trên bảng trắng vô tận';

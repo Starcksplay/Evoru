@@ -541,6 +541,8 @@ evoru:
     mirrorShapeHandlesSubtitle: "Dragging one arrow wing tip or parabola side moves the other side too. Off: each handle moves on its own"
     squareLineCapsTitle: "Square caps on lines and shapes"
     squareLineCapsSubtitle: "Use crisp 90° square ends and corners on newly drawn lines, shapes, and tables"
+    laserFadeTitle: "Laser fade time"
+    laserFadeSubtitle: "How long the laser stroke stays before it starts disappearing"
     recolorPenAutoOpenColorBarTitle: "Auto-open colors when using recolor brush"
     recolorPenAutoOpenColorBarSubtitle: "When disabled, activates the brush without opening the palette so you can pick colors from the color button"
     whiteboardScreenConstantInkTitle: "Adaptive ink size in infinite whiteboard"

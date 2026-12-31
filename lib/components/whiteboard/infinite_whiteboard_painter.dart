@@ -9,6 +9,7 @@ import 'package:saber/components/canvas/editable_shapes.dart';
 import 'package:saber/components/whiteboard/infinite_whiteboard_model.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:saber/data/tools/highlighter.dart';
+import 'package:saber/data/tools/laser_pointer.dart';
 import 'package:saber/data/tools/select.dart';
 
 /// Per-cell `ui.Picture` cache for the `1024x1024` spatial hash grid.
@@ -484,6 +485,7 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
   InfiniteWhiteboardLivePainter({
     required this.getCamera,
     required this.getCurrentStroke,
+    this.getLaserStrokes,
     required this.getCurrentSelection,
     required this.editableShapesController,
     required this.getEraserCursorWorld,
@@ -495,6 +497,7 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
 
   final InfiniteCamera Function() getCamera;
   final Stroke? Function() getCurrentStroke;
+  final List<LaserStroke> Function()? getLaserStrokes;
   final SelectResult? Function() getCurrentSelection;
   final EditableShapesController editableShapesController;
   final Offset? Function() getEraserCursorWorld;
@@ -513,7 +516,9 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
     final activeSelection =
         (selection != null && selection.pageIndex != -1) ? selection : null;
 
+    final laserStrokes = getLaserStrokes?.call() ?? const <LaserStroke>[];
     if (currentStroke == null &&
+        laserStrokes.isEmpty &&
         activeSelection == null &&
         eraserCursor == null &&
         !hasSelectedShape) {
@@ -525,8 +530,34 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
     canvas.scale(camera.scale);
 
     // 1. Active stroke using lightweight livePreviewPath
-    if (currentStroke != null) {
+    if (currentStroke != null && currentStroke is LaserStroke) {
+      canvas.drawPath(
+        currentStroke.highQualityPath,
+        Paint()
+          ..color = currentStroke.color
+          ..maskFilter = MaskFilter.blur(
+              BlurStyle.solid, currentStroke.options.size * 0.4),
+      );
+      canvas.drawPath(currentStroke.innerPath,
+          Paint()..color = const Color(0xDDffffff));
+    } else if (currentStroke != null) {
       _drawLiveStroke(canvas, currentStroke, camera.scale);
+    }
+
+    // 1b. Ephemeral laser strokes over everything, in world space so
+    // they follow camera pan/zoom while fading. Never saved.
+    for (final laser in laserStrokes) {
+      canvas.drawPath(
+        laser.highQualityPath,
+        Paint()
+          ..color = laser.color
+          ..maskFilter =
+              MaskFilter.blur(BlurStyle.solid, laser.options.size * 0.4),
+      );
+      canvas.drawPath(
+        laser.innerPath,
+        Paint()..color = const Color(0xDDffffff),
+      );
     }
 
     // 2. Selection lasso + selected bounds

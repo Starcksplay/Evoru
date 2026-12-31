@@ -27,6 +27,7 @@ import 'package:saber/data/stylus_button_service.dart';
 import 'package:saber/data/tools/_tool.dart';
 import 'package:saber/data/tools/eraser.dart';
 import 'package:saber/data/tools/highlighter.dart';
+import 'package:saber/data/tools/laser_pointer.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:saber/data/tools/pencil.dart';
 import 'package:saber/data/tools/recolor_pen.dart';
@@ -80,6 +81,10 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   Tool _currentTool = Pen.currentPen;
   Tool _lastNonEraserTool = Pen.currentPen;
   Stroke? _currentStroke;
+
+  /// Ephemeral laser strokes: painted over the canvas, fade out, and
+  /// are NEVER added to _strokes, history, or the saved document.
+  final List<LaserStroke> _laserStrokes = [];
   final _CanvasRepaintNotifier _dryRepaint = _CanvasRepaintNotifier();
   final _CanvasRepaintNotifier _liveRepaint = _CanvasRepaintNotifier();
   final ValueNotifier<QuillStruct?> _dummyQuillFocus = ValueNotifier(null);
@@ -239,7 +244,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _gestureErasedShapes.clear();
     _fingerLassoDetector.reset();
     _cameraBeforeFingerLasso = null;
-    if (_currentStroke != null) {
+    if (_currentStroke != null || Pen.currentStroke is LaserStroke) {
       _currentStroke = null;
       Pen.currentStroke = null;
     }
@@ -538,7 +543,10 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           _maybeConnectParabola(shape);
       shape = connectedShape;
       _shapesController.addShape(shape);
-      _shapesController.selectedShape = shape;
+      _shapesController.selectedShape =
+          _shapesController.shapes.contains(shape)
+              ? shape
+              : _shapesController.selectedShape;
       _history.record(removedParabola == null
           ? AddShapeOp(shape)
           : CompositeOp(
@@ -938,13 +946,23 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   ) {
     _modifiedDuringGesture = false;
 
+    // 0. Laser pointer: ephemeral overlay stroke, never saved.
+    if (_currentTool is LaserPointer) {
+      _isDrawingStroke = true;
+      (_currentTool as LaserPointer).onDragStart(worldPos, _virtualPage, 0);
+      _currentStroke = Pen.currentStroke;
+      _repaintLive();
+      return;
+    }
+
     // 1. Check editable shape handles/body first when not erasing/recoloring/selecting
     if (_currentTool is! Eraser &&
         _currentTool is! RecolorPen &&
         _currentTool is! Select) {
       final hit = (_shapesController
             ..mirrorHandles = stows.evoruMirrorShapeHandles.value)
-        .onPointerDown(worldPos, _camera.scale, kind);
+        .onPointerDown(worldPos, _camera.scale, kind,
+            drawingTool: _currentTool is Pen);
       if (hit) {
         final sel = _shapesController.selectedShape;
         _editingEditableShape = true;
@@ -1169,6 +1187,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       return;
     }
 
+    if (_currentTool is LaserPointer && _currentStroke != null) {
+      (_currentTool as LaserPointer).onDragUpdate(worldPos);
+      _currentStroke = Pen.currentStroke;
+      _repaintLive();
+      return;
+    }
+
     if (_currentTool is Pen && _currentStroke != null) {
       final minDist = InfiniteAdaptiveInk.minCaptureDistanceWorld(_camera.scale);
       if (_lastCapturedWorldPos != null &&
@@ -1340,24 +1365,28 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _isDrawingStroke = false;
 
     if (_editingEditableShape) {
-      _shapesController.onPointerUp();
+      final delta = _shapesController.onPointerUp();
       _editingEditableShape = false;
       final shapeId = _editingShapeId;
       final beforeJson = _editingShapeBeforeJson;
       _editingShapeId = null;
       _editingShapeBeforeJson = null;
-      if (_modifiedDuringGesture && shapeId != null && beforeJson != null) {
+      if ((_modifiedDuringGesture && shapeId != null && beforeJson != null) ||
+          delta != null) {
+        final id = delta?.id ?? shapeId!;
+        final bJson = delta?.beforeJson ?? beforeJson!;
         final currentShape = _shapesController.shapes.firstWhere(
-          (s) => s.id == shapeId,
+          (s) => s.id == id,
           orElse: () => _shapesController.selectedShape!,
         );
         _history.record(
           ModifyShapeOp(
-            shapeId: shapeId,
-            beforeJson: beforeJson,
-            afterJson: currentShape.toJson(),
+            shapeId: id,
+            beforeJson: bJson,
+            afterJson: delta?.afterJson ?? currentShape.toJson(),
           ),
         );
+        _dirty = true;
         _scheduleAutosave();
       }
       _repaintAll();
@@ -1470,6 +1499,23 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       return;
     }
 
+    if (_currentTool is LaserPointer) {
+      // Fade out over the canvas; not committed, no history, no save.
+      final finishedLaser = (_currentTool as LaserPointer).onDragEnd(
+        () {
+          if (mounted) _repaintLive();
+        },
+        (stroke) {
+          _laserStrokes.remove(stroke);
+          if (mounted) _repaintLive();
+        },
+      );
+      if (finishedLaser != null) _laserStrokes.add(finishedLaser);
+      _currentStroke = null;
+      _repaintLive();
+      return;
+    }
+
     if (_currentTool is Pen) {
       final pen = _currentTool as Pen;
       final endWorld = _camera.screenToWorld(event.localPosition);
@@ -1527,8 +1573,11 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
             final (connectedShape, removedParabola) =
                 _maybeConnectParabola(shape);
             shape = connectedShape;
-            _shapesController.addShape(shape);
-            _shapesController.selectedShape = shape;
+            final added = _shapesController.addShape(shape);
+            final isUnlinkedPiece = (added is EditableChevron ||
+                    (added is EditableLine && !added.isArrow)) &&
+                added.linkId == null;
+            _shapesController.selectedShape = isUnlinkedPiece ? null : added;
             _history.record(removedParabola == null
                 ? AddShapeOp(shape)
                 : CompositeOp(
@@ -1605,7 +1654,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           squareCaps: stows.evoruSquareLineCaps.value,
         );
         _shapesController.addShape(arrowShape);
-        _shapesController.selectedShape = arrowShape;
+        _shapesController.selectedShape ??= arrowShape;
         _pictureCache.invalidateCells(dirtyCells);
         _history.record(
           CompositeOp([
@@ -1664,7 +1713,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
             squareCaps: stows.evoruSquareLineCaps.value,
           );
           _shapesController.addShape(arrowShape);
-          _shapesController.selectedShape = arrowShape;
+          _shapesController.selectedShape ??= arrowShape;
           _history.record(
             CompositeOp([
               RemoveShapesOp(removedShapes),
@@ -1903,7 +1952,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
 
   void _cancelActiveSinglePointerStroke() {
     _cancelHoldToSnap();
-    if (_currentStroke != null) {
+    if (_currentStroke != null || Pen.currentStroke is LaserStroke) {
       _currentStroke = null;
       Pen.currentStroke = null;
     }
@@ -2109,6 +2158,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     WidgetsBinding.instance.removeObserver(this);
     DynamicMaterialApp.removeFullscreenListener(_onFullscreenChanged);
     _cancelHoldToSnap();
+    _laserStrokes.clear();
     _lenovoStylusController?.dispose();
     StylusButtonService.instance.detach();
     flushSave();
@@ -2304,6 +2354,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
                       painter: InfiniteWhiteboardLivePainter(
                         getCamera: () => _camera,
                         getCurrentStroke: () => _currentStroke,
+                        getLaserStrokes: () => _laserStrokes,
                         getCurrentSelection: () {
                           if (_currentTool is! Select) return null;
                           final res = (_currentTool as Select).selectResult;

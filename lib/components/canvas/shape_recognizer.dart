@@ -261,6 +261,22 @@ class ShapeRecognizer {
     if (minBackProj > -math.max(4.0, shaftLen * 0.04)) return null;
     if (maxLateral < math.max(4.0, shaftLen * 0.04)) return null;
 
+    // A lone '<' must stay a chevron, never become an arrow. In a '<'
+    // the "shaft" is just the first arm and the "head" is the second
+    // arm, so both are about the same length. A real one-stroke arrow
+    // ('<-') has a shaft that clearly dominates the head, or a head
+    // with points on BOTH sides of the shaft axis (two wings).
+    var headSidePos = false;
+    var headSideNeg = false;
+    for (int i = 1; i < headPts.length; i++) {
+      final rel = headPts[i] - tip;
+      final lateral = rel.dx * dir.dy - rel.dy * dir.dx;
+      if (lateral > shaftLen * 0.05) headSidePos = true;
+      if (lateral < -shaftLen * 0.05) headSideNeg = true;
+    }
+    final twoWings = headSidePos && headSideNeg;
+    if (!twoWings) return null;
+
     return DetectedArrow(start, snapAngle(start, tip));
   }
 
@@ -519,13 +535,15 @@ class ShapeRecognizer {
     final arm1Path = _pathLength(arm1Pts);
     final arm2Path = _pathLength(arm2Pts);
     if (arm1Path <= 0.0 || arm2Path <= 0.0) return null;
-    if (arm1Len / arm1Path < 0.78 || arm2Len / arm2Path < 0.78) return null;
+    if (arm1Len / arm1Path < 0.82 || arm2Len / arm2Path < 0.82) return null;
 
-    final maxDev1 = math.max(6.0, arm1Len * 0.12);
+    // A parabola arm bulges away from its chord segment; a '<' arm is
+    // straight. 8% (was 12%) keeps smooth curves out of the chevron.
+    final maxDev1 = math.max(5.0, arm1Len * 0.08);
     for (int i = 1; i < tipIdx; i++) {
       if (distPointToSegment(rawPoints[i], start, tip) > maxDev1) return null;
     }
-    final maxDev2 = math.max(6.0, arm2Len * 0.12);
+    final maxDev2 = math.max(5.0, arm2Len * 0.08);
     for (int i = tipIdx + 1; i < rawPoints.length - 1; i++) {
       if (distPointToSegment(rawPoints[i], tip, end) > maxDev2) return null;
     }
@@ -1191,6 +1209,35 @@ class ShapeRecognizer {
       final vRmse = math.sqrt(vSq / n);
       if (vRmse < quadRmse * 0.62) return null;
 
+      // Sharp-vertex discriminator: a '<' has a pointed corner and two
+      // straight arms; a parabola is smooth with no corner. If the
+      // piecewise-linear V explains the stroke about as well as the
+      // quadratic AND the arms are straight AND the vertex angle is
+      // pointed, it is a chevron, not a parabola -- in both modes.
+      {
+        final u1 = _normalize(start - vPt);
+        final u2 = _normalize(end - vPt);
+        final cosAngle =
+            (u1.dx * u2.dx + u1.dy * u2.dy).clamp(-1.0, 1.0);
+        final vertexAngleDeg = math.acos(cosAngle) * 180.0 / math.pi;
+        double armSq = 0.0;
+        int armCount = 0;
+        for (int i = 0; i < n; i++) {
+          final d = i <= vIdx
+              ? distPointToSegment(pts[i], start, vPt)
+              : distPointToSegment(pts[i], vPt, end);
+          armSq += d * d;
+          armCount++;
+        }
+        final armRmse = math.sqrt(armSq / math.max(1, armCount));
+        final armsStraight = armRmse <= math.max(3.0 / safeScale, diag * 0.035);
+        if (vertexAngleDeg <= 135.0 &&
+            armsStraight &&
+            vRmse <= quadRmse * 1.05) {
+          return null;
+        }
+      }
+
       // Also check fit residual specifically near the vertex
       double nearVertSq = 0.0;
       int nearCount = 0;
@@ -1208,26 +1255,43 @@ class ShapeRecognizer {
         if (!nearRmse.isFinite || nearRmse > diag * 0.11) return null;
       }
 
-      // Always symmetric: if one side was drawn shorter, lengthen the
-      // short side to match the long one. The drawn vertex stays put;
-      // both endpoints land at sVertex +/- half, at chord height.
+      // Always symmetric and STRAIGHT: if one side was drawn shorter,
+      // lengthen the short side to match the long one, and rectify
+      // the axis to a clean horizontal/vertical direction so hand
+      // noise in the endpoints cannot tilt the whole parabola
+      // ("salen torcidas"). In auto mode the axis always rectifies to
+      // the nearest cardinal direction; when holding (explicit
+      // intention) a clear diagonal tilt (25-65 degrees) is kept.
       final sVertex = sArr[vIdx];
       final half = math.max(sVertex, axisLen - sVertex);
       final vVertex = vArr[vIdx];
-      final aEff = half <= 1e-6
-          ? a
-          : -vVertex * (sHalf * sHalf) / (half * half);
+      var uClean = u;
+      final tilt = math.atan2(u.dy.abs(), u.dx.abs());
+      final nearHorizontal = tilt <= 25.0 * math.pi / 180.0;
+      final nearVertical = tilt >= 65.0 * math.pi / 180.0;
+      if (strictAuto || nearHorizontal || nearVertical) {
+        uClean = tilt <= math.pi / 4
+            ? Offset(u.dx < 0 ? -1 : 1, 0)
+            : Offset(0, u.dy < 0 ? -1 : 1);
+      }
+      final perpClean = Offset(-uClean.dy, uClean.dx);
+      // Depth: vertex distance to the chord, opening toward the chord.
+      final depth = vVertex.abs();
+      final openingSign = vVertex <= 0 ? 1.0 : -1.0;
+      // Keep the opening on the same side after rectification.
+      final perpSign =
+          (perpClean.dx * perp.dx + perpClean.dy * perp.dy) < 0 ? -1.0 : 1.0;
       const sampleCount = 56;
       final out = <Offset>[];
       for (int i = 0; i < sampleCount; i++) {
         final t = i / (sampleCount - 1);
-        final s = sVertex - half + 2 * half * t;
-        final xn = (s - sVertex) / sHalf;
-        final v = vVertex + aEff * xn * xn;
-        final wx = start.dx + u.dx * s + perp.dx * v;
-        final wy = start.dy + u.dy * s + perp.dy * v;
-        if (!wx.isFinite || !wy.isFinite) return null;
-        out.add(Offset(wx, wy));
+        final along = -half + 2 * half * t;
+        final xn = half <= 1e-6 ? 0.0 : along / half;
+        // Parabola through vertex (xn=0) and endpoints (xn=+/-1).
+        final across = openingSign * perpSign * depth * xn * xn;
+        final p = vPt + uClean * along + perpClean * across;
+        if (!p.dx.isFinite || !p.dy.isFinite) return null;
+        out.add(p);
       }
       return DetectedParabola(out);
     } catch (_) {

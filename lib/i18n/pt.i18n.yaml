@@ -520,6 +520,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Toca uma vez e logo a seguir toca e arrasta com um dedo para laço instantâneo"
     squareLineCapsTitle: "Pontas quadradas em linhas e formas"
     squareLineCapsSubtitle: "Usar extremidades e cantos retos de 90° em novas linhas, formas e tabelas"
+    laserFadeTitle: "Tempo do laser"
+    laserFadeSubtitle: "Quanto tempo o traço do laser fica antes de começar a desaparecer"
     recolorPenAutoOpenColorBarTitle: "Abrir cores automaticamente ao usar o pincel de recolorir"
     recolorPenAutoOpenColorBarSubtitle: "Quando desativado, ativa o pincel sem abrir a paleta para escolheres a cor no botão de cores"
     whiteboardScreenConstantInkTitle: "Espessura adaptativa da tinta no quadro infinito"

@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "แตะหนึ่งครั้ง แล้วแตะค้างพร้อมลากด้วยนิ้วเดียวเพื่อใช้บ่วงบาศทันที"
     squareLineCapsTitle: "ปลายเหลี่ยมบนเส้นและรูปทรง"
     squareLineCapsSubtitle: "ใช้ปลายและมุมฉาก 90° ที่คมชัดสำหรับเส้น รูปทรง และตารางที่วาดใหม่"
+    laserFadeTitle: "เวลาแสดงเลเซอร์"
+    laserFadeSubtitle: "เส้นเลเซอร์อยู่ได้นานแค่ไหนก่อนเริ่มหายไป"
     recolorPenAutoOpenColorBarTitle: "เปิดแถบสีอัตโนมัติเมื่อใช้แปรงเปลี่ยนสี"
     recolorPenAutoOpenColorBarSubtitle: "เมื่อปิดไว้ จะเปิดใช้แปรงโดยไม่เปิดจานสี และเลือกสีได้จากปุ่มสี"
     whiteboardScreenConstantInkTitle: "ขนาดหมึกปรับตามซูมในไวท์บอร์ดไร้ขีดจำกัด"

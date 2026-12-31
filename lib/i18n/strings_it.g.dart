@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$it extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Tocca una volta, poi tocca e trascina con un dito per il lazo istantaneo';
 	@override String get squareLineCapsTitle => 'Estremità quadrate su linee e forme';
 	@override String get squareLineCapsSubtitle => 'Usa estremità e angoli netti a 90° su nuove linee, forme e tabelle';
+	@override String get laserFadeTitle => 'Durata del laser';
+	@override String get laserFadeSubtitle => 'Per quanto tempo il tratto laser resta prima di iniziare a scomparire';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Apri automaticamente i colori con il pennello ricolora';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Se disattivato, attiva il pennello senza aprire la tavolozza per scegliere i colori dal pulsante colori';
 	@override String get whiteboardScreenConstantInkTitle => 'Spessore inchiostro adattivo sulla lavagna infinita';

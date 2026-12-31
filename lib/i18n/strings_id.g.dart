@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$id extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Ketuk sekali, lalu ketuk dan seret dengan satu jari untuk laso instan';
 	@override String get squareLineCapsTitle => 'Ujung persegi pada garis dan bentuk';
 	@override String get squareLineCapsSubtitle => 'Gunakan ujung dan sudut persegi 90° yang tegas pada garis, bentuk, dan tabel baru';
+	@override String get laserFadeTitle => 'Durasi laser';
+	@override String get laserFadeSubtitle => 'Berapa lama goresan laser bertahan sebelum mulai menghilang';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Buka warna otomatis saat memakai kuas ganti warna';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Jika dinonaktifkan, mengaktifkan kuas tanpa membuka palet sehingga Anda dapat memilih warna dari tombol warna';
 	@override String get whiteboardScreenConstantInkTitle => 'Ukuran tinta adaptif di papan tulis tanpa batas';

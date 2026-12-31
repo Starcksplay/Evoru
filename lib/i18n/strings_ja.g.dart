@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$ja extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => '1回タップし、すぐ1本指でタップ＆ドラッグすると一時的な投げ縄になります';
 	@override String get squareLineCapsTitle => '線と図形の角ばった端';
 	@override String get squareLineCapsSubtitle => '新しく描く線・図形・表でシャープな90°の端と角を使用します';
+	@override String get laserFadeTitle => 'レーザーの表示時間';
+	@override String get laserFadeSubtitle => 'レーザーの線が消え始めるまで残る時間';
 	@override String get recolorPenAutoOpenColorBarTitle => '色変更ブラシ使用時にカラーバーを自動で開く';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'オフにするとパレットを開かずにブラシを有効化し、カラーボタンから色を選べます';
 	@override String get whiteboardScreenConstantInkTitle => '無限ホワイトボードのズーム連動インク太さ';

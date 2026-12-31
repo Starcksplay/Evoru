@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Chạm một lần, sau đó chạm và kéo bằng một ngón tay để kích hoạt thòng lọng tức thì"
     squareLineCapsTitle: "Đầu vuông cho đường kẻ và hình khối"
     squareLineCapsSubtitle: "Sử dụng đầu và góc vuông 90° sắc nét cho đường kẻ, hình khối và bảng mới"
+    laserFadeTitle: "Thời gian laser"
+    laserFadeSubtitle: "Nét laser tồn tại bao lâu trước khi bắt đầu biến mất"
     recolorPenAutoOpenColorBarTitle: "Tự động mở bảng màu khi dùng cọ đổi màu"
     recolorPenAutoOpenColorBarSubtitle: "Khi tắt, kích hoạt cọ mà không mở bảng màu để bạn chọn màu từ nút màu sắc"
     whiteboardScreenConstantInkTitle: "Độ dày mực thích ứng trên bảng trắng vô tận"

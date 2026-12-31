@@ -527,6 +527,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Toca un cop i tot seguit toca i arrossega amb un dit per al llaç instantani"
     squareLineCapsTitle: "Puntes quadrades en línies i formes"
     squareLineCapsSubtitle: "Utilitza extrems i cantonades quadrades de 90° en noves línies, formes i taules"
+    laserFadeTitle: "Temps del làser"
+    laserFadeSubtitle: "Quant de temps es manté el traç làser abans de començar a desaparèixer"
     recolorPenAutoOpenColorBarTitle: "Obre els colors automàticament amb el pinzell de canvi de color"
     recolorPenAutoOpenColorBarSubtitle: "Si està desactivat, activa el pinzell sense obrir la paleta per triar el color des del botó de colors"
     whiteboardScreenConstantInkTitle: "Mida de tinta adaptativa a la pissarra infinita"

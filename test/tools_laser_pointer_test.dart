@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saber/data/editor/page.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/laser_pointer.dart';
 import 'package:saber/data/tools/pen.dart';
 
@@ -44,6 +45,23 @@ void main() {
       expect(redraws, 4);
       expect(deletions, 1);
       expect(delays, [LaserPointer.fadeOutDelay, ...strokePointDelays]);
+    });
+
+    test('fade delay comes from setting', () async {
+      stows.evoruLaserFadeDelayMs.value = 500;
+      addTearDown(() => stows.evoruLaserFadeDelayMs.value = 2000);
+      expect(LaserPointer.fadeOutDelay, const Duration(milliseconds: 500));
+      final stroke = Pen.currentStroke as LaserStroke;
+      final delays = <Duration>[];
+      LaserPointer.isDrawing = false;
+      await LaserPointer.fadeOutStroke(
+        stroke: stroke,
+        strokePointDelays: strokePointDelays,
+        redrawPage: () {},
+        deleteStroke: (_) {},
+        wait: (duration) async => delays.add(duration),
+      );
+      expect(delays.first, const Duration(milliseconds: 500));
     });
 
     test('reduces point count', () async {

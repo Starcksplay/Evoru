@@ -1030,6 +1030,8 @@ class _Translations$evoru$settings$ca extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Toca un cop i tot seguit toca i arrossega amb un dit per al llaç instantani';
 	@override String get squareLineCapsTitle => 'Puntes quadrades en línies i formes';
 	@override String get squareLineCapsSubtitle => 'Utilitza extrems i cantonades quadrades de 90° en noves línies, formes i taules';
+	@override String get laserFadeTitle => 'Temps del làser';
+	@override String get laserFadeSubtitle => 'Quant de temps es manté el traç làser abans de començar a desaparèixer';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Obre els colors automàticament amb el pinzell de canvi de color';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Si està desactivat, activa el pinzell sense obrir la paleta per triar el color des del botó de colors';
 	@override String get whiteboardScreenConstantInkTitle => 'Mida de tinta adaptativa a la pissarra infinita';

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -429,11 +430,22 @@ abstract class EditorExporter {
                             g.wing2.dx, pageSize.height - g.wing2.dy);
                         pdfGraphics.strokePath();
                       } else {
+                        var lineEnd = shape.end;
+                        if (shape.linkId != null && shape.squareCaps) {
+                          final d = shape.end - shape.start;
+                          final len = d.distance;
+                          if (len > 1e-6) {
+                            final u = d / len;
+                            final retract =
+                                math.min(shape.strokeWidth * 0.55, len * 0.4);
+                            lineEnd = shape.end - u * retract;
+                          }
+                        }
                         pdfGraphics.drawLine(
                           shape.start.dx,
                           pageSize.height - shape.start.dy,
-                          shape.end.dx,
-                          pageSize.height - shape.end.dy,
+                          lineEnd.dx,
+                          pageSize.height - lineEnd.dy,
                         );
                         pdfGraphics.strokePath();
                       }

@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Торкніться один раз, а потім торкніться й потягніть одним пальцем для миттєвого ласо"
     squareLineCapsTitle: "Квадратні кінці ліній і фігур"
     squareLineCapsSubtitle: "Використовувати чіткі прямокутні кінці та кути 90° для нових ліній, фігур і таблиць"
+    laserFadeTitle: "Час лазера"
+    laserFadeSubtitle: "Як довго лінія лазера залишається, перш ніж почне зникати"
     recolorPenAutoOpenColorBarTitle: "Автовідкриття кольорів для пензля перефарбування"
     recolorPenAutoOpenColorBarSubtitle: "Якщо вимкнено, пензель активується без відкриття палітри, а колір вибирається кнопкою кольорів"
     whiteboardScreenConstantInkTitle: "Адаптивна товщина ліній на нескінченній дошці"

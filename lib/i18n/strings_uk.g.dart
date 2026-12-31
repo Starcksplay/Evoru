@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$uk extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Торкніться один раз, а потім торкніться й потягніть одним пальцем для миттєвого ласо';
 	@override String get squareLineCapsTitle => 'Квадратні кінці ліній і фігур';
 	@override String get squareLineCapsSubtitle => 'Використовувати чіткі прямокутні кінці та кути 90° для нових ліній, фігур і таблиць';
+	@override String get laserFadeTitle => 'Час лазера';
+	@override String get laserFadeSubtitle => 'Як довго лінія лазера залишається, перш ніж почне зникати';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Автовідкриття кольорів для пензля перефарбування';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Якщо вимкнено, пензель активується без відкриття палітри, а колір вибирається кнопкою кольорів';
 	@override String get whiteboardScreenConstantInkTitle => 'Адаптивна товщина ліній на нескінченній дошці';

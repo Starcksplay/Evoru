@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$tr extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Anında kement için bir kez dokunun, ardından tek parmakla dokunup sürükleyin';
 	@override String get squareLineCapsTitle => 'Çizgi ve şekillerde kare uçlar';
 	@override String get squareLineCapsSubtitle => 'Yeni çizilen çizgi, şekil ve tablolarda keskin 90° kare uçlar ve köşeler kullan';
+	@override String get laserFadeTitle => 'Lazer süresi';
+	@override String get laserFadeSubtitle => 'Lazer çizgisinin kaybolmaya başlamadan önce ne kadar kaldığı';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Renk değiştirme fırçasında renkleri otomatik aç';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Kapalıyken paleti açmadan fırçayı etkinleştirir; rengi renk düğmesinden seçebilirsiniz';
 	@override String get whiteboardScreenConstantInkTitle => 'Sonsuz tahtada yakınlaştırmaya uyumlu mürekkep kalınlığı';

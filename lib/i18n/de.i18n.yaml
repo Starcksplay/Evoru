@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Einmal tippen, dann mit einem Finger tippen und ziehen für sofortiges Lasso"
     squareLineCapsTitle: "Eckige Enden bei Linien und Formen"
     squareLineCapsSubtitle: "Scharfe 90°-Enden und -Ecken für neu gezeichnete Linien, Formen und Tabellen verwenden"
+    laserFadeTitle: "Anzeigedauer des Lasers"
+    laserFadeSubtitle: "Wie lange der Laserstrich bleibt, bevor er zu verschwinden beginnt"
     recolorPenAutoOpenColorBarTitle: "Farben beim Umfärbepinsel automatisch öffnen"
     recolorPenAutoOpenColorBarSubtitle: "Wenn deaktiviert, wird der Pinsel ohne Öffnen der Palette aktiviert und die Farbe über den Farbbutton gewählt"
     whiteboardScreenConstantInkTitle: "Adaptive Strichstärke auf unendlichem Whiteboard"

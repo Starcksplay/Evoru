@@ -540,6 +540,8 @@ evoru:
     fingerTapDragLassoSubtitle: "Klepněte jednou a ihned klepněte a táhněte jedním prstem pro okamžité laso"
     squareLineCapsTitle: "Hranaté konce čar a tvarů"
     squareLineCapsSubtitle: "Použít ostré 90° konce a rohy u nově nakreslených čar, tvarů a tabulek"
+    laserFadeTitle: "Doba zobrazení laseru"
+    laserFadeSubtitle: "Jak dlouho zůstane laserová čára, než začne mizet"
     recolorPenAutoOpenColorBarTitle: "Automaticky otevřít barvy při použití štětce přebarvení"
     recolorPenAutoOpenColorBarSubtitle: "Při vypnutí aktivuje štětec bez otevření palety a barvu vyberete tlačítkem barev"
     whiteboardScreenConstantInkTitle: "Adaptivní tloušťka inkoustu na nekonečné tabuli"

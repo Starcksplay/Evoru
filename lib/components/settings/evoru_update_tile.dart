@@ -41,7 +41,7 @@ class _EvoruCheckUpdatesTileState extends State<EvoruCheckUpdatesTile> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final result = await EvoruUpdater.checkForUpdate(
-        includeBeta: kEvoruBetaBuild && stows.evoruReceiveBetaUpdates.value,
+        includeBeta: stows.evoruReceiveBetaUpdates.value,
       );
       EvoruUpdater.pendingUpdate.value =
           result.updateAvailable ? result.latestRelease : null;

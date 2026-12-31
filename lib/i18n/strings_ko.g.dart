@@ -1066,6 +1066,8 @@ class _Translations$evoru$settings$ko extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => '한 번 탭한 뒤 한 손가락으로 탭하고 드래그하여 즉시 올가미 실행';
 	@override String get squareLineCapsTitle => '선 및 도형의 사각 끝 모양';
 	@override String get squareLineCapsSubtitle => '새로 그린 선, 도형 및 표에 깔끔한 90° 사각 끝과 모서리 사용';
+	@override String get laserFadeTitle => '레이저 표시 시간';
+	@override String get laserFadeSubtitle => '레이저 선이 사라지기 시작하기 전까지 남아 있는 시간';
 	@override String get recolorPenAutoOpenColorBarTitle => '색상 변경 브러시 사용 시 색상표 자동 열기';
 	@override String get recolorPenAutoOpenColorBarSubtitle => '끄면 팔레트를 열지 않고 브러시를 활성화하며 색상 버튼에서 색을 고를 수 있습니다';
 	@override String get whiteboardScreenConstantInkTitle => '무한 화이트보드 적응형 잉크 굵기';

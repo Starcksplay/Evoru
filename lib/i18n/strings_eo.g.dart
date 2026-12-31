@@ -1067,6 +1067,8 @@ class _Translations$evoru$settings$eo extends Translations$evoru$settings$en {
 	@override String get fingerTapDragLassoSubtitle => 'Frapetu unufoje, poste frapetu kaj trenu per unu fingro por tuja lazo';
 	@override String get squareLineCapsTitle => 'Kvadratitaj finoj ĉe linioj kaj formoj';
 	@override String get squareLineCapsSubtitle => 'Uzi netajn 90°-kvadratitajn finojn kaj angulojn ĉe novaj linioj, formoj kaj tabeloj';
+	@override String get laserFadeTitle => 'Lasera malaperotempo';
+	@override String get laserFadeSubtitle => 'Kiom longe la lasera streko restas antaŭ ol ĝi komencas malaperi';
 	@override String get recolorPenAutoOpenColorBarTitle => 'Aŭtomate malfermi kolorojn dum uzo de rekoloriga peniko';
 	@override String get recolorPenAutoOpenColorBarSubtitle => 'Kiam malŝaltita, aktivigas la penikon sen malfermi la paletron por elekti kolorojn per la kolorbutono';
 	@override String get whiteboardScreenConstantInkTitle => 'Adapta inkdikeco en senfina tabulo';
