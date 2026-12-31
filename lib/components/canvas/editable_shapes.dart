@@ -2,7 +2,33 @@
 import 'dart:math' as math;
 import 'dart:ui';
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'shape_recognizer.dart';
+
+/// Lightweight repaint signal for the editable-shapes layer only.
+///
+/// The A4 canvas passes this as the `repaint` listenable of the shapes
+/// `CustomPainter` (in its own `RepaintBoundary`), so dragging a shape
+/// repaints just the shapes and never the dry ink underneath. The
+/// controller notifies it at the END of
+/// [EditableShapesController.onPointerMove], after a linked arrow's
+/// shaft and head have both been updated, so a
+/// listener always observes `shaft.end == head.tip`.
+class ShapesRepaintNotifier extends ChangeNotifier {
+  bool _disposed = false;
+
+  void notify() {
+    if (_disposed) return;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    super.dispose();
+  }
+}
 
 enum SnapKind { none, vertex, edge, angle }
 
@@ -1668,6 +1694,15 @@ class EditableSine extends EditableCurveShape {
 class EditableShapesController {
   final List<EditableShape> shapes = [];
 
+  /// Repaint signal for the shapes layer only (see [ShapesRepaintNotifier]).
+  /// Notified once per [onPointerMove] after the geometry is fully updated
+  /// (both pieces of a linked arrow included) and once on [onPointerUp].
+  /// Callers must NOT also repaint the dry layer per move; they sync/save
+  /// once when the pointer is released.
+  final ShapesRepaintNotifier repaint = ShapesRepaintNotifier();
+
+  void dispose() => repaint.dispose();
+
   /// Mirror/sync side handles (arrow wing tips, parabola sides).
   /// Driven by the `evoruMirrorShapeHandles` setting, OFF by default:
   /// each handle moves independently unless the user enables it.
@@ -1688,9 +1723,24 @@ class EditableShapesController {
   Map<String, dynamic>? _beforeEditJson;
   bool _didModifyInDrag = false;
 
-  // Double-tap on a two-piece arrow joint disconnects the pieces.
+  // Double-tap on a two-piece arrow joint toggles the connection:
+  // linked pieces disconnect, unlinked pieces reconnect.
   DateTime? _lastJointTapAt;
   Offset? _lastJointTapPos;
+
+  // Vertex-snap hysteresis for the current drag (see findSnapPoint):
+  // the held target is kept until the pointer clearly leaves it, so the
+  // handle does not flicker/jump between two nearby vertices frame to frame.
+  final Map<Object, SnapResult> _heldVertexSnaps = {};
+
+  void _clearHeldSnap() => _heldVertexSnaps.clear();
+
+  /// True only when the most recent [onPointerDown] call toggled a
+  /// two-piece arrow link (disconnect or reconnect). Hosts read this
+  /// right after a claimed pointer-down to fire haptics and mark the
+  /// document dirty / schedule autosave; it is reset on every
+  /// [onPointerDown] call.
+  bool didToggleArrowLinkOnLastPointerDown = false;
 
   bool get isInteracting => activeHandleIndex != null || isDraggingBody;
 
@@ -1707,6 +1757,7 @@ class EditableShapesController {
     activeHandleIndex = null;
     isDraggingBody = false;
     lastSnap = null;
+    _clearHeldSnap();
     if (rawList == null) return;
     for (final item in rawList) {
       if (item is Map) {
@@ -1783,6 +1834,74 @@ class EditableShapesController {
     shape.linkId = null;
     partner.linkId = null;
     return true;
+  }
+
+  /// Finds the unlinked shaft + head pair a double-tap at [point]
+  /// would reconnect, or null if there is none. Pure search: it does
+  /// not mutate any shape.
+  ///
+  /// The head is a standalone [EditableChevron] (`linkId == null`)
+  /// whose tip is within [jointTol] of [point]; the shaft is a
+  /// standalone plain [EditableLine] (`!isArrow && linkId == null`)
+  /// with either endpoint (`start` or `end`) within [shaftTol] of
+  /// that tip. Unlike the automatic snap-on-draw linking, there is
+  /// NO 5-second window here and `createdAt == null` (loaded/old
+  /// ink) is fine: reconnecting is an explicit user gesture. When
+  /// several pairs qualify, the head whose tip is nearest [point]
+  /// wins, then the shaft whose nearest endpoint is nearest the tip.
+  static (EditableLine, EditableChevron)? findRelinkableArrowPieces(
+    List<EditableShape> shapes,
+    Offset point, {
+    required double jointTol,
+    required double shaftTol,
+  }) {
+    final heads = <(double, EditableChevron)>[
+      for (final s in shapes)
+        if (s is EditableChevron &&
+            s.linkId == null &&
+            (s.tip - point).distance <= jointTol)
+          ((s.tip - point).distance, s),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    for (final (_, head) in heads) {
+      EditableLine? bestShaft;
+      var bestDist = double.infinity;
+      for (final s in shapes) {
+        if (s is! EditableLine || s.isArrow || s.linkId != null) continue;
+        final d = math.min(
+          (s.start - head.tip).distance,
+          (s.end - head.tip).distance,
+        );
+        if (d <= shaftTol && d < bestDist) {
+          bestDist = d;
+          bestShaft = s;
+        }
+      }
+      if (bestShaft != null) return (bestShaft, head);
+    }
+    return null;
+  }
+
+  /// Reconnects [shaft] and [head] (see [findRelinkableArrowPieces]):
+  /// if the shaft endpoint near the tip was its `start`, the shaft is
+  /// flipped so `end` is the joint, then `shaft.end` is aligned to
+  /// `head.tip` and both share a linkId. The head is kept exactly as
+  /// drawn (natural '<', no canonical mold): arm1/tip/arm2 untouched.
+  static void applyRelinkArrowPieces(
+    EditableLine shaft,
+    EditableChevron head,
+  ) {
+    if ((shaft.start - head.tip).distance <
+        (shaft.end - head.tip).distance) {
+      final tail = shaft.end;
+      shaft
+        ..start = tail
+        ..end = head.tip;
+    }
+    final link = 'link_${head.id}';
+    shaft
+      ..end = head.tip
+      ..linkId = link;
+    head.linkId = link;
   }
 
   /// Adds a recognized multi-stroke arrow as its two connected pieces
@@ -2157,6 +2276,7 @@ class EditableShapesController {
     isDraggingBody = false;
     lastDragPos = null;
     lastSnap = null;
+    _clearHeldSnap();
     _beforeEditJson = null;
     _didModifyInDrag = false;
   }
@@ -2174,14 +2294,36 @@ class EditableShapesController {
     PointerDeviceKind kind, {
     bool drawingTool = false,
   }) {
-    // Double-tap on the joint of a two-piece arrow disconnects the
-    // head from the shaft. This is the ONLY way to disconnect:
-    // dragging a piece always keeps the connection.
+    _clearHeldSnap();
+    didToggleArrowLinkOnLastPointerDown = false;
+    // Double-tap on the joint of a two-piece arrow toggles the
+    // connection: linked pieces disconnect (the ONLY way to
+    // disconnect; dragging a piece always keeps the connection) and
+    // unlinked pieces reconnect. This runs before the drawingTool
+    // branch so the toggling tap is claimed for finger and stylus
+    // alike and never leaves an ink dot.
     final jointTol = 28.0 / zoom;
+    EditableShape? linkedPiece;
     for (final s in shapes) {
       if (s.linkId == null) continue;
       final joint = jointOf(s);
       if (joint == null || (worldPos - joint).distance > jointTol) continue;
+      linkedPiece = s;
+      break;
+    }
+    // No linked joint under the tap: maybe a disconnected shaft +
+    // '<' pair whose tip is under the tap and whose shaft endpoint
+    // is within 32.0 / zoom of that tip. No 5 s window and
+    // createdAt == null is fine (explicit gesture, not auto-link).
+    final relinkPair = linkedPiece == null
+        ? findRelinkableArrowPieces(
+            shapes,
+            worldPos,
+            jointTol: jointTol,
+            shaftTol: 32.0 / zoom,
+          )
+        : null;
+    if (linkedPiece != null || relinkPair != null) {
       final now = DateTime.now();
       final isDoubleTap = _lastJointTapAt != null &&
           now.difference(_lastJointTapAt!) <=
@@ -2193,16 +2335,61 @@ class EditableShapesController {
       if (isDoubleTap) {
         _lastJointTapAt = null;
         _lastJointTapPos = null;
-        _beforeEditJson = s.toJson();
-        unlinkArrowPieces(s);
-        selectedShape = s;
+        if (linkedPiece != null) {
+          _beforeEditJson = linkedPiece.toJson();
+          unlinkArrowPieces(linkedPiece);
+          selectedShape = linkedPiece;
+        } else {
+          final (shaft, head) = relinkPair!;
+          _beforeEditJson = head.toJson();
+          // Keeps the natural '<' exactly as drawn (no mold).
+          applyRelinkArrowPieces(shaft, head);
+          selectedShape = head;
+        }
         activeHandleIndex = null;
         isDraggingBody = false;
         lastSnap = null;
         _didModifyInDrag = true;
+        didToggleArrowLinkOnLastPointerDown = true;
         return true;
       }
-      break;
+      // First tap of a possible double-tap, stylus + drawing tool,
+      // one of the pieces selected, in the annulus between the
+      // precise handle grab (18.0 / zoom, handled below) and the
+      // joint radius: claim it so it cannot start an ink dot.
+      // Without a selected piece this does not apply, so drawing a
+      // shaft starting at the head tip still works as before.
+      if (drawingTool && selectedShape != null) {
+        final pieces = <EditableShape?>[
+          if (linkedPiece != null) ...[
+            linkedPiece,
+            partnerOf(linkedPiece),
+          ] else ...[
+            relinkPair!.$1,
+            relinkPair.$2,
+          ],
+        ];
+        if (pieces.contains(selectedShape)) {
+          final explicitTol = 18.0 / zoom;
+          final wouldGrabHandle = pieces.whereType<EditableShape>().any(
+                (p) =>
+                    p.handles.any(
+                      (h) => (worldPos - h).distance <= explicitTol,
+                    ) ||
+                    (p is EditableLine &&
+                        p.hitTestBody(worldPos, explicitTol)),
+              );
+          if (!wouldGrabHandle) {
+            if (relinkPair != null) selectedShape = relinkPair.$2;
+            activeHandleIndex = null;
+            isDraggingBody = false;
+            lastSnap = null;
+            _beforeEditJson = null;
+            _didModifyInDrag = false;
+            return true;
+          }
+        }
+      }
     }
     if (drawingTool) {
       final sel = selectedShape;
@@ -2349,6 +2536,7 @@ class EditableShapesController {
         excludeId: shape.id,
         zoom: zoom,
         angleAnchor: anchor,
+        snapKey: '${shape.id}:handle:$activeHandleIndex',
       );
       lastSnap = snap;
       final partner = partnerOf(shape);
@@ -2432,6 +2620,10 @@ class EditableShapesController {
         }
       }
       _didModifyInDrag = true;
+      // Notify only now, after shaft + head (compass/tail/wing) are both
+      // updated for this frame: listeners never see a split joint, and the
+      // shapes layer repaints without touching the dry ink.
+      repaint.notify();
       return true;
     }
 
@@ -2443,34 +2635,42 @@ class EditableShapesController {
       partnerOf(shape)?.translate(delta);
       lastDragPos = worldPos;
 
-      if (shape is EditableLine) {
-        for (final pt in [shape.start, shape.end]) {
-          final snap = findSnapPoint(
-            rawPos: pt,
-            excludeId: shape.id,
-            zoom: zoom,
-            allowEdgeSnap: false,
-          );
-          if (snap.kind == SnapKind.vertex) {
-            partnerOf(shape)?.translate(snap.point - pt);
-            shape.translate(snap.point - pt);
-            lastSnap = snap;
-            break;
-          }
-        }
-      } else if (shape is EditableChevron) {
+      // Magnetic vertex snap for the body: evaluate the candidate points
+      // (line start/end, chevron tip) and apply the SMALLEST correction,
+      // to both pieces, before notifying. The linked partner is excluded
+      // inside findSnapPoint, so the joint never snaps onto itself.
+      final candidatePts = switch (shape) {
+        EditableLine(:final start, :final end) => [
+          ('start', start),
+          ('end', end),
+        ],
+        EditableChevron(:final tip) => [('tip', tip)],
+        _ => const <(String, Offset)>[],
+      };
+      SnapResult? bestSnap;
+      Offset? bestCorrection;
+      for (final (name, pt) in candidatePts) {
         final snap = findSnapPoint(
-          rawPos: shape.tip,
+          rawPos: pt,
           excludeId: shape.id,
           zoom: zoom,
           allowEdgeSnap: false,
+          snapKey: '${shape.id}:body:$name',
         );
-        if (snap.kind == SnapKind.vertex) {
-          partnerOf(shape)?.translate(snap.point - shape.tip);
-          shape.translate(snap.point - shape.tip);
-          lastSnap = snap;
+        if (snap.kind != SnapKind.vertex) continue;
+        final correction = snap.point - pt;
+        if (bestCorrection == null ||
+            correction.distanceSquared < bestCorrection.distanceSquared) {
+          bestSnap = snap;
+          bestCorrection = correction;
         }
       }
+      if (bestSnap != null && bestCorrection != null) {
+        partnerOf(shape)?.translate(bestCorrection);
+        shape.translate(bestCorrection);
+      }
+      lastSnap = bestSnap;
+      repaint.notify();
       return true;
     }
 
@@ -2491,45 +2691,111 @@ class EditableShapesController {
     isDraggingBody = false;
     lastDragPos = null;
     lastSnap = null;
+    _clearHeldSnap();
     _beforeEditJson = null;
     _didModifyInDrag = false;
+    // Final shapes-layer repaint (snap ring cleared); the caller syncs
+    // the dry layer / history / save once here, not per move.
+    repaint.notify();
     return delta;
   }
 
+  /// Magnetic snap for a dragged point. Vertex (20 screen px) wins over
+  /// edge (14 screen px), which wins over horizontal/vertical angle snap.
+  ///
+  /// Fluidez / no abrupt jumps:
+  /// - The excluded shape's linked partner is excluded too: the joint of a
+  ///   two-piece arrow must never snap onto itself (that made the joint
+  ///   stick to its old position and made body-drag snap a no-op, because
+  ///   `shaft.end == head.tip` was always at distance 0).
+  /// - Out-of-range shapes are rejected by axis/AABB checks before any
+  ///   sqrt or projection, so a page full of far-away shapes costs only a
+  ///   few comparisons per move. (`bounds` is deliberately NOT used as the
+  ///   pre-check: for parabola/sine it regenerates the sampled curve.)
+  /// - With a [snapKey] (one per dragged handle/body point), a held vertex
+  ///   target is kept while the pointer stays within 1.4x the acquire
+  ///   radius, unless another vertex is clearly closer (< 0.55x the held
+  ///   distance): no frame-to-frame flicker between nearby vertices.
+  /// - Angle snap is capped at the same 20-screen-px displacement as
+  ///   vertex snap; on a long line the raw 0.10 rad tolerance would
+  ///   otherwise teleport the endpoint by ~0.1 * length in one frame.
   SnapResult findSnapPoint({
     required Offset rawPos,
     required String excludeId,
     required double zoom,
     Offset? angleAnchor,
     bool allowEdgeSnap = true,
+    Object? snapKey,
   }) {
     final vertexRadius = 20.0 / zoom;
     final edgeRadius = 14.0 / zoom;
 
-    Offset? bestVertex;
-    double bestDist = vertexRadius;
+    // Exclude the dragged shape AND its linked partner (see above).
+    String? excludeLinkId;
     for (final s in shapes) {
-      if (s.id == excludeId) continue;
+      if (s.id == excludeId) {
+        excludeLinkId = s.linkId;
+        break;
+      }
+    }
+    bool isExcluded(EditableShape s) =>
+        s.id == excludeId ||
+        (excludeLinkId != null && s.linkId == excludeLinkId);
+
+    Offset? bestVertex;
+    double bestDistSq = vertexRadius * vertexRadius;
+    for (final s in shapes) {
+      if (isExcluded(s)) continue;
       for (final v in s.snapVertices) {
-        final d = (rawPos - v).distance;
-        if (d < bestDist) {
-          bestDist = d;
+        final dx = rawPos.dx - v.dx;
+        if (dx > vertexRadius || dx < -vertexRadius) continue;
+        final dy = rawPos.dy - v.dy;
+        if (dy > vertexRadius || dy < -vertexRadius) continue;
+        final distSq = dx * dx + dy * dy;
+        if (distSq < bestDistSq) {
+          bestDistSq = distSq;
           bestVertex = v;
         }
       }
     }
-    if (bestVertex != null) return SnapResult(bestVertex, SnapKind.vertex);
+
+    if (snapKey != null) {
+      final held = _heldVertexSnaps[snapKey];
+      if (held != null) {
+        final heldDist = (rawPos - held.point).distance;
+        final clearlyBetter =
+            bestVertex != null && math.sqrt(bestDistSq) < heldDist * 0.55;
+        if (heldDist <= vertexRadius * 1.4 && !clearlyBetter) {
+          return held;
+        }
+        _heldVertexSnaps.remove(snapKey);
+      }
+      if (bestVertex != null) {
+        final result = SnapResult(bestVertex, SnapKind.vertex);
+        _heldVertexSnaps[snapKey] = result;
+        return result;
+      }
+    } else if (bestVertex != null) {
+      return SnapResult(bestVertex, SnapKind.vertex);
+    }
 
     if (allowEdgeSnap) {
       Offset? bestEdgePt;
-      double bestEdgeDist = edgeRadius;
+      double bestEdgeDistSq = edgeRadius * edgeRadius;
       for (final s in shapes) {
-        if (s.id == excludeId) continue;
+        if (isExcluded(s)) continue;
         for (final (a, b) in s.snapSegments) {
+          // AABB reject: no projection for segments out of range.
+          if (rawPos.dx < math.min(a.dx, b.dx) - edgeRadius ||
+              rawPos.dx > math.max(a.dx, b.dx) + edgeRadius ||
+              rawPos.dy < math.min(a.dy, b.dy) - edgeRadius ||
+              rawPos.dy > math.max(a.dy, b.dy) + edgeRadius) {
+            continue;
+          }
           final proj = _projectOnSegment(rawPos, a, b);
-          final d = (rawPos - proj).distance;
-          if (d < bestEdgeDist) {
-            bestEdgeDist = d;
+          final distSq = (rawPos - proj).distanceSquared;
+          if (distSq < bestEdgeDistSq) {
+            bestEdgeDistSq = distSq;
             bestEdgePt = proj;
           }
         }
@@ -2543,7 +2809,9 @@ class EditableShapesController {
         rawPos,
         toleranceRad: 0.10,
       );
-      if (angled != rawPos) return SnapResult(angled, SnapKind.angle);
+      if (angled != rawPos && (angled - rawPos).distance <= vertexRadius) {
+        return SnapResult(angled, SnapKind.angle);
+      }
     }
 
     return SnapResult(rawPos, SnapKind.none);
@@ -2566,14 +2834,28 @@ class EditableShapesController {
     }
   }
 
-  void paintOverlay(Canvas canvas, double zoom) {
+  /// Paints shape bodies + selection handles + snap ring.
+  ///
+  /// With [onlySelectedAndPartner] (whiteboard live layer) only the
+  /// selected shape and its linked partner are painted: during a drag the
+  /// dry layer skips exactly those two, so the moving arrow is painted
+  /// once per frame in the live layer and the dry ink is never repainted.
+  /// The A4 shapes layer leaves it off and paints every shape (still
+  /// without touching the dry ink layer underneath).
+  void paintOverlay(
+    Canvas canvas,
+    double zoom, {
+    bool onlySelectedAndPartner = false,
+  }) {
     if (shapes.isEmpty && selectedShape == null && lastSnap == null) return;
+    final sel = selectedShape;
+    final selPartner = sel == null ? null : partnerOf(sel);
     final paint = Paint()..isAntiAlias = true;
     for (final s in shapes) {
+      if (onlySelectedAndPartner && s != sel && s != selPartner) continue;
       s.paint(canvas, paint);
     }
 
-    final sel = selectedShape;
     if (sel != null) {
       final r = 11.0 / zoom;
       final fill = Paint()..color = const Color(0xFFFFFFFF);

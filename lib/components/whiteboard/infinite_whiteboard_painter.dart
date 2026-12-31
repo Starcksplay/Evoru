@@ -332,13 +332,19 @@ bool _isDotStroke(Stroke stroke, double scale) {
 ///
 /// Renders background, procedural dot grid (`drawPoints`), cached `1024x1024`
 /// cell `ui.Picture`s, culled overflow strokes, and editable shapes.
-/// Never repainted while actively writing a live stroke.
+/// Never repainted while actively writing a live stroke, and never
+/// repainted per pointer-move while dragging an editable shape: while
+/// [isEditingShape] is true the selected shape and its linked partner are
+/// skipped here and painted by [InfiniteWhiteboardLivePainter] instead.
+/// The dry layer repaints once when the drag starts (to drop those two
+/// shapes) and once when it ends/cancels (to take them back).
 class InfiniteWhiteboardDryPainter extends CustomPainter {
   InfiniteWhiteboardDryPainter({
     required this.getCamera,
     required this.grid,
     required this.pictureCache,
     required this.editableShapesController,
+    this.isEditingShape,
     required this.isDark,
     required this.primaryColor,
     super.repaint,
@@ -348,6 +354,9 @@ class InfiniteWhiteboardDryPainter extends CustomPainter {
   final InfiniteSpatialGrid grid;
   final InfiniteCellPictureCache pictureCache;
   final EditableShapesController editableShapesController;
+
+  /// True while an editable shape is being dragged (handle or body).
+  final bool Function()? isEditingShape;
   final bool isDark;
   final Color primaryColor;
 
@@ -391,12 +400,21 @@ class InfiniteWhiteboardDryPainter extends CustomPainter {
       canvas.restore();
     }
 
-    // 4. Overflow strokes (>1 cell span) & editable shapes
+    // 4. Overflow strokes (>1 cell span) & editable shapes.
+    // While a shape is being dragged, the selected shape and its linked
+    // partner live in the live layer only (see class doc): skip them here
+    // so this layer does not need a repaint per pointer-move.
     final visibleOverflow = grid.queryOverflowVisible(visibleWorld);
+    final editing = isEditingShape?.call() ?? false;
+    final draggedShape =
+        editing ? editableShapesController.selectedShape : null;
+    final draggedPartner = draggedShape == null
+        ? null
+        : editableShapesController.partnerOf(draggedShape);
     final visibleShapes = InfiniteWhiteboardCulling.cullShapes(
       editableShapesController.shapes,
       visibleWorld,
-    );
+    ).where((s) => s != draggedShape && s != draggedPartner).toList();
 
     if (visibleOverflow.isNotEmpty || visibleShapes.isNotEmpty) {
       canvas.save();
@@ -479,8 +497,10 @@ class InfiniteWhiteboardDryPainter extends CustomPainter {
 /// Live-layer [CustomPainter] wrapped in its own `RepaintBoundary`.
 ///
 /// Renders ONLY active live stroke (`livePreviewPath`), selection lasso,
-/// editable shape handles, and eraser cursor. Triggered on every pointer move
-/// without repainting the dry layer.
+/// the selected editable shape + its linked partner with their handles
+/// (the dry layer skips those two while they are being dragged), and the
+/// eraser cursor. Triggered on every pointer move without repainting the
+/// dry layer.
 class InfiniteWhiteboardLivePainter extends CustomPainter {
   InfiniteWhiteboardLivePainter({
     required this.getCamera,
@@ -574,9 +594,16 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
       canvas.drawPath(activeSelection.path, fillPaint);
     }
 
-    // 3. Active editable shape handles overlay
+    // 3. Selected shape + linked partner + handles. NOT every shape:
+    // the rest already live in the dry layer, and repainting them here
+    // per pointer-move was the drag jank. While dragging, the dry layer
+    // skips these two, so they are painted exactly once, here.
     if (hasSelectedShape) {
-      editableShapesController.paintOverlay(canvas, camera.scale);
+      editableShapesController.paintOverlay(
+        canvas,
+        camera.scale,
+        onlySelectedAndPartner: true,
+      );
     }
 
     canvas.restore();

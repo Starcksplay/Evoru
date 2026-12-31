@@ -8,6 +8,7 @@ import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/canvas/_circle_stroke.dart';
 import 'package:saber/components/canvas/_rectangle_stroke.dart';
 import 'package:saber/components/canvas/_stroke.dart';
+import 'package:saber/components/canvas/editable_shapes.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:saber/data/tools/highlighter.dart';
@@ -15,6 +16,11 @@ import 'package:saber/data/tools/laser_pointer.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/data/tools/shape_pen.dart';
 
+/// Dry-ink painter for an A4 page: strokes, current stroke, selection,
+/// eraser cursor and page indicator. Editable shapes are NOT painted
+/// here; they live in [EditableShapesPainter] in their own
+/// `RepaintBoundary`, so dragging a shape repaints only the shapes layer
+/// and never this dry ink.
 class CanvasPainter extends CustomPainter {
   const new({
     super.repaint,
@@ -55,7 +61,7 @@ class CanvasPainter extends CustomPainter {
     _drawCurrentStroke(canvas);
     _drawDetectedShape(canvas);
     _drawSelection(canvas);
-    page.editableShapesController.paintOverlay(canvas, currentScale);
+    // Editable shapes: painted by EditableShapesPainter (separate layer).
     _drawEraserCursor(canvas);
     _drawPageIndicator(canvas, size);
   }
@@ -518,4 +524,35 @@ class CanvasPainter extends CustomPainter {
     < _zoomThreshold => stroke.lowQualityPath,
     _ => stroke.highQualityPath,
   };
+}
+
+/// Editable-shapes layer for an A4 page, in its own `RepaintBoundary`
+/// above the dry ink ([CanvasPainter]).
+///
+/// Its `repaint` listenable is the controller's lightweight
+/// [EditableShapesController.repaint] (merged with the page listenable in
+/// `InnerCanvas` so non-drag mutations — undo, erase, add — that already
+/// call `page.redrawStrokes()` still refresh the shapes). During a shape
+/// drag the editor no longer calls `redrawStrokes()` per move, so only
+/// this layer repaints per frame; the dry ink is untouched until the
+/// pointer is released and the editor syncs/saves once.
+class EditableShapesPainter extends CustomPainter {
+  const new({
+    super.repaint,
+    required this.controller,
+    required this.currentScale,
+  });
+
+  final EditableShapesController controller;
+  final double currentScale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    controller.paintOverlay(canvas, currentScale);
+  }
+
+  @override
+  bool shouldRepaint(EditableShapesPainter oldDelegate) =>
+      controller != oldDelegate.controller ||
+      currentScale != oldDelegate.currentScale;
 }

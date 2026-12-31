@@ -313,6 +313,7 @@ class EditorPage extends ChangeNotifier implements HasSize {
   @override
   void dispose() {
     eraserCursorPos.dispose();
+    editableShapesController.dispose();
     quill.dispose();
     _pencilShader?.dispose();
     isRendered = false;
@@ -331,6 +332,9 @@ class EditorPage extends ChangeNotifier implements HasSize {
   /// exclusive to the cloned page.
   void disposeClonedData() {
     eraserCursorPos.dispose();
+    // copyWith() creates a fresh controller for the clone, so disposing
+    // it here cannot affect the original page.
+    editableShapesController.dispose();
     quill.dispose();
     _pencilShader?.dispose();
     isRendered = false;

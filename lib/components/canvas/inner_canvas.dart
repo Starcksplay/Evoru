@@ -119,93 +119,127 @@ class _InnerCanvasState extends State<InnerCanvas> {
           )
         : null;
 
-    return RepaintBoundary(
-      child: CustomPaint(
-        painter: CanvasBackgroundPainter(
-          invert: invert,
-          backgroundColor: () {
-            if (page.backgroundImage != null) {
-              return Colors.white;
-            } else {
-              return backgroundColor;
-            }
-          }(),
-          backgroundPattern: () {
-            if (page.backgroundImage != null) {
-              return CanvasBackgroundPattern.none;
-            } else {
-              return widget.coreInfo.backgroundPattern;
-            }
-          }(),
-          lineHeight: widget.coreInfo.lineHeight,
-          lineThickness: widget.coreInfo.lineThickness,
-          primaryColor: primaryColor,
-          secondaryColor: secondaryColor,
-        ),
-        foregroundPainter: CanvasPainter(
-          repaint: Listenable.merge([
-            if (widget.redrawPageListenable != null)
-              widget.redrawPageListenable!,
-            page.eraserCursorPos,
-          ]),
-          invert: invert,
-          strokes: page.strokes,
-          laserStrokes: page.laserStrokes,
-          currentStroke: widget.currentStroke,
-          currentSelection: widget.currentSelection,
-          primaryColor: primaryColor,
-          page: page,
-          showPageIndicator: widget.showPageIndicator,
-          pageIndex: widget.pageIndex,
-          totalPages: widget.coreInfo.pages.length,
-          currentScale: widget.currentScale,
-          defaultTextStyle: theme.textTheme.bodyMedium!,
-        ),
-        isComplex: true,
-        willChange: true,
-        child: SizedBox(
-          width: widget.width,
-          height: widget.height,
-          child: DeferredPointerHandler(
-            child: Stack(
-              children: [
-                if (page.backgroundImage != null)
-                  CanvasImage(
-                    filePath: widget.coreInfo.filePath,
-                    image: page.backgroundImage!,
-                    pageSize: Size(widget.width, widget.height),
-                    setAsBackground: null,
-                    isBackground: true,
-                    readOnly: true,
-                  ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  width: widget.width,
-                  height: widget.height,
-                  child: IgnorePointer(
-                    ignoring: widget.coreInfo.readOnly || !widget.textEditing,
-                    child: quillEditor,
+    // Two sibling RepaintBoundary layers: dry ink (background + strokes)
+    // below, editable shapes above. Dragging a shape notifies only the
+    // shapes controller's repaint listenable, so the dry layer is not
+    // repainted per pointer-move. The shapes painter also listens to the
+    // page listenable so non-drag mutations that already call
+    // page.redrawStrokes() (undo, erase, add) still refresh the shapes.
+    return SizedBox(
+      width: widget.width,
+      height: widget.height,
+      child: Stack(
+        children: [
+          RepaintBoundary(
+            child: CustomPaint(
+              painter: CanvasBackgroundPainter(
+                invert: invert,
+                backgroundColor: () {
+                  if (page.backgroundImage != null) {
+                    return Colors.white;
+                  } else {
+                    return backgroundColor;
+                  }
+                }(),
+                backgroundPattern: () {
+                  if (page.backgroundImage != null) {
+                    return CanvasBackgroundPattern.none;
+                  } else {
+                    return widget.coreInfo.backgroundPattern;
+                  }
+                }(),
+                lineHeight: widget.coreInfo.lineHeight,
+                lineThickness: widget.coreInfo.lineThickness,
+                primaryColor: primaryColor,
+                secondaryColor: secondaryColor,
+              ),
+              foregroundPainter: CanvasPainter(
+                repaint: Listenable.merge([
+                  if (widget.redrawPageListenable != null)
+                    widget.redrawPageListenable!,
+                  page.eraserCursorPos,
+                ]),
+                invert: invert,
+                strokes: page.strokes,
+                laserStrokes: page.laserStrokes,
+                currentStroke: widget.currentStroke,
+                currentSelection: widget.currentSelection,
+                primaryColor: primaryColor,
+                page: page,
+                showPageIndicator: widget.showPageIndicator,
+                pageIndex: widget.pageIndex,
+                totalPages: widget.coreInfo.pages.length,
+                currentScale: widget.currentScale,
+                defaultTextStyle: theme.textTheme.bodyMedium!,
+              ),
+              isComplex: true,
+              willChange: true,
+              child: SizedBox(
+                width: widget.width,
+                height: widget.height,
+                child: DeferredPointerHandler(
+                  child: Stack(
+                    children: [
+                      if (page.backgroundImage != null)
+                        CanvasImage(
+                          filePath: widget.coreInfo.filePath,
+                          image: page.backgroundImage!,
+                          pageSize: Size(widget.width, widget.height),
+                          setAsBackground: null,
+                          isBackground: true,
+                          readOnly: true,
+                        ),
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        width: widget.width,
+                        height: widget.height,
+                        child: IgnorePointer(
+                          ignoring: widget.coreInfo.readOnly ||
+                              !widget.textEditing,
+                          child: quillEditor,
+                        ),
+                      ),
+                      for (int i = 0; i < page.images.length; i++)
+                        CanvasImage(
+                          filePath: widget.coreInfo.filePath,
+                          image: page.images[i],
+                          pageSize: Size(widget.width, widget.height),
+                          setAsBackground: widget.setAsBackground,
+                          readOnly: widget.coreInfo.readOnly ||
+                              !widget.currentToolIsSelect,
+                          selected:
+                              widget.currentSelection?.images.contains(
+                                page.images[i],
+                              ) ??
+                              false,
+                        ),
+                    ],
                   ),
                 ),
-                for (int i = 0; i < page.images.length; i++)
-                  CanvasImage(
-                    filePath: widget.coreInfo.filePath,
-                    image: page.images[i],
-                    pageSize: Size(widget.width, widget.height),
-                    setAsBackground: widget.setAsBackground,
-                    readOnly:
-                        widget.coreInfo.readOnly || !widget.currentToolIsSelect,
-                    selected:
-                        widget.currentSelection?.images.contains(
-                          page.images[i],
-                        ) ??
-                        false,
-                  ),
-              ],
+              ),
             ),
           ),
-        ),
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: EditableShapesPainter(
+                    repaint: Listenable.merge([
+                      page.editableShapesController.repaint,
+                      if (widget.redrawPageListenable != null)
+                        widget.redrawPageListenable!,
+                    ]),
+                    controller: page.editableShapesController,
+                    currentScale: widget.currentScale,
+                  ),
+                  isComplex: true,
+                  willChange: true,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

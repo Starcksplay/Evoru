@@ -228,6 +228,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _isMovingSelection = false;
     _lastSelectionDragLocal = null;
     _selectionMoveTotalDelta = Offset.zero;
+    final wasEditingShape = _editingEditableShape;
     if (_editingEditableShape) {
       _shapesController.onPointerUp();
       _editingEditableShape = false;
@@ -253,6 +254,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       Select.currentSelect.unselect();
       _restoreToolAfterTempFingerLasso();
     }
+    // The dry layer skipped the dragged shape + partner during the drag;
+    // take them back with a single dry repaint.
+    if (wasEditingShape) _repaintDry();
     _repaintLive();
   }
 
@@ -704,7 +708,12 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       _isDrawingStroke = false;
       _isPanningWithFinger = false;
       _isMovingSelection = false;
-      _editingEditableShape = false;
+      if (_editingEditableShape) {
+        _editingEditableShape = false;
+        _shapesController.onPointerUp();
+        // Dry layer skipped the dragged shape + partner; take them back.
+        _repaintDry();
+      }
     }
 
     final nowMs = DateTime.now().millisecondsSinceEpoch;
@@ -881,7 +890,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           _fingerLassoDetector.reset();
           _cameraBeforeFingerLasso = null;
           final sel = _shapesController.selectedShape;
-          _modifiedDuringGesture = false;
+          _modifiedDuringGesture =
+              _shapesController.didToggleArrowLinkOnLastPointerDown;
+          if (_modifiedDuringGesture) {
+            // Double-tap disconnected/reconnected a two-piece arrow.
+            HapticFeedback.selectionClick();
+            _scheduleAutosave(); // marks dirty
+          }
           _editingEditableShape = true;
           _editingShapeId = sel?.id;
           _editingShapeBeforeJson = sel?.toJson();
@@ -967,6 +982,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
             drawingTool: _currentTool is Pen);
       if (hit) {
         final sel = _shapesController.selectedShape;
+        if (_shapesController.didToggleArrowLinkOnLastPointerDown) {
+          // Double-tap disconnected/reconnected a two-piece arrow:
+          // claimed above, so the stylus leaves no ink dot.
+          _modifiedDuringGesture = true;
+          HapticFeedback.selectionClick();
+          _scheduleAutosave(); // marks dirty
+        }
         _editingEditableShape = true;
         _editingShapeId = sel?.id;
         _editingShapeBeforeJson = sel?.toJson();
@@ -1134,7 +1156,11 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     if (_editingEditableShape) {
       _shapesController.onPointerMove(worldPos, _camera.scale);
       _modifiedDuringGesture = true;
-      _repaintAll();
+      // Zero dry-layer repaint per move: the dragged shape + its linked
+      // partner are skipped by the dry painter while editing and painted
+      // by the live painter. Dry repaints once on down (drop them) and
+      // once on up/cancel (take them back at their final position).
+      _repaintLive();
       return;
     }
 
@@ -1990,9 +2016,20 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _isMovingSelection = false;
     _lastSelectionDragLocal = null;
     _selectionMoveTotalDelta = Offset.zero;
-    _editingEditableShape = false;
+    final wasEditingShape = _editingEditableShape;
+    if (_editingEditableShape) {
+      // Clear the controller's drag state too (handle/body/snap), so a
+      // canceled drag cannot leak into the next gesture.
+      _shapesController.onPointerUp();
+      _editingEditableShape = false;
+      _editingShapeId = null;
+      _editingShapeBeforeJson = null;
+    }
     _cameraBeforeFingerLasso = null;
     _eraserCursorWorld = null;
+    // Single dry repaint on cancel: the dry layer skipped the dragged
+    // shape + partner during the drag and must take them back.
+    if (wasEditingShape) _repaintDry();
     _repaintLive();
   }
 
@@ -2171,6 +2208,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     StylusButtonService.instance.detach();
     flushSave();
     _pictureCache.dispose();
+    _shapesController.dispose();
     _dryRepaint.dispose();
     _liveRepaint.dispose();
     _dummyQuillFocus.dispose();
@@ -2350,6 +2388,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
                         grid: _spatialGrid,
                         pictureCache: _pictureCache,
                         editableShapesController: _shapesController,
+                        isEditingShape: () => _editingEditableShape,
                         isDark: isDark,
                         primaryColor: theme.colorScheme.primary,
                         repaint: _dryRepaint,

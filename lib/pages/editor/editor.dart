@@ -1259,6 +1259,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         _editingEditableShape = true;
         _editableShapePageIndex = pageIdx;
         dragPageIndex = pageIdx;
+        if (page.editableShapesController
+            .didToggleArrowLinkOnLastPointerDown) {
+          // Double-tap disconnected/reconnected a two-piece arrow.
+          HapticFeedback.selectionClick();
+          autosaveAfterDelay();
+        }
         _cancelHoldToSnap();
         Select.currentSelect.unselect();
         page.redrawStrokes();
@@ -1313,6 +1319,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               drawingTool: currentTool is Pen)) {
         _editingEditableShape = true;
         _editableShapePageIndex = dragPageIndex;
+        if (page.editableShapesController
+            .didToggleArrowLinkOnLastPointerDown) {
+          // Double-tap disconnected/reconnected a two-piece arrow:
+          // claimed above, so the stylus leaves no ink dot.
+          HapticFeedback.selectionClick();
+          autosaveAfterDelay();
+        }
         _cancelHoldToSnap();
         Select.currentSelect.unselect();
         page.redrawStrokes();
@@ -1499,11 +1512,16 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           : page;
       final shapePos =
           shapePage.renderBox?.globalToLocal(details.focalPoint) ?? position;
+      // Zero dry-ink repaint per move: onPointerMove notifies the shapes
+      // controller's lightweight repaint listenable, which repaints only
+      // the shapes layer (its own RepaintBoundary in InnerCanvas). Do NOT
+      // call shapePage.redrawStrokes() here — that repainted every stroke
+      // on the page per frame. Sync/history/save happen once in
+      // onDrawEnd when the pointer is released.
       shapePage.editableShapesController.onPointerMove(
         shapePos,
         _transformationController.value.approxScale,
       );
-      shapePage.redrawStrokes();
       return;
     }
 
