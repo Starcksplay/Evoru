@@ -443,6 +443,179 @@ void main() {
     });
   });
 
+
+  group('delimitadores a mano real (recalibrado beta.21)', () {
+    List<Offset> circularParen(double ratio) => [
+          for (int i = 0; i <= 60; i++)
+            Offset(
+              100 -
+                  120 *
+                      ratio *
+                      math.sqrt(
+                          math.max(0.0, 1 - math.pow(i / 30 - 1, 2))),
+              20.0 + i * 2,
+            ),
+        ];
+
+    test('paréntesis arco circular puro ratio 0.12/0.16/0.22/0.28', () {
+      for (final ratio in [0.12, 0.16, 0.22, 0.28]) {
+        final d = ShapeRecognizer.tryFitDelimiter(circularParen(ratio),
+            shapesMode: true);
+        expect(d?.kind, DelimiterKind.paren, reason: 'ratio $ratio');
+        final lifted = ShapeRecognizer.recognizeOnLift(circularParen(ratio),
+            enabled: true);
+        expect(lifted, isA<DetectedDelimiter>(), reason: 'ratio $ratio');
+        expect((lifted as DetectedDelimiter).kind, DelimiterKind.paren);
+      }
+    });
+
+    // Llave como dos curvas S suaves, sin lomo plano: hombros ~0.48
+    // de la profundidad y pico central.
+    List<Offset> braceS(double ratio, {double peak = 0.5}) {
+      double g(double tt) {
+        final s = tt < 0.5 ? tt : 1 - tt;
+        return s < 0.25
+            ? 0.48 * math.sin(s / 0.25 * math.pi / 2)
+            : 0.48 + 0.52 * math.pow((s - 0.25) / 0.25, 1.5).toDouble();
+      }
+
+      return [
+        for (int i = 0; i <= 80; i++)
+          Offset(
+            100 -
+                120 *
+                    ratio *
+                    g(i / 80 <= peak
+                        ? i / 80 / peak * 0.5
+                        : 0.5 + 0.5 * (i / 80 - peak) / (1 - peak)),
+            20.0 + i * 1.5,
+          ),
+      ];
+    }
+
+    test('llave S suave, ancha ratio 0.38 y ganchos horizontales', () {
+      for (final pts in [braceS(0.25), braceS(0.38), braceS(0.25, peak: 0.42)]) {
+        final d =
+            ShapeRecognizer.tryFitDelimiter(pts, shapesMode: true);
+        expect(d?.kind, DelimiterKind.brace);
+      }
+      final hooks = handStroke(const [
+        Offset(100, 20),
+        Offset(84, 21),
+        Offset(80, 28),
+        Offset(82, 45),
+        Offset(80, 60),
+        Offset(70, 80),
+        Offset(80, 100),
+        Offset(82, 115),
+        Offset(80, 132),
+        Offset(84, 139),
+        Offset(100, 140),
+      ], noise: 0.7);
+      expect(
+        ShapeRecognizer.tryFitDelimiter(hooks, shapesMode: true)?.kind,
+        DelimiterKind.brace,
+      );
+    });
+
+    test('corchete rápido esquinas redondeadas y matriz 2x2 ratio 0.48',
+        () {
+      final rounded = handStroke(const [
+        Offset(100, 20),
+        Offset(88, 20),
+        Offset(80, 24),
+        Offset(76, 34),
+        Offset(75, 55),
+        Offset(76, 85),
+        Offset(75, 110),
+        Offset(77, 128),
+        Offset(83, 137),
+        Offset(92, 140),
+        Offset(100, 140),
+      ], noise: 1.0);
+      expect(
+        ShapeRecognizer.tryFitDelimiter(rounded, shapesMode: true)?.kind,
+        DelimiterKind.bracket,
+      );
+      final matrix = handStroke(const [
+        Offset(100, 40),
+        Offset(80, 40),
+        Offset(68, 45),
+        Offset(62, 56),
+        Offset(61.6, 80),
+        Offset(62, 104),
+        Offset(68, 115),
+        Offset(80, 120),
+        Offset(100, 120),
+      ], noise: 0.8);
+      expect(
+        ShapeRecognizer.tryFitDelimiter(matrix, shapesMode: true)?.kind,
+        DelimiterKind.bracket,
+      );
+    });
+
+    test('negativos intactos: < L C sin(x) tachado parábolas', () {
+      void noDelim(List<Offset> pts, String name) => expect(
+            ShapeRecognizer.tryFitDelimiter(pts, shapesMode: true),
+            isNull,
+            reason: name,
+          );
+      noDelim(
+          handStroke(const [Offset(100, 20), Offset(70, 80), Offset(100, 140)],
+              noise: 1.0),
+          '<');
+      noDelim(
+          handStroke(const [
+            Offset(85, 20),
+            Offset(84, 70),
+            Offset(85, 132),
+            Offset(92, 137),
+            Offset(116, 138),
+          ], noise: 0.7),
+          'L');
+      noDelim(
+          handStroke(const [
+            Offset(104, 26),
+            Offset(88, 30),
+            Offset(78, 52),
+            Offset(76, 80),
+            Offset(80, 108),
+            Offset(92, 128),
+            Offset(104, 134),
+          ], noise: 0.7),
+          'C');
+      noDelim(
+          [
+            for (int i = 0; i <= 40; i++)
+              Offset(20.0 + i * 4, 80 + 28 * math.sin(i / 40 * 2 * math.pi)),
+          ],
+          'sin(x)');
+      // Tachado ida y vuelta: nunca delimitador ni forma al soltar.
+      final scratch = handStroke(const [
+        Offset(30, 80),
+        Offset(130, 74),
+        Offset(34, 86),
+        Offset(132, 78),
+        Offset(36, 90),
+        Offset(128, 84),
+      ], noise: 0.5);
+      noDelim(scratch, 'tachado');
+      expect(ShapeRecognizer.recognizeOnLift(scratch, enabled: true),
+          isNot(isA<DetectedDelimiter>()));
+      for (final ratio in [0.30, 0.50]) {
+        final parabola = [
+          for (int i = 0; i <= 60; i++)
+            Offset(20.0 + i * 2,
+                20 + 120 * ratio * (1 - math.pow(i / 30 - 1, 2).toDouble())),
+        ];
+        noDelim(parabola, 'parábola ∪ ratio $ratio');
+        expect(ShapeRecognizer.recognizeOnLift(parabola, enabled: true),
+            isA<DetectedParabola>(),
+            reason: 'parábola ∪ ratio $ratio');
+      }
+    });
+  });
+
   // Otros grupos (puntos siguientes) se agregan acá.
   group('rotation', () {
     test('stroke rotateAround 90/360 preserves dimensions', () {

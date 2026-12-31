@@ -409,14 +409,33 @@ class CanvasPainter extends CustomPainter {
     // Only show resize/endpoint handles when resize mode is toggled on
     if (!select.isResizeMode) return;
 
-    final handleRadius = (11.0 / currentScale.clamp(0.45, 1.5)).clamp(7.5, 22.0);
     final fill = Paint()
       ..color = primaryColor
       ..style = .fill;
-    final ring = Paint()
-      ..color = Colors.white
-      ..strokeWidth = (2.8 / currentScale.clamp(0.5, 1.5)).clamp(2.0, 5.0)
-      ..style = .stroke;
+    // Adaptive VISUAL radius (same rule as shape handles): small
+    // selections get smaller circles so they stop covering the
+    // content. Grab hit-testing in the editor is unchanged, and the
+    // rotation (↻) handle below keeps its full size. Content bounds
+    // (not the padded box) drive the span, or the 24px padding would
+    // keep every tiny selection at nearly full size.
+    final contentBounds = Select.computeSelectionBounds(selection);
+    double adaptiveRadius(List<Offset> positions, Rect bounds) =>
+        adaptiveHandleRadius(
+          handlePositions: positions,
+          bounds: bounds,
+          zoom: currentScale,
+        );
+    Paint ringFor(double radius) {
+      final safeScale =
+          currentScale.isFinite && currentScale > 0 ? currentScale : 1.0;
+      final rScreen = radius * safeScale;
+      return Paint()
+        ..color = Colors.white
+        ..strokeWidth = (2.8 / currentScale.clamp(0.5, 1.5))
+                .clamp(2.0, 5.0) *
+            (rScreen / 11.0).clamp(0.4, 1.0)
+        ..style = .stroke;
+    }
 
     // Box the handles hang from. Mid-rotation the stored path is a
     // diamond whose axis-aligned extent can poke past the live
@@ -438,9 +457,11 @@ class CanvasPainter extends CustomPainter {
       final line = selection.strokes.first;
       final a = Offset(line.points.first.x, line.points.first.y);
       final b = Offset(line.points.last.x, line.points.last.y);
+      final r = adaptiveRadius([a, b], Rect.fromPoints(a, b));
+      final ring = ringFor(r);
       for (final endPt in [a, b]) {
-        canvas.drawCircle(endPt, handleRadius, fill);
-        canvas.drawCircle(endPt, handleRadius, ring);
+        canvas.drawCircle(endPt, r, fill);
+        canvas.drawCircle(endPt, r, ring);
       }
       // The line can be rotated by the ↻ handle too (the editor
       // hit-tests it), so paint it here as well instead of leaving
@@ -457,14 +478,17 @@ class CanvasPainter extends CustomPainter {
       // which the editor hit-tests for any non-empty selection.)
       if (!select.isRotatingSelection &&
           (selection.strokes.isNotEmpty || selection.shapes.isNotEmpty)) {
-        for (final corner in [
+        final corners = [
           liveBox.topLeft,
           liveBox.topRight,
           liveBox.bottomRight,
           liveBox.bottomLeft,
-        ]) {
-          canvas.drawCircle(corner, handleRadius * 0.85, fill);
-          canvas.drawCircle(corner, handleRadius * 0.85, ring);
+        ];
+        final r = adaptiveRadius(corners, contentBounds);
+        final ring = ringFor(r);
+        for (final corner in corners) {
+          canvas.drawCircle(corner, r, fill);
+          canvas.drawCircle(corner, r, ring);
         }
       }
       Select.paintRotationHandle(canvas, handleBox, currentScale, primaryColor,

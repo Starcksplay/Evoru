@@ -292,7 +292,7 @@ class EvoruUpdater {
     'https://api.github.com/repos/$repoOwner/$repoName/releases/latest',
   );
   static final Uri allReleasesUri = Uri.parse(
-    'https://api.github.com/repos/$repoOwner/$repoName/releases?per_page=10',
+    'https://api.github.com/repos/$repoOwner/$repoName/releases?per_page=30',
   );
 
   static const _channel = MethodChannel('com.starcksplay.evoru/updater');
@@ -308,6 +308,32 @@ class EvoruUpdater {
 
   static String get installedVersionDisplay =>
       kEvoruBetaBuild ? '$installedVersionName BETA' : installedVersionName;
+
+  /// A build counts as beta if it was compiled with the EVORU_BETA flag
+  /// OR its version name says so (e.g. 1.1.0-beta.21), so beta APKs
+  /// built without the CI flag still follow the beta channel.
+  static bool isBetaBuildEffective({
+    bool isBetaBuild = kEvoruBetaBuild,
+    String? versionName,
+  }) =>
+      isBetaBuild ||
+      (versionName ?? installedVersionName).contains('-beta');
+
+  /// The beta channel is used when this is a beta build OR the user
+  /// opted in via "Recibir actualizaciones beta". Stable builds with
+  /// the setting off only see stable releases. Beta builds also see a
+  /// newer stable (e.g. 1.1.0-beta.21 -> 1.1.0) because the list
+  /// endpoint includes it and SemVer ranks stable above prereleases.
+  static bool shouldUseBetaChannel({
+    required bool includeBeta,
+    bool isBetaBuild = kEvoruBetaBuild,
+    String? versionName,
+  }) =>
+      includeBeta ||
+      isBetaBuildEffective(
+        isBetaBuild: isBetaBuild,
+        versionName: versionName,
+      );
 
   static bool shouldRunSilentCheck({
     required int lastCheckMs,
@@ -367,12 +393,16 @@ class EvoruUpdater {
     String? currentVersion,
     http.Client? client,
   }) async {
-    final useBetaChannel = isBetaBuild && includeBeta;
     final installed = currentVersion ?? installedVersionName;
     final installedSemVer = EvoruSemVer.tryParse(installed);
     if (installedSemVer == null) {
       throw EvoruUpdaterException('Invalid installed version: $installed');
     }
+    final useBetaChannel = shouldUseBetaChannel(
+      includeBeta: includeBeta,
+      isBetaBuild: isBetaBuild,
+      versionName: installed,
+    );
 
     final httpClient = client ?? http.Client();
     final ownsClient = client == null;
@@ -556,7 +586,7 @@ class EvoruUpdater {
     if (!Platform.isAndroid) return;
     try {
       await _channel.invokeMethod<void>('configureUpdateNotifier', {
-        'isBetaBuild': isBetaBuild,
+        'isBetaBuild': isBetaBuildEffective(isBetaBuild: isBetaBuild),
         'receiveBetaUpdates': receiveBetaUpdates,
         'enabled': enabled,
       });

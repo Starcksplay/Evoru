@@ -34,13 +34,17 @@ class EvoruUpdateWorker(
         val enabled = prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true)
         if (!enabled) return Result.success()
 
-        val isBetaBuild = prefs.getBoolean(KEY_IS_BETA_BUILD, false)
-        val receiveBetaUpdates = prefs.getBoolean(KEY_RECEIVE_BETA_UPDATES, isBetaBuild)
-        val useBetaChannel = isBetaBuild && receiveBetaUpdates
-        val lastNotifiedTag = prefs.getString(KEY_LAST_NOTIFIED_TAG, "") ?: ""
-
         val installedVersionName = getInstalledVersionName(applicationContext) ?: return Result.success()
         val installedSemVer = parseSemVer(installedVersionName) ?: return Result.success()
+
+        // A beta build (flag OR "-beta" in its version name) always
+        // follows the beta channel; a stable build only when the user
+        // enabled "Recibir actualizaciones beta".
+        val isBetaBuild = prefs.getBoolean(KEY_IS_BETA_BUILD, false) ||
+            installedVersionName.contains("-beta")
+        val receiveBetaUpdates = prefs.getBoolean(KEY_RECEIVE_BETA_UPDATES, false)
+        val useBetaChannel = isBetaBuild || receiveBetaUpdates
+        val lastNotifiedTag = prefs.getString(KEY_LAST_NOTIFIED_TAG, "") ?: ""
 
         return try {
             val endpoint = if (useBetaChannel) ALL_RELEASES_URL else STABLE_RELEASE_URL
@@ -240,7 +244,7 @@ class EvoruUpdateWorker(
         private const val STABLE_RELEASE_URL =
             "https://api.github.com/repos/Starcksplay/Evoru/releases/latest"
         private const val ALL_RELEASES_URL =
-            "https://api.github.com/repos/Starcksplay/Evoru/releases?per_page=10"
+            "https://api.github.com/repos/Starcksplay/Evoru/releases?per_page=30"
 
         fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

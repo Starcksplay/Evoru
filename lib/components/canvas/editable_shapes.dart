@@ -30,6 +30,121 @@ class ShapesRepaintNotifier extends ChangeNotifier {
   }
 }
 
+/// --- Adaptive handles + A4 hard walls (pure, testable) ---
+/// Visual handle radius in SCREEN px. Shrinks for small shapes / close
+/// handles so circles stop covering the shape; floor 4.5, cap 11.
+/// This is ONLY the painted size: grab tolerances never use it.
+double adaptiveHandleRadiusScreen({
+  required List<Offset> handlePositions,
+  required Rect bounds,
+  required double zoom,
+}) {
+  final safeZoom = zoom.isFinite && zoom > 0 ? zoom : 1.0;
+  final span = bounds.width.isFinite && bounds.height.isFinite
+      ? math.max(bounds.width.abs(), bounds.height.abs())
+      : 0.0;
+  var limit = span * safeZoom * 0.18;
+  if (handlePositions.length >= 2) {
+    var minDist = double.infinity;
+    for (var i = 0; i < handlePositions.length; i++) {
+      for (var j = i + 1; j < handlePositions.length; j++) {
+        final d = (handlePositions[i] - handlePositions[j]).distance;
+        if (d.isFinite && d < minDist) minDist = d;
+      }
+    }
+    if (minDist.isFinite) {
+      limit = math.min(limit, minDist * safeZoom * 0.28);
+    }
+  }
+  return math.min(11.0, limit).clamp(4.5, 11.0);
+}
+
+/// Visual handle radius in WORLD units (paint with this).
+double adaptiveHandleRadius({
+  required List<Offset> handlePositions,
+  required Rect bounds,
+  required double zoom,
+}) {
+  final safeZoom = zoom.isFinite && zoom > 0 ? zoom : 1.0;
+  return adaptiveHandleRadiusScreen(
+        handlePositions: handlePositions,
+        bounds: bounds,
+        zoom: safeZoom,
+      ) /
+      safeZoom;
+}
+
+/// Index of the NEAREST handle within [tolerance] of [pos], or null.
+/// Ties keep the earliest index. Grab radius itself is unchanged.
+int? nearestHandleIndex(List<Offset> handles, Offset pos, double tolerance) {
+  int? best;
+  var bestDist = tolerance;
+  for (var i = 0; i < handles.length; i++) {
+    final d = (pos - handles[i]).distance;
+    if (d.isFinite && d <= tolerance && (best == null || d < bestDist)) {
+      best = i;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
+Offset clampPointToPage(Offset point, Rect page) => Offset(
+      point.dx.clamp(page.left, page.right),
+      point.dy.clamp(page.top, page.bottom),
+    );
+
+/// Per-axis hard wall: [delta] reduced so [bounds] cannot cross [page]
+/// on either axis (slides along the other). Content already outside
+/// (legacy) is not yanked in: it just cannot go further out that way,
+/// and an axis wider/taller than the page is frozen on that axis.
+Offset clampDeltaToPage(
+  Rect bounds,
+  Offset delta,
+  Rect page, {
+  bool clampX = true,
+  bool clampY = true,
+}) {
+  var dx = delta.dx;
+  var dy = delta.dy;
+  if (clampX && dx.isFinite) {
+    dx = dx.clamp(
+      -math.max(0.0, bounds.left - page.left),
+      math.max(0.0, page.right - bounds.right),
+    );
+  }
+  if (clampY && dy.isFinite) {
+    dy = dy.clamp(
+      -math.max(0.0, bounds.top - page.top),
+      math.max(0.0, page.bottom - bounds.bottom),
+    );
+  }
+  return Offset(dx, dy);
+}
+
+/// Translation that pushes [bounds] back inside [page] (0 if inside).
+/// If it does not fit on an axis, aligns that axis to the page start.
+Offset pushInDeltaToPage(Rect bounds, Rect page) {
+  double axis(double start, double end, double pageStart, double pageEnd) {
+    if (end - start >= pageEnd - pageStart) return pageStart - start;
+    if (start < pageStart) return pageStart - start;
+    if (end > pageEnd) return pageEnd - end;
+    return 0.0;
+  }
+
+  return Offset(
+    axis(bounds.left, bounds.right, page.left, page.right),
+    axis(bounds.top, bounds.bottom, page.top, page.bottom),
+  );
+}
+
+/// Total amount [bounds] sticks out of [page] (0 when fully inside).
+double pageOverflowAmount(Rect bounds, Rect page) =>
+    math.max(0.0, page.left - bounds.left) +
+    math.max(0.0, bounds.right - page.right) +
+    math.max(0.0, page.top - bounds.top) +
+    math.max(0.0, bounds.bottom - page.bottom);
+
 enum SnapKind { none, vertex, edge, angle }
 
 class SnapResult {
@@ -2300,6 +2415,11 @@ class EditableShapesController {
   /// drawn. Driven by the `evoruCanonicalArrowMold` setting, OFF by
   /// default: connecting shaft and '<' keeps its real size and angle.
   bool canonicalArrowMold = false;
+
+  /// A4 hard walls: when set (editor passes the page rect deflated by
+  /// ~6px), handle/body drags cannot leave it. Null = infinite
+  /// whiteboard, completely free (including negative coordinates).
+  Rect? pageBounds;
   final List<Map<String, dynamic>> _unknownShapesJson = [];
   EditableShape? selectedShape;
   int? activeHandleIndex;
@@ -3046,42 +3166,32 @@ class EditableShapesController {
       final sel = selectedShape;
       if (sel != null) {
         final explicitTol = 18.0 / zoom;
-        final hs = sel.handles;
-        for (int i = 0; i < hs.length; i++) {
-          if ((worldPos - hs[i]).distance <= explicitTol) {
-            activeHandleIndex = i;
-            isDraggingBody = false;
-            lastSnap = null;
-            _beforeEditJson = sel.toJson();
-            _didModifyInDrag = false;
-            return true;
-          }
-        }
+        // Nearest handle wins across BOTH pieces (same grab radius as
+        // before; only the choice among overlapping handles changes).
         final partner = partnerOf(sel);
-        if (sel is EditableChevron && partner is EditableLine) {
-          if ((worldPos - partner.start).distance <= explicitTol) {
-            selectedShape = partner;
-            activeHandleIndex = 0;
-            isDraggingBody = false;
-            lastSnap = null;
-            _beforeEditJson = partner.toJson();
-            _didModifyInDrag = false;
-            return true;
-          }
-        } else if (sel is EditableLine && partner is EditableChevron) {
-          final phs = partner.handles;
-          for (int i = 0; i < phs.length; i++) {
-            if (i == 1) continue;
-            if ((worldPos - phs[i]).distance <= explicitTol) {
-              selectedShape = partner;
-              activeHandleIndex = i;
-              isDraggingBody = false;
-              lastSnap = null;
-              _beforeEditJson = partner.toJson();
-              _didModifyInDrag = false;
-              return true;
-            }
-          }
+        final candidates = <(EditableShape, int, Offset)>[
+          for (int i = 0; i < sel.handles.length; i++)
+            (sel, i, sel.handles[i]),
+          if (sel is EditableChevron && partner is EditableLine)
+            (partner, 0, partner.start),
+          if (sel is EditableLine && partner is EditableChevron)
+            for (int i = 0; i < partner.handles.length; i++)
+              if (i != 1) (partner, i, partner.handles[i]),
+        ];
+        final nearest = nearestHandleIndex(
+          [for (final c in candidates) c.$3],
+          worldPos,
+          explicitTol,
+        );
+        if (nearest != null) {
+          final (shape, index, _) = candidates[nearest];
+          selectedShape = shape;
+          activeHandleIndex = index;
+          isDraggingBody = false;
+          lastSnap = null;
+          _beforeEditJson = shape.toJson();
+          _didModifyInDrag = false;
+          return true;
         }
         if (partner != null) {
           final shaft = sel is EditableLine
@@ -3120,19 +3230,24 @@ class EditableShapesController {
         if (selectedShape != null) selectedShape!,
         ...shapes.reversed.where((s) => s != selectedShape),
       ];
-      for (final s in ordered) {
-        final hs = s.handles;
-        for (int i = 0; i < hs.length; i++) {
-          if ((worldPos - hs[i]).distance <= handleTol) {
-            selectedShape = s;
-            activeHandleIndex = i;
-            isDraggingBody = false;
-            lastSnap = null;
-            _beforeEditJson = s.toJson();
-            _didModifyInDrag = false;
-            return true;
-          }
-        }
+      final candidates = <(EditableShape, int, Offset)>[
+        for (final s in ordered)
+          for (int i = 0; i < s.handles.length; i++) (s, i, s.handles[i]),
+      ];
+      final nearest = nearestHandleIndex(
+        [for (final c in candidates) c.$3],
+        worldPos,
+        handleTol,
+      );
+      if (nearest != null) {
+        final (shape, index, _) = candidates[nearest];
+        selectedShape = shape;
+        activeHandleIndex = index;
+        isDraggingBody = false;
+        lastSnap = null;
+        _beforeEditJson = shape.toJson();
+        _didModifyInDrag = false;
+        return true;
       }
       selectedShape = null;
       activeHandleIndex = null;
@@ -3145,14 +3260,31 @@ class EditableShapesController {
     _didModifyInDrag = false;
 
     if (selectedShape != null) {
-      final handles = selectedShape!.handles;
-      for (int i = 0; i < handles.length; i++) {
-        if ((worldPos - handles[i]).distance <= handleTol) {
-          activeHandleIndex = i;
-          isDraggingBody = false;
-          _beforeEditJson = selectedShape!.toJson();
-          return true;
-        }
+      // Include the linked partner's extra painted handles (tail /
+      // wings) and pick the nearest, same 34/zoom grab radius.
+      final sel = selectedShape!;
+      final partner = partnerOf(sel);
+      final candidates = <(EditableShape, int, Offset)>[
+        for (int i = 0; i < sel.handles.length; i++)
+          (sel, i, sel.handles[i]),
+        if (sel is EditableChevron && partner is EditableLine)
+          (partner, 0, partner.start),
+        if (sel is EditableLine && partner is EditableChevron)
+          for (int i = 0; i < partner.handles.length; i++)
+            if (i != 1) (partner, i, partner.handles[i]),
+      ];
+      final nearest = nearestHandleIndex(
+        [for (final c in candidates) c.$3],
+        worldPos,
+        handleTol,
+      );
+      if (nearest != null) {
+        final (shape, index, _) = candidates[nearest];
+        selectedShape = shape;
+        activeHandleIndex = index;
+        isDraggingBody = false;
+        _beforeEditJson = shape.toJson();
+        return true;
       }
     }
 
@@ -3191,7 +3323,15 @@ class EditableShapesController {
         angleAnchor: anchor,
         snapKey: '${shape.id}:handle:$activeHandleIndex',
       );
-      lastSnap = snap;
+      // A4 hard wall: the dragged handle itself stops at the page
+      // edge (snap target included); the partner push-in below keeps
+      // the rest of a linked arrow / mirrored wing inside too.
+      final wall = pageBounds;
+      final target =
+          wall == null ? snap.point : clampPointToPage(snap.point, wall);
+      lastSnap = wall == null || target == snap.point
+          ? snap
+          : SnapResult(target, SnapKind.none);
       final partner = partnerOf(shape);
       final jointBefore = jointOf(shape);
       final shaftBefore = shape is EditableLine
@@ -3219,7 +3359,7 @@ class EditableShapesController {
 
       _lastJointTapAt = null;
       _lastJointTapPos = null;
-      shape.moveHandle(activeHandleIndex!, snap.point, mirrorHandles: mirrorHandles);
+      shape.moveHandle(activeHandleIndex!, target, mirrorHandles: mirrorHandles);
       // Two-piece arrow behaviors:
       // 1) Tip/joint drag (head handle 1 or shaft handle 1): compass around
       //    fixed shaft.start, rotating both wings cleanly by dAngle.
@@ -3228,7 +3368,7 @@ class EditableShapesController {
       // 3) Wing drag with mirrorHandles ON: reflect opposite wing across shaft axis.
       if (shaftBefore != null && headBefore != null) {
         if (activeHandleIndex == 1 && jointBefore != null) {
-          final jointAfter = snap.point;
+          final jointAfter = target;
           shaftBefore.end = jointAfter;
           headBefore.tip = jointAfter;
           final newVec = jointAfter - shaftBefore.start;
@@ -3274,6 +3414,20 @@ class EditableShapesController {
           }
         }
       }
+      if (wall != null) {
+        // Resulting-position wall: rotating wings / mirrored handles
+        // can push the partner (or this shape's bulge) past an edge
+        // even with the dragged point clamped. Push the whole piece
+        // pair back in as one, so the joint never splits.
+        var combined = shape.bounds;
+        final p = partnerOf(shape);
+        if (p != null) combined = combined.expandToInclude(p.bounds);
+        final push = pushInDeltaToPage(combined, wall);
+        if (push != Offset.zero) {
+          shape.translate(push);
+          p?.translate(push);
+        }
+      }
       _didModifyInDrag = true;
       // Notify only now, after shaft + head (compass/tail/wing) are both
       // updated for this frame: listeners never see a split joint, and the
@@ -3295,7 +3449,16 @@ class EditableShapesController {
       // accumulates real distance from the snap target (see
       // _lastBodySnapCorrection): otherwise a disconnected head
       // stays glued to the shaft end frame after frame.
-      final rawDelta = delta - _lastBodySnapCorrection;
+      var rawDelta = delta - _lastBodySnapCorrection;
+      final wall = pageBounds;
+      if (wall != null) {
+        // Combined bounds of the pair: whichever piece hits the wall
+        // stops that axis, the other axis keeps sliding.
+        var combined = shape.bounds;
+        final p = partnerOf(shape);
+        if (p != null) combined = combined.expandToInclude(p.bounds);
+        rawDelta = clampDeltaToPage(combined, rawDelta, wall);
+      }
       shape.translate(rawDelta);
       // Moving one piece of a two-piece arrow moves the other with it.
       partnerOf(shape)?.translate(rawDelta);
@@ -3336,11 +3499,19 @@ class EditableShapesController {
           bestCorrection = correction;
         }
       }
-      if (bestSnap != null && bestCorrection != null) {
-        partnerOf(shape)?.translate(bestCorrection);
-        shape.translate(bestCorrection);
+      var appliedCorrection = bestCorrection;
+      if (bestSnap != null && appliedCorrection != null) {
+        if (wall != null) {
+          var combined = shape.bounds;
+          final p = partnerOf(shape);
+          if (p != null) combined = combined.expandToInclude(p.bounds);
+          appliedCorrection =
+              clampDeltaToPage(combined, appliedCorrection, wall);
+        }
+        partnerOf(shape)?.translate(appliedCorrection);
+        shape.translate(appliedCorrection);
       }
-      _lastBodySnapCorrection = bestCorrection ?? Offset.zero;
+      _lastBodySnapCorrection = appliedCorrection ?? Offset.zero;
       lastSnap = bestSnap;
       repaint.notify();
       return true;
@@ -3537,31 +3708,39 @@ class EditableShapesController {
     }
 
     if (sel != null) {
-      final r = 11.0 / safeZoom;
+      // Every painted handle of the pair (incl. the 4th tail / wing
+      // handles) shares one adaptive visual radius; grab tolerance
+      // in onPointerDown is untouched.
+      final extra = <Offset>[
+        if (sel is EditableChevron && selPartner is EditableLine)
+          selPartner.start,
+        if (sel is EditableLine && selPartner is EditableChevron) ...[
+          selPartner.arm1,
+          selPartner.arm2,
+        ],
+      ];
+      final positions = [
+        for (final h in [...sel.handles, ...extra])
+          if (h.dx.isFinite && h.dy.isFinite) h,
+      ];
+      var combinedBounds = sel.bounds;
+      if (selPartner != null && extra.isNotEmpty) {
+        combinedBounds = combinedBounds.expandToInclude(selPartner.bounds);
+      }
+      final rScreen = adaptiveHandleRadiusScreen(
+        handlePositions: positions,
+        bounds: combinedBounds,
+        zoom: safeZoom,
+      );
+      final r = rScreen / safeZoom;
       final fill = Paint()..color = const Color(0xFFFFFFFF);
       final ring = Paint()
         ..color = const Color(0xFF2563EB)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5 / safeZoom;
-      for (final h in sel.handles) {
-        if (!h.dx.isFinite || !h.dy.isFinite) continue;
+        ..strokeWidth = math.max(1.0, 2.5 * rScreen / 11.0) / safeZoom;
+      for (final h in positions) {
         canvas.drawCircle(h, r, fill);
         canvas.drawCircle(h, r, ring);
-      }
-      if (sel is EditableChevron) {
-        final partner = partnerOf(sel);
-        if (partner is EditableLine) {
-          canvas.drawCircle(partner.start, r, fill);
-          canvas.drawCircle(partner.start, r, ring);
-        }
-      } else if (sel is EditableLine) {
-        final partner = partnerOf(sel);
-        if (partner is EditableChevron) {
-          for (final h in [partner.arm1, partner.arm2]) {
-            canvas.drawCircle(h, r, fill);
-            canvas.drawCircle(h, r, ring);
-          }
-        }
       }
     }
 

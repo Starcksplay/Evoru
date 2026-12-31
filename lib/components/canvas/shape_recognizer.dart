@@ -1601,8 +1601,8 @@ class ShapeRecognizer {
         ]);
       case DelimiterKind.paren:
         return _sampleCubics(const [
-          ((0.0, 0.0), (0.08, 0.72), (0.30, 1.0), (0.50, 1.0)),
-          ((0.50, 1.0), (0.70, 1.0), (0.92, 0.72), (1.0, 0.0)),
+          ((0.0, 0.0), (0.14, 0.56), (0.30, 1.0), (0.50, 1.0)),
+          ((0.50, 1.0), (0.70, 1.0), (0.86, 0.56), (1.0, 0.0)),
         ]);
     }
   }
@@ -1678,7 +1678,7 @@ class ShapeRecognizer {
     }
     if (total < 6 || mono / total < 0.80) return null;
     // One-sided excursion: sine/scratch cross to the other side.
-    if (frame.oppositeExcursion > frame.depth.abs() * 0.15) return null;
+    if (frame.oppositeExcursion > frame.depth.abs() * 0.30) return null;
 
     return _tryFitBracket(frame, safeScale) ??
         _tryFitBrace(frame, safeScale) ??
@@ -1688,34 +1688,9 @@ class ShapeRecognizer {
   static DetectedDelimiter? _tryFitBracket(
       _DelimiterFrame f, double safeScale) {
     final ratio = f.depth.abs() / f.span;
-    // Patitas are 0.07-0.42 of the spine (span = tip-to-tip).
-    if (ratio < 0.07 || ratio > 0.42) return null;
-    final eps = math.max(4.5 / safeScale, f.span * 0.05);
-    var verts = _rdp(_resample(f.pts, 64), eps);
-    // Tolerate hand-rounded corners (and a collinear point on the
-    // spine): prune interior vertices that sit within eps of the
-    // chord between their neighbours until only the 4 bracket
-    // vertices remain. A real extra feature (E's middle leg, a
-    // brace peak) sits far from its chord and stops the pruning,
-    // so those still fail the exact-4 check below.
-    while (verts.length > 4) {
-      var removeIdx = -1;
-      var bestDist = double.infinity;
-      for (int i = 1; i < verts.length - 1; i++) {
-        final d = distPointToSegment(verts[i], verts[i - 1], verts[i + 1]);
-        if (d < bestDist) {
-          bestDist = d;
-          removeIdx = i;
-        }
-      }
-      if (bestDist > eps) return null;
-      verts = [...verts]..removeAt(removeIdx);
-    }
-    // Exactly [tip, corner, corner, tip]: kills L (1 corner), E
-    // (3 patitas) and C (no corners).
-    if (verts.length != 4) return null;
-    final (tip1, corner1, corner2, tip2) =
-        (verts[0], verts[1], verts[2], verts[3]);
+    // Tall brackets and squat 2x2-matrix brackets alike: patitas
+    // (and depth) may run 0.06-0.55 of the tip-to-tip span.
+    if (ratio < 0.06 || ratio > 0.55) return null;
     double angleAt(Offset a, Offset v, Offset b) {
       final u1 = _normalize(a - v);
       final u2 = _normalize(b - v);
@@ -1723,120 +1698,182 @@ class ShapeRecognizer {
       return math.acos(dot) * 180.0 / math.pi;
     }
 
-    final a1 = angleAt(tip1, corner1, corner2);
-    final a2 = angleAt(corner1, corner2, tip2);
-    if (a1 < 65.0 || a1 > 120.0 || a2 < 65.0 || a2 > 120.0) return null;
-    final leg1 = (corner1 - tip1).distance / f.span;
-    final leg2 = (tip2 - corner2).distance / f.span;
-    if (leg1 < 0.07 || leg1 > 0.42 || leg2 < 0.07 || leg2 > 0.42) {
-      return null;
-    }
-    // Spine parallel to the axis, patitas perpendicular to it, both
-    // corners on the same side. A '<' fails all three.
-    final spineDir = _normalize(corner2 - corner1);
-    if ((spineDir.dx * f.u.dx + spineDir.dy * f.u.dy).abs() < 0.90) {
-      return null;
-    }
-    for (final legDir in [
-      _normalize(corner1 - tip1),
-      _normalize(tip2 - corner2),
-    ]) {
-      // 0.55 (not tighter): a rounded corner insets the fitted
-      // corner along the spine, so the leg reads slightly slanted.
-      // A '<' arm still sits at ~0.65-0.85 and is rejected.
-      if ((legDir.dx * f.u.dx + legDir.dy * f.u.dy).abs() > 0.55) {
-        return null;
+    // Do not depend on RDP leaving exactly 4 hard vertices: a fast
+    // hand rounds both corners, so search the two main corners
+    // (first bend toward the spine at t in -0.15..0.32, second at
+    // t in 0.68..1.15) that best fit the 3-segment bracket
+    // polyline. The ranges extend past the tips (t = 0 / 1) so a
+    // straight 90-degree '[' whose corners sit exactly at t = 0/1,
+    // or one whose patitas open slightly (corners a bit beyond the
+    // tips along the axis), is not rejected on the t bound alone;
+    // the flat-spine guard below still rejects paren/parabola
+    // bellies, brace peaks and C curves. L has only one bend and
+    // '<' bends in the middle: both fail the guards below.
+    final pts = _resample(f.pts, 72);
+    final tip1 = pts.first;
+    final tip2 = pts.last;
+    (Offset, Offset, double)? best;
+    for (int i = 1; i < pts.length - 1; i++) {
+      final corner1 = pts[i];
+      final t1 = f.tOf(corner1);
+      if (t1 < -0.15 || t1 > 0.32) continue;
+      final v1 = f.vOf(corner1);
+      if (v1 * f.depth <= 0 || v1.abs() < f.depth.abs() * 0.55) continue;
+      final leg1 = (corner1 - tip1).distance / f.span;
+      if (leg1 < 0.06 || leg1 > 0.55) continue;
+      for (int j = i + 1; j < pts.length - 1; j++) {
+        final corner2 = pts[j];
+        final t2 = f.tOf(corner2);
+        if (t2 < 0.68 || t2 > 1.15) continue;
+        final v2 = f.vOf(corner2);
+        if (v2 * f.depth <= 0 || v2.abs() < f.depth.abs() * 0.55) continue;
+        final leg2 = (tip2 - corner2).distance / f.span;
+        if (leg2 < 0.06 || leg2 > 0.55) continue;
+        if ((corner2 - corner1).distance < f.span * 0.34) continue;
+        final a1 = angleAt(tip1, corner1, corner2);
+        final a2 = angleAt(corner1, corner2, tip2);
+        if (a1 < 55.0 || a1 > 135.0 || a2 < 55.0 || a2 > 135.0) continue;
+        final spineDir = _normalize(corner2 - corner1);
+        if ((spineDir.dx * f.u.dx + spineDir.dy * f.u.dy).abs() < 0.84) {
+          continue;
+        }
+        var legsOk = true;
+        for (final legDir in [
+          _normalize(corner1 - tip1),
+          _normalize(tip2 - corner2),
+        ]) {
+          if ((legDir.dx * f.u.dx + legDir.dy * f.u.dy).abs() > 0.62) {
+            legsOk = false;
+          }
+        }
+        if (!legsOk) continue;
+        // The spine itself must be flat: between the corners the
+        // depth stays at the corners' depth. A paren/parabola
+        // belly, a brace peak or a C keeps deepening past it.
+        final spineV = (v1 + v2) / 2;
+        var spineFlat = true;
+        for (final p in pts) {
+          final tp = f.tOf(p);
+          if (tp <= t1 + 0.05 || tp >= t2 - 0.05) continue;
+          if ((f.vOf(p) - spineV).abs() >
+              math.max(5.0 / safeScale, f.depth.abs() * 0.13)) {
+            spineFlat = false;
+            break;
+          }
+        }
+        if (!spineFlat) continue;
+        var sq = 0.0;
+        var maxDev = 0.0;
+        for (final p in pts) {
+          final d = math.min(
+            distPointToSegment(p, tip1, corner1),
+            math.min(
+              distPointToSegment(p, corner1, corner2),
+              distPointToSegment(p, corner2, tip2),
+            ),
+          );
+          sq += d * d;
+          if (d > maxDev) maxDev = d;
+        }
+        final rms = math.sqrt(sq / pts.length);
+        if (rms > math.max(6.5 / safeScale, f.span * 0.065)) continue;
+        if (maxDev > math.max(13.0 / safeScale, f.span * 0.13)) continue;
+        final score = rms + maxDev * 0.25;
+        if (best == null || score < best.$3) {
+          best = (corner1, corner2, score);
+        }
       }
     }
-    final v1 = f.vOf(corner1);
-    final v2 = f.vOf(corner2);
-    if (v1 * v2 <= 0) return null;
-    if (f.tOf(corner1) > 0.25 || f.tOf(corner2) < 0.75) return null;
-    // The 3 segments must be straight (rejects { / ( in disguise).
-    var sq = 0.0;
-    var maxDev = 0.0;
-    for (final p in f.pts) {
-      final d = math.min(
-        distPointToSegment(p, tip1, corner1),
-        math.min(
-          distPointToSegment(p, corner1, corner2),
-          distPointToSegment(p, corner2, tip2),
-        ),
-      );
-      sq += d * d;
-      if (d > maxDev) maxDev = d;
-    }
-    final rms = math.sqrt(sq / f.pts.length);
-    if (rms > math.max(4.0 / safeScale, f.span * 0.04)) return null;
-    if (maxDev > math.max(8.0 / safeScale, f.span * 0.09)) return null;
+    if (best == null) return null;
+    final v1 = f.vOf(best.$1);
+    final v2 = f.vOf(best.$2);
     return f.finish(DelimiterKind.bracket, (v1 + v2) / 2);
   }
 
   static DetectedDelimiter? _tryFitBrace(_DelimiterFrame f, double safeScale) {
     final ratio = f.depth.abs() / f.span;
-    // Same parabola frontier as the paren: |depth|/span >= 0.34
-    // stays a parabola, never a stolen brace.
-    if (ratio < 0.08 || ratio > 0.33) return null;
-    // One clear peak, anywhere in the middle band: a hand brace
-    // rarely peaks exactly at t = 0.5. The profile check remaps t
-    // piecewise around the real peak (see matchesProfile).
-    if (f.peakT < 0.30 || f.peakT > 0.70) return null;
-    // Flat spine/lomo at ~0.52 of depth (averaged over the remapped
-    // shoulder band): a '<' has straight arms (~0.36), a paren/C
-    // full shoulders (~0.68-0.80). This is the firm '<' rejection
-    // now that the profile tolerance is hand-sized.
+    // Wide hand braces included; the cusp/shoulder/chord guards
+    // below (not a narrow ratio cap) keep parabolas out.
+    if (ratio < 0.07 || ratio > 0.46) return null;
+    if (f.peakT < 0.25 || f.peakT > 0.75) return null;
+    // Shoulders of a real hand brace vary a lot (flat spine ~0.52,
+    // smooth S-curves ~0.42, horizontal hooks ~0.62), so the band
+    // is wide; the firm signature is that the central peak stands
+    // clearly proud of BOTH shoulders.
     final shoulder1 = f.shoulderAvg(0);
     final shoulder2 = f.shoulderAvg(1);
-    if (shoulder1 < 0.42 || shoulder1 > 0.63) return null;
-    if (shoulder2 < 0.42 || shoulder2 > 0.63) return null;
-    // Cusp at the peak (a paren/parabola/C belly is smooth,
-    // >~160 deg at this ratio).
-    if (f.angleAtPeak(0.12) > 160.0) return null;
-    // Hooks: a real brace leaves the first tip sideways (horizontal
-    // hook on a vertical brace, perpendicular component up to
-    // ~0.98) and arrives at the last tip coming back the same way.
-    // Only the sign is firm: the stroke must head toward the peak
-    // side first and return from it last. '<'/parabola/C are kept
-    // out by the ratio, shoulder and cusp guards above, not here.
+    if (shoulder1 < 0.25 || shoulder1 > 0.76) return null;
+    if (shoulder2 < 0.25 || shoulder2 > 0.76) return null;
+    if (1.0 - shoulder1 < 0.18 || 1.0 - shoulder2 < 0.18) return null;
+    // Cusp at the peak: a parabola/C/paren belly is smooth
+    // (>= ~160 deg here) and is rejected; a hand brace peak, even
+    // drawn as two smooth S-curves, cusps well under that.
+    if (f.angleAtPeak(0.12) > 156.0) return null;
+    // Not two straight '<' arms: a real brace bows away from the
+    // tip->peak chords in the middle band (shoulders/hooks), a
+    // chevron lies on them. Too much bow is a parabola/paren belly.
+    final chordDev = f.chordDeviationMid();
+    if (chordDev < 0.075 || chordDev > 0.32) return null;
+    // Hooks may leave the tips fully sideways (horizontal hooks
+    // read ~1.0): only reject a gross sign inversion at the tips.
     final headDir = _normalize(f.pointAtT(0.06) - f.pts.first);
     final tailDir = _normalize(f.pts.last - f.pointAtT(0.94));
     final sign = f.depth >= 0 ? 1.0 : -1.0;
     final headPerp = (headDir.dx * f.perp.dx + headDir.dy * f.perp.dy) * sign;
     final tailPerp = (tailDir.dx * f.perp.dx + tailDir.dy * f.perp.dy) * sign;
-    if (headPerp < 0.04 || headPerp > 0.98) return null;
-    if (tailPerp > -0.04 || tailPerp < -0.98) return null;
-    if (!f.matchesProfile(DelimiterKind.brace, safeScale)) return null;
+    if (headPerp < -0.10 || tailPerp > 0.10) return null;
+    if (!f.matchesProfile(DelimiterKind.brace, safeScale,
+        rmsPx: 10.0, rmsSpan: 0.12, maxPx: 20.0, maxSpan: 0.22)) {
+      return null;
+    }
     return f.finish(DelimiterKind.brace, f.depth);
   }
 
   static DetectedDelimiter? _tryFitParen(_DelimiterFrame f, double safeScale) {
     final ratio = f.depth.abs() / f.span;
-    // Strict frontier: |depth|/span >= 0.34 stays a parabola; the
-    // 0.32-0.34 band is neither (ink), never a stolen parabola.
-    if (ratio < 0.08 || ratio > 0.32) return null;
+    // A vertical arc in notes is almost always '(' / ')', even a
+    // deep one (ratio up to 0.34). A horizontal arc is ambiguous
+    // with a shallow parabola / letter u, so it stays capped at
+    // 0.24 AND must have fuller (circular-arc) shoulders than a
+    // parabola's ~0.59, which keeps ∪/∩ going to DetectedParabola.
+    final isVertical = f.u.dy.abs() >= 0.819; // within 35° of vertical
+    if (ratio < 0.07 || ratio > (isVertical ? 0.34 : 0.24)) return null;
     if (f.peakT < 0.35 || f.peakT > 0.65) return null;
-    // Full shoulders (averaged over the remapped shoulder band,
-    // profile ~0.68): a parabola's are ~0.59, a half-sine's ~0.53
-    // and a '<' arms ~0.36, so none is stolen as a paren; a C is
-    // fuller still (~0.75-0.80) and is capped from above.
+    // Circular arcs read shoulderAvg ~0.76 and full hand arcs
+    // ~0.65-0.75, but a real hand '(' drawn as a thin vertical arc
+    // can read as low as ~0.54-0.62 (close to a quadratic sideways
+    // parabola's ~0.59; a '<' is ~0.36). So the floor drops to
+    // 0.54 ONLY for thin vertical arcs (isVertical && ratio
+    // <= 0.22), where '(' is the unambiguous reading. Horizontal
+    // arcs (ambiguous with a shallow parabola / letter u) and deep
+    // arcs (ratio > 0.22) keep the 0.62 floor, so ∪/∩ and deep
+    // sideways parabolas still go to DetectedParabola. The soft
+    // paren profile ((0,0), (0.14,0.56), (0.30,1.0), (0.50,1.0))
+    // in delimiterProfile matches those lower shoulders.
+    final shoulderFloor = (isVertical && ratio <= 0.22) ? 0.54 : 0.62;
     final shoulder1 = f.shoulderAvg(0);
     final shoulder2 = f.shoulderAvg(1);
-    if (shoulder1 < 0.615 || shoulder1 > 0.78) return null;
-    if (shoulder2 < 0.615 || shoulder2 > 0.78) return null;
-    // Smooth belly, no corner (a brace cusp is well under this).
-    if (f.angleAtPeak(0.12) < 140.0) return null;
+    if (shoulder1 < shoulderFloor || shoulder1 > 0.84) return null;
+    if (shoulder2 < shoulderFloor || shoulder2 > 0.84) return null;
+    // Smooth belly, no live corner (a '<' point is well under).
+    if (f.angleAtPeak(0.12) < 122.0) return null;
     // A '(' leaves its tips diagonally; a C hooks them sideways
-    // (perpendicular component >~0.90). Firm C rejection.
+    // and is already deep a few percent into the stroke. Firm C
+    // rejection on both readings.
     final headDir = _normalize(f.pointAtT(0.06) - f.pts.first);
     final tailDir = _normalize(f.pts.last - f.pointAtT(0.94));
     final sign = f.depth >= 0 ? 1.0 : -1.0;
     final headPerp = (headDir.dx * f.perp.dx + headDir.dy * f.perp.dy) * sign;
     final tailPerp = (tailDir.dx * f.perp.dx + tailDir.dy * f.perp.dy) * sign;
-    if (headPerp > 0.90 || tailPerp < -0.90) return null;
-    if (!f.matchesProfile(DelimiterKind.paren, safeScale)) return null;
+    if (headPerp > 0.95 || tailPerp < -0.95) return null;
+    if (f.vAtT(0.04) / f.depth > 0.52) return null;
+    if (f.vAtT(0.96) / f.depth > 0.52) return null;
+    if (!f.matchesProfile(DelimiterKind.paren, safeScale,
+        rmsPx: 7.5, rmsSpan: 0.09, maxPx: 15.0, maxSpan: 0.18)) {
+      return null;
+    }
     return f.finish(DelimiterKind.paren, f.depth);
   }
-
 
   static List<Offset> _reduceToThreeVertices(List<Offset> verts) {
     final out = List<Offset>.from(verts);
@@ -2227,9 +2264,9 @@ class _DelimiterFrame {
   /// the real peak: [0, peakT] -> [0, 0.5] and [peakT, 1] ->
   /// [0.5, 1]. A hand brace peaking at t = 0.42 is then compared
   /// against the symmetric profile without penalising the shift.
-  /// The peak is clamped to the accepted 0.30..0.70 band.
+  /// The peak is clamped to the accepted 0.25..0.75 band.
   double remapT(double actualT) {
-    final peak = peakT.clamp(0.30, 0.70);
+    final peak = peakT.clamp(0.25, 0.75);
     final tt = actualT.clamp(0.0, 1.0);
     return tt <= peak
         ? 0.5 * tt / peak
@@ -2239,7 +2276,7 @@ class _DelimiterFrame {
   /// Inverse of [remapT]: the actual t where profile-t [profileT]
   /// lands for this stroke's peak.
   double _actualT(double profileT) {
-    final peak = peakT.clamp(0.30, 0.70);
+    final peak = peakT.clamp(0.25, 0.75);
     return profileT <= 0.5
         ? profileT / 0.5 * peak
         : peak + (profileT - 0.5) / 0.5 * (1.0 - peak);
@@ -2258,7 +2295,32 @@ class _DelimiterFrame {
     return sum / 3.0;
   }
 
-  bool matchesProfile(DelimiterKind kind, double safeScale) {
+  /// Max |v - tip->peak chord| / |depth| over the middle band
+  /// (t 0.18..0.82, peak neighbourhood excluded): ~0 for straight
+  /// '<' arms, ~0.09-0.26 for a brace's shoulders/hooks, ~0.25+
+  /// for a parabola/paren belly.
+  double chordDeviationMid() {
+    var dev = 0.0;
+    for (int i = 0; i < pts.length; i++) {
+      final ti = t[i];
+      if (ti < 0.18 || ti > 0.82 || (ti - peakT).abs() < 0.05) continue;
+      if (peakT <= 0.0 || peakT >= 1.0) continue;
+      final expected = depth *
+          (ti <= peakT ? ti / peakT : (1.0 - ti) / (1.0 - peakT));
+      final d = (v[i] - expected).abs() / depth.abs();
+      if (d > dev) dev = d;
+    }
+    return dev;
+  }
+
+  bool matchesProfile(
+    DelimiterKind kind,
+    double safeScale, {
+    double rmsPx = 5.5,
+    double rmsSpan = 0.065,
+    double maxPx = 12.0,
+    double maxSpan = 0.14,
+  }) {
     var sq = 0.0;
     var maxDev = 0.0;
     for (int i = 0; i < pts.length; i++) {
@@ -2273,8 +2335,8 @@ class _DelimiterFrame {
     // few px around the model even when the shape is unambiguous.
     // The specific guards (ratio/shoulder/cusp/hook) carry the
     // rejections; this only checks overall profile agreement.
-    return rms <= math.max(5.5 / safeScale, span * 0.065) &&
-        maxDev <= math.max(12.0 / safeScale, span * 0.14);
+    return rms <= math.max(rmsPx / safeScale, span * rmsSpan) &&
+        maxDev <= math.max(maxPx / safeScale, span * maxSpan);
   }
 
   /// Canonical result: axis rectified to exact vertical/horizontal

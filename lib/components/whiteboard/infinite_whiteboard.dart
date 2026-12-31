@@ -1023,7 +1023,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       if (_currentTool is! Eraser &&
           _currentTool is! RecolorPen &&
           (_currentTool is! Select || !(_currentTool as Select).doneSelecting)) {
-        if ((_shapesController..mirrorHandles = stows.evoruMirrorShapeHandles.value)
+        if ((_shapesController
+              ..mirrorHandles = stows.evoruMirrorShapeHandles.value
+              ..pageBounds = null) // infinite: no hard walls
           .onPointerDown(worldPos, _camera.scale, event.kind)) {
           _fingerLassoDetector.reset();
           _cameraBeforeFingerLasso = null;
@@ -1123,7 +1125,8 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
             (_hitActiveSelection(_currentTool as Select, worldPos) ||
                 _isRotationHandleHit(_currentTool as Select, worldPos)))) {
       final hit = (_shapesController
-            ..mirrorHandles = stows.evoruMirrorShapeHandles.value)
+            ..mirrorHandles = stows.evoruMirrorShapeHandles.value
+            ..pageBounds = null) // infinite: no hard walls
         .onPointerDown(worldPos, _camera.scale, kind,
             drawingTool: _currentTool is Pen);
       if (hit) {

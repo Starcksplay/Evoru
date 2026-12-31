@@ -237,31 +237,110 @@ void main() {
       expect(result.latestRelease?.tagName, 'v1.0.2');
     });
 
-    test('Stable build always uses /releases/latest even if includeBeta is passed true', () async {
+    Map<String, dynamic> releaseJson(
+      String tag, {
+      required bool prerelease,
+      required String apkName,
+    }) {
+      return {
+        'tag_name': tag,
+        'name': 'Evoru $tag',
+        'draft': false,
+        'prerelease': prerelease,
+        'body': 'Notes',
+        'html_url': 'https://github.com/Starcksplay/Evoru/releases/tag/$tag',
+        'assets': [
+          {
+            'name': apkName,
+            'browser_download_url': 'https://example.com/$apkName',
+            'size': 61000000,
+          },
+        ],
+      };
+    }
+
+    test('beta build without flag or setting sees newer beta', () async {
       Uri? requestedUri;
       final client = MockClient((request) async {
         requestedUri = request.url;
         return http.Response(
-          jsonEncode({
-            'tag_name': 'v1.0.3',
-            'name': 'Evoru v1.0.3',
-            'draft': false,
-            'prerelease': false,
-            'body': 'Stable',
-            'html_url': 'https://github.com/Starcksplay/Evoru/releases/tag/v1.0.3',
-            'assets': [
-              {
-                'name': 'Evoru-1.0.3-beta-arm64-release.apk',
-                'browser_download_url': 'https://example.com/103-beta.apk',
-                'size': 62000000,
-              },
-              {
-                'name': 'Evoru-1.0.3-arm64-release.apk',
-                'browser_download_url': 'https://example.com/103.apk',
-                'size': 61000000,
-              },
-            ],
-          }),
+          jsonEncode([
+            releaseJson(
+              'v1.1.0-beta.22',
+              prerelease: true,
+              apkName: 'Evoru-1.1.0-beta.22-beta-arm64-release.apk',
+            ),
+            releaseJson(
+              'v1.0.2',
+              prerelease: false,
+              apkName: 'Evoru-1.0.2-arm64-release.apk',
+            ),
+          ]),
+          200,
+        );
+      });
+
+      final result = await EvoruUpdater.checkForUpdate(
+        includeBeta: false,
+        isBetaBuild: false,
+        currentVersion: '1.1.0-beta.21',
+        client: client,
+      );
+
+      expect(requestedUri, EvoruUpdater.allReleasesUri);
+      expect(result.includeBeta, isTrue);
+      expect(result.updateAvailable, isTrue);
+      expect(result.latestRelease?.tagName, 'v1.1.0-beta.22');
+    });
+
+    test('beta build sees newer stable 1.1.0', () async {
+      final client = MockClient((request) async {
+        return http.Response(
+          jsonEncode([
+            releaseJson(
+              'v1.1.0',
+              prerelease: false,
+              apkName: 'Evoru-1.1.0-arm64-release.apk',
+            ),
+            releaseJson(
+              'v1.1.0-beta.21',
+              prerelease: true,
+              apkName: 'Evoru-1.1.0-beta.21-beta-arm64-release.apk',
+            ),
+          ]),
+          200,
+        );
+      });
+
+      final result = await EvoruUpdater.checkForUpdate(
+        includeBeta: false,
+        isBetaBuild: false,
+        currentVersion: '1.1.0-beta.21',
+        client: client,
+      );
+
+      expect(result.updateAvailable, isTrue);
+      expect(result.latestRelease?.tagName, 'v1.1.0');
+      expect(result.latestRelease?.prerelease, isFalse);
+    });
+
+    test('stable build with beta setting on sees newer beta', () async {
+      Uri? requestedUri;
+      final client = MockClient((request) async {
+        requestedUri = request.url;
+        return http.Response(
+          jsonEncode([
+            releaseJson(
+              'v1.2.0-beta.1',
+              prerelease: true,
+              apkName: 'Evoru-1.2.0-beta.1-beta-arm64-release.apk',
+            ),
+            releaseJson(
+              'v1.1.0',
+              prerelease: false,
+              apkName: 'Evoru-1.1.0-arm64-release.apk',
+            ),
+          ]),
           200,
         );
       });
@@ -269,17 +348,45 @@ void main() {
       final result = await EvoruUpdater.checkForUpdate(
         includeBeta: true,
         isBetaBuild: false,
-        currentVersion: '1.0.2',
+        currentVersion: '1.1.0',
+        client: client,
+      );
+
+      expect(requestedUri, EvoruUpdater.allReleasesUri);
+      expect(result.includeBeta, isTrue);
+      expect(result.updateAvailable, isTrue);
+      expect(result.latestRelease?.tagName, 'v1.2.0-beta.1');
+    });
+
+    test('stable build with beta setting off only sees stable', () async {
+      Uri? requestedUri;
+      final client = MockClient((request) async {
+        requestedUri = request.url;
+        return http.Response(
+          jsonEncode(
+            releaseJson(
+              'v1.1.0',
+              prerelease: false,
+              apkName: 'Evoru-1.1.0-arm64-release.apk',
+            ),
+          ),
+          200,
+        );
+      });
+
+      final result = await EvoruUpdater.checkForUpdate(
+        includeBeta: false,
+        isBetaBuild: false,
+        currentVersion: '1.1.0',
         client: client,
       );
 
       expect(requestedUri, EvoruUpdater.stableReleaseUri);
       expect(result.includeBeta, isFalse);
-      expect(result.updateAvailable, isTrue);
-      expect(result.latestRelease?.apkAsset.name, 'Evoru-1.0.3-arm64-release.apk');
+      expect(result.updateAvailable, isFalse);
     });
 
-    test('Beta build with includeBeta=true uses /releases?per_page=10 and detects newer prerelease', () async {
+    test('Beta build with includeBeta=true uses /releases?per_page=30 and detects newer prerelease', () async {
       Uri? requestedUri;
       final client = MockClient((request) async {
         requestedUri = request.url;

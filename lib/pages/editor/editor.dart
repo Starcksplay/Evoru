@@ -434,6 +434,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   Rect? _resizeOrigBounds;
   List<Map<String, dynamic>> _resizeOrigShapeJsons = const [];
 
+  /// A4 hard-wall rect: page with a ~6px inner margin. Shape drags
+  /// (via the controller) and lasso move/resize/rotate/stretch all
+  /// stop here; the infinite whiteboard never sets pageBounds.
+  static Rect _pageWallRect(Size pageSize) =>
+      (Offset.zero & pageSize).deflate(6.0);
+
   // Parametric editable shapes + Hold-to-Snap (deliberate 700ms still pause)
   bool _editingEditableShape = false;
   int? _editableShapePageIndex;
@@ -690,6 +696,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       final controller = page.editableShapesController;
       controller.canonicalArrowMold = stows.evoruCanonicalArrowMold.value;
       controller.mirrorHandles = stows.evoruMirrorShapeHandles.value;
+      controller.pageBounds = _pageWallRect(page.size);
       controller.snapNewShapeToNeighbors(
         shape,
         snapRadius: 28.0 / _transformationController.value.approxScale,
@@ -1436,7 +1443,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       final localPos = page.renderBox!.globalToLocal(details.focalPoint);
       final scale = _transformationController.value.approxScale;
       if ((page.editableShapesController
-              ..mirrorHandles = stows.evoruMirrorShapeHandles.value)
+              ..mirrorHandles = stows.evoruMirrorShapeHandles.value
+              ..pageBounds = _pageWallRect(page.size))
           .onPointerDown(localPos, scale, kind)) {
         _editingEditableShape = true;
         _editableShapePageIndex = pageIdx;
@@ -1522,7 +1530,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     if ((currentTool is Pen && currentTool is! Highlighter) ||
         (currentTool is Select && !Select.currentSelect.doneSelecting)) {
       if ((page.editableShapesController
-              ..mirrorHandles = stows.evoruMirrorShapeHandles.value)
+              ..mirrorHandles = stows.evoruMirrorShapeHandles.value
+              ..pageBounds = _pageWallRect(page.size))
           .onPointerDown(position, scale, kind,
               drawingTool: currentTool is Pen)) {
         _editingEditableShape = true;
@@ -1671,8 +1680,18 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               (box.bottomRight, bounds.bottomRight, bounds.topLeft),
               (box.bottomLeft, bounds.bottomLeft, bounds.topRight),
             ];
-            for (final (corner, contentCorner, opposite) in corners) {
-              if ((position - corner).distance <= handleHitRadius * 0.9) {
+            var bestDist = double.infinity;
+            (Offset, Offset, Offset)? bestCorner;
+            for (final c in corners) {
+              final d = (position - c.$1).distance;
+              if (d <= handleHitRadius * 0.9 && d < bestDist) {
+                bestDist = d;
+                bestCorner = c;
+              }
+            }
+            if (bestCorner != null) {
+              final (_, contentCorner, opposite) = bestCorner;
+              {
                 _resizingSelection = true;
                 _resizeFixedCorner = opposite;
                 _resizeGrabOffset = position - contentCorner;
@@ -1681,7 +1700,6 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 _resizeOrigShapeJsons = [
                   for (final sh in select.selectResult.shapes) sh.toJson(),
                 ];
-                break;
               }
             }
           }
@@ -1784,9 +1802,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       // Zero dry-ink repaint per move: onPointerMove notifies the shapes
       // controller's lightweight repaint listenable, which repaints only
       // the shapes layer (its own RepaintBoundary in InnerCanvas). Do NOT
-      // call shapePage.redrawStrokes() here — that repainted every stroke
+      // call shapePage.redrawStrokes() here â€” that repainted every stroke
       // on the page per frame. Sync/history/save happen once in
       // onDrawEnd when the pointer is released.
+      shapePage.editableShapesController.pageBounds =
+          _pageWallRect(shapePage.size);
       shapePage.editableShapesController.onPointerMove(
         shapePos,
         _transformationController.value.approxScale,
@@ -1852,12 +1872,28 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         total = Select.snapRotationAngle(total);
         final delta = total - _rotateAppliedAngle;
         if (delta != 0) {
+          // Hard wall without breaking undo: HistoricRotateSelection
+          // only records pivot+angle, so a push-in translation could
+          // not be undone. Instead a frame that would push content
+          // further out of the page is not applied (rotation stops
+          // at the wall and resumes when dragged back); a frame that
+          // reduces existing overflow (legacy off-page content) is
+          // allowed. Net applied angle stays exact for undo.
+          final wall = _pageWallRect(page.size);
+          final beforeOverflow = pageOverflowAmount(
+              Select.computeSelectionBounds(select.selectResult), wall);
           Select.applyRotation(select.selectResult, pivot, delta);
-          _rotateAppliedAngle = total;
+          final afterOverflow = pageOverflowAmount(
+              Select.computeSelectionBounds(select.selectResult), wall);
+          if (afterOverflow > beforeOverflow + 0.01) {
+            Select.applyRotation(select.selectResult, pivot, -delta);
+          } else {
+            _rotateAppliedAngle = total;
+          }
         }
         page.redrawStrokes();
       } else if (_stretchingLine != null && _stretchAnchorEnd != null) {
-        // Live stretch & rotate selected line with 0°/45°/90° + magnetic table snap!
+        // Live stretch & rotate selected line with 0Â°/45Â°/90Â° + magnetic table snap!
         final anchor = _stretchAnchorEnd!;
         final dx = position.dx - anchor.dx;
         final dy = position.dy - anchor.dy;
@@ -1873,6 +1909,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         }
         final otherStrokes = page.strokes.where((st) => st != _stretchingLine).toList();
         moved = ShapePen.snapPointToExistingLines(moved, otherStrokes);
+        moved = clampPointToPage(moved, _pageWallRect(page.size));
         if (_stretchingEndIndex == 0) {
           _stretchingLine!.setLineEndpoints(moved, anchor);
         } else {
@@ -1888,17 +1925,24 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         // Effective pointer in content-corner terms (see
         // _resizeGrabOffset): grabbing the padded handle must not
         // grow the content by the padding on the first move.
-        final effective = position - _resizeGrabOffset;
+        final wall = _pageWallRect(page.size);
+        final effective =
+            clampPointToPage(position - _resizeGrabOffset, wall);
         final dx = (effective.dx - fixed.dx).abs() < 12
             ? (effective.dx >= fixed.dx ? 12.0 : -12.0)
             : (effective.dx - fixed.dx);
         final dy = (effective.dy - fixed.dy).abs() < 12
             ? (effective.dy >= fixed.dy ? 12.0 : -12.0)
             : (effective.dy - fixed.dy);
-        final newBounds = Rect.fromPoints(
+        var newBounds = Rect.fromPoints(
           fixed,
           Offset(fixed.dx + dx, fixed.dy + dy),
         );
+        // Min-size (12px) can still poke past an edge when the fixed
+        // corner sits near it: intersect with the wall. Scaling stays
+        // around [fixed], so only the dragged side shrinks.
+        newBounds = newBounds.intersect(wall);
+        if (newBounds.isEmpty) newBounds = _resizeLastBounds!;
         final oldW = _resizeLastBounds!.width;
         final oldH = _resizeLastBounds!.height;
         final sx = oldW > 1e-3 ? newBounds.width / oldW : 1.0;
@@ -1935,6 +1979,22 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             pageOffset = -1;
           }
         }
+        // Hard walls on the selection bounds. X always stops at the
+        // page edge. Y stops too, EXCEPT the deliberate cross-page
+        // drag above (pointer past the threshold with a neighbouring
+        // page): that feature moves the selection to the next page
+        // instead of leaving it off-page, so Y is left free only
+        // for that frame.
+        final selBounds =
+            Select.computeSelectionBounds(select.selectResult);
+        if (!selBounds.isEmpty) {
+          offset = clampDeltaToPage(
+            selBounds,
+            offset,
+            _pageWallRect(page.size),
+            clampY: pageOffset == 0,
+          );
+        }
         for (final stroke in select.selectResult.strokes) {
           stroke.shift(offset);
         }
@@ -1947,7 +2007,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         select.selectResult.path = select.selectResult.path.shift(offset);
 
         if (pageOffset != 0) {
-          offset = position - previousPosition;
+          // Undo bookkeeping must match what was actually applied:
+          // keep the wall-clamped dx, recompute only dy as before.
+          final appliedDx = offset.dx;
+          offset = Offset(appliedDx, position.dy - previousPosition.dy);
           selectionOffsetPage(select, pageOffset);
           dragPageIndex = onWhichPageIsFocalPoint(details.focalPoint);
 
@@ -2291,7 +2354,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               }
               page.redrawStrokes();
               HapticFeedback.lightImpact();
-              // Una sola operación atómica y reversible en el historial (descarta el tachón)
+              // Una sola operaciÃ³n atÃ³mica y reversible en el historial (descarta el tachÃ³n)
               history.recordChange(
                 HistoricDelete(
                   strokes: scratchErased,
@@ -2572,7 +2635,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           }
           // Release: replace the rotated-diamond outline with the
           // clean axis-aligned box around the rotated content, so
-          // dashed outline, corner handles and ↻ all share it.
+          // dashed outline, corner handles and â†» all share it.
           Select.rebuildSelectionPath(select.selectResult,
               _transformationController.value.approxScale);
           _rotatingSelection = false;

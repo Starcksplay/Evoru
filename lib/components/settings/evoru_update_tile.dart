@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/settings/settings_button.dart';
-import 'package:saber/data/evoru_build_config.dart';
 import 'package:saber/data/evoru_updater.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -81,7 +80,8 @@ class _EvoruCheckUpdatesTileState extends State<EvoruCheckUpdatesTile> {
     return ValueListenableBuilder<bool>(
       valueListenable: stows.evoruReceiveBetaUpdates,
       builder: (context, isBetaPref, _) {
-        final effectiveBeta = kEvoruBetaBuild && isBetaPref;
+        final effectiveBeta =
+            EvoruUpdater.shouldUseBetaChannel(includeBeta: isBetaPref);
         final channelLabel = effectiveBeta
             ? t.evoru.settings.updateChannelBeta
             : t.evoru.settings.updateChannelStable;
