@@ -58,6 +58,15 @@ class EditorPage extends ChangeNotifier implements HasSize {
   final List<Stroke> strokes;
   final List<LaserStroke> laserStrokes;
   final ValueNotifier<Offset?> eraserCursorPos = ValueNotifier<Offset?>(null);
+
+  /// Repaint signal for ONLY the live (in-progress) stroke layer.
+  /// Separate from [redrawStrokes] so a stylus move never repaints
+  /// committed ink, selection or shapes.
+  final ValueNotifier<int> liveStrokeRepaint = ValueNotifier<int>(0);
+
+  void redrawLiveStroke() {
+    liveStrokeRepaint.value++;
+  }
   double eraserCursorRadius = 10.0;
   final EditableShapesController editableShapesController =
       EditableShapesController();
@@ -312,6 +321,7 @@ class EditorPage extends ChangeNotifier implements HasSize {
 
   @override
   void dispose() {
+    liveStrokeRepaint.dispose();
     eraserCursorPos.dispose();
     editableShapesController.dispose();
     quill.dispose();
@@ -331,6 +341,7 @@ class EditorPage extends ChangeNotifier implements HasSize {
   /// Call this method instead of [dispose] to dispose only the resources
   /// exclusive to the cloned page.
   void disposeClonedData() {
+    liveStrokeRepaint.dispose();
     eraserCursorPos.dispose();
     // copyWith() creates a fresh controller for the clone, so disposing
     // it here cannot affect the original page.

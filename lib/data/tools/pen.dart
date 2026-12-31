@@ -356,9 +356,15 @@ class Pen extends Tool {
       pageIndex: pageIndex,
       page: page,
       toolId: toolId,
-    )..isActivelyDrawing = true;
+    )..isActivelyDrawing = true
+      ..drawnCoordinateScale = coordinateScale.clamp(0.10, 10.0);
     onDragUpdate(position, pressure, coordinateScale: coordinateScale);
   }
+
+  /// Whether the last [onDragUpdate] added a new point (false when
+  /// deduped at high zoom), so the editor can skip no-op redraws.
+  /// A field, not a return value: ShapePen overrides onDragUpdate.
+  bool lastPointAdded = true;
 
   void onDragUpdate(
     Offset position,
@@ -381,7 +387,17 @@ class Pen extends Tool {
         effectivePos = Offset(fx / safeScale, fy / safeScale);
       }
     }
-    currentStroke?.addPoint(effectivePos, pressure);
+    // Dedupe in screen space: 0.35 screen px regardless of zoom. At
+    // 100% that is 0.35 page units (below handwriting detail); at 800%
+    // it is ~0.04 page units, keeping intentional fine detail while
+    // dropping sub-pixel stylus jitter. Never dedupe the first points.
+    final safeScale = coordinateScale.clamp(0.10, 10.0);
+    lastPointAdded = currentStroke?.addPoint(
+          effectivePos,
+          pressure,
+          safeScale > 1.0 ? 0.35 / safeScale : 0,
+        ) ??
+        false;
   }
 
   Stroke? onDragEnd() {

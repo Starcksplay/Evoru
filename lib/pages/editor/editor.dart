@@ -540,6 +540,26 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     });
   }
 
+  final Set<EditorPage> _dirtyLivePagesForFrame = {};
+  bool _liveFrameRedrawScheduled = false;
+
+  /// Coalesced per-frame repaint of ONLY the live-stroke layer.
+  /// Committed strokes, selection and shapes are not repainted.
+  void _scheduleLiveStrokeRedraw(EditorPage page) {
+    _dirtyLivePagesForFrame.add(page);
+    if (_liveFrameRedrawScheduled) return;
+    _liveFrameRedrawScheduled = true;
+    SchedulerBinding.instance.scheduleFrameCallback((_) {
+      _liveFrameRedrawScheduled = false;
+      final pages = List<EditorPage>.from(_dirtyLivePagesForFrame);
+      _dirtyLivePagesForFrame.clear();
+      if (!mounted) return;
+      for (final p in pages) {
+        p.redrawLiveStroke();
+      }
+    });
+  }
+
   void _cancelHoldToSnap() {
     _holdToSnapTimer?.cancel();
     _holdToSnapTimer = null;
@@ -1558,6 +1578,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         page,
         dragPageIndex!,
         currentPressure,
+        coordinateScale: _transformationController.value.approxScale,
       );
       _cancelHoldToSnap();
       _resetHoldToSnap(position, page);
@@ -1815,9 +1836,23 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     }
 
     if (currentTool is Pen) {
-      (currentTool as Pen).onDragUpdate(position, currentPressure);
+      (currentTool as Pen).onDragUpdate(
+        position,
+        currentPressure,
+        coordinateScale: _transformationController.value.approxScale,
+      );
+      // At high zoom many stylus moves dedupe to no new point (sub-pixel,
+      // anchored last point); scheduling a redraw and resetting
+      // hold-to-snap for each one is wasted frame work.
+      if (!(currentTool as Pen).lastPointAdded &&
+          _transformationController.value.approxScale > 1.0) {
+        return;
+      }
       _resetHoldToSnap(position, page);
-      _schedulePageRedraw(page);
+      // Live ink only: repainting the whole dry page per stylus move
+      // re-rasterised every committed stroke. The live stroke lives in
+      // its own RepaintBoundary (InnerCanvas) with its own listenable.
+      _scheduleLiveStrokeRedraw(page);
       if (currentTool is ShapePen) {
         setState(() {});
       }

@@ -162,7 +162,9 @@ class _InnerCanvasState extends State<InnerCanvas> {
                 invert: invert,
                 strokes: page.strokes,
                 laserStrokes: page.laserStrokes,
-                currentStroke: widget.currentStroke,
+                // Live stroke is painted by its own layer below, so
+                // dry ink never repaints per stylus move.
+                currentStroke: null,
                 currentSelection: widget.currentSelection,
                 primaryColor: primaryColor,
                 page: page,
@@ -216,6 +218,36 @@ class _InnerCanvasState extends State<InnerCanvas> {
                         ),
                     ],
                   ),
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: CanvasPainter(
+                    repaint: Listenable.merge([
+                      page.liveStrokeRepaint,
+                      if (widget.redrawPageListenable != null)
+                        widget.redrawPageListenable!,
+                    ]),
+                    invert: invert,
+                    strokes: const [],
+                    laserStrokes: const [],
+                    currentStroke: widget.currentStroke,
+                    currentSelection: null,
+                    primaryColor: primaryColor,
+                    page: page,
+                    showPageIndicator: false,
+                    pageIndex: widget.pageIndex,
+                    totalPages: widget.coreInfo.pages.length,
+                    currentScale: widget.currentScale,
+                    defaultTextStyle: theme.textTheme.bodyMedium!,
+                    liveStrokeOnly: true,
+                  ),
+                  isComplex: false,
+                  willChange: true,
                 ),
               ),
             ),

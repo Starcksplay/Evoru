@@ -94,7 +94,7 @@ class CircleStroke extends Stroke {
 
   @override
   @Deprecated('Cannot add points to a circle stroke.')
-  void addPoint(Offset point, [double? pressure]) {
+  bool addPoint(Offset point, [double? pressure, double minDistance = 0]) {
     throw UnsupportedError('Cannot add points to a circle stroke.');
   }
 

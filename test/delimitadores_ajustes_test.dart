@@ -152,4 +152,157 @@ void main() {
       );
     });
   });
+
+  group('llave humana: asimétrica, redondeada, flaquita y ancha', () {
+    // '{' vertical paramétrica: puntas en x=100, pico a la
+    // izquierda a `depth` px, span 120 (y 20..140). Hombros en
+    // fracción del depth, pico en peakY, con o sin redondeo.
+    List<Offset> braceStroke({
+      double depth = 36,
+      double peakY = 80,
+      double asym = 0,
+      bool roundPeak = false,
+    }) {
+      final pk = (peakY - 20) / 120;
+      final sv1 = 0.52 + asym;
+      final sv2 = 0.52 - asym;
+      return [
+        for (int i = 0; i <= 120; i++)
+          () {
+            final tt = i / 120;
+            double vv;
+            if (tt < pk) {
+              if (tt < 0.08) {
+                vv = sv1 * math.pow(tt / 0.08, 0.6).toDouble();
+              } else if (tt < pk - 0.14) {
+                vv = sv1;
+              } else {
+                final fr = (tt - (pk - 0.14)) / 0.14;
+                vv = sv1 +
+                    (1 - sv1) *
+                        (roundPeak
+                            ? math.pow(math.sin(fr * math.pi / 2), 2).toDouble()
+                            : math.pow(fr, 1.5).toDouble());
+              }
+            } else {
+              if (tt > 0.92) {
+                vv = sv2 * math.pow((1 - tt) / 0.08, 0.6).toDouble();
+              } else if (tt > pk + 0.14) {
+                vv = sv2;
+              } else {
+                final fr = (tt - pk) / 0.14;
+                vv = 1 -
+                    (1 - sv2) *
+                        (roundPeak
+                            ? math.pow(math.sin(fr * math.pi / 2), 2).toDouble()
+                            : math.pow(fr, 0.7).toDouble());
+              }
+            }
+            return Offset(100 - depth * vv, 20 + 120 * tt);
+          }(),
+      ];
+    }
+
+    test('llave asimétrica (mitad superior más grande) es brace', () {
+      // Pico corrido a peakT 0.42, hombros 0.67 / 0.37: con la
+      // exigencia vieja de prominencia >= 0.18 por hombro y
+      // peakT 0.25..0.75 simétrico esto costaba; ahora entra por
+      // prominencia individual >= 0.10 y promedio >= 0.14.
+      final pts = braceStroke(peakY: 70, asym: 0.15);
+      expect(
+        ShapeRecognizer.tryFitDelimiter(pts, shapesMode: true)?.kind,
+        DelimiterKind.brace,
+      );
+    });
+
+    test('llave rápida con pico redondeado es brace', () {
+      final pts = braceStroke(roundPeak: true);
+      expect(
+        ShapeRecognizer.tryFitDelimiter(pts, shapesMode: true)?.kind,
+        DelimiterKind.brace,
+      );
+    });
+
+    test('llave flaquita ratio ~0.10 y ancha ratio ~0.48 son brace', () {
+      for (final depth in [12.0, 58.0]) {
+        final pts = braceStroke(depth: depth);
+        expect(
+          ShapeRecognizer.tryFitDelimiter(pts, shapesMode: true)?.kind,
+          DelimiterKind.brace,
+          reason: 'depth $depth ratio ${depth / 120}',
+        );
+      }
+    });
+
+    test('negativo: número 3 a mano no es llave ni delimitador', () {
+      // Dos panzas hacia afuera con hendidura hacia adentro en
+      // el centro: hombro inferior ~0.96 y chordDeviation ~0.70
+      // lo rechazan como brace; tampoco es bracket ni paren.
+      final three = [
+        for (int i = 0; i <= 120; i++)
+          () {
+            final tt = i / 120;
+            final frac = tt < 0.5 ? tt * 2 : (tt - 0.5) * 2;
+            final x = 72 + 30 * math.pow(math.sin(math.pi * frac), 0.8);
+            return Offset(x.toDouble(), 20 + 120 * tt);
+          }(),
+      ];
+      expect(
+        ShapeRecognizer.tryFitDelimiter(three, shapesMode: true),
+        isNull,
+      );
+    });
+
+    test('negativos: <, (, C, L, sin(x) y parábolas no son brace', () {
+      final chevron = _handStroke(const [
+        Offset(100, 20),
+        Offset(64, 80),
+        Offset(100, 140),
+      ]);
+      final paren = [
+        for (int i = 0; i <= 60; i++)
+          Offset(100 - 30 * math.sin(math.pi * i / 60), 20.0 + i * 2),
+      ];
+      final cShape = [
+        for (int i = 0; i <= 60; i++)
+          Offset(
+              100 - 34 * math.sin(math.pi * (0.08 + 0.84 * i / 60)),
+              20.0 + i * 2),
+      ];
+      final ell = _handStroke(const [
+        Offset(70, 20),
+        Offset(70, 140),
+        Offset(112, 140),
+      ]);
+      final sine = [
+        for (int i = 0; i <= 60; i++)
+          Offset(20.0 + i * 2, 80 + 30 * math.sin(i / 60 * 2 * math.pi)),
+      ];
+      final parabola = [
+        for (int i = 0; i <= 60; i++)
+          Offset(20.0 + i * 2,
+              20 + 36 * (1 - math.pow(i / 30 - 1, 2).toDouble())),
+      ];
+      for (final (name, pts) in [
+        ('<', chevron),
+        ('(', paren),
+        ('C', cShape),
+        ('L', ell),
+        ('sin(x)', sine),
+        ('parábola', parabola),
+      ]) {
+        expect(
+          ShapeRecognizer.tryFitDelimiter(pts, shapesMode: true)?.kind,
+          isNot(DelimiterKind.brace),
+          reason: name,
+        );
+      }
+      // Y el '(' sigue siendo paréntesis, no se lo roba la llave
+      // aflojada (guarda de caída del pico).
+      expect(
+        ShapeRecognizer.tryFitDelimiter(paren, shapesMode: true)?.kind,
+        DelimiterKind.paren,
+      );
+    });
+  });
 }

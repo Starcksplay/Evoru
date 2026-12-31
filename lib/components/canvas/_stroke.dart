@@ -113,6 +113,16 @@ class Stroke {
   /// mid-drag while still rendering with `isComplete: true`).
   bool isActivelyDrawing = false;
 
+  /// Zoom (screen px per page unit) at which this stroke was drawn.
+  /// Detail thresholds below are in page units; at 400-800% zoom the
+  /// writer intentionally draws detail far finer than those thresholds,
+  /// so they scale down with zoom instead of cutting corners on pen-up
+  /// (live stroke would differ from the final one). Strokes loaded from
+  /// disk keep 1.0: their stored detail is already final.
+  double drawnCoordinateScale = 1.0;
+
+  double get _detailScale => drawnCoordinateScale.clamp(1.0, 8.0);
+
   List<Offset>? _lowQualityPolygon, _highQualityPolygon;
   List<Offset> get lowQualityPolygon =>
       _lowQualityPolygon ??= getPolygon(quality: .low);
@@ -155,8 +165,10 @@ class Stroke {
   Path? _lowQualityPath, _highQualityPath, _livePreviewPath, _vectorPolylinePath;
   Rect? _fastBounds;
 
-  Path get lowQualityPath =>
-      _lowQualityPath ??= getPath(lowQualityPolygon, smooth: false);
+  // Low quality = fewer polygon points (zoomed far out), NOT straight
+  // segments: smoothing the reduced polygon with quadratic curves keeps
+  // live and dry curves curved instead of faceted, at cached-path cost.
+  Path get lowQualityPath => _lowQualityPath ??= getPath(lowQualityPolygon);
   Path get highQualityPath => _highQualityPath ??= getPath(highQualityPolygon);
 
   /// True ONLY for ShapePen polylines (line, arrow, triangle, rhombus).
@@ -692,15 +704,33 @@ class Stroke {
     }..addAll(options.toJson());
   }
 
-  void addPoint(Offset point, [double? pressure]) {
+  /// Adds a point. Returns false when [minDistance] (page units, derived
+  /// from a screen-space threshold by the caller) dedupes it: at high
+  /// zoom the stylus reports many sub-pixel page-space positions whose
+  /// jitter perfect_freehand amplifies into wobble, and each one forces
+  /// a full polygon rebuild. The last point stays anchored (never
+  /// moved): 0.35 screen px is sub-pixel, so no visible lag, and the
+  /// anchor guarantees slow writing accumulates past the threshold
+  /// and the next point always lands instead of collapsing to a line.
+  bool addPoint(Offset point, [double? pressure, double minDistance = 0]) {
     if (!pressureEnabled) {
       pressure = null;
     } else if (pressure != null) {
       options.simulatePressure = false;
     }
 
+    if (minDistance > 0 && points.length > 1) {
+      final last = points.last;
+      final dx = point.dx - last.x;
+      final dy = point.dy - last.y;
+      if (dx * dx + dy * dy < minDistance * minDistance) {
+        return false;
+      }
+    }
+
     points.add(PointVector(point.dx, point.dy, pressure));
     markPolygonNeedsUpdating();
+    return true;
   }
 
   void addPoints(List<Offset> points) {
@@ -730,7 +760,7 @@ class Stroke {
     // Points are removed below, so the cached scan no longer applies.
     _pointsStats = null;
 
-    final minDistance = options.size * thresholdMultiplier;
+    final minDistance = options.size * thresholdMultiplier / _detailScale;
 
     // Remove points with null pressure because they were duplicates
     points.removeWhere((point) => point.pressure == null);
@@ -749,11 +779,12 @@ class Stroke {
   }
 
   /// Drops near-zero-length trailing points that create seams/pinholes.
-  static List<PointVector> _dedupeTrailing(List<PointVector> pts) {
+  List<PointVector> _dedupeTrailing(List<PointVector> pts) {
     if (pts.length < 3) return pts;
     final out = List<PointVector>.of(pts);
+    final minSq = 0.04 / (_detailScale * _detailScale);
     while (out.length > 2 &&
-        out[out.length - 1].distanceSquaredTo(out[out.length - 2]) < 0.04) {
+        out[out.length - 1].distanceSquaredTo(out[out.length - 2]) < minSq) {
       out.removeAt(out.length - 2);
     }
     return out;

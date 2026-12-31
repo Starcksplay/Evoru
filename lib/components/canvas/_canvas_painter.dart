@@ -36,6 +36,7 @@ class CanvasPainter extends CustomPainter {
     required this.totalPages,
     required this.currentScale,
     required this.defaultTextStyle,
+    this.liveStrokeOnly = false,
   });
 
   final bool invert;
@@ -51,15 +52,28 @@ class CanvasPainter extends CustomPainter {
   final double currentScale;
   final TextStyle defaultTextStyle;
 
+  /// When true, paints only the in-progress stroke (and its detected
+  /// shape preview) so it can live in its own RepaintBoundary above
+  /// the dry ink. Same draw code as the dry layer: zero visual jump
+  /// when the stroke is committed on pen-up.
+  final bool liveStrokeOnly;
+
   @override
   void paint(Canvas canvas, Size size) {
     final canvasRect = Offset.zero & size;
 
+    if (liveStrokeOnly) {
+      _drawCurrentStroke(canvas);
+      _drawDetectedShape(canvas);
+      return;
+    }
     _drawHighlighterStrokes(canvas, canvasRect);
     _drawNonHighlighterStrokes(canvas);
     for (final stroke in laserStrokes) _drawLaserStroke(canvas, stroke);
     _drawCurrentStroke(canvas);
-    _drawDetectedShape(canvas);
+    // Detected-shape preview belongs to the live layer; dry layer has
+    // currentStroke == null and must not draw it a second time.
+    if (currentStroke != null) _drawDetectedShape(canvas);
     _drawSelection(canvas);
     // Editable shapes: painted by EditableShapesPainter (separate layer).
     _drawEraserCursor(canvas);
@@ -82,7 +96,8 @@ class CanvasPainter extends CustomPainter {
         showPageIndicator != oldDelegate.showPageIndicator ||
         pageIndex != oldDelegate.pageIndex ||
         totalPages != oldDelegate.totalPages ||
-        currentScale != oldDelegate.currentScale;
+        currentScale != oldDelegate.currentScale ||
+        liveStrokeOnly != oldDelegate.liveStrokeOnly;
   }
 
   void _drawHighlighterStrokes(Canvas canvas, Rect canvasRect) {

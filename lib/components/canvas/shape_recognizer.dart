@@ -1678,10 +1678,21 @@ class ShapeRecognizer {
     }
     if (total < 6 || mono / total < 0.80) return null;
     // One-sided excursion: sine/scratch cross to the other side.
-    if (frame.oppositeExcursion > frame.depth.abs() * 0.30) return null;
+    // Up to 0.35 of depth is tolerated ONLY for a brace: a hand
+    // '{' often starts/ends with a tiny curl or overshoot past
+    // the tip line. Bracket/paren keep the firmer 0.30 bound, so
+    // sine (excursion ~1.0x depth) stays rejected for everything.
+    if (frame.oppositeExcursion > frame.depth.abs() * 0.35) return null;
+    if (frame.oppositeExcursion > frame.depth.abs() * 0.30) {
+      return _tryFitBrace(frame, safeScale);
+    }
 
-    return _tryFitBracket(frame, safeScale) ??
-        _tryFitBrace(frame, safeScale) ??
+    // Brace before bracket: a real brace with a marked central
+    // peak must not be stolen by the bracket corner search. The
+    // reverse steal is impossible: a '[' has flat-spine shoulders
+    // ~0.95+ of depth and no peak drop, both firm brace rejects.
+    return _tryFitBrace(frame, safeScale) ??
+        _tryFitBracket(frame, safeScale) ??
         _tryFitParen(frame, safeScale);
   }
 
@@ -1792,38 +1803,56 @@ class ShapeRecognizer {
 
   static DetectedDelimiter? _tryFitBrace(_DelimiterFrame f, double safeScale) {
     final ratio = f.depth.abs() / f.span;
-    // Wide hand braces included; the cusp/shoulder/chord guards
-    // below (not a narrow ratio cap) keep parabolas out.
-    if (ratio < 0.07 || ratio > 0.46) return null;
-    if (f.peakT < 0.25 || f.peakT > 0.75) return null;
-    // Shoulders of a real hand brace vary a lot (flat spine ~0.52,
-    // smooth S-curves ~0.42, horizontal hooks ~0.62), so the band
-    // is wide; the firm signature is that the central peak stands
-    // clearly proud of BOTH shoulders.
+    // Human braces: nobody draws them symmetric or with a print
+    // cusp. Very thin and very wide braces both count; the
+    // shoulder/peak-drop/chord guards below (not a narrow ratio
+    // cap) keep parabolas and parens out.
+    if (ratio < 0.06 || ratio > 0.55) return null;
+    // The peak may sit well off centre (one half drawn bigger).
+    if (f.peakT < 0.20 || f.peakT > 0.80) return null;
+    // Asymmetric shoulders are the main hand rejection: one half
+    // wider or flatter than the other. Require only a small
+    // individual prominence (0.10) plus a clear AVERAGE peak
+    // prominence (0.14), shoulders in a wide 0.18..0.90 band.
     final shoulder1 = f.shoulderAvg(0);
     final shoulder2 = f.shoulderAvg(1);
-    if (shoulder1 < 0.25 || shoulder1 > 0.76) return null;
-    if (shoulder2 < 0.25 || shoulder2 > 0.76) return null;
-    if (1.0 - shoulder1 < 0.18 || 1.0 - shoulder2 < 0.18) return null;
-    // Cusp at the peak: a parabola/C/paren belly is smooth
-    // (>= ~160 deg here) and is rejected; a hand brace peak, even
-    // drawn as two smooth S-curves, cusps well under that.
-    if (f.angleAtPeak(0.12) > 156.0) return null;
+    if (shoulder1 < 0.18 || shoulder1 > 0.90) return null;
+    if (shoulder2 < 0.18 || shoulder2 > 0.90) return null;
+    if (1.0 - shoulder1 < 0.10 || 1.0 - shoulder2 < 0.10) return null;
+    if (1.0 - (shoulder1 + shoulder2) / 2 < 0.14) return null;
+    // Rounded peak allowed: at hand speed the central point is
+    // smoothed, not a live corner, so the angle bound is 168.
+    if (f.angleAtPeak(0.12) > 168.0) return null;
+    // What still separates a brace from '(' / C / a parabola
+    // belly at that loose angle is the peak DROP: 0.10 of span
+    // either side of the peak, a brace has already fallen back
+    // toward its shoulders (drop >= ~0.17 measured), while a
+    // smooth belly is still at ~0.95 of depth (drop <= ~0.05).
+    // Without this, loosening the angle to 168 would steal '('.
+    final drop10 = 1.0 -
+        (f.vAtT(math.max(0.0, f.peakT - 0.10)) +
+                f.vAtT(math.min(1.0, f.peakT + 0.10))) /
+            2 /
+            f.depth;
+    if (drop10 < 0.10) return null;
     // Not two straight '<' arms: a real brace bows away from the
     // tip->peak chords in the middle band (shoulders/hooks), a
-    // chevron lies on them. Too much bow is a parabola/paren belly.
+    // chevron lies on them (~0.04). The upper bound is wide for
+    // fast braces with soft or exaggerated hooks; a '3' (two
+    // bellies, centre indent) bows far past it (~0.70).
     final chordDev = f.chordDeviationMid();
-    if (chordDev < 0.075 || chordDev > 0.32) return null;
+    if (chordDev < 0.055 || chordDev > 0.40) return null;
     // Hooks may leave the tips fully sideways (horizontal hooks
-    // read ~1.0): only reject a gross sign inversion at the tips.
+    // read ~1.0) or curl a little past the tip line: only reject
+    // a gross sign inversion at the tips.
     final headDir = _normalize(f.pointAtT(0.06) - f.pts.first);
     final tailDir = _normalize(f.pts.last - f.pointAtT(0.94));
     final sign = f.depth >= 0 ? 1.0 : -1.0;
     final headPerp = (headDir.dx * f.perp.dx + headDir.dy * f.perp.dy) * sign;
     final tailPerp = (tailDir.dx * f.perp.dx + tailDir.dy * f.perp.dy) * sign;
-    if (headPerp < -0.10 || tailPerp > 0.10) return null;
+    if (headPerp < -0.25 || tailPerp > 0.25) return null;
     if (!f.matchesProfile(DelimiterKind.brace, safeScale,
-        rmsPx: 10.0, rmsSpan: 0.12, maxPx: 20.0, maxSpan: 0.22)) {
+        rmsPx: 14.0, rmsSpan: 0.16, maxPx: 28.0, maxSpan: 0.30)) {
       return null;
     }
     return f.finish(DelimiterKind.brace, f.depth);
@@ -2264,9 +2293,9 @@ class _DelimiterFrame {
   /// the real peak: [0, peakT] -> [0, 0.5] and [peakT, 1] ->
   /// [0.5, 1]. A hand brace peaking at t = 0.42 is then compared
   /// against the symmetric profile without penalising the shift.
-  /// The peak is clamped to the accepted 0.25..0.75 band.
+  /// The peak is clamped to the accepted 0.20..0.80 band.
   double remapT(double actualT) {
-    final peak = peakT.clamp(0.25, 0.75);
+    final peak = peakT.clamp(0.20, 0.80);
     final tt = actualT.clamp(0.0, 1.0);
     return tt <= peak
         ? 0.5 * tt / peak
@@ -2276,7 +2305,7 @@ class _DelimiterFrame {
   /// Inverse of [remapT]: the actual t where profile-t [profileT]
   /// lands for this stroke's peak.
   double _actualT(double profileT) {
-    final peak = peakT.clamp(0.25, 0.75);
+    final peak = peakT.clamp(0.20, 0.80);
     return profileT <= 0.5
         ? profileT / 0.5 * peak
         : peak + (profileT - 0.5) / 0.5 * (1.0 - peak);
