@@ -178,14 +178,15 @@ void main() {
       final ctrl = EditableShapesController();
       final v = _tablaLine('v1', const Offset(200, 100), const Offset(200, 300));
       ctrl.addShape(v);
-      final h = _tablaLine('h1', const Offset(100, 200), const Offset(160, 200));
+      // 60 corta: fuera incluso del radio generoso de tabla (52).
+      final h = _tablaLine('h1', const Offset(100, 200), const Offset(140, 200));
       expect(ctrl.snapNewShapeToNeighbors(h), isFalse);
       expect(h.start, const Offset(100, 200));
-      expect(h.end, const Offset(160, 200));
+      expect(h.end, const Offset(140, 200));
       expect(h.linkId, isNull);
       expect(v.linkId, isNull);
 
-      expect(ctrl.snapNewShapeToNeighbors(h, snapRadius: 50), isTrue);
+      expect(ctrl.snapNewShapeToNeighbors(h, snapRadius: 70), isTrue);
       expect(h.end, const Offset(200, 200));
       expect(v.linkId, h.linkId);
     });
@@ -212,12 +213,13 @@ void main() {
       expect(h2.end, const Offset(350, 250));
       expect(h2.linkId, h1.linkId);
 
-      // Extremos a 50 (> 42): entra a la tabla pero no se alinea.
+      // Sobrante de 50 (<= 52): se recorta exacto sobre la
+      // perpendicular, igual que un sobrante corto.
       final h3 = _tablaLine('h3', const Offset(100, 200), const Offset(400, 200));
       expect(ctrl.snapNewShapeToNeighbors(h3), isTrue);
       ctrl.addShape(h3);
-      expect(h3.start, const Offset(100, 200));
-      expect(h3.end, const Offset(400, 200));
+      expect(h3.start, const Offset(150, 200));
+      expect(h3.end, const Offset(350, 200));
       expect(h3.linkId, h1.linkId);
     });
 
@@ -583,6 +585,92 @@ void main() {
       ctrl.addShape(row2);
       expect(ctrl.removeById('rect1'), isTrue);
       expect(ctrl.shapes, isEmpty);
+    });
+
+    test('doble toque despega una línea de la tabla', () {
+      final ctrl = _tablaGrid();
+      // Primer toque: selecciona, no despega.
+      expect(ctrl.onPointerDown(
+          const Offset(250, 250), 1.0, PointerDeviceKind.touch), isTrue);
+      ctrl.onPointerUp();
+      expect(_byId(ctrl, 'h2').linkId, isNotNull);
+      // Segundo toque rápido sobre la misma línea: se suelta.
+      expect(ctrl.onPointerDown(
+          const Offset(250, 250), 1.0, PointerDeviceKind.touch), isTrue);
+      expect(ctrl.didDetachTableLineOnLastPointerDown, isTrue);
+      expect(ctrl.isDraggingBody, isFalse);
+      final delta = ctrl.onPointerUp();
+      expect(_byId(ctrl, 'h2').linkId, isNull);
+      expect(delta!.id, 'h2');
+      // Moverla ahora no arrastra el resto.
+      expect(ctrl.onPointerDown(
+          const Offset(250, 250), 1.0, PointerDeviceKind.touch), isTrue);
+      ctrl.onPointerMove(const Offset(250, 320), 1.0);
+      ctrl.onPointerUp();
+      expect(_byId(ctrl, 'h2').start.dy, 320);
+      expect(_byId(ctrl, 'h1').start.dy, 150);
+      expect(_byId(ctrl, 'v1').start, const Offset(150, 100));
+
+      // Tabla de 2 líneas: despegar una limpia el link de la otra.
+      final ctrl2 = EditableShapesController();
+      final v = _tablaLine('v1', const Offset(200, 100), const Offset(200, 300));
+      ctrl2.addShape(v);
+      final h = _tablaLine('h1', const Offset(100, 200), const Offset(300, 200));
+      ctrl2.snapNewShapeToNeighbors(h);
+      ctrl2.addShape(h);
+      ctrl2.onPointerDown(const Offset(150, 200), 1.0, PointerDeviceKind.touch);
+      ctrl2.onPointerUp();
+      ctrl2.onPointerDown(const Offset(150, 200), 1.0, PointerDeviceKind.touch);
+      ctrl2.onPointerUp();
+      expect(h.linkId, isNull);
+      expect(v.linkId, isNull);
+    });
+
+    test('achicar hasta separar desvincula al soltar', () {
+      final ctrl = EditableShapesController();
+      final v = _tablaLine('v1', const Offset(200, 100), const Offset(200, 300));
+      ctrl.addShape(v);
+      final h = _tablaLine('h1', const Offset(100, 200), const Offset(300, 200));
+      ctrl.snapNewShapeToNeighbors(h);
+      ctrl.addShape(h);
+      // Seleccionar h y agarrar su punta derecha.
+      ctrl.onPointerDown(const Offset(150, 200), 1.0, PointerDeviceKind.touch);
+      ctrl.onPointerUp();
+      expect(ctrl.onPointerDown(
+          const Offset(300, 200), 1.0, PointerDeviceKind.touch), isTrue);
+      // Acortar hasta x=150: ya no toca la vertical x=200.
+      ctrl.onPointerMove(const Offset(150, 200), 1.0);
+      ctrl.onPointerUp();
+      expect(h.linkId, isNull);
+      expect(v.linkId, isNull);
+      // Moverla ya no mueve la vertical.
+      ctrl.onPointerDown(const Offset(125, 200), 1.0, PointerDeviceKind.touch);
+      ctrl.onPointerMove(const Offset(125, 260), 1.0);
+      ctrl.onPointerUp();
+      expect(h.start.dy, 260);
+      expect(v.start, const Offset(200, 100));
+    });
+
+    test('imantado generoso: 45 corta o pasada se pega exacta', () {
+      // Corta: termina 45 antes de la perpendicular.
+      var ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('v1', const Offset(200, 100), const Offset(200, 300)));
+      var h = _tablaLine('h1', const Offset(100, 200), const Offset(155, 200));
+      expect(ctrl.snapNewShapeToNeighbors(h), isTrue);
+      ctrl.addShape(h);
+      expect(h.end, const Offset(200, 200));
+      expect(h.linkId, isNotNull);
+
+      // Pasada: sobran 45 tras la perpendicular, se recorta.
+      ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('v1', const Offset(200, 100), const Offset(200, 300)));
+      h = _tablaLine('h1', const Offset(100, 200), const Offset(245, 200));
+      expect(ctrl.snapNewShapeToNeighbors(h), isTrue);
+      ctrl.addShape(h);
+      expect(h.end, const Offset(200, 200));
+      expect(h.linkId, isNotNull);
     });
   });
   group('tabla: costado, simetria y soltar', () {

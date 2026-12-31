@@ -2459,6 +2459,11 @@ class EditableShapesController {
   DateTime? _lastJointTapAt;
   Offset? _lastJointTapPos;
 
+  // Double-tap on a table line detaches it from its table.
+  DateTime? _lastTableTapAt;
+  Offset? _lastTableTapPos;
+  String? _lastTableTapId;
+
   // Magnetic correction applied by the last body-drag frame. The
   // next frame's raw delta must undo it before translating, or the
   // candidate point never accumulates distance from the snap target:
@@ -2482,6 +2487,10 @@ class EditableShapesController {
   /// document dirty / schedule autosave; it is reset on every
   /// [onPointerDown] call.
   bool didToggleArrowLinkOnLastPointerDown = false;
+
+  /// True when the most recent [onPointerDown] detached a table
+  /// line by double-tap (hosts: haptics + dirty/autosave).
+  bool didDetachTableLineOnLastPointerDown = false;
 
   bool get isInteracting => activeHandleIndex != null || isDraggingBody;
 
@@ -3056,6 +3065,11 @@ class EditableShapesController {
   /// still becomes an arrow instead of a table row.
   bool _snapLineIntoLineTable(EditableLine line, double snapRadius) {
     if (line.isArrow || line.linkId != null) return false;
+    // Generous table snap: an endpoint landing up to 52 world px
+    // short of a perpendicular is stretched onto it, and a short
+    // overshoot past it is trimmed back onto it. Crossing clearly
+    // beyond that radius stays a grid crossing (+ / #).
+    final tableSnapRadius = math.max(snapRadius, 52.0);
     final horizontal = _nearAxisHorizontal(line);
     if (horizontal == null) return false;
     // A '<' drawn moments ago whose tip is at an endpoint of this
@@ -3082,7 +3096,7 @@ class EditableShapesController {
       final other = s as EditableLine;
       if (_nearAxisHorizontal(other) != !horizontal) continue;
       final (o1, o2) = _straightenedEnds(other, !horizontal);
-      if (_segmentDistance(n1, n2, o1, o2) <= snapRadius) {
+      if (_segmentDistance(n1, n2, o1, o2) <= tableSnapRadius) {
         perpendiculars.add(other);
       }
     }
@@ -3108,7 +3122,7 @@ class EditableShapesController {
       final (o1, o2) = _straightenedEnds(other, horizontal);
       final touchesPerpendicular = perpendiculars.any((m) {
         final (m1, m2) = _straightenedEnds(m, !horizontal);
-        return _segmentDistance(o1, o2, m1, m2) <= snapRadius;
+        return _segmentDistance(o1, o2, m1, m2) <= tableSnapRadius;
       });
       if (inTouchedGroup || touchesPerpendicular) parallels.add(other);
     }
@@ -3167,7 +3181,7 @@ class EditableShapesController {
       for (final m in perpendiculars) {
         final d =
             ShapeRecognizer.distPointToSegment(end, m.start, m.end);
-        if (d > snapRadius) continue;
+        if (d > tableSnapRadius) continue;
         if (best == null ||
             (isLo
                 ? axisOf(m.start) < axisOf(best.start)
@@ -3196,10 +3210,10 @@ class EditableShapesController {
           ShapeRecognizer.distPointToSegment(m.start, line.start, line.end);
       final dEnd =
           ShapeRecognizer.distPointToSegment(m.end, line.start, line.end);
-      if (dStart <= snapRadius && dEnd <= snapRadius) continue;
-      if (dStart <= snapRadius && dStart <= dEnd) {
+      if (dStart <= tableSnapRadius && dEnd <= tableSnapRadius) continue;
+      if (dStart <= tableSnapRadius && dStart <= dEnd) {
         m.start = withFixed(m.start, fixedOf(line.start));
-      } else if (dEnd <= snapRadius) {
+      } else if (dEnd <= tableSnapRadius) {
         m.end = withFixed(m.end, fixedOf(line.start));
       }
     }
@@ -3847,6 +3861,7 @@ class EditableShapesController {
     _lastBodySnapCorrection = Offset.zero;
     didToggleArrowLinkOnLastPointerDown = false;
     _detachDrag = false;
+    didDetachTableLineOnLastPointerDown = false;
     // Double-tap on the joint of a two-piece arrow toggles the
     // connection: linked pieces disconnect (the ONLY way to
     // disconnect; dragging a piece always keeps the connection) and
@@ -3949,6 +3964,65 @@ class EditableShapesController {
             return true;
           }
         }
+      }
+    }
+    // Double-tap on a table line detaches it (linkId = null) so it
+    // moves alone, mirroring the arrow-joint double-tap. The first
+    // tap is recorded but not claimed, so a normal body drag still
+    // starts; only the second tap inside ~400 ms claims the touch
+    // and starts no block drag. Taps on a handle of the selected
+    // line are excluded so handle grabs never detach.
+    {
+      final tableTol = 28.0 / zoom;
+      EditableLine? tableLine;
+      var bestDist = double.infinity;
+      for (final s in shapes) {
+        if (s is! EditableLine || !_isTableLink(s.linkId)) continue;
+        if (!s.hitTestBody(worldPos, tableTol)) continue;
+        final d = ShapeRecognizer.distPointToSegment(
+            worldPos, s.start, s.end);
+        if (d < bestDist) {
+          bestDist = d;
+          tableLine = s;
+        }
+      }
+      final onSelectedHandle = tableLine != null &&
+          selectedShape?.id == tableLine.id &&
+          tableLine.handles
+              .any((h) => (worldPos - h).distance <= 18.0 / zoom);
+      if (tableLine != null && !onSelectedHandle) {
+        final now = DateTime.now();
+        final isDoubleTap = _lastTableTapAt != null &&
+            _lastTableTapId == tableLine.id &&
+            now.difference(_lastTableTapAt!) <=
+                const Duration(milliseconds: 400) &&
+            _lastTableTapPos != null &&
+            (worldPos - _lastTableTapPos!).distance <= tableTol;
+        if (isDoubleTap) {
+          _lastTableTapAt = null;
+          _lastTableTapPos = null;
+          _lastTableTapId = null;
+          final oldLink = tableLine.linkId;
+          _beforeEditJson = tableLine.toJson();
+          _beforeGroupJson = {
+            for (final g in shapes)
+              if (g.linkId == oldLink && g.id != tableLine.id)
+                g.id: g.toJson(),
+          };
+          tableLine.linkId = null;
+          _clearSoloLineTableLink(oldLink);
+          selectedShape = tableLine;
+          activeHandleIndex = null;
+          isDraggingBody = false;
+          lastSnap = null;
+          _didModifyInDrag = true;
+          didDetachTableLineOnLastPointerDown = true;
+          repaint.notify();
+          return true;
+        }
+        _lastTableTapAt = now;
+        _lastTableTapPos = worldPos;
+        _lastTableTapId = tableLine.id;
       }
     }
     if (drawingTool) {
@@ -4460,6 +4534,39 @@ class EditableShapesController {
 
   /// Llamar al soltar el dedo. Devuelve ShapeEditDelta si la forma se movió/estiró (para Undo + guardar).
   ShapeEditDelta? onPointerUp() {
+    // Shrinking a lines-only table line by its tip handle until it
+    // no longer touches/crosses any perpendicular of its group
+    // detaches it automatically, so it can be moved alone right
+    // away instead of dragging the whole table.
+    final sel = selectedShape;
+    if (activeHandleIndex != null &&
+        sel is EditableLine &&
+        _isLinesOnlyTableLink(sel.linkId)) {
+      final horizontal = _nearAxisHorizontal(sel);
+      final touches = horizontal != null &&
+          shapes.any((s) =>
+              s is EditableLine &&
+              s.id != sel.id &&
+              s.linkId == sel.linkId &&
+              _nearAxisHorizontal(s) == !horizontal &&
+              _segmentDistance(sel.start, sel.end, s.start, s.end) <=
+                  8.0);
+      if (!touches) {
+        final oldLink = sel.linkId;
+        // Capture the would-be solo line's before-json (geometry
+        // untouched by this drag; only its link is cleared) so the
+        // whole detach undoes as one step via extraEdits.
+        _beforeGroupJson ??= {};
+        for (final g in shapes) {
+          if (g.linkId == oldLink && g.id != sel.id) {
+            _beforeGroupJson!.putIfAbsent(g.id, () => g.toJson());
+          }
+        }
+        sel.linkId = null;
+        _clearSoloLineTableLink(oldLink);
+        _didModifyInDrag = true;
+      }
+    }
     ShapeEditDelta? delta;
     final upShape = selectedShape;
     if (isDraggingBody && upShape is EditableLine) {
