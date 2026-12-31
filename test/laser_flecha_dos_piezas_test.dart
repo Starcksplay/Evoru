@@ -73,7 +73,7 @@ void main() {
         expect(ShapeRecognizer.tryFitParabola(pts), isNull,
             reason: 'wobble $wobble');
         expect(
-            ShapeRecognizer.tryFitParabola(pts, strictAuto: true), isNull);
+            ShapeRecognizer.tryFitParabola(pts, shapesMode: true), isNull);
         expect(ShapeRecognizer.recognizeOnLift(pts, enabled: true),
             isNot(isA<DetectedParabola>()));
       }
@@ -171,7 +171,7 @@ void main() {
     test('noisy tilted parabola comes out straight and symmetric', () {
       final detected =
           ShapeRecognizer.tryFitParabola(parabolaPts(tilt: 0.10),
-              strictAuto: true);
+              shapesMode: true);
       expect(detected, isNotNull);
       final shape = EditableParabola.fromPoints(
         id: 'p1',

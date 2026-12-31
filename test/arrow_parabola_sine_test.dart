@@ -159,8 +159,8 @@ void main() {
     });
 
 
-    test("letter 'u' is NOT a parabola in auto-on-lift, small parabola "
-        'snaps on hold', () {
+    test("Modo Formas: letter 'u' IS a parabola on lift, small parabola "
+        'snaps on hold and on lift', () {
       // Handwritten u: vertical stems + round bottom, letter size and big.
       List<Offset> letterU(double w, double h) => [
             for (int i = 0; i <= 10; i++) Offset(0, h * 0.55 * i / 10),
@@ -173,8 +173,8 @@ void main() {
       for (final (w, h) in [(44.0, 60.0), (90.0, 110.0)]) {
         final detected =
             ShapeRecognizer.recognizeOnLift(letterU(w, h), enabled: true);
-        expect(detected, isNot(isA<DetectedParabola>()),
-            reason: 'u ${w}x$h must stay handwriting');
+        expect(detected, isA<DetectedParabola>(),
+            reason: 'u ${w}x$h converts in Shapes Mode');
       }
       // Small intentional parabola: hold (explicit) snaps it...
       final small = [
@@ -182,9 +182,9 @@ void main() {
           Offset(i / 30 * 64, 28 * math.pow(i / 15 - 1, 2).toDouble()),
       ];
       expect(ShapeRecognizer.recognize(small), isA<DetectedParabola>());
-      // ...auto-on-lift leaves it alone (below strict size gate).
+      // ...and auto-on-lift (Shapes Mode) converts it too.
       expect(ShapeRecognizer.recognizeOnLift(small, enabled: true),
-          isNot(isA<DetectedParabola>()));
+          isA<DetectedParabola>());
     });
 
     test('straight line and circle are not parabolas', () {

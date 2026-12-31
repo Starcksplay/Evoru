@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$sl extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Samodejne oblike ob dvigu';
 	@override String get recolorPenTooltip => 'Prebarvaj črnilo';
 	@override String get recolorPenSize => 'Velikost konice';
+	@override String get selectModeLasso => 'Prosti laso';
+	@override String get selectModeRectangle => 'Pravokotna izbira';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$sl extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Nazaj na sredino';
 	@override String get clearBoardTitle => 'Počisti tablo';
 	@override String get clearBoardConfirm => 'Ali res želite izbrisati vse poteze z neskončne table?';
+	@override String get clearBoardConfirmA4 => 'Ali res želite izbrisati vso vsebino lista A4?';
 	@override String get clearBoardAction => 'Počisti';
 	@override String get saveAsNoteTitle => 'Shrani kot beležko';
 	@override String get nothingToSave => 'Ni vsebine za shranjevanje';

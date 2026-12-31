@@ -390,3 +390,50 @@ class const HistoricShapeEdit({
     afterJson: beforeJson,
   );
 }
+
+/// The whole A4 whiteboard was cleared in one action: every stroke,
+/// image, editable shape, background image and Quill text across all
+/// pages, so a single Undo restores everything (and Redo clears again).
+///
+/// [reversed] is false for the recorded clear (undoing it restores the
+/// content) and true for its reverse (redoing clears again), mirroring
+/// [HistoricShapeConvert]. Quill text is stored as delta JSON per page
+/// because excess pages may be disposed while cleared.
+class const HistoricClearBoard({
+  required final List<Stroke> strokes,
+  required final List<EditorImage> images,
+  final Map<int, List<EditableShape>> shapesByPage = const {},
+  final Map<int, EditorImage> backgroundImagesByPage = const {},
+  final Map<int, List<dynamic>> quillDeltasByPage = const {},
+  final bool reversed = false,
+}) extends Historic {
+  @override
+  HistoricClearBoard reverse() => .new(
+    strokes: strokes,
+    images: images,
+    shapesByPage: shapesByPage,
+    backgroundImagesByPage: backgroundImagesByPage,
+    quillDeltasByPage: quillDeltasByPage,
+    reversed: !reversed,
+  );
+}
+
+/// A lasso selection was rotated around [pivot] by [angleRad].
+class const HistoricRotateSelection({
+  required final int pageIndex,
+  required final Offset pivot,
+  required final double angleRad,
+  required final List<Stroke> strokes,
+  required final List<EditorImage> images,
+  final List<EditableShape> shapes = const [],
+}) extends Historic {
+  @override
+  HistoricRotateSelection reverse() => .new(
+    pageIndex: pageIndex,
+    pivot: pivot,
+    angleRad: -angleRad,
+    strokes: strokes,
+    images: images,
+    shapes: shapes,
+  );
+}

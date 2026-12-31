@@ -1126,6 +1126,8 @@ class _Translations$evoru$editor$eu extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Auto-formak altxatzean';
 	@override String get recolorPenTooltip => 'Aldatu tintaren kolorea';
 	@override String get recolorPenSize => 'Puntaren tamaina';
+	@override String get selectModeLasso => 'Lazo librea';
+	@override String get selectModeRectangle => 'Hautaketa laukizuzena';
 }
 
 // Path: evoru.whiteboard
@@ -1140,6 +1142,7 @@ class _Translations$evoru$whiteboard$eu extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Itzuli erdira';
 	@override String get clearBoardTitle => 'Garbitu arbela';
 	@override String get clearBoardConfirm => 'Ziur zaude arbel infinituko trazu guztiak ezabatu nahi dituzula?';
+	@override String get clearBoardConfirmA4 => 'Ziur zaude A4 orriko eduki guztia ezabatu nahi duzula?';
 	@override String get clearBoardAction => 'Garbitu';
 	@override String get saveAsNoteTitle => 'Gorde ohar gisa';
 	@override String get nothingToSave => 'Ez dago ezer gordetzeko';

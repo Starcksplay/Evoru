@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$tr extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Kalemi kaldırınca otomatik şekil';
 	@override String get recolorPenTooltip => 'Mürekkep rengini değiştir';
 	@override String get recolorPenSize => 'Uç boyutu';
+	@override String get selectModeLasso => 'Serbest kement';
+	@override String get selectModeRectangle => 'Dikdörtgen seçim';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$tr extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Merkeze dön';
 	@override String get clearBoardTitle => 'Tahtayı temizle';
 	@override String get clearBoardConfirm => 'Sonsuz beyaz tahtadaki tüm çizimleri silmek istediğinize emin misiniz?';
+	@override String get clearBoardConfirmA4 => 'A4 sayfasındaki her şeyi silmek istediğinize emin misiniz?';
 	@override String get clearBoardAction => 'Temizle';
 	@override String get saveAsNoteTitle => 'Not olarak kaydet';
 	@override String get nothingToSave => 'Kaydedilecek bir şey yok';

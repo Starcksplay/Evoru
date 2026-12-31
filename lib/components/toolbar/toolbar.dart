@@ -59,6 +59,7 @@ class Toolbar extends StatefulWidget {
     this.showPhoto = true,
     this.showText = true,
     this.showPaste = true,
+    this.enableSelectModeMenu = false,
     this.onToggleCollapse,
     this.onInsertTable,
   });
@@ -96,6 +97,13 @@ class Toolbar extends StatefulWidget {
   final bool showPhoto;
   final bool showText;
   final bool showPaste;
+
+  /// Long-pressing the Select button opens a floating menu to choose
+  /// free-lasso vs rectangular selection (stored in
+  /// `stows.evoruSelectRectangleMode`). Only enabled on the A4 and
+  /// infinite whiteboards; notebooks keep the plain Select button
+  /// with its tooltip.
+  final bool enableSelectModeMenu;
   final VoidCallback? onToggleCollapse;
   final VoidCallback? onInsertTable;
 
@@ -218,6 +226,173 @@ class _ToolbarState extends State<Toolbar> {
       !DynamicMaterialApp.isFullscreen,
       updateSystem: true,
     );
+  }
+
+  final GlobalKey _selectButtonKey = GlobalKey(
+    debugLabel: 'toolbar_select_button',
+  );
+  OverlayEntry? _selectModeMenuEntry;
+
+  void _closeSelectModeMenu() {
+    _selectModeMenuEntry?.remove();
+    _selectModeMenuEntry = null;
+  }
+
+  void _chooseSelectMode(bool rectangle) {
+    if (stows.evoruSelectRectangleMode.value != rectangle) {
+      stows.evoruSelectRectangleMode.value = rectangle;
+      // A selection made with the other mode shouldn't linger.
+      Select.currentSelect.unselect();
+    }
+    _closeSelectModeMenu();
+    toolOptionsType.value = .hide;
+    widget.setTool(Select.currentSelect);
+  }
+
+  /// Compact floating popover next to the Select button with the two
+  /// selection modes; the active one is highlighted. Tapping outside
+  /// (the transparent barrier) or choosing a mode closes it.
+  void _showSelectModeMenu(bool isToolbarVertical) {
+    if (_selectModeMenuEntry != null) {
+      _closeSelectModeMenu();
+      return;
+    }
+    final buttonContext = _selectButtonKey.currentContext;
+    final renderBox = buttonContext?.findRenderObject() as RenderBox?;
+    if (renderBox == null || !renderBox.hasSize) return;
+    HapticFeedback.selectionClick();
+
+    final overlay = Overlay.of(context);
+    final screenSize = MediaQuery.sizeOf(context);
+    final buttonTopLeft = renderBox.localToGlobal(Offset.zero);
+    final buttonSize = renderBox.size;
+    const menuWidth = 232.0;
+    const menuHeight = 104.0; // two 44px rows + padding
+    const gap = 6.0;
+
+    double left;
+    double top;
+    if (isToolbarVertical) {
+      // Beside the button: right of a left toolbar, left of a right one.
+      left = buttonTopLeft.dx + buttonSize.width / 2 < screenSize.width / 2
+          ? buttonTopLeft.dx + buttonSize.width + gap
+          : buttonTopLeft.dx - menuWidth - gap;
+      top = buttonTopLeft.dy + buttonSize.height / 2 - menuHeight / 2;
+    } else {
+      // Above a bottom toolbar, below a top one.
+      left = buttonTopLeft.dx + buttonSize.width / 2 - menuWidth / 2;
+      top = buttonTopLeft.dy + buttonSize.height / 2 > screenSize.height / 2
+          ? buttonTopLeft.dy - menuHeight - gap
+          : buttonTopLeft.dy + buttonSize.height + gap;
+    }
+    left = left.clamp(8.0, screenSize.width - menuWidth - 8.0);
+    top = top.clamp(8.0, screenSize.height - menuHeight - 8.0);
+
+    _selectModeMenuEntry = OverlayEntry(
+      builder: (overlayContext) {
+        final colorScheme = ColorScheme.of(overlayContext);
+        final rectangle = stows.evoruSelectRectangleMode.value;
+        Widget modeRow({
+          required bool isRectangle,
+          required String label,
+          required Widget icon,
+        }) {
+          final active = rectangle == isRectangle;
+          return InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => _chooseSelectMode(isRectangle),
+            child: Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: active
+                    ? colorScheme.primaryContainer
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  IconTheme(
+                    data: IconThemeData(
+                      color: active
+                          ? colorScheme.onPrimaryContainer
+                          : colorScheme.onSurface,
+                      size: 20,
+                    ),
+                    child: icon,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: active
+                            ? colorScheme.onPrimaryContainer
+                            : colorScheme.onSurface,
+                        fontWeight: active
+                            ? FontWeight.w600
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ),
+                  if (active)
+                    Icon(
+                      Icons.check,
+                      size: 18,
+                      color: colorScheme.onPrimaryContainer,
+                    ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _closeSelectModeMenu,
+                child: const ColoredBox(color: Colors.transparent),
+              ),
+            ),
+            Positioned(
+              left: left,
+              top: top,
+              width: menuWidth,
+              child: Material(
+                elevation: 6,
+                color: colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(14),
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      modeRow(
+                        isRectangle: false,
+                        label: t.evoru.editor.selectModeLasso,
+                        icon: const Icon(CupertinoIcons.lasso),
+                      ),
+                      const SizedBox(height: 4),
+                      modeRow(
+                        isRectangle: true,
+                        label: t.evoru.editor.selectModeRectangle,
+                        icon: const _DashedRectangleIcon(size: 20),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    overlay.insert(_selectModeMenuEntry!);
   }
 
   @override
@@ -593,28 +768,64 @@ class _ToolbarState extends State<Toolbar> {
                       .withValues(alpha: 1),
                 ),
               ),
-              ToolbarIconButton(
-                tooltip: t.editor.toolbar.select,
-                selected: widget.currentTool is Select,
-                enabled: !widget.readOnly,
-                onPressed: () {
-                  toolOptionsType.value = .hide;
-                  widget.setTool(Select.currentSelect);
-                },
-                padding: buttonPadding,
-                child: Icon(
-                  CupertinoIcons.lasso,
-                  shadows: !widget.readOnly
-                      ? [
-                          BoxShadow(
-                            color: colorScheme.primary,
-                            blurRadius: 0.1,
-                            spreadRadius: 10,
-                            blurStyle: BlurStyle.solid,
+              ValueListenableBuilder<bool>(
+                valueListenable: stows.evoruSelectRectangleMode,
+                builder: (context, rectangleMode, _) {
+                  return ToolbarIconButton(
+                    key: _selectButtonKey,
+                    // No grey "Select" tooltip where long-press opens
+                    // the mode menu; notebooks keep the tooltip.
+                    tooltip: widget.enableSelectModeMenu
+                        ? null
+                        : t.editor.toolbar.select,
+                    selected: widget.currentTool is Select,
+                    enabled: !widget.readOnly,
+                    onPressed: () {
+                      toolOptionsType.value = .hide;
+                      widget.setTool(Select.currentSelect);
+                    },
+                    onLongPress: widget.enableSelectModeMenu
+                        ? () => _showSelectModeMenu(isToolbarVertical)
+                        : null,
+                    padding: buttonPadding,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        if (rectangleMode)
+                          _DashedRectangleIcon(
+                            size: 20,
+                            // Explicit, matching ToolbarIconButton's
+                            // foreground for each state.
+                            color: widget.readOnly
+                                ? colorScheme.onSurface.withValues(alpha: 0.4)
+                                : widget.currentTool is Select
+                                ? colorScheme.onPrimary
+                                : colorScheme.primary,
+                          )
+                        else
+                          Icon(
+                            CupertinoIcons.lasso,
+                            shadows: !widget.readOnly
+                                ? [
+                                    BoxShadow(
+                                      color: colorScheme.primary,
+                                      blurRadius: 0.1,
+                                      spreadRadius: 10,
+                                      blurStyle: BlurStyle.solid,
+                                    ),
+                                  ]
+                                : null,
                           ),
-                        ]
-                      : null,
-                ),
+                        if (widget.enableSelectModeMenu)
+                          const Positioned(
+                            right: -5,
+                            bottom: -5,
+                            child: Icon(Icons.arrow_drop_down, size: 12),
+                          ),
+                      ],
+                    ),
+                  );
+                },
               ),
               if (stows.toolbarShowLaser.value)
                 ToolbarIconButton(
@@ -789,6 +1000,7 @@ class _ToolbarState extends State<Toolbar> {
 
   @override
   void dispose() {
+    _closeSelectModeMenu();
     DynamicMaterialApp.removeFullscreenListener(_setState);
     stows.toolbarShowPencil.removeListener(_setState);
     stows.toolbarShowLaser.removeListener(_setState);
@@ -964,4 +1176,72 @@ class _AutoShapeToolbarIcon extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Rectangular-selection icon: a dashed (not solid) square outline,
+/// drawn with a [CustomPainter] in the ambient [IconTheme] color so it
+/// matches the lasso icon in selected/unselected states.
+class _DashedRectangleIcon extends StatelessWidget {
+  const _DashedRectangleIcon({required this.size, this.color});
+
+  final double size;
+
+  /// Defaults to the ambient [IconTheme] color.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final color =
+        this.color ??
+        IconTheme.of(context).color ??
+        ColorScheme.of(context).primary;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _DashedRectanglePainter(color: color)),
+    );
+  }
+}
+
+class _DashedRectanglePainter extends CustomPainter {
+  const _DashedRectanglePainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round;
+    final rect = Rect.fromLTWH(
+      2,
+      3.5,
+      size.width - 4,
+      size.height - 7,
+    );
+    const dash = 3.2;
+    const gap = 2.4;
+    void dashedLine(Offset from, Offset to) {
+      final total = (to - from).distance;
+      if (total == 0) return;
+      final direction = (to - from) / total;
+      var drawn = 0.0;
+      while (drawn < total) {
+        final end = (drawn + dash).clamp(0.0, total);
+        canvas.drawLine(from + direction * drawn, from + direction * end, paint);
+        drawn += dash + gap;
+      }
+    }
+
+    dashedLine(rect.topLeft, rect.topRight);
+    dashedLine(rect.topRight, rect.bottomRight);
+    dashedLine(rect.bottomRight, rect.bottomLeft);
+    dashedLine(rect.bottomLeft, rect.topLeft);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedRectanglePainter oldDelegate) =>
+      oldDelegate.color != color;
 }

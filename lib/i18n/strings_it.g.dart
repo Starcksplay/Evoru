@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$it extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Forme auto al rilascio';
 	@override String get recolorPenTooltip => 'Ricolora inchiostro';
 	@override String get recolorPenSize => 'Dimensione punta';
+	@override String get selectModeLasso => 'Lazo libero';
+	@override String get selectModeRectangle => 'Selezione rettangolare';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$it extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Torna al centro';
 	@override String get clearBoardTitle => 'Pulisci lavagna';
 	@override String get clearBoardConfirm => 'Vuoi davvero cancellare tutti i tratti dalla lavagna infinita?';
+	@override String get clearBoardConfirmA4 => 'Vuoi davvero cancellare tutto il contenuto del foglio A4?';
 	@override String get clearBoardAction => 'Pulisci';
 	@override String get saveAsNoteTitle => 'Salva come nota';
 	@override String get nothingToSave => 'Nulla da salvare';

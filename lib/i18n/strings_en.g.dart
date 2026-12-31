@@ -2049,6 +2049,12 @@ class Translations$evoru$editor$en {
 
 	/// en: 'Tip size'
 	String get recolorPenSize => 'Tip size';
+
+	/// en: 'Free lasso'
+	String get selectModeLasso => 'Free lasso';
+
+	/// en: 'Rectangular selection'
+	String get selectModeRectangle => 'Rectangular selection';
 }
 
 // Path: evoru.whiteboard
@@ -2073,6 +2079,9 @@ class Translations$evoru$whiteboard$en {
 
 	/// en: 'Are you sure you want to clear all strokes from the infinite whiteboard?'
 	String get clearBoardConfirm => 'Are you sure you want to clear all strokes from the infinite whiteboard?';
+
+	/// en: 'Are you sure you want to clear everything from the A4 sheet?'
+	String get clearBoardConfirmA4 => 'Are you sure you want to clear everything from the A4 sheet?';
 
 	/// en: 'Clear'
 	String get clearBoardAction => 'Clear';

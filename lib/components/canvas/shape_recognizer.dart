@@ -49,6 +49,22 @@ class DetectedSine extends DetectedShape {
   DetectedSine(this.points);
 }
 
+enum DelimiterKind { brace, bracket, paren }
+
+/// Math delimiter (`{`, `[`, `(` and mirrors, vertical or horizontal).
+/// [start]/[end] are the two tips; [depth] is signed: the perpendicular
+/// distance from the chord start->end to the spine/peak/belly, measured
+/// on perp = (-u.dy, u.dx) where u = (end-start)/span. Drawing the same
+/// delimiter in the opposite direction flips u and perp, so the sign
+/// flips with it and the rendered shape is identical.
+class DetectedDelimiter extends DetectedShape {
+  final DelimiterKind kind;
+  final Offset start;
+  final Offset end;
+  final double depth;
+  DetectedDelimiter(this.kind, this.start, this.end, this.depth);
+}
+
 class MultiStrokeArrowMatch {
   /// Canonical shaft endpoints (tip angle-snapped): used only when the
   /// automatic arrow mold setting replaces the head with the standard
@@ -81,17 +97,21 @@ class ShapeRecognizer {
   static const double minShapeSpanPx = 60.0;
   static const double holdToSnapMinLineLenPx = 18.0;
   static const double liftMinTapIgnorePx = 18.0;
-  static const double liftMinLineLenPx = 22.0;
-  static const double liftMinArrowShaftLenPx = 36.0;
-  static const double strictLiftMinSpanPx = 95.0;
-  static const double strictLiftMinClosedDimPx = 60.0;
+  static const double liftMinLineLenPx = 18.0;
+  static const double liftMinArrowShaftLenPx = 24.0;
 
-  /// Strict shape recognition executed on pen-up ONLY when the user enabled
-  /// the "Auto-shapes on lift" toolbar toggle (`evoruAutoShapeOnLift == true`).
+  /// Shape recognition executed on pen-up ONLY when the user enabled
+  /// the "Auto-shapes on lift" toolbar toggle (`evoruAutoShapeOnLift == true`,
+  /// OFF by default).
   ///
-  /// Returns `null` immediately without allocating or computing anything when
-  /// [enabled] is `false`. Uses stricter size, closure, and deviation thresholds
-  /// than Hold-to-Snap so regular handwriting (letters/numbers) is never altered.
+  /// Because the user explicitly turned the toggle ON to draw shapes
+  /// (and turns it OFF to write), this is a real "Shapes Mode": there
+  /// are NO anti-handwriting filters here. A small `o`, a square, a
+  /// letter-`u`-shaped parabola or a `{` all convert. The only guards
+  /// left are a tiny anti-tap minimum (~18 screen px) and
+  /// [isScratchLike], so scratch-to-erase never becomes a shape.
+  /// Every size gate is in screen px divided by [scale], so the same
+  /// on-screen shape recognizes identically at 50/100/250/600% zoom.
   static DetectedShape? recognizeOnLift(
     List<Offset> rawPoints, {
     required bool enabled,
@@ -104,21 +124,42 @@ class ShapeRecognizer {
     final pathLen = _pathLength(rawPoints);
     // Ignore tiny taps / dots (< 18 screen px)
     if (pathLen < liftMinTapIgnorePx / safeScale) return null;
+    // Scratch-to-erase must never become any shape in Shapes Mode.
+    if (isScratchLike(rawPoints, scale: safeScale)) return null;
 
     final start = rawPoints.first;
     final end = rawPoints.last;
     final chord = (end - start).distance;
+    final bounds = _computeBounds(rawPoints);
+    final diag = _hypot(bounds.width, bounds.height);
+    final isClosed = chord <= diag * 0.25;
 
-    // Arrow BEFORE line: a shaft+head can pass the line straightness test
-    // on its chord and get flattened into a plain line.
-    final arrowFirst = _tryFitSingleStrokeArrow(
+    // 1. Closed shapes (circle/oval, rect/square, triangle), any size
+    //    above the anti-tap minimum.
+    if (isClosed &&
+        diag >= 18.0 / safeScale &&
+        pathLen >= 18.0 / safeScale) {
+      final closed = _fitClosedShape(rawPoints, bounds, diag, safeScale);
+      if (closed != null) return closed;
+    }
+
+    // 2. Math delimiters { [ ( before arrow/line/parabola/chevron: a
+    //    shallow '(' passes the line test and a vertical '(' is a
+    //    sideways parabola to tryFitParabola.
+    final delimiter =
+        tryFitDelimiter(rawPoints, scale: safeScale, shapesMode: true);
+    if (delimiter != null) return delimiter;
+
+    // 3. Single-stroke arrow BEFORE line: a shaft+head can pass the
+    //    line straightness test on its chord.
+    final arrow = _tryFitSingleStrokeArrow(
       rawPoints,
       minShaftLen: liftMinArrowShaftLenPx / safeScale,
+      scale: safeScale,
     );
-    if (arrowFirst != null) return arrowFirst;
+    if (arrow != null) return arrow;
 
-    // 1. Open straight line check (>= 22 screen px with strict straightness to avoid
-    //    flattening small curved strokes like 'c', 'o', or cursive loops)
+    // 4. Open straight line.
     if (chord >= liftMinLineLenPx / safeScale && (pathLen / chord) <= 1.12) {
       final maxAllowedPerp = math.max(2.8 / safeScale, chord * 0.08);
       bool allClose = true;
@@ -129,91 +170,102 @@ class ShapeRecognizer {
         }
       }
       if (allClose) {
-        return DetectedLine(start, snapAngle(start, end));
+        return DetectedLine(start, snapAngle(start, end, scale: safeScale));
       }
     }
-
-    // 2. Single-stroke arrow check (open shape: straight shaft + barbed head at end)
-    final arrow = _tryFitSingleStrokeArrow(
-      rawPoints,
-      minShaftLen: liftMinArrowShaftLenPx / safeScale,
-    );
-    if (arrow != null) return arrow;
 
     if (rawPoints.length < 6) return null;
-    final bounds = _computeBounds(rawPoints);
-    final diag = _hypot(bounds.width, bounds.height);
-    // Open math curves BEFORE chevron: a shallow parabola's arms are
-    // straight enough to be stolen as a V chevron. The parabola fit itself
-    // rejects sharp V corners, so real chevrons still fall through.
-    // All size gates are in screen px (divided by scale): at 259% zoom a
-    // 180px-on-screen parabola is only ~70 world units wide.
-    final isClosed = chord <= diag * 0.22;
-    if (!isClosed && diag >= 40.0 / safeScale && pathLen >= 40.0 / safeScale) {
-      // Scratch-to-erase scribbles must never become a sine/parabola:
-      // rapid back-and-forth reversals are a tachado, not a wave.
-      if (!isScratchLike(rawPoints)) {
-        final sine =
-            tryFitSineWave(rawPoints, scale: safeScale, strictAuto: true);
-        if (sine != null) return sine;
-        final dbl =
-            tryFitDoubleParabola(rawPoints, scale: safeScale, strictAuto: true);
-        if (dbl != null) return dbl;
-        final parabola =
-            tryFitParabola(rawPoints, scale: safeScale, strictAuto: true);
-        if (parabola != null) return parabola;
-      }
+
+    // 5. Open math curves BEFORE chevron: a shallow parabola's arms are
+    //    straight enough to be stolen as a V chevron. The parabola fit
+    //    itself rejects sharp V corners, so real chevrons fall through.
+    if (!isClosed && diag >= 18.0 / safeScale && pathLen >= 18.0 / safeScale) {
+      final sine =
+          tryFitSineWave(rawPoints, scale: safeScale, shapesMode: true);
+      if (sine != null) return sine;
+      final dbl =
+          tryFitDoubleParabola(rawPoints, scale: safeScale, shapesMode: true);
+      if (dbl != null) return dbl;
+      final parabola =
+          tryFitParabola(rawPoints, scale: safeScale, shapesMode: true);
+      if (parabola != null) return parabola;
     }
 
-    // 2b. Chevron / arrowhead (<, >, ^, v) check
-    final chevron = _tryFitChevron(rawPoints, minArmLen: 22.0 / safeScale);
+    // 6. Chevron / arrowhead (<, >, ^, v).
+    final chevron = _tryFitChevron(
+      rawPoints,
+      minArmLen: 12.0 / safeScale,
+      scale: safeScale,
+    );
     if (chevron != null) return chevron;
 
-    if (diag < 70.0 / safeScale || pathLen < 70.0 / safeScale) {
-      return null;
-    }
-    if (!isClosed) return null;
-    if (diag < strictLiftMinSpanPx || pathLen < strictLiftMinSpanPx) {
-      return null;
-    }
-    if (bounds.width < strictLiftMinClosedDimPx ||
-        bounds.height < strictLiftMinClosedDimPx) {
-      return null;
-    }
+    return null;
+  }
 
-    // 3. Micro-AI classification with strict confidence
-    final pred = ShapeAI.predict(rawPoints, minConfidence: 0.78);
+  /// Closed-shape fit shared by Shapes Mode and Hold-to-Snap: micro-AI
+  /// classification (scale-invariant features) with geometric fallbacks
+  /// so a crisp small circle/square/triangle converts even when the AI
+  /// is borderline. All absolute tolerances are screen px / [safeScale].
+  static DetectedShape? _fitClosedShape(
+    List<Offset> rawPoints,
+    Rect bounds,
+    double diag,
+    double safeScale,
+  ) {
+    final pathLen = _pathLength(rawPoints);
+    final pred = ShapeAI.predict(rawPoints, minConfidence: 0.68);
     switch (pred.kind) {
       case ShapeKind.oval:
-        return _tryFitOvalOrCircle(rawPoints, bounds);
-
+        final oval = _tryFitOvalOrCircle(rawPoints, bounds, scale: safeScale);
+        if (oval != null) return oval;
+        break;
       case ShapeKind.rect:
-        final perim = 2.0 * (bounds.width + bounds.height);
-        final ratio = pathLen / math.max(1.0, perim);
-        if (ratio < 0.82 || ratio > 1.25) return null;
-        if (!_fitsRectEdgesStrictly(rawPoints, bounds, diag)) return null;
-        final w = bounds.width;
-        final h = bounds.height;
-        final aspect = w / math.max(1e-6, h);
-        if (aspect >= 0.85 && aspect <= 1.18) {
-          final side = (w + h) * 0.5;
-          return DetectedRect(
-            Rect.fromCenter(center: bounds.center, width: side, height: side),
-          );
-        }
-        return DetectedRect(bounds);
-
+        final rect = _fitRect(rawPoints, bounds, diag, pathLen, safeScale);
+        if (rect != null) return rect;
+        break;
       case ShapeKind.triangle:
-        return _tryFitStrictTriangle(rawPoints, diag);
-
+        final tri = _tryFitStrictTriangle(rawPoints, diag, scale: safeScale);
+        if (tri != null) return tri;
+        break;
       case ShapeKind.line:
       case ShapeKind.arrow:
       case ShapeKind.none:
-        // Geometric fallback for very crisp closed triangles/circles if AI was borderline
-        final tri = _tryFitStrictTriangle(rawPoints, diag);
-        if (tri != null) return tri;
-        return _tryFitOvalOrCircle(rawPoints, bounds);
+        break;
     }
+    // Geometric fallbacks, most specific first.
+    final tri = _tryFitStrictTriangle(rawPoints, diag, scale: safeScale);
+    if (tri != null) return tri;
+    final rect = _fitRect(rawPoints, bounds, diag, pathLen, safeScale);
+    if (rect != null) return rect;
+    return _tryFitOvalOrCircle(rawPoints, bounds, scale: safeScale);
+  }
+
+  static DetectedRect? _fitRect(
+    List<Offset> rawPoints,
+    Rect bounds,
+    double diag,
+    double pathLen,
+    double safeScale,
+  ) {
+    if (bounds.width < 8.0 / safeScale || bounds.height < 8.0 / safeScale) {
+      return null;
+    }
+    final perim = 2.0 * (bounds.width + bounds.height);
+    final ratio = pathLen / math.max(1.0 / safeScale, perim);
+    if (ratio < 0.78 || ratio > 1.30) return null;
+    if (!_fitsRectEdgesStrictly(rawPoints, bounds, diag, scale: safeScale)) {
+      return null;
+    }
+    final w = bounds.width;
+    final h = bounds.height;
+    final aspect = w / math.max(1e-6, h);
+    if (aspect >= 0.85 && aspect <= 1.18) {
+      final side = (w + h) * 0.5;
+      return DetectedRect(
+        Rect.fromCenter(center: bounds.center, width: side, height: side),
+      );
+    }
+    return DetectedRect(bounds);
   }
 
   /// Detects a single-stroke arrow: a straight shaft from [start] to the
@@ -221,7 +273,9 @@ class ShapeRecognizer {
   static DetectedArrow? _tryFitSingleStrokeArrow(
     List<Offset> rawPoints, {
     required double minShaftLen,
+    double scale = 1.0,
   }) {
+    final safeScale = scale.clamp(0.10, 10.0);
     if (rawPoints.length < 6) return null;
 
     final start = rawPoints.first;
@@ -244,7 +298,7 @@ class ShapeRecognizer {
     final shaftPathLen = _pathLength(shaftPts);
     if (shaftPathLen <= 0.0 || (shaftLen / shaftPathLen) < 0.80) return null;
 
-    final maxShaftDev = math.max(10.0, shaftLen * 0.15);
+    final maxShaftDev = math.max(10.0 / safeScale, shaftLen * 0.15);
     for (int i = 1; i < tipIdx; i++) {
       if (distPointToSegment(rawPoints[i], start, tip) > maxShaftDev) {
         return null;
@@ -254,11 +308,11 @@ class ShapeRecognizer {
     // Analyze arrowhead segment after tip
     final headPts = rawPoints.sublist(tipIdx);
     final headPathLen = _pathLength(headPts);
-    if (headPathLen < math.max(8.0, shaftLen * 0.07)) return null;
+    if (headPathLen < math.max(8.0 / safeScale, shaftLen * 0.07)) return null;
     if (headPathLen > shaftLen * 1.25) return null;
 
     final dir = _normalize(tip - start);
-    final maxHeadRadius = math.max(64.0, shaftLen * 0.70);
+    final maxHeadRadius = math.max(64.0 / safeScale, shaftLen * 0.70);
     double maxLateral = 0.0;
     double minBackProj = 0.0;
 
@@ -272,8 +326,8 @@ class ShapeRecognizer {
     }
 
     // Arrowhead must fold backward from tip and flare laterally off the shaft
-    if (minBackProj > -math.max(4.0, shaftLen * 0.04)) return null;
-    if (maxLateral < math.max(4.0, shaftLen * 0.04)) return null;
+    if (minBackProj > -math.max(4.0 / safeScale, shaftLen * 0.04)) return null;
+    if (maxLateral < math.max(4.0 / safeScale, shaftLen * 0.04)) return null;
 
     // A lone '<' must stay a chevron, never become an arrow. In a '<'
     // the "shaft" is just the first arm and the "head" is the second
@@ -291,7 +345,7 @@ class ShapeRecognizer {
     final twoWings = headSidePos && headSideNeg;
     if (!twoWings) return null;
 
-    return DetectedArrow(start, snapAngle(start, tip));
+    return DetectedArrow(start, snapAngle(start, tip, scale: safeScale));
   }
 
   /// Recognizes 2-stroke (shaft + V-head in either order) or 3-stroke
@@ -325,7 +379,16 @@ class ShapeRecognizer {
   }) {
     if (recentStrokes.length < 2) return null;
     final safeScale = scale.clamp(0.10, 10.0);
-    final minShaftLen = 28.0 / safeScale;
+    final minShaftLen = 20.0 / safeScale;
+    // A delimiter drawn next to a shaft must stay a delimiter: the
+    // peak of a '{' would otherwise be extracted as a V-head vertex
+    // and its tips as wings. A real '<' never fits a delimiter.
+    for (final stroke in recentStrokes) {
+      if (tryFitDelimiter(stroke, scale: safeScale, shapesMode: true) !=
+          null) {
+        return null;
+      }
+    }
     final minWingLen = 6.0 / safeScale;
 
     // 1. Check 3-stroke arrow: [shaft, wing1, wing2]
@@ -333,9 +396,9 @@ class ShapeRecognizer {
       final s0 = recentStrokes[recentStrokes.length - 3];
       final s1 = recentStrokes[recentStrokes.length - 2];
       final s2 = recentStrokes[recentStrokes.length - 1];
-      final shaft = _tryFitStraightSegment(s0, minLen: minShaftLen);
-      final w1 = _tryFitStraightSegment(s1, minLen: minWingLen);
-      final w2 = _tryFitStraightSegment(s2, minLen: minWingLen);
+      final shaft = _tryFitStraightSegment(s0, minLen: minShaftLen, scale: safeScale);
+      final w1 = _tryFitStraightSegment(s1, minLen: minWingLen, scale: safeScale);
+      final w2 = _tryFitStraightSegment(s2, minLen: minWingLen, scale: safeScale);
       if (shaft != null && w1 != null && w2 != null) {
         final (pA, pB) = shaft;
         final shaftLen = (pB - pA).distance;
@@ -377,7 +440,7 @@ class ShapeRecognizer {
                   cross1 * cross2 < 0) {
                 return MultiStrokeArrowMatch(
                   tail: tail,
-                  tip: snapAngle(tail, tip),
+                  tip: snapAngle(tail, tip, scale: safeScale),
                   arm1: far1,
                   headTip: (near1 + near2) / 2,
                   arm2: far2,
@@ -407,7 +470,7 @@ class ShapeRecognizer {
     required double minShaftLen,
     required double minArmLen,
   }) {
-    final shaft = _tryFitStraightSegment(shaftPts, minLen: minShaftLen);
+    final shaft = _tryFitStraightSegment(shaftPts, minLen: minShaftLen, scale: safeScale);
     if (shaft == null) return null;
     final head = _tryExtractVHeadArms(headPts, minArmLen: minArmLen);
     if (head == null) return null;
@@ -453,7 +516,7 @@ class ShapeRecognizer {
         cross1 * cross2 < 0) {
       return MultiStrokeArrowMatch(
         tail: tail,
-        tip: snapAngle(tail, tip),
+        tip: snapAngle(tail, tip, scale: safeScale),
         arm1: arm1,
         headTip: vertex,
         arm2: arm2,
@@ -466,7 +529,9 @@ class ShapeRecognizer {
   static (Offset, Offset)? _tryFitStraightSegment(
     List<Offset> pts, {
     required double minLen,
+    double scale = 1.0,
   }) {
+    final safeScale = scale.clamp(0.10, 10.0);
     if (pts.length < 2) return null;
     final a = pts.first;
     final b = pts.last;
@@ -474,7 +539,7 @@ class ShapeRecognizer {
     if (chord < minLen) return null;
     final pathLen = _pathLength(pts);
     if (pathLen <= 1e-6 || (chord / pathLen) < 0.74) return null;
-    final maxPerp = math.max(9.0, chord * 0.20);
+    final maxPerp = math.max(9.0 / safeScale, chord * 0.20);
     for (int i = 1; i < pts.length - 1; i++) {
       if (distPointToSegment(pts[i], a, b) > maxPerp) return null;
     }
@@ -516,7 +581,9 @@ class ShapeRecognizer {
   static DetectedChevron? _tryFitChevron(
     List<Offset> rawPoints, {
     required double minArmLen,
+    double scale = 1.0,
   }) {
+    final safeScale = scale.clamp(0.10, 10.0);
     if (rawPoints.length < 5) return null;
 
     final start = rawPoints.first;
@@ -563,11 +630,11 @@ class ShapeRecognizer {
 
     // A parabola arm bulges away from its chord segment; a '<' arm is
     // straight. 8% (was 12%) keeps smooth curves out of the chevron.
-    final maxDev1 = math.max(5.0, arm1Len * 0.08);
+    final maxDev1 = math.max(5.0 / safeScale, arm1Len * 0.08);
     for (int i = 1; i < tipIdx; i++) {
       if (distPointToSegment(rawPoints[i], start, tip) > maxDev1) return null;
     }
-    final maxDev2 = math.max(5.0, arm2Len * 0.08);
+    final maxDev2 = math.max(5.0 / safeScale, arm2Len * 0.08);
     for (int i = tipIdx + 1; i < rawPoints.length - 1; i++) {
       if (distPointToSegment(rawPoints[i], tip, end) > maxDev2) return null;
     }
@@ -631,9 +698,11 @@ class ShapeRecognizer {
   static bool _fitsRectEdgesStrictly(
     List<Offset> pts,
     Rect bounds,
-    double diag,
-  ) {
-    final maxAllowed = math.max(9.0, diag * 0.08);
+    double diag, {
+    double scale = 1.0,
+  }) {
+    final safeScale = scale.clamp(0.10, 10.0);
+    final maxAllowed = math.max(9.0 / safeScale, diag * 0.08);
     double sumDist = 0.0;
     for (final p in pts) {
       final dTop = distPointToSegment(p, bounds.topLeft, bounds.topRight);
@@ -648,15 +717,17 @@ class ShapeRecognizer {
       if (d > maxAllowed) return false;
       sumDist += d;
     }
-    return (sumDist / pts.length) <= math.max(4.5, diag * 0.04);
+    return (sumDist / pts.length) <= math.max(4.5 / safeScale, diag * 0.04);
   }
 
   static DetectedPolygon? _tryFitStrictTriangle(
     List<Offset> rawPoints,
-    double diag,
-  ) {
+    double diag, {
+    double scale = 1.0,
+  }) {
+    final safeScale = scale.clamp(0.10, 10.0);
     final sampled = _resample(rawPoints, 64);
-    final simplified = _rdp(sampled, math.max(6.0, diag * 0.06));
+    final simplified = _rdp(sampled, math.max(6.0 / safeScale, diag * 0.06));
     final verts = _extractCleanClosedVertices(simplified, diag);
     if (verts.length < 3 || verts.length > 4) return null;
     final triVerts = verts.length == 3 ? verts : _reduceToThreeVertices(verts);
@@ -669,7 +740,7 @@ class ShapeRecognizer {
     final minEdge = diag * 0.30;
     if (e0 < minEdge || e1 < minEdge || e2 < minEdge) return null;
 
-    final maxAllowed = math.max(10.0, diag * 0.08);
+    final maxAllowed = math.max(10.0 / safeScale, diag * 0.08);
     double sumDist = 0.0;
     for (final p in rawPoints) {
       final d0 = distPointToSegment(p, triVerts[0], triVerts[1]);
@@ -679,7 +750,7 @@ class ShapeRecognizer {
       if (d > maxAllowed) return null;
       sumDist += d;
     }
-    if ((sumDist / rawPoints.length) > math.max(5.0, diag * 0.04)) return null;
+    if ((sumDist / rawPoints.length) > math.max(5.0 / safeScale, diag * 0.04)) return null;
     return DetectedPolygon(triVerts);
   }
 
@@ -692,6 +763,8 @@ class ShapeRecognizer {
   static DetectedShape? recognize(List<Offset> rawPoints, {double scale = 1.0}) {
     final safeScale = scale.clamp(0.10, 10.0);
     if (rawPoints.length < 2) return null;
+    // Scratch-to-erase never snaps, even when holding.
+    if (isScratchLike(rawPoints, scale: safeScale)) return null;
 
     final pathLen = _pathLength(rawPoints);
     final start = rawPoints.first;
@@ -700,68 +773,33 @@ class ShapeRecognizer {
     final bounds = rawPoints.length >= 5 ? _computeBounds(rawPoints) : null;
     final diag = bounds != null ? _hypot(bounds.width, bounds.height) : 0.0;
 
-    // 1. Closed shapes first (circle/oval, rect, triangle)
+    // 1. Closed shapes first (circle/oval, rect, triangle). Hold keeps
+    //    its larger minimum: it coexists with handwriting.
     if (bounds != null &&
         diag >= minShapeSpanPx / safeScale &&
         pathLen >= minShapeSpanPx / safeScale &&
         chord <= diag * 0.25) {
-      final pred = ShapeAI.predict(rawPoints, minConfidence: 0.68);
-      switch (pred.kind) {
-        case ShapeKind.oval:
-          final w = bounds.width;
-          final h = bounds.height;
-          final ratio = w / math.max(1e-6, h);
-          if (ratio >= 0.84 && ratio <= 1.19) {
-            final r = (w + h) * 0.25;
-            return DetectedOval(
-              Rect.fromCircle(center: bounds.center, radius: r),
-            );
-          }
-          return DetectedOval(bounds);
-
-        case ShapeKind.rect:
-          final w = bounds.width;
-          final h = bounds.height;
-          final ratio = w / math.max(1e-6, h);
-          if (ratio >= 0.85 && ratio <= 1.18) {
-            final side = (w + h) * 0.5;
-            return DetectedRect(
-              Rect.fromCenter(center: bounds.center, width: side, height: side),
-            );
-          }
-          return DetectedRect(bounds);
-
-        case ShapeKind.triangle:
-          final sampled = _resample(rawPoints, 64);
-          final simplified = _rdp(sampled, math.max(6.0, diag * 0.06));
-          final verts = _extractCleanClosedVertices(simplified, diag);
-          if (verts.length >= 3) {
-            return DetectedPolygon(
-              verts.length == 3 ? verts : _reduceToThreeVertices(verts),
-            );
-          }
-          break;
-
-        case ShapeKind.line:
-        case ShapeKind.arrow:
-        case ShapeKind.none:
-          final oval = _tryFitOvalOrCircle(rawPoints, bounds);
-          if (oval != null) return oval;
-          final tri = _tryFitStrictTriangle(rawPoints, diag);
-          if (tri != null) return tri;
-          break;
-      }
+      final closed = _fitClosedShape(rawPoints, bounds, diag, safeScale);
+      if (closed != null) return closed;
     }
 
+    // 2. Math delimiters { [ ( before arrow/line/parabola/chevron.
+    final delimiter = tryFitDelimiter(rawPoints, scale: safeScale);
+    if (delimiter != null) return delimiter;
+
     // Arrow BEFORE line (see recognizeOnLift).
-    final arrowFirst = _tryFitSingleStrokeArrow(rawPoints, minShaftLen: 32.0 / safeScale);
+    final arrowFirst = _tryFitSingleStrokeArrow(
+      rawPoints,
+      minShaftLen: 32.0 / safeScale,
+      scale: safeScale,
+    );
     if (arrowFirst != null) return arrowFirst;
 
-    // 2. Straight line (>= 18 px, discarding < 18 px taps)
-    if (chord >= holdToSnapMinLineLenPx &&
-        pathLen >= holdToSnapMinLineLenPx &&
+    // 3. Straight line (>= 18 screen px, discarding taps)
+    if (chord >= holdToSnapMinLineLenPx / safeScale &&
+        pathLen >= holdToSnapMinLineLenPx / safeScale &&
         (chord / pathLen) >= 0.90) {
-      final maxAllowedPerp = math.max(6.0, chord * 0.08);
+      final maxAllowedPerp = math.max(6.0 / safeScale, chord * 0.08);
       bool allClose = true;
       for (int i = 1; i < rawPoints.length - 1; i++) {
         if (distPointToSegment(rawPoints[i], start, end) > maxAllowedPerp) {
@@ -770,40 +808,29 @@ class ShapeRecognizer {
         }
       }
       if (allClose) {
-        return DetectedLine(start, snapAngle(start, end));
+        return DetectedLine(start, snapAngle(start, end, scale: safeScale));
       }
     }
-
-    // 3. Single-stroke arrow
-    final geomArrow = _tryFitSingleStrokeArrow(
-      rawPoints,
-      minShaftLen: 40.0,
-    );
-    if (geomArrow != null) return geomArrow;
 
     if (rawPoints.length < 5 || bounds == null) return null;
 
-    // 4. Open math curves BEFORE chevron (see recognizeOnLift): a shallow
-    // parabola must not be stolen as a V. Size gates in screen px.
-    // Hold-to-Snap is explicit intention, so curves may be smaller here
-    // (48 screen px) than in auto-on-lift (70 + strict anti-letter gates).
+    // 4. Open math curves BEFORE chevron (see recognizeOnLift).
     if (diag >= 36.0 / safeScale &&
         pathLen >= 36.0 / safeScale &&
         chord > diag * 0.16) {
-      if (!isScratchLike(rawPoints)) {
-        final sine = tryFitSineWave(rawPoints, scale: safeScale);
-        if (sine != null) return sine;
-        final dbl = tryFitDoubleParabola(rawPoints, scale: safeScale);
-        if (dbl != null) return dbl;
-        final parabola = tryFitParabola(rawPoints, scale: safeScale);
-        if (parabola != null) return parabola;
-      }
+      final sine = tryFitSineWave(rawPoints, scale: safeScale);
+      if (sine != null) return sine;
+      final dbl = tryFitDoubleParabola(rawPoints, scale: safeScale);
+      if (dbl != null) return dbl;
+      final parabola = tryFitParabola(rawPoints, scale: safeScale);
+      if (parabola != null) return parabola;
     }
 
-    // 3b. Chevron (<, >, ^, v)
+    // 5. Chevron (<, >, ^, v)
     final geomChevron = _tryFitChevron(
       rawPoints,
       minArmLen: 16.0 / safeScale,
+      scale: safeScale,
     );
     if (geomChevron != null) return geomChevron;
 
@@ -814,16 +841,17 @@ class ShapeRecognizer {
     final pred = ShapeAI.predict(rawPoints, minConfidence: 0.68);
     switch (pred.kind) {
       case ShapeKind.line:
-        if (chord < holdToSnapMinLineLenPx || (chord / pathLen) < 0.90) {
+        if (chord < holdToSnapMinLineLenPx / safeScale ||
+            (chord / pathLen) < 0.90) {
           return null;
         }
-        final maxAllowedPerp = math.max(8.0, chord * 0.06);
+        final maxAllowedPerp = math.max(8.0 / safeScale, chord * 0.06);
         for (int i = 1; i < rawPoints.length - 1; i++) {
           if (distPointToSegment(rawPoints[i], start, end) > maxAllowedPerp) {
             return null;
           }
         }
-        return DetectedLine(start, snapAngle(start, end));
+        return DetectedLine(start, snapAngle(start, end, scale: safeScale));
 
       case ShapeKind.arrow:
         Offset tip = end;
@@ -835,33 +863,20 @@ class ShapeRecognizer {
             tip = p;
           }
         }
-        return DetectedArrow(start, snapAngle(start, tip));
+        return DetectedArrow(start, snapAngle(start, tip, scale: safeScale));
 
       case ShapeKind.oval:
-        final w = bounds.width;
-        final h = bounds.height;
-        final ratio = w / math.max(1e-6, h);
-        if (ratio >= 0.84 && ratio <= 1.19) {
-          final r = (w + h) * 0.25;
-          return DetectedOval(Rect.fromCircle(center: bounds.center, radius: r));
-        }
-        return DetectedOval(bounds);
+        return _tryFitOvalOrCircle(rawPoints, bounds, scale: safeScale) ??
+            DetectedOval(bounds);
 
       case ShapeKind.rect:
-        final w = bounds.width;
-        final h = bounds.height;
-        final ratio = w / math.max(1e-6, h);
-        if (ratio >= 0.85 && ratio <= 1.18) {
-          final side = (w + h) * 0.5;
-          return DetectedRect(
-            Rect.fromCenter(center: bounds.center, width: side, height: side),
-          );
-        }
-        return DetectedRect(bounds);
+        return _fitRect(rawPoints, bounds, diag, pathLen, safeScale) ??
+            DetectedRect(bounds);
 
       case ShapeKind.triangle:
         final sampled = _resample(rawPoints, 64);
-        final simplified = _rdp(sampled, math.max(6.0, diag * 0.06));
+        final simplified =
+            _rdp(sampled, math.max(6.0 / safeScale, diag * 0.06));
         final verts = _extractCleanClosedVertices(simplified, diag);
         if (verts.length < 3) return null;
         if (verts.length == 3) return DetectedPolygon(verts);
@@ -924,33 +939,11 @@ class ShapeRecognizer {
   }
 
 
-  /// True when both ends drop/rise almost vertically (s barely moves
-  /// while v covers 35% of the depth): the two stems of a letter 'u'.
-  /// A parabola side always advances along s as it curves.
-  static bool _looksLikeLetterU(List<double> sArr, List<double> vArr,
-      double axisLen, double vSpan, double safeScale) {
-    bool stemAt(bool fromStart) {
-      final n = sArr.length;
-      final i0 = fromStart ? 0 : n - 1;
-      final step = fromStart ? 1 : -1;
-      var sMin = sArr[i0], sMax = sArr[i0];
-      for (int i = i0; i >= 0 && i < n; i += step) {
-        sMin = math.min(sMin, sArr[i]);
-        sMax = math.max(sMax, sArr[i]);
-        if ((vArr[i] - vArr[i0]).abs() >= vSpan * 0.35) {
-          return (sMax - sMin) <= math.max(4.0 / safeScale, axisLen * 0.06);
-        }
-      }
-      return false;
-    }
-
-    return stemAt(true) && stemAt(false);
-  }
-
   /// Scratch-to-erase scribble: many rapid direction reversals along
   /// the main axis, or many self-crossings. Such a stroke must erase
   /// (or stay ink), never snap into a sine/parabola.
-  static bool isScratchLike(List<Offset> rawPoints) {
+  static bool isScratchLike(List<Offset> rawPoints, {double scale = 1.0}) {
+    final safeScale = scale.clamp(0.10, 10.0);
     if (rawPoints.length < 8) return false;
     final pts = _downsamplePoints(rawPoints, maxPoints: 120);
     final bounds = _computeBounds(pts);
@@ -963,7 +956,7 @@ class ShapeRecognizer {
       final d = horizontal
           ? pts[i].dx - pts[i - 1].dx
           : pts[i].dy - pts[i - 1].dy;
-      if (d.abs() < 1.0) continue;
+      if (d.abs() < 1.0 / safeScale) continue;
       final sign = d > 0 ? 1 : -1;
       if (lastSign != 0 && sign != lastSign) reversals++;
       lastSign = sign;
@@ -985,16 +978,16 @@ class ShapeRecognizer {
   /// Returns a [DetectedSine] whose points carry that junction, so the
   /// editable shape exposes it as a handle.
   static DetectedSine? tryFitDoubleParabola(List<Offset> rawPoints,
-      {double scale = 1.0, bool strictAuto = false}) {
+      {double scale = 1.0, bool shapesMode = false}) {
     final safeScale = scale.clamp(0.10, 10.0);
     if (rawPoints.length < 18) return null;
-    if (isScratchLike(rawPoints)) return null;
+    if (isScratchLike(rawPoints, scale: safeScale)) return null;
     final pts = _downsamplePoints(rawPoints, maxPoints: 160);
     final start = pts.first;
     final end = pts.last;
     final axis = end - start;
     final axisLen = axis.distance;
-    if (axisLen < (strictAuto ? 110.0 : 80.0) / safeScale) return null;
+    if (axisLen < (shapesMode ? 48.0 : 80.0) / safeScale) return null;
     final u = axis / axisLen;
     final perp = Offset(-u.dy, u.dx);
     final sArr = <double>[];
@@ -1016,7 +1009,7 @@ class ShapeRecognizer {
     var vMin = vArr.reduce(math.min);
     var vMax = vArr.reduce(math.max);
     final vSpan = vMax - vMin;
-    if (vSpan < 24.0 / safeScale) return null;
+    if (vSpan < (shapesMode ? 12.0 : 24.0) / safeScale) return null;
     // Smooth v.
     final n = vArr.length;
     final sm = List<double>.filled(n, 0.0);
@@ -1079,7 +1072,7 @@ class ShapeRecognizer {
   /// `∪` or down `∩`), rejecting closed loops, nearly straight lines, and sharp
   /// `V` corners.
   static DetectedParabola? tryFitParabola(List<Offset> rawPoints,
-      {double scale = 1.0, bool strictAuto = false}) {
+      {double scale = 1.0, bool shapesMode = false}) {
     final safeScale = scale.clamp(0.10, 10.0);
     try {
       if (rawPoints.length < 6) return null;
@@ -1092,7 +1085,7 @@ class ShapeRecognizer {
       final w = bounds.width;
       final h = bounds.height;
       final diag = _hypot(w, h);
-      if (!diag.isFinite || diag < 28.0 / safeScale) return null;
+      if (!diag.isFinite || diag < (shapesMode ? 18.0 : 28.0) / safeScale) return null;
 
       final start = pts.first;
       final end = pts.last;
@@ -1120,26 +1113,20 @@ class ShapeRecognizer {
         if (v > vMax) vMax = v;
       }
       final vSpan = vMax - vMin;
-      if (axisLen < 20.0 / safeScale || vSpan < 12.0 / safeScale) return null;
-      if (strictAuto) {
-        // Auto-on-lift must never eat handwriting. A letter 'u' left
-        // with auto-shapes on is a headache, so this is strict: tiny
-        // writing and narrow+deep strokes are out, and a stroke with
-        // two vertical stems (the sides of a 'u' barely advance along
-        // the axis while dropping) is a letter, whatever its size.
-        // Hold-to-Snap skips this: holding is explicit intention.
-        if (axisLen * safeScale < 48.0) return null;
-        if (axisLen < vSpan * 0.85) return null;
-        if (_looksLikeLetterU(sArr, vArr, axisLen, vSpan, safeScale)) {
-          return null;
-        }
+      if (axisLen < (shapesMode ? 16.0 : 20.0) / safeScale ||
+          vSpan < (shapesMode ? 8.0 : 12.0) / safeScale) {
+        return null;
       }
+      // Shapes Mode has no anti-letter gate: a 'u' IS a parabola there
+      // (the user turned Auto-shapes ON to draw shapes). The geometric
+      // discriminators below (quadratic fit, sharp-V rejection) are
+      // the only filters, in both modes.
 
       // Soft monotonicity along u (allows minor inward hooks at tips while
       // rejecting O, 6, closed loops, and scribbles)
       int monoSteps = 0;
       int totalSteps = 0;
-      final backTol = math.max(3.0, axisLen * 0.06);
+      final backTol = math.max(3.0 / safeScale, axisLen * 0.06);
       for (int i = 1; i < n; i++) {
         final ds = sArr[i] - sArr[i - 1];
         if (ds.abs() < 1e-4) continue;
@@ -1283,8 +1270,8 @@ class ShapeRecognizer {
       // lengthen the short side to match the long one, and rectify
       // the axis to a clean horizontal/vertical direction so hand
       // noise in the endpoints cannot tilt the whole parabola
-      // ("salen torcidas"). In auto mode the axis always rectifies to
-      // the nearest cardinal direction; when holding (explicit
+      // ("salen torcidas"). In Shapes Mode the axis always rectifies
+      // to the nearest cardinal direction; when holding (explicit
       // intention) a clear diagonal tilt (25-65 degrees) is kept.
       final sVertex = sArr[vIdx];
       final half = math.max(sVertex, axisLen - sVertex);
@@ -1293,7 +1280,7 @@ class ShapeRecognizer {
       final tilt = math.atan2(u.dy.abs(), u.dx.abs());
       final nearHorizontal = tilt <= 25.0 * math.pi / 180.0;
       final nearVertical = tilt >= 65.0 * math.pi / 180.0;
-      if (strictAuto || nearHorizontal || nearVertical) {
+      if (shapesMode || nearHorizontal || nearVertical) {
         uClean = tilt <= math.pi / 4
             ? Offset(u.dx < 0 ? -1 : 1, 0)
             : Offset(0, u.dy < 0 ? -1 : 1);
@@ -1332,7 +1319,7 @@ class ShapeRecognizer {
   static DetectedSine? tryFitSineWave(
     List<Offset> rawPoints, {
     double scale = 1.0,
-    bool strictAuto = false,
+    bool shapesMode = false,
   }) {
     final safeScale = scale.clamp(0.10, 10.0);
     try {
@@ -1345,7 +1332,7 @@ class ShapeRecognizer {
     final end = rawPoints.last;
     final axis = end - start;
     final axisLen = axis.distance;
-    final minAxisScreenPx = strictAuto ? 90.0 : 60.0;
+    final minAxisScreenPx = shapesMode ? 40.0 : 60.0;
     if (!axisLen.isFinite || axisLen < minAxisScreenPx / safeScale) return null;
 
     final u = Offset(axis.dx / axisLen, axis.dy / axisLen);
@@ -1363,7 +1350,7 @@ class ShapeRecognizer {
     // Must progress mostly monotonically along u (rejects loops, S-shapes)
     int monoSteps = 0;
     int totalSteps = 0;
-    final backTol = math.max(1.5, axisLen * 0.025);
+    final backTol = math.max(1.5 / safeScale, axisLen * 0.025);
     for (int i = 1; i < sArr.length; i++) {
       final ds = sArr[i] - sArr[i - 1];
       if (ds.abs() < 1e-4) continue;
@@ -1396,7 +1383,7 @@ class ShapeRecognizer {
       if (d.abs() > maxAbsD) maxAbsD = d.abs();
     }
     final linRmse = math.sqrt(linSq / n);
-    if (maxAbsD < math.max(8.0 / safeScale, axisLen * 0.04)) return null;
+    if (maxAbsD < math.max((shapesMode ? 6.0 : 8.0) / safeScale, axisLen * 0.04)) return null;
 
     // Smooth detrended signal slightly (3-tap moving average) to avoid noise extrema
     final sm = List<double>.filled(n, 0.0);
@@ -1464,7 +1451,7 @@ class ShapeRecognizer {
     if (avgHalfPeriod < 5.0 / safeScale) return null;
     // Scratch zigzags are tall and tight; sin(x) halves are wider
     // than the amplitude. Keeps tachar-para-borrar out of sine.
-    if (strictAuto && avgHalfPeriod < maxAbsD * 0.9) return null;
+    if (avgHalfPeriod < maxAbsD * 0.9) return null;
     final omega0 = math.pi / avgHalfPeriod;
 
     // Linear least-squares solver for y = y0 + c1*sin(omega*s) + c2*cos(omega*s)
@@ -1528,7 +1515,7 @@ class ShapeRecognizer {
 
     final (y0, c1, c2, sinRmse) = bestFit!;
     final waveAmp = _hypot(c1, c2);
-    if (waveAmp < math.max(8.0 / safeScale, axisLen * 0.04)) return null;
+    if (waveAmp < math.max((shapesMode ? 6.0 : 8.0) / safeScale, axisLen * 0.04)) return null;
     if ((sinRmse / waveAmp) >= 0.15) return null;
     if (linRmse > 1e-4 && sinRmse >= 0.40 * linRmse) return null;
 
@@ -1586,6 +1573,271 @@ class ShapeRecognizer {
     }
   }
 
+  /// Normalized delimiter profile: `(t, v)` samples where t runs
+  /// 0..1 along start->end and v is the fraction of [DetectedDelimiter.depth]
+  /// toward the spine/peak/belly. Shared by recognition (residual
+  /// against the model) and by `EditableDelimiter.samplePoints()`
+  /// (screen + PDF), so what is recognized is exactly what is drawn.
+  /// Bracket is the exact 4-vertex polyline; brace/paren are sampled
+  /// from cubic Beziers in the (t, v) frame (49/33 points).
+  static List<(double, double)> delimiterProfile(DelimiterKind kind) {
+    switch (kind) {
+      case DelimiterKind.bracket:
+        return const [(0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)];
+      case DelimiterKind.brace:
+        return _sampleCubics(const [
+          // (p0, c1, c2, p1) per segment, classic math brace as it
+          // is actually written: the stroke leaves each tip sideways
+          // (horizontal hook for a vertical brace: t stays ~0 while
+          // v climbs to the spine), runs along the flat spine/lomo
+          // at v = 0.52 until t = 0.36, then rises to the sharp
+          // central peak (0.50, 1.0); mirrored on the second half.
+          ((0.0, 0.0), (0.0, 0.42), (0.08, 0.52), (0.22, 0.52)),
+          ((0.22, 0.52), (0.29, 0.52), (0.36, 0.52), (0.36, 0.52)),
+          ((0.36, 0.52), (0.44, 0.55), (0.465, 0.80), (0.50, 1.0)),
+          ((0.50, 1.0), (0.535, 0.80), (0.56, 0.55), (0.64, 0.52)),
+          ((0.64, 0.52), (0.64, 0.52), (0.71, 0.52), (0.78, 0.52)),
+          ((0.78, 0.52), (0.92, 0.52), (1.0, 0.42), (1.0, 0.0)),
+        ]);
+      case DelimiterKind.paren:
+        return _sampleCubics(const [
+          ((0.0, 0.0), (0.08, 0.72), (0.30, 1.0), (0.50, 1.0)),
+          ((0.50, 1.0), (0.70, 1.0), (0.92, 0.72), (1.0, 0.0)),
+        ]);
+    }
+  }
+
+  static List<(double, double)> _sampleCubics(
+    List<((double, double), (double, double), (double, double), (double, double))>
+        segments,
+  ) {
+    final out = <(double, double)>[];
+    // Segment endpoints included so the brace peak (t = 0.5, v = 1)
+    // is a real sample on the mid handle: 33 samples for the paren
+    // (2 segments), 49 for the brace (6 segments).
+    final perSegment = segments.length == 2 ? 16 : 8;
+    for (final (p0, c1, c2, p1) in segments) {
+      for (int i = 0; i <= perSegment; i++) {
+        if (out.isNotEmpty && i == 0) continue;
+        final t = i / perSegment;
+        final mt = 1.0 - t;
+        final a = mt * mt * mt;
+        final b = 3 * mt * mt * t;
+        final c = 3 * mt * t * t;
+        final d = t * t * t;
+        out.add((
+          a * p0.$1 + b * c1.$1 + c * c2.$1 + d * p1.$1,
+          a * p0.$2 + b * c1.$2 + c * c2.$2 + d * p1.$2,
+        ));
+      }
+    }
+    return out;
+  }
+
+  /// Profile v fraction at axis position [t] (brace/paren only; the
+  /// bracket profile is not a function of t).
+  static double _delimiterProfileV(DelimiterKind kind, double t) {
+    final profile = delimiterProfile(kind);
+    if (t <= profile.first.$1) return profile.first.$2;
+    for (int i = 1; i < profile.length; i++) {
+      if (t <= profile[i].$1) {
+        final (t0, v0) = profile[i - 1];
+        final (t1, v1) = profile[i];
+        if (t1 - t0 <= 1e-9) return v1;
+        return v0 + (v1 - v0) * (t - t0) / (t1 - t0);
+      }
+    }
+    return profile.last.$2;
+  }
+
+  /// Fits a math delimiter (`{ } [ ] ( )`, vertical or horizontal).
+  /// Runs after the scratch guard in both pipelines. Bracket first
+  /// (two square corners are unambiguous), then brace (central peak
+  /// is more specific than a smooth belly), then paren.
+  static DetectedDelimiter? tryFitDelimiter(
+    List<Offset> rawPoints, {
+    double scale = 1.0,
+    bool shapesMode = false,
+  }) {
+    final safeScale = scale.clamp(0.10, 10.0);
+    if (rawPoints.length < 8) return null;
+    if (isScratchLike(rawPoints, scale: safeScale)) return null;
+    final frame = _DelimiterFrame.of(rawPoints);
+    if (frame == null) return null;
+    if (frame.span < (shapesMode ? 28.0 : 36.0) / safeScale) return null;
+    if (frame.depth.abs() < 6.0 / safeScale) return null;
+    // Mostly monotonic along the axis (tips -> spine -> tips still
+    // advances; a loop or scribble does not).
+    var mono = 0;
+    var total = 0;
+    for (int i = 1; i < frame.t.length; i++) {
+      final dt = frame.t[i] - frame.t[i - 1];
+      if (dt.abs() < 1e-4) continue;
+      total++;
+      if (dt >= -0.02) mono++;
+    }
+    if (total < 6 || mono / total < 0.80) return null;
+    // One-sided excursion: sine/scratch cross to the other side.
+    if (frame.oppositeExcursion > frame.depth.abs() * 0.15) return null;
+
+    return _tryFitBracket(frame, safeScale) ??
+        _tryFitBrace(frame, safeScale) ??
+        _tryFitParen(frame, safeScale);
+  }
+
+  static DetectedDelimiter? _tryFitBracket(
+      _DelimiterFrame f, double safeScale) {
+    final ratio = f.depth.abs() / f.span;
+    // Patitas are 0.07-0.42 of the spine (span = tip-to-tip).
+    if (ratio < 0.07 || ratio > 0.42) return null;
+    final eps = math.max(4.5 / safeScale, f.span * 0.05);
+    var verts = _rdp(_resample(f.pts, 64), eps);
+    // Tolerate hand-rounded corners (and a collinear point on the
+    // spine): prune interior vertices that sit within eps of the
+    // chord between their neighbours until only the 4 bracket
+    // vertices remain. A real extra feature (E's middle leg, a
+    // brace peak) sits far from its chord and stops the pruning,
+    // so those still fail the exact-4 check below.
+    while (verts.length > 4) {
+      var removeIdx = -1;
+      var bestDist = double.infinity;
+      for (int i = 1; i < verts.length - 1; i++) {
+        final d = distPointToSegment(verts[i], verts[i - 1], verts[i + 1]);
+        if (d < bestDist) {
+          bestDist = d;
+          removeIdx = i;
+        }
+      }
+      if (bestDist > eps) return null;
+      verts = [...verts]..removeAt(removeIdx);
+    }
+    // Exactly [tip, corner, corner, tip]: kills L (1 corner), E
+    // (3 patitas) and C (no corners).
+    if (verts.length != 4) return null;
+    final (tip1, corner1, corner2, tip2) =
+        (verts[0], verts[1], verts[2], verts[3]);
+    double angleAt(Offset a, Offset v, Offset b) {
+      final u1 = _normalize(a - v);
+      final u2 = _normalize(b - v);
+      final dot = (u1.dx * u2.dx + u1.dy * u2.dy).clamp(-1.0, 1.0);
+      return math.acos(dot) * 180.0 / math.pi;
+    }
+
+    final a1 = angleAt(tip1, corner1, corner2);
+    final a2 = angleAt(corner1, corner2, tip2);
+    if (a1 < 65.0 || a1 > 120.0 || a2 < 65.0 || a2 > 120.0) return null;
+    final leg1 = (corner1 - tip1).distance / f.span;
+    final leg2 = (tip2 - corner2).distance / f.span;
+    if (leg1 < 0.07 || leg1 > 0.42 || leg2 < 0.07 || leg2 > 0.42) {
+      return null;
+    }
+    // Spine parallel to the axis, patitas perpendicular to it, both
+    // corners on the same side. A '<' fails all three.
+    final spineDir = _normalize(corner2 - corner1);
+    if ((spineDir.dx * f.u.dx + spineDir.dy * f.u.dy).abs() < 0.90) {
+      return null;
+    }
+    for (final legDir in [
+      _normalize(corner1 - tip1),
+      _normalize(tip2 - corner2),
+    ]) {
+      // 0.55 (not tighter): a rounded corner insets the fitted
+      // corner along the spine, so the leg reads slightly slanted.
+      // A '<' arm still sits at ~0.65-0.85 and is rejected.
+      if ((legDir.dx * f.u.dx + legDir.dy * f.u.dy).abs() > 0.55) {
+        return null;
+      }
+    }
+    final v1 = f.vOf(corner1);
+    final v2 = f.vOf(corner2);
+    if (v1 * v2 <= 0) return null;
+    if (f.tOf(corner1) > 0.25 || f.tOf(corner2) < 0.75) return null;
+    // The 3 segments must be straight (rejects { / ( in disguise).
+    var sq = 0.0;
+    var maxDev = 0.0;
+    for (final p in f.pts) {
+      final d = math.min(
+        distPointToSegment(p, tip1, corner1),
+        math.min(
+          distPointToSegment(p, corner1, corner2),
+          distPointToSegment(p, corner2, tip2),
+        ),
+      );
+      sq += d * d;
+      if (d > maxDev) maxDev = d;
+    }
+    final rms = math.sqrt(sq / f.pts.length);
+    if (rms > math.max(4.0 / safeScale, f.span * 0.04)) return null;
+    if (maxDev > math.max(8.0 / safeScale, f.span * 0.09)) return null;
+    return f.finish(DelimiterKind.bracket, (v1 + v2) / 2);
+  }
+
+  static DetectedDelimiter? _tryFitBrace(_DelimiterFrame f, double safeScale) {
+    final ratio = f.depth.abs() / f.span;
+    // Same parabola frontier as the paren: |depth|/span >= 0.34
+    // stays a parabola, never a stolen brace.
+    if (ratio < 0.08 || ratio > 0.33) return null;
+    // One clear peak, anywhere in the middle band: a hand brace
+    // rarely peaks exactly at t = 0.5. The profile check remaps t
+    // piecewise around the real peak (see matchesProfile).
+    if (f.peakT < 0.30 || f.peakT > 0.70) return null;
+    // Flat spine/lomo at ~0.52 of depth (averaged over the remapped
+    // shoulder band): a '<' has straight arms (~0.36), a paren/C
+    // full shoulders (~0.68-0.80). This is the firm '<' rejection
+    // now that the profile tolerance is hand-sized.
+    final shoulder1 = f.shoulderAvg(0);
+    final shoulder2 = f.shoulderAvg(1);
+    if (shoulder1 < 0.42 || shoulder1 > 0.63) return null;
+    if (shoulder2 < 0.42 || shoulder2 > 0.63) return null;
+    // Cusp at the peak (a paren/parabola/C belly is smooth,
+    // >~160 deg at this ratio).
+    if (f.angleAtPeak(0.12) > 160.0) return null;
+    // Hooks: a real brace leaves the first tip sideways (horizontal
+    // hook on a vertical brace, perpendicular component up to
+    // ~0.98) and arrives at the last tip coming back the same way.
+    // Only the sign is firm: the stroke must head toward the peak
+    // side first and return from it last. '<'/parabola/C are kept
+    // out by the ratio, shoulder and cusp guards above, not here.
+    final headDir = _normalize(f.pointAtT(0.06) - f.pts.first);
+    final tailDir = _normalize(f.pts.last - f.pointAtT(0.94));
+    final sign = f.depth >= 0 ? 1.0 : -1.0;
+    final headPerp = (headDir.dx * f.perp.dx + headDir.dy * f.perp.dy) * sign;
+    final tailPerp = (tailDir.dx * f.perp.dx + tailDir.dy * f.perp.dy) * sign;
+    if (headPerp < 0.04 || headPerp > 0.98) return null;
+    if (tailPerp > -0.04 || tailPerp < -0.98) return null;
+    if (!f.matchesProfile(DelimiterKind.brace, safeScale)) return null;
+    return f.finish(DelimiterKind.brace, f.depth);
+  }
+
+  static DetectedDelimiter? _tryFitParen(_DelimiterFrame f, double safeScale) {
+    final ratio = f.depth.abs() / f.span;
+    // Strict frontier: |depth|/span >= 0.34 stays a parabola; the
+    // 0.32-0.34 band is neither (ink), never a stolen parabola.
+    if (ratio < 0.08 || ratio > 0.32) return null;
+    if (f.peakT < 0.35 || f.peakT > 0.65) return null;
+    // Full shoulders (averaged over the remapped shoulder band,
+    // profile ~0.68): a parabola's are ~0.59, a half-sine's ~0.53
+    // and a '<' arms ~0.36, so none is stolen as a paren; a C is
+    // fuller still (~0.75-0.80) and is capped from above.
+    final shoulder1 = f.shoulderAvg(0);
+    final shoulder2 = f.shoulderAvg(1);
+    if (shoulder1 < 0.615 || shoulder1 > 0.78) return null;
+    if (shoulder2 < 0.615 || shoulder2 > 0.78) return null;
+    // Smooth belly, no corner (a brace cusp is well under this).
+    if (f.angleAtPeak(0.12) < 140.0) return null;
+    // A '(' leaves its tips diagonally; a C hooks them sideways
+    // (perpendicular component >~0.90). Firm C rejection.
+    final headDir = _normalize(f.pointAtT(0.06) - f.pts.first);
+    final tailDir = _normalize(f.pts.last - f.pointAtT(0.94));
+    final sign = f.depth >= 0 ? 1.0 : -1.0;
+    final headPerp = (headDir.dx * f.perp.dx + headDir.dy * f.perp.dy) * sign;
+    final tailPerp = (tailDir.dx * f.perp.dx + tailDir.dy * f.perp.dy) * sign;
+    if (headPerp > 0.90 || tailPerp < -0.90) return null;
+    if (!f.matchesProfile(DelimiterKind.paren, safeScale)) return null;
+    return f.finish(DelimiterKind.paren, f.depth);
+  }
+
+
   static List<Offset> _reduceToThreeVertices(List<Offset> verts) {
     final out = List<Offset>.from(verts);
     while (out.length > 3) {
@@ -1610,11 +1862,13 @@ class ShapeRecognizer {
   }
 
   /// Imán solo a horizontal/vertical (0° / 90°, sin 45°), tolerancia ~10°
-  static Offset snapAngle(Offset p1, Offset p2, {double toleranceRad = 0.175}) {
+  static Offset snapAngle(Offset p1, Offset p2,
+      {double toleranceRad = 0.175, double scale = 1.0}) {
+    final safeScale = scale.clamp(0.10, 10.0);
     final dx = p2.dx - p1.dx;
     final dy = p2.dy - p1.dy;
     final len = _hypot(dx, dy);
-    if (len < 10.0) return p2;
+    if (len < 10.0 / safeScale) return p2;
 
     final ang = math.atan2(dy, dx);
     const step = math.pi / 2.0;
@@ -1627,10 +1881,12 @@ class ShapeRecognizer {
 
   /// Detecta círculos y óvalos comparando el ajuste contra elipse vs. rectángulo.
   /// Al normalizar por rx y ry funciona igual para círculos redondos y estirados.
-  static DetectedOval? _tryFitOvalOrCircle(List<Offset> pts, Rect bounds) {
+  static DetectedOval? _tryFitOvalOrCircle(List<Offset> pts, Rect bounds,
+      {double scale = 1.0}) {
+    final safeScale = scale.clamp(0.10, 10.0);
     final rx = bounds.width * 0.5;
     final ry = bounds.height * 0.5;
-    if (rx < 10.0 || ry < 10.0) return null;
+    if (rx < 5.0 / safeScale || ry < 5.0 / safeScale) return null;
 
     // Evita confundir una línea ida y vuelta muy finita con un óvalo
     final minAxis = math.min(rx, ry);
@@ -1862,5 +2118,187 @@ class ShapeRecognizer {
   static Offset _normalize(Offset v) {
     final d = v.distance;
     return d == 0 ? Offset.zero : Offset(v.dx / d, v.dy / d);
+  }
+}
+
+/// Chord-aligned frame for delimiter fitting: t along start->end
+/// (0..1), v perpendicular (signed, on perp = (-u.dy, u.dx)).
+class _DelimiterFrame {
+  final List<Offset> pts;
+  final Offset start;
+  final Offset end;
+  final Offset u;
+  final Offset perp;
+  final double span;
+  final List<double> t;
+  final List<double> v;
+
+  /// Farthest v from the chord (signed): spine/peak/belly depth.
+  final double depth;
+  final double peakT;
+  final double oppositeExcursion;
+
+  _DelimiterFrame._(this.pts, this.start, this.end, this.u, this.perp,
+      this.span, this.t, this.v, this.depth, this.peakT,
+      this.oppositeExcursion);
+
+  static _DelimiterFrame? of(List<Offset> rawPoints) {
+    final pts = ShapeRecognizer._downsamplePoints(rawPoints, maxPoints: 160);
+    final start = pts.first;
+    final end = pts.last;
+    final axis = end - start;
+    final span = axis.distance;
+    if (!span.isFinite || span <= 1e-6) return null;
+    final u = axis / span;
+    final perp = Offset(-u.dy, u.dx);
+    final t = <double>[];
+    final v = <double>[];
+    var depth = 0.0;
+    var peakT = 0.0;
+    for (final p in pts) {
+      final rel = p - start;
+      final ti = (rel.dx * u.dx + rel.dy * u.dy) / span;
+      final vi = rel.dx * perp.dx + rel.dy * perp.dy;
+      if (!ti.isFinite || !vi.isFinite) return null;
+      t.add(ti);
+      v.add(vi);
+      if (vi.abs() > depth.abs()) {
+        depth = vi;
+        peakT = ti;
+      }
+    }
+    var opposite = 0.0;
+    for (final vi in v) {
+      final opp = depth >= 0 ? -vi : vi;
+      if (opp > opposite) opposite = opp;
+    }
+    return _DelimiterFrame._(
+        pts, start, end, u, perp, span, t, v, depth, peakT, opposite);
+  }
+
+  double tOf(Offset p) {
+    final rel = p - start;
+    return (rel.dx * u.dx + rel.dy * u.dy) / span;
+  }
+
+  double vOf(Offset p) {
+    final rel = p - start;
+    return rel.dx * perp.dx + rel.dy * perp.dy;
+  }
+
+  /// Interpolated v at axis position [targetT].
+  double vAtT(double targetT) {
+    for (int i = 1; i < t.length; i++) {
+      if (t[i] >= targetT) {
+        final dt = t[i] - t[i - 1];
+        if (dt.abs() <= 1e-9) return v[i];
+        final f = (targetT - t[i - 1]) / dt;
+        return v[i - 1] + (v[i] - v[i - 1]) * f.clamp(0.0, 1.0);
+      }
+    }
+    return v.last;
+  }
+
+  Offset pointAtT(double targetT) {
+    for (int i = 1; i < t.length; i++) {
+      if (t[i] >= targetT) {
+        final dt = t[i] - t[i - 1];
+        if (dt.abs() <= 1e-9) return pts[i];
+        final f = ((targetT - t[i - 1]) / dt).clamp(0.0, 1.0);
+        return Offset.lerp(pts[i - 1], pts[i], f)!;
+      }
+    }
+    return pts.last;
+  }
+
+  /// Interior angle (degrees) at the peak between the points at
+  /// peakT +/- [dt]: sharp for a brace cusp / '<', smooth for '('.
+  double angleAtPeak(double dt) {
+    final peak = pointAtT(peakT);
+    final a = pointAtT(math.max(0.0, peakT - dt));
+    final b = pointAtT(math.min(1.0, peakT + dt));
+    final u1 = ShapeRecognizer._normalize(a - peak);
+    final u2 = ShapeRecognizer._normalize(b - peak);
+    final dot = (u1.dx * u2.dx + u1.dy * u2.dy).clamp(-1.0, 1.0);
+    return math.acos(dot) * 180.0 / math.pi;
+  }
+
+  /// Maps an actual axis position to profile-t piecewise around
+  /// the real peak: [0, peakT] -> [0, 0.5] and [peakT, 1] ->
+  /// [0.5, 1]. A hand brace peaking at t = 0.42 is then compared
+  /// against the symmetric profile without penalising the shift.
+  /// The peak is clamped to the accepted 0.30..0.70 band.
+  double remapT(double actualT) {
+    final peak = peakT.clamp(0.30, 0.70);
+    final tt = actualT.clamp(0.0, 1.0);
+    return tt <= peak
+        ? 0.5 * tt / peak
+        : 0.5 + 0.5 * (tt - peak) / (1.0 - peak);
+  }
+
+  /// Inverse of [remapT]: the actual t where profile-t [profileT]
+  /// lands for this stroke's peak.
+  double _actualT(double profileT) {
+    final peak = peakT.clamp(0.30, 0.70);
+    return profileT <= 0.5
+        ? profileT / 0.5 * peak
+        : peak + (profileT - 0.5) / 0.5 * (1.0 - peak);
+  }
+
+  /// Mean v/depth over the shoulder band (profile t 0.14/0.18/0.22
+  /// on side 0, mirrored on side 1), sampled at the remapped
+  /// positions so an off-centre peak does not skew the reading.
+  /// Averaging keeps one noisy sample from flipping the guard.
+  double shoulderAvg(int side) {
+    var sum = 0.0;
+    for (final profileT in const [0.14, 0.18, 0.22]) {
+      final pt = side == 0 ? profileT : 1.0 - profileT;
+      sum += vAtT(_actualT(pt)) / depth;
+    }
+    return sum / 3.0;
+  }
+
+  bool matchesProfile(DelimiterKind kind, double safeScale) {
+    var sq = 0.0;
+    var maxDev = 0.0;
+    for (int i = 0; i < pts.length; i++) {
+      final expected =
+          depth * ShapeRecognizer._delimiterProfileV(kind, remapT(t[i]));
+      final dev = (v[i] - expected).abs();
+      sq += dev * dev;
+      if (dev > maxDev) maxDev = dev;
+    }
+    final rms = math.sqrt(sq / pts.length);
+    // Hand-sized tolerance (brace/paren): a real hand wobbles a
+    // few px around the model even when the shape is unambiguous.
+    // The specific guards (ratio/shoulder/cusp/hook) carry the
+    // rejections; this only checks overall profile agreement.
+    return rms <= math.max(5.5 / safeScale, span * 0.065) &&
+        maxDev <= math.max(12.0 / safeScale, span * 0.14);
+  }
+
+  /// Canonical result: axis rectified to exact vertical/horizontal
+  /// when within 20 degrees of it, tips symmetric around the chord
+  /// midpoint, depth re-projected on the clean perpendicular.
+  DetectedDelimiter finish(DelimiterKind kind, double rawDepth) {
+    final mid = (start + end) / 2;
+    var uClean = u;
+    final tilt = math.atan2(u.dy.abs(), u.dx.abs());
+    const rectify = 20.0 * math.pi / 180.0;
+    if (tilt <= rectify || tilt >= math.pi / 2 - rectify) {
+      uClean = tilt <= math.pi / 4
+          ? Offset(u.dx < 0 ? -1 : 1, 0)
+          : Offset(0, u.dy < 0 ? -1 : 1);
+    }
+    final perpClean = Offset(-uClean.dy, uClean.dx);
+    final peakPoint = mid + perp * rawDepth;
+    final rel = peakPoint - mid;
+    final cleanDepth = rel.dx * perpClean.dx + rel.dy * perpClean.dy;
+    return DetectedDelimiter(
+      kind,
+      mid - uClean * (span / 2),
+      mid + uClean * (span / 2),
+      cleanDepth,
+    );
   }
 }

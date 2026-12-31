@@ -425,6 +425,8 @@ class CanvasPainter extends CustomPainter {
           canvas.drawCircle(corner, handleRadius * 0.85, fill);
           canvas.drawCircle(corner, handleRadius * 0.85, ring);
         }
+        Select.paintRotationHandle(canvas, bounds, currentScale, primaryColor,
+            aboveWouldClip: bounds.top - 30.0 / currentScale < 0);
       }
     }
   }

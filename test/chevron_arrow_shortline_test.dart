@@ -155,7 +155,7 @@ void main() {
       expect(ShapeRecognizer.recognizeOnLift(tap10, enabled: true), isNull);
     });
 
-    test('30 px curved arc (like letter "c") is NOT converted to a straight line', () {
+    test('30 px curved arc (like letter "c") is NOT flattened to a line', () {
       // Semicircular "c"-like arc with diameter ~30 px (radius 15 px)
       final arcPts = <Offset>[];
       const cx = 120.0;
@@ -166,9 +166,11 @@ void main() {
         final ang = (0.35 + t * 1.30) * math.pi; // ~63° to ~297°
         arcPts.add(Offset(cx + r * math.cos(ang), cy + r * math.sin(ang)));
       }
+      // Modo Formas: a "c" arc may become a paren/parabola, but it
+      // must NEVER be flattened into a straight line.
       expect(
         ShapeRecognizer.recognizeOnLift(arcPts, enabled: true),
-        isNull,
+        isNot(isA<DetectedLine>()),
         reason: 'Curved 30 px "c" arc must NEVER be flattened into a line',
       );
     });

@@ -246,7 +246,7 @@ class _CanvasImageState extends State<CanvasImage> {
       width: max(widget.image.dstRect.width, CanvasImage.minInteractiveSize),
       height: max(widget.image.dstRect.height, CanvasImage.minInteractiveSize),
 
-      child: unpositioned,
+      child: Transform.rotate(angle: widget.image.rotation, child: unpositioned),
     );
   }
 

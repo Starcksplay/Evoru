@@ -1090,6 +1090,8 @@ class _Translations$evoru$editor$ca extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Autoformes en aixecar';
 	@override String get recolorPenTooltip => 'Canvia el color de la tinta';
 	@override String get recolorPenSize => 'Mida de la punta';
+	@override String get selectModeLasso => 'Llaç lliure';
+	@override String get selectModeRectangle => 'Selecció rectangular';
 }
 
 // Path: evoru.whiteboard
@@ -1104,6 +1106,7 @@ class _Translations$evoru$whiteboard$ca extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Torna al centre';
 	@override String get clearBoardTitle => 'Neteja la pissarra';
 	@override String get clearBoardConfirm => 'Segur que vols esborrar tots els traços de la pissarra infinita?';
+	@override String get clearBoardConfirmA4 => 'Segur que vols esborrar tot el contingut del full A4?';
 	@override String get clearBoardAction => 'Neteja';
 	@override String get saveAsNoteTitle => 'Desa com a nota';
 	@override String get nothingToSave => 'No hi ha res per desar';

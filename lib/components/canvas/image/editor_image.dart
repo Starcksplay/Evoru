@@ -48,6 +48,7 @@ sealed class EditorImage extends ChangeNotifier {
   final VoidCallback? onLoad;
 
   Rect srcRect = .zero;
+  double rotation = 0;
 
   late var _dstRect = Rect.fromLTWH(
     0,
@@ -118,8 +119,9 @@ sealed class EditorImage extends ChangeNotifier {
     required AssetCache assetCache,
   }) {
     final extension = json['e'] as String?;
+    final EditorImage image;
     if (extension == '.svg') {
-      return SvgEditorImage.fromJson(
+      image = SvgEditorImage.fromJson(
         json,
         inlineAssets: inlineAssets,
         isThumbnail: isThumbnail,
@@ -127,7 +129,7 @@ sealed class EditorImage extends ChangeNotifier {
         assetCache: assetCache,
       );
     } else if (extension == '.pdf') {
-      return PdfEditorImage.fromJson(
+      image = PdfEditorImage.fromJson(
         json,
         inlineAssets: inlineAssets,
         isThumbnail: isThumbnail,
@@ -135,7 +137,7 @@ sealed class EditorImage extends ChangeNotifier {
         assetCache: assetCache,
       );
     } else {
-      return PngEditorImage.fromJson(
+      image = PngEditorImage.fromJson(
         json,
         inlineAssets: inlineAssets,
         isThumbnail: isThumbnail,
@@ -143,6 +145,8 @@ sealed class EditorImage extends ChangeNotifier {
         assetCache: assetCache,
       );
     }
+    image.rotation = (json['rot'] as num?)?.toDouble() ?? 0;
+    return image;
   }
 
   @mustBeOverridden
@@ -163,6 +167,7 @@ sealed class EditorImage extends ChangeNotifier {
     if (srcRect.height != 0) 'sh': srcRect.height,
     if (naturalSize.width != 0) 'nw': naturalSize.width,
     if (naturalSize.height != 0) 'nh': naturalSize.height,
+    if (rotation != 0) 'rot': rotation,
   };
 
   /// Images are loaded out after 5 seconds of not being visible.

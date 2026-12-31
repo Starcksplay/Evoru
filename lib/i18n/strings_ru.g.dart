@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$ru extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Автофигуры при отрыве пера';
 	@override String get recolorPenTooltip => 'Перекрасить чернила';
 	@override String get recolorPenSize => 'Размер кончика';
+	@override String get selectModeLasso => 'Свободное лассо';
+	@override String get selectModeRectangle => 'Прямоугольное выделение';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$ru extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Вернуться в центр';
 	@override String get clearBoardTitle => 'Очистить доску';
 	@override String get clearBoardConfirm => 'Вы уверены, что хотите удалить все штрихи с бесконечной доски?';
+	@override String get clearBoardConfirmA4 => 'Вы уверены, что хотите удалить всё содержимое листа A4?';
 	@override String get clearBoardAction => 'Очистить';
 	@override String get saveAsNoteTitle => 'Сохранить как заметку';
 	@override String get nothingToSave => 'Нечего сохранять';

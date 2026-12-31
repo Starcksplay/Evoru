@@ -149,6 +149,15 @@ class Stows {
     'infinite',
     volatile: !_isOnMainIsolate,
   );
+  /// Select tool mode: `false` (default) = free lasso,
+  /// `true` = rectangular selection. Chosen from the long-press
+  /// menu on the toolbar's Select button (A4 + infinite whiteboard);
+  /// read by the Select tool to decide how a drag selects.
+  final evoruSelectRectangleMode = PlainStow(
+    'evoruSelectRectangleMode',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
   /// Keeps new ink strokes visually constant on screen regardless of zoom in Infinite Whiteboard.
   final evoruWhiteboardScreenConstantInk = PlainStow(
     'evoruWhiteboardScreenConstantInk',

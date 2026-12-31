@@ -87,12 +87,14 @@ class _WhiteboardState extends State<Whiteboard> {
     stows.evoruWhiteboardMode.value = nextMode;
   }
 
-  Future<void> _confirmClearInfinite() async {
+  /// Shared clear-board confirmation dialog. [confirmText] differs per
+  /// mode because the infinite text names the infinite whiteboard.
+  Future<bool> _showClearBoardDialog(String confirmText) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(t.evoru.whiteboard.clearBoardTitle),
-        content: Text(t.evoru.whiteboard.clearBoardConfirm),
+        content: Text(confirmText),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -105,8 +107,22 @@ class _WhiteboardState extends State<Whiteboard> {
         ],
       ),
     );
-    if (confirmed == true) {
+    return confirmed == true;
+  }
+
+  Future<void> _confirmClearInfinite() async {
+    if (await _showClearBoardDialog(t.evoru.whiteboard.clearBoardConfirm)) {
       await _infiniteKey.currentState?.clearBoard();
+    }
+  }
+
+  Future<void> _confirmClearA4() async {
+    if (await _showClearBoardDialog(
+      t.evoru.whiteboard.clearBoardConfirmA4,
+    )) {
+      // EditorState.clearWhiteboardA4 is itself whiteboard-only
+      // (embedded flag + reserved path), so notebooks can't be cleared.
+      Whiteboard._whiteboardKey.currentState?.clearWhiteboardA4();
     }
   }
 
@@ -363,6 +379,15 @@ class _WhiteboardState extends State<Whiteboard> {
                                 ._whiteboardKey
                                 .currentState
                                 ?.showPageManagerDialog(),
+                          ),
+                          IconButton(
+                            tooltip: t.evoru.whiteboard.clearBoardTitle,
+                            visualDensity: compactDensity,
+                            constraints: compactConstraints,
+                            padding: EdgeInsets.zero,
+                            iconSize: 20,
+                            icon: const Icon(Icons.delete_sweep_outlined),
+                            onPressed: _confirmClearA4,
                           ),
                           IconButton(
                             tooltip: MaterialLocalizations.of(context)

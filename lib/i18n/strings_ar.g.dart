@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$ar extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'أشكال تلقائية عند رفع القلم';
 	@override String get recolorPenTooltip => 'تغيير لون الحبر';
 	@override String get recolorPenSize => 'حجم الرأس';
+	@override String get selectModeLasso => 'تحديد حر';
+	@override String get selectModeRectangle => 'تحديد مستطيل';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$ar extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'العودة إلى المركز';
 	@override String get clearBoardTitle => 'مسح السبورة';
 	@override String get clearBoardConfirm => 'هل أنت متأكد من مسح جميع الخطوط من السبورة اللانهائية؟';
+	@override String get clearBoardConfirmA4 => 'هل أنت متأكد أنك تريد مسح كل محتوى ورقة A4؟';
 	@override String get clearBoardAction => 'مسح';
 	@override String get saveAsNoteTitle => 'حفظ كملاحظة';
 	@override String get nothingToSave => 'لا يوجد شيء لحفظه';

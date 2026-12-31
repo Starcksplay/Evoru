@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data' show Float64List;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_circle_stroke.dart';
@@ -29,6 +30,111 @@ class Select extends Tool {
   );
   var doneSelecting = false;
   var isResizeMode = false;
+
+  /// Rectangular selection instead of free lasso. Hosts set this from
+  /// the persisted preference before a drag starts.
+  var rectangleMode = false;
+  Offset? _rectDragStart;
+  Offset? _rectDragCurrent;
+  Rect? get rectangleDragRect => _rectDragStart == null || _rectDragCurrent == null
+      ? null
+      : Rect.fromPoints(_rectDragStart!, _rectDragCurrent!);
+
+  static Offset rotatePoint(Offset p, Offset pivot, double angleRad) {
+    final c = math.cos(angleRad), sn = math.sin(angleRad);
+    final d = p - pivot;
+    return pivot + Offset(d.dx * c - d.dy * sn, d.dx * sn + d.dy * c);
+  }
+
+  /// Soft snap to multiples of 45 degrees within ~4 degrees.
+  static double snapRotationAngle(double angleRad) {
+    const step = math.pi / 4;
+    final nearest = (angleRad / step).round() * step;
+    return (angleRad - nearest).abs() <= 4 * math.pi / 180 ? nearest : angleRad;
+  }
+
+  /// Position of the 5th (rotation) handle: outside the box, centred
+  /// above it by ~26 screen px; below it if [aboveWouldClip].
+  static Offset rotationHandlePosition(Rect bounds, double scale,
+      {bool aboveWouldClip = false}) {
+    final gap = 26.0 / scale.clamp(0.1, 10.0);
+    return Offset(bounds.center.dx,
+        aboveWouldClip ? bounds.bottom + gap : bounds.top - gap);
+  }
+
+  /// Draws the 5th rotation handle: stem from box edge + circle with a
+  /// curved-arrow (↻) glyph stroked inside, sized in screen px.
+  static void paintRotationHandle(Canvas canvas, Rect bounds, double scale,
+      Color color, {bool aboveWouldClip = false}) {
+    final pos = rotationHandlePosition(bounds, scale,
+        aboveWouldClip: aboveWouldClip);
+    final edge = Offset(bounds.center.dx,
+        aboveWouldClip ? bounds.bottom : bounds.top);
+    final r = 13.0 / scale.clamp(0.45, 1.5);
+    canvas.drawLine(
+        edge,
+        pos,
+        Paint()
+          ..color = color
+          ..strokeWidth = 2.0 / scale.clamp(0.5, 1.5));
+    canvas.drawCircle(pos, r, Paint()..color = color);
+    canvas.drawCircle(
+        pos,
+        r,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0 / scale.clamp(0.5, 1.5));
+    // Curved arrow arc + arrowhead.
+    final arcPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * 0.22
+      ..strokeCap = StrokeCap.round;
+    final arcRect = Rect.fromCircle(center: pos, radius: r * 0.55);
+    canvas.drawArc(arcRect, -math.pi * 0.35, math.pi * 1.45, false, arcPaint);
+    final tipAngle = -math.pi * 0.35 + math.pi * 1.45;
+    final tip = pos +
+        Offset(math.cos(tipAngle), math.sin(tipAngle)) * (r * 0.55);
+    final tangent = Offset(-math.sin(tipAngle), math.cos(tipAngle));
+    final normal = Offset(math.cos(tipAngle), math.sin(tipAngle));
+    final head = Path()
+      ..moveTo(tip.dx + tangent.dx * r * 0.42,
+          tip.dy + tangent.dy * r * 0.42)
+      ..lineTo(tip.dx - normal.dx * r * 0.34, tip.dy - normal.dy * r * 0.34)
+      ..lineTo(tip.dx + normal.dx * r * 0.34, tip.dy + normal.dy * r * 0.34)
+      ..close();
+    canvas.drawPath(head, Paint()..color = Colors.white);
+  }
+
+  /// Rotates every selected item by [deltaAngle] around [pivot] in one
+  /// step, including the selection outline path.
+  static void applyRotation(
+      SelectResult result, Offset pivot, double deltaAngle) {
+    if (deltaAngle == 0) return;
+    for (final stroke in result.strokes) {
+      stroke.rotateAround(pivot, deltaAngle);
+    }
+    for (final shape in result.shapes) {
+      shape.rotateAround(pivot, deltaAngle);
+    }
+    for (final image in result.images) {
+      final center = rotatePoint(image.dstRect.center, pivot, deltaAngle);
+      image.rotation += deltaAngle;
+      image.dstRect = Rect.fromCenter(
+          center: center,
+          width: image.dstRect.width,
+          height: image.dstRect.height);
+    }
+    final c = math.cos(deltaAngle), sn = math.sin(deltaAngle);
+    // Matrix4 column-major rotation about pivot.
+    result.path = result.path.transform(Float64List.fromList([
+      c, sn, 0, 0, -sn, c, 0, 0, 0, 0, 1, 0,
+      pivot.dx - c * pivot.dx + sn * pivot.dy,
+      pivot.dy - sn * pivot.dx - c * pivot.dy,
+      0, 1,
+    ]));
+  }
 
   @override
   ToolId get toolId => .select;
@@ -82,11 +188,27 @@ class Select extends Tool {
       path: Path(),
       pageIndexStart: pageIndex,
     );
+    _rectDragStart = rectangleMode ? position : null;
+    _rectDragCurrent = rectangleMode ? position : null;
     selectResult.path.moveTo(position.dx, position.dy);
     onDragUpdate(position);
   }
 
   void onDragUpdate(Offset position, {double minPointDistance = 2.0}) {
+    if (rectangleMode && _rectDragStart != null) {
+      _rectDragCurrent = position;
+      _dragPoints
+        ..clear()
+        ..addAll([
+          _rectDragStart!,
+          Offset(position.dx, _rectDragStart!.dy),
+          position,
+          Offset(_rectDragStart!.dx, position.dy),
+        ]);
+      selectResult.path = Path()
+        ..addRect(Rect.fromPoints(_rectDragStart!, position));
+      return;
+    }
     if (_dragPoints.isEmpty ||
         (_dragPoints.last - position).distance >= minPointDistance) {
       _dragPoints.add(position);
@@ -179,6 +301,11 @@ class Select extends Tool {
         acc = acc == null ? eb : acc.expandToInclude(eb);
       }
     }
+    for (final image in result.images) {
+      acc = acc == null
+          ? image.dstRect
+          : acc.expandToInclude(image.dstRect);
+    }
     return acc ?? Rect.zero;
   }
 
@@ -245,6 +372,38 @@ class Select extends Tool {
     double scale = 1.0,
   ]) {
     final safeScale = scale.clamp(0.10, 10.0);
+    if (rectangleMode && rectangleDragRect != null) {
+      final rect = rectangleDragRect!;
+      doneSelecting = true;
+      isResizeMode = false;
+      for (final stroke in strokes) {
+        if (boundsTouchOrOverlap(_strokeBounds(stroke), rect)) {
+          selectResult.strokes.add(stroke);
+        }
+      }
+      for (final image in images) {
+        if (boundsTouchOrOverlap(image.dstRect, rect)) {
+          selectResult.images.add(image);
+        }
+      }
+      if (shapesController != null) {
+        for (final shape in shapesController.shapes) {
+          if (boundsTouchOrOverlap(shape.bounds, rect)) {
+            selectResult.shapes.add(shape);
+          }
+        }
+      }
+      _rectDragStart = null;
+      _rectDragCurrent = null;
+      if (selectResult.isEmpty) {
+        unselect();
+        return;
+      }
+      final box = computeSelectionBounds(selectResult);
+      selectResult.path = Path()
+        ..addRect(box.isEmpty ? rect : box.inflate(24.0 / safeScale));
+      return;
+    }
     selectResult.path.close();
     doneSelecting = true;
     isResizeMode = false;

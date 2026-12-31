@@ -450,22 +450,34 @@ abstract class EditorExporter {
                         pdfGraphics.strokePath();
                       }
                     } else if (shape is EditableRect) {
-                      pdfGraphics.drawRect(
-                        shape.rect.left,
-                        pageSize.height - shape.rect.bottom,
-                        shape.rect.width,
-                        shape.rect.height,
-                      );
+                      final corners = shape.handles;
+                      pdfGraphics.moveTo(
+                          corners.first.dx, pageSize.height - corners.first.dy);
+                      for (final c in corners.skip(1)) {
+                        pdfGraphics.lineTo(c.dx, pageSize.height - c.dy);
+                      }
+                      pdfGraphics.closePath();
                       pdfGraphics.strokePath();
                     } else if (shape is EditableOval) {
-                      pdfGraphics.drawEllipse(
-                        shape.rect.center.dx,
-                        pageSize.height - shape.rect.center.dy,
-                        shape.rect.width * 0.5,
-                        shape.rect.height * 0.5,
-                        clockwise: false,
-                      );
-                      pdfGraphics.strokePath();
+                      if (shape.rotation == 0) {
+                        pdfGraphics.drawEllipse(
+                          shape.rect.center.dx,
+                          pageSize.height - shape.rect.center.dy,
+                          shape.rect.width * 0.5,
+                          shape.rect.height * 0.5,
+                          clockwise: false,
+                        );
+                        pdfGraphics.strokePath();
+                      } else {
+                        final pts = shape.samplePerimeterPoints(segments: 48);
+                        pdfGraphics.moveTo(
+                            pts.first.dx, pageSize.height - pts.first.dy);
+                        for (final q in pts.skip(1)) {
+                          pdfGraphics.lineTo(q.dx, pageSize.height - q.dy);
+                        }
+                        pdfGraphics.closePath();
+                        pdfGraphics.strokePath();
+                      }
                     } else if (shape is EditableChevron) {
                       final join = EditableShape.resolveVertexJoin(
                         shape.arm1,
@@ -508,6 +520,21 @@ abstract class EditorExporter {
                         }
                         pdfGraphics.strokePath();
                       }
+                    } else if (shape is EditableDelimiter) {
+                      // Same sampled polyline as on screen: bracket
+                      // corners stay exact 90 degrees (miter), brace
+                      // peak and paren belly stay smooth (round).
+                      pdfGraphics.setLineJoin(shape.hasSharpCorners
+                          ? PdfLineJoin.miter
+                          : PdfLineJoin.round);
+                      final pts = shape.samplePoints();
+                      pdfGraphics.moveTo(
+                          pts.first.dx, pageSize.height - pts.first.dy);
+                      for (int i = 1; i < pts.length; i++) {
+                        pdfGraphics.lineTo(
+                            pts[i].dx, pageSize.height - pts[i].dy);
+                      }
+                      pdfGraphics.strokePath();
                     } else if (shape is EditablePolygon &&
                         shape.vertices.length >= 2) {
                       pdfGraphics.moveTo(

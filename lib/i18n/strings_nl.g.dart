@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$nl extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Auto-vormen bij loslaten';
 	@override String get recolorPenTooltip => 'Inkt omkleuren';
 	@override String get recolorPenSize => 'Puntgrootte';
+	@override String get selectModeLasso => 'Vrije lasso';
+	@override String get selectModeRectangle => 'Rechthoekige selectie';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$nl extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Terug naar midden';
 	@override String get clearBoardTitle => 'Whiteboard wissen';
 	@override String get clearBoardConfirm => 'Weet je zeker dat je alle lijnen van het oneindige whiteboard wilt wissen?';
+	@override String get clearBoardConfirmA4 => 'Weet je zeker dat je alles van het A4-vel wilt wissen?';
 	@override String get clearBoardAction => 'Wissen';
 	@override String get saveAsNoteTitle => 'Opslaan als notitie';
 	@override String get nothingToSave => 'Niets om op te slaan';

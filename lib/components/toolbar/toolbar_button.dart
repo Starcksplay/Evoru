@@ -7,6 +7,7 @@ class ToolbarIconButton extends StatelessWidget {
     this.selected = false,
     this.enabled = true,
     required this.onPressed,
+    this.onLongPress,
     required this.padding,
     required this.child,
   });
@@ -15,6 +16,7 @@ class ToolbarIconButton extends StatelessWidget {
   final bool selected;
   final bool enabled;
   final VoidCallback? onPressed;
+  final VoidCallback? onLongPress;
 
   final EdgeInsets padding;
   final Widget child;
@@ -52,6 +54,7 @@ class ToolbarIconButton extends StatelessWidget {
       child: IconButton.filled(
         style: buttonStyle,
         onPressed: (enabled) ? onPressed : null,
+        onLongPress: (enabled) ? onLongPress : null,
         tooltip: tooltip,
         isSelected: selected,
         icon: child,

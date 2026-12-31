@@ -88,6 +88,12 @@ abstract class EditableShape {
 
   void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false});
   void translate(Offset delta);
+  void rotateAround(Offset pivot, double angleRad);
+  static Offset rotatePoint(Offset p, Offset pivot, double angleRad) {
+    final c = math.cos(angleRad), sn = math.sin(angleRad);
+    final d = p - pivot;
+    return pivot + Offset(d.dx * c - d.dy * sn, d.dx * sn + d.dy * c);
+  }
   bool hitTestBody(Offset pt, double tolerance);
   void paint(Canvas canvas, Paint paint);
 
@@ -213,6 +219,7 @@ abstract class EditableShape {
           color: color,
           strokeWidth: strokeWidth,
           squareCaps: squareCaps,
+          rotation: _parseDouble(json['rot']),
         );
       case 'oval':
         return EditableOval(
@@ -226,6 +233,7 @@ abstract class EditableShape {
           color: color,
           strokeWidth: strokeWidth,
           squareCaps: squareCaps,
+          rotation: _parseDouble(json['rot']),
         );
       case 'polygon':
         final rawVerts = (json['verts'] as List?) ?? const [];
@@ -326,6 +334,26 @@ abstract class EditableShape {
             : EditableSine.fromPoints(
                 id: id, points: world, color: color,
                 strokeWidth: strokeWidth, squareCaps: squareCaps);
+      case 'delimiter':
+        final kind = DelimiterKind.values.asNameMap()[json['kind']];
+        final dStart = Offset(_parseDouble(json['x1']), _parseDouble(json['y1']));
+        final dEnd = Offset(_parseDouble(json['x2']), _parseDouble(json['y2']));
+        final dDepth = _parseDouble(json['depth']);
+        if (kind == null ||
+            !dDepth.isFinite ||
+            (dEnd - dStart).distance <= 1e-6) {
+          return null;
+        }
+        return EditableDelimiter(
+          id: id,
+          kind: kind,
+          start: dStart,
+          end: dEnd,
+          depth: dDepth,
+          color: color,
+          strokeWidth: strokeWidth,
+          squareCaps: squareCaps,
+        );
       default:
         return null;
     }
@@ -508,6 +536,12 @@ class EditableLine extends EditableShape {
   }
 
   @override
+  void rotateAround(Offset pivot, double angleRad) {
+    start = EditableShape.rotatePoint(start, pivot, angleRad);
+    end = EditableShape.rotatePoint(end, pivot, angleRad);
+  }
+
+  @override
   Rect get bounds => Rect.fromPoints(start, end);
 
   @override
@@ -582,10 +616,12 @@ class EditableLine extends EditableShape {
 
 class EditableRect extends EditableShape {
   Rect rect;
+  double rotation = 0;
 
   EditableRect({
     required super.id,
     required this.rect,
+    this.rotation = 0,
     required super.color,
     required super.strokeWidth,
     super.squareCaps,
@@ -593,24 +629,28 @@ class EditableRect extends EditableShape {
 
   @override
   List<Offset> get handles => [
-        rect.topLeft,
-        rect.topRight,
-        rect.bottomRight,
-        rect.bottomLeft,
+        for (final c in [
+          rect.topLeft,
+          rect.topRight,
+          rect.bottomRight,
+          rect.bottomLeft,
+        ])
+          EditableShape.rotatePoint(c, rect.center, rotation),
       ];
 
   @override
   List<(Offset, Offset)> get snapSegments => [
-        (rect.topLeft, rect.topRight),
-        (rect.topRight, rect.bottomRight),
-        (rect.bottomRight, rect.bottomLeft),
-        (rect.bottomLeft, rect.topLeft),
+        (handles[0], handles[1]),
+        (handles[1], handles[2]),
+        (handles[2], handles[3]),
+        (handles[3], handles[0]),
       ];
 
   @override
   void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
-    final opp = handles[(handleIndex + 2) % 4];
-    rect = Rect.fromPoints(opp, newPos);
+    final local = EditableShape.rotatePoint(newPos, rect.center, -rotation);
+    final corners = [rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft];
+    rect = Rect.fromPoints(corners[(handleIndex + 2) % 4], local);
   }
 
   @override
@@ -619,7 +659,23 @@ class EditableRect extends EditableShape {
   }
 
   @override
-  Rect get bounds => rect;
+  void rotateAround(Offset pivot, double angleRad) {
+    final center = EditableShape.rotatePoint(rect.center, pivot, angleRad);
+    rect = Rect.fromCenter(
+        center: center, width: rect.width, height: rect.height);
+    rotation += angleRad;
+  }
+
+  @override
+  Rect get bounds {
+    if (rotation == 0) return rect;
+    final pts = handles;
+    var r = Rect.fromPoints(pts.first, pts.first);
+    for (final q in pts) {
+      r = r.expandToInclude(Rect.fromPoints(q, q));
+    }
+    return r;
+  }
 
   @override
   List<Offset> samplePerimeterPoints() => [
@@ -651,7 +707,12 @@ class EditableRect extends EditableShape {
       ..style = PaintingStyle.stroke
       ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
       ..strokeJoin = squareCaps ? StrokeJoin.miter : StrokeJoin.round;
+    canvas.save();
+    canvas.translate(rect.center.dx, rect.center.dy);
+    canvas.rotate(rotation);
+    canvas.translate(-rect.center.dx, -rect.center.dy);
     canvas.drawRect(rect, paint);
+    canvas.restore();
   }
 
   @override
@@ -665,15 +726,18 @@ class EditableRect extends EditableShape {
         't': rect.top,
         'r': rect.right,
         'b': rect.bottom,
+        if (rotation != 0) 'rot': rotation,
       };
 }
 
 class EditableOval extends EditableShape {
   Rect rect;
+  double rotation = 0;
 
   EditableOval({
     required super.id,
     required this.rect,
+    this.rotation = 0,
     required super.color,
     required super.strokeWidth,
     super.squareCaps,
@@ -683,10 +747,13 @@ class EditableOval extends EditableShape {
 
   @override
   List<Offset> get handles => [
-        rect.centerRight,
-        rect.centerLeft,
-        rect.bottomCenter,
-        rect.topCenter,
+        for (final c in [
+          rect.centerRight,
+          rect.centerLeft,
+          rect.bottomCenter,
+          rect.topCenter,
+        ])
+          EditableShape.rotatePoint(c, rect.center, rotation),
       ];
 
   @override
@@ -694,6 +761,7 @@ class EditableOval extends EditableShape {
 
   @override
   void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
+    newPos = EditableShape.rotatePoint(newPos, rect.center, -rotation);
     const minSize = 16.0;
     switch (handleIndex) {
       case 0:
@@ -717,17 +785,38 @@ class EditableOval extends EditableShape {
   }
 
   @override
-  Rect get bounds => rect;
+  void rotateAround(Offset pivot, double angleRad) {
+    final center = EditableShape.rotatePoint(rect.center, pivot, angleRad);
+    rect = Rect.fromCenter(
+        center: center, width: rect.width, height: rect.height);
+    rotation += angleRad;
+  }
 
   @override
-  List<Offset> samplePerimeterPoints() {
+  Rect get bounds {
+    if (rotation == 0) return rect;
+    final rx = rect.width * 0.5;
+    final ry = rect.height * 0.5;
+    final c = math.cos(rotation);
+    final s = math.sin(rotation);
+    final hx = math.sqrt((rx * c) * (rx * c) + (ry * s) * (ry * s));
+    final hy = math.sqrt((rx * s) * (rx * s) + (ry * c) * (ry * c));
+    return Rect.fromCenter(center: rect.center, width: hx * 2, height: hy * 2);
+  }
+
+  @override
+  List<Offset> samplePerimeterPoints({int segments = 12}) {
     final cx = rect.center.dx, cy = rect.center.dy;
     final rx = rect.width * 0.5, ry = rect.height * 0.5;
     return [
-      for (int i = 0; i < 12; i++)
-        Offset(
-          cx + rx * math.cos(i * math.pi * 2 / 12),
-          cy + ry * math.sin(i * math.pi * 2 / 12),
+      for (int i = 0; i < segments; i++)
+        EditableShape.rotatePoint(
+          Offset(
+            cx + rx * math.cos(i * math.pi * 2 / segments),
+            cy + ry * math.sin(i * math.pi * 2 / segments),
+          ),
+          rect.center,
+          rotation,
         ),
     ];
   }
@@ -747,8 +836,9 @@ class EditableOval extends EditableShape {
     final ry = rect.height * 0.5;
     if (rx < 1.0 || ry < 1.0) return false;
 
-    final dx = pt.dx - rect.center.dx;
-    final dy = pt.dy - rect.center.dy;
+    final local = EditableShape.rotatePoint(pt, rect.center, -rotation);
+    final dx = local.dx - rect.center.dx;
+    final dy = local.dy - rect.center.dy;
     final ang = math.atan2(dy, dx);
     final denom = _hypot(ry * math.cos(ang), rx * math.sin(ang));
     if (denom == 0.0) return false;
@@ -763,7 +853,12 @@ class EditableOval extends EditableShape {
       ..color = color
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke;
+    canvas.save();
+    canvas.translate(rect.center.dx, rect.center.dy);
+    canvas.rotate(rotation);
+    canvas.translate(-rect.center.dx, -rect.center.dy);
     canvas.drawOval(rect, paint);
+    canvas.restore();
   }
 
   @override
@@ -777,6 +872,7 @@ class EditableOval extends EditableShape {
         't': rect.top,
         'r': rect.right,
         'b': rect.bottom,
+        if (rotation != 0) 'rot': rotation,
       };
 }
 
@@ -822,6 +918,14 @@ class EditablePolygon extends EditableShape {
       vertices[i] += delta;
     }
     _cachedPath = _cachedPath?.shift(delta);
+  }
+
+  @override
+  void rotateAround(Offset pivot, double angleRad) {
+    for (int i = 0; i < vertices.length; i++) {
+      vertices[i] = EditableShape.rotatePoint(vertices[i], pivot, angleRad);
+    }
+    _cachedPath = null;
   }
 
   @override
@@ -931,6 +1035,13 @@ class EditableChevron extends EditableShape {
   }
 
   @override
+  void rotateAround(Offset pivot, double angleRad) {
+    arm1 = EditableShape.rotatePoint(arm1, pivot, angleRad);
+    tip = EditableShape.rotatePoint(tip, pivot, angleRad);
+    arm2 = EditableShape.rotatePoint(arm2, pivot, angleRad);
+  }
+
+  @override
   Rect get bounds {
     final minX = math.min(arm1.dx, math.min(tip.dx, arm2.dx));
     final minY = math.min(arm1.dy, math.min(tip.dy, arm2.dy));
@@ -996,6 +1107,173 @@ class EditableChevron extends EditableShape {
         'ty': tip.dy,
         'ax2': arm2.dx,
         'ay2': arm2.dy,
+      };
+}
+
+/// Math delimiter (`{ } [ ] ( )`, vertical or horizontal) with
+/// 3 handles `[start, midHandle, end]`: the two tips and the
+/// spine/peak/belly midpoint. [depth] is signed (see
+/// [DetectedDelimiter]): dragging [midHandle] across the chord flips
+/// the delimiter (`{`<->`}`, `[`<->`]`, `(`<->`)`), dragging a tip
+/// stretches/rotates it keeping the profile proportions exact, so
+/// bracket legs and the brace peak never deform.
+class EditableDelimiter extends EditableShape {
+  DelimiterKind kind;
+  Offset start;
+  Offset end;
+  double depth;
+
+  EditableDelimiter({
+    required super.id,
+    required this.kind,
+    required this.start,
+    required this.end,
+    required this.depth,
+    required super.color,
+    required super.strokeWidth,
+    super.squareCaps,
+  });
+
+  double get span => (end - start).distance;
+  Offset get _u => span <= 1e-6 ? const Offset(0, 1) : (end - start) / span;
+  Offset get _perp {
+    final u = _u;
+    return Offset(-u.dy, u.dx);
+  }
+
+  Offset get midHandle => (start + end) / 2 + _perp * depth;
+  bool get hasSharpCorners => kind == DelimiterKind.bracket;
+
+  @override
+  List<Offset> get handles => [start, midHandle, end];
+
+  @override
+  List<(Offset, Offset)> get snapSegments {
+    final pts = samplePoints();
+    final step = hasSharpCorners ? 1 : 3;
+    return [
+      for (int i = step; i < pts.length; i += step) (pts[i - step], pts[i]),
+    ];
+  }
+
+  /// Polyline of the delimiter, identical on screen and in PDF:
+  /// bracket = exact 4 vertices (90-degree corners), brace/paren =
+  /// Bezier samples (49/33) with the brace peak exactly on
+  /// [midHandle].
+  List<Offset> samplePoints() {
+    final u = _u;
+    final perp = _perp;
+    final s = span;
+    return [
+      for (final (t, v) in ShapeRecognizer.delimiterProfile(kind))
+        start + u * (s * t) + perp * (depth * v),
+    ];
+  }
+
+  @override
+  void moveHandle(int handleIndex, Offset newPos,
+      {bool mirrorHandles = false}) {
+    if (handleIndex == 0) start = newPos;
+    if (handleIndex == 2) end = newPos;
+    if (handleIndex == 1) {
+      // Only depth changes; the peak stays centered (t = 0.5), so the
+      // delimiter is always symmetric. Crossing the chord flips it,
+      // but never collapse to a flat line.
+      final rel = newPos - (start + end) / 2;
+      final perp = _perp;
+      var d = rel.dx * perp.dx + rel.dy * perp.dy;
+      final minD = math.max(3.0, span * 0.04);
+      if (d.abs() < minD) {
+        final sign = d == 0 ? (depth < 0 ? -1.0 : 1.0) : d.sign;
+        d = sign * minD;
+      }
+      depth = d;
+    }
+  }
+
+  @override
+  void translate(Offset delta) {
+    start += delta;
+    end += delta;
+  }
+
+  @override
+  void rotateAround(Offset pivot, double angleRad) {
+    start = EditableShape.rotatePoint(start, pivot, angleRad);
+    end = EditableShape.rotatePoint(end, pivot, angleRad);
+  }
+
+  @override
+  void scaleAround(Offset pivot, double sx, double sy) {
+    final mid = midHandle;
+    start = EditableShape.scalePoint(start, pivot, sx, sy);
+    end = EditableShape.scalePoint(end, pivot, sx, sy);
+    final mid2 = EditableShape.scalePoint(mid, pivot, sx, sy);
+    final rel = mid2 - (start + end) / 2;
+    final perp = _perp;
+    depth = rel.dx * perp.dx + rel.dy * perp.dy;
+  }
+
+  @override
+  Rect get bounds {
+    var r = Rect.fromPoints(start, start);
+    for (final p in samplePoints()) {
+      r = r.expandToInclude(Rect.fromPoints(p, p));
+    }
+    return r;
+  }
+
+  @override
+  List<Offset> samplePerimeterPoints() {
+    final pts = samplePoints();
+    if (pts.length <= 12) return pts;
+    return [
+      for (int i = 0; i < 12; i++) pts[(i * (pts.length - 1) / 11).round()],
+    ];
+  }
+
+  @override
+  bool hitTestBody(Offset pt, double tolerance) {
+    final pts = samplePoints();
+    for (int i = 1; i < pts.length; i++) {
+      if (ShapeRecognizer.distPointToSegment(pt, pts[i - 1], pts[i]) <=
+          tolerance) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  void paint(Canvas canvas, Paint paint) {
+    final pts = samplePoints();
+    paint
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeMiterLimit = EditableShape.defaultMiterLimit
+      ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
+      ..strokeJoin = hasSharpCorners ? StrokeJoin.miter : StrokeJoin.round;
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (int i = 1; i < pts.length; i++) {
+      path.lineTo(pts[i].dx, pts[i].dy);
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'type': 'delimiter',
+        'kind': kind.name,
+        'id': id,
+        'color': color.value,
+        'strokeWidth': strokeWidth,
+        if (squareCaps) 'squareCaps': true,
+        'x1': start.dx,
+        'y1': start.dy,
+        'x2': end.dx,
+        'y2': end.dy,
+        'depth': depth,
       };
 }
 
@@ -1246,6 +1524,13 @@ abstract class EditableCurveShape extends EditableShape {
     left += delta;
     apex += delta;
     right += delta;
+  }
+
+  @override
+  void rotateAround(Offset pivot, double angleRad) {
+    left = EditableShape.rotatePoint(left, pivot, angleRad);
+    apex = EditableShape.rotatePoint(apex, pivot, angleRad);
+    right = EditableShape.rotatePoint(right, pivot, angleRad);
   }
 
   /// Bounding box of the regenerated curve (kept for bounds/export code;
@@ -1588,6 +1873,14 @@ class EditableSine extends EditableCurveShape {
   }
 
   @override
+  void rotateAround(Offset pivot, double angleRad) {
+    super.rotateAround(pivot, angleRad);
+    for (int i = 0; i < extrema.length; i++) {
+      extrema[i] = EditableShape.rotatePoint(extrema[i], pivot, angleRad);
+    }
+  }
+
+  @override
   void scaleAround(Offset pivot, double sx, double sy) {
     super.scaleAround(pivot, sx, sy);
     for (int i = 0; i < extrema.length; i++) {
@@ -1728,6 +2021,16 @@ class EditableShapesController {
   DateTime? _lastJointTapAt;
   Offset? _lastJointTapPos;
 
+  // Magnetic correction applied by the last body-drag frame. The
+  // next frame's raw delta must undo it before translating, or the
+  // candidate point never accumulates distance from the snap target:
+  // each small frame moved the head by delta and snap pulled it
+  // straight back to the shaft end, so a just-disconnected '<' felt
+  // glued to the shaft forever (the whiteboard "double-tap does not
+  // release" bug). With the correction undone, dragging >20-28
+  // screen px separates the pieces and coming back re-snaps.
+  Offset _lastBodySnapCorrection = Offset.zero;
+
   // Vertex-snap hysteresis for the current drag (see findSnapPoint):
   // the held target is kept until the pointer clearly leaves it, so the
   // handle does not flicker/jump between two nearby vertices frame to frame.
@@ -1828,9 +2131,33 @@ class EditableShapesController {
 
   /// Disconnects a two-piece arrow. Only called from the double-tap
   /// gesture on the joint; dragging never disconnects.
-  bool unlinkArrowPieces(EditableShape shape) {
+  ///
+  /// The shaft end retracts toward the shaft start by
+  /// `min(15.0 / zoom, shaftLen * 0.20)` so the release is visible
+  /// (a small gap opens at the joint) without the shaft jumping
+  /// away: the gap stays well inside the reconnect tolerance
+  /// (32.0 / zoom), so a double-tap on the tip still reconnects and
+  /// [applyRelinkArrowPieces] restores `shaft.end == head.tip`.
+  /// The head (arm1/tip/arm2) and `shaft.start` never move.
+  /// [zoom] is the host scale at the gesture; it defaults to 1.0
+  /// for direct callers that have no scale handy.
+  bool unlinkArrowPieces(EditableShape shape, {double zoom = 1.0}) {
     final partner = partnerOf(shape);
     if (partner == null) return false;
+    final shaft = shape is EditableLine
+        ? shape
+        : (partner is EditableLine ? partner : null);
+    final head = shape is EditableChevron
+        ? shape
+        : (partner is EditableChevron ? partner : null);
+    if (shaft != null && head != null) {
+      final shaftLen = (shaft.end - shaft.start).distance;
+      if (shaftLen > 1e-6) {
+        final safeZoom = zoom.isFinite && zoom > 0 ? zoom : 1.0;
+        final retract = math.min(15.0 / safeZoom, shaftLen * 0.20);
+        shaft.end -= (shaft.end - shaft.start) / shaftLen * retract;
+      }
+    }
     shape.linkId = null;
     partner.linkId = null;
     return true;
@@ -2257,6 +2584,13 @@ class EditableShapesController {
     double scale,
   ) {
     if (added is EditableChevron && added.linkId == null) return null;
+    // A delimiter's pen ends on the final tip (handle 2). Never grab
+    // the mid handle here: with a small span it can be the closest
+    // handle and live-adjusting it would collapse/flip the depth
+    // while the pen is still down. Stretching the tip is safe.
+    if (added is EditableDelimiter) {
+      return (added.handles[2] - penEnd).distance <= 24.0 / scale ? 2 : null;
+    }
     int? best;
     double bestDist = 24.0 / scale;
     final handles = added.handles;
@@ -2295,6 +2629,7 @@ class EditableShapesController {
     bool drawingTool = false,
   }) {
     _clearHeldSnap();
+    _lastBodySnapCorrection = Offset.zero;
     didToggleArrowLinkOnLastPointerDown = false;
     // Double-tap on the joint of a two-piece arrow toggles the
     // connection: linked pieces disconnect (the ONLY way to
@@ -2336,9 +2671,18 @@ class EditableShapesController {
         _lastJointTapAt = null;
         _lastJointTapPos = null;
         if (linkedPiece != null) {
-          _beforeEditJson = linkedPiece.toJson();
-          unlinkArrowPieces(linkedPiece);
-          selectedShape = linkedPiece;
+          final partner = partnerOf(linkedPiece);
+          // Select the '<' head (not whichever piece came first in
+          // the list): the tail handle disappears and the head's 3
+          // handles show, confirming the release visually, and the
+          // head is ready to drag away on its own. The history
+          // before-json must be the selected piece's own.
+          final head = linkedPiece is EditableChevron
+              ? linkedPiece
+              : (partner is EditableChevron ? partner : linkedPiece);
+          _beforeEditJson = head.toJson();
+          unlinkArrowPieces(linkedPiece, zoom: zoom);
+          selectedShape = head;
         } else {
           final (shaft, head) = relinkPair!;
           _beforeEditJson = head.toJson();
@@ -2530,6 +2874,8 @@ class EditableShapesController {
       Offset? anchor;
       if (shape is EditableLine) {
         anchor = activeHandleIndex == 0 ? shape.end : shape.start;
+      } else if (shape is EditableDelimiter && activeHandleIndex != 1) {
+        anchor = activeHandleIndex == 0 ? shape.end : shape.start;
       }
       final snap = findSnapPoint(
         rawPos: worldPos,
@@ -2564,6 +2910,8 @@ class EditableShapesController {
         return Offset(v.dx * c - v.dy * s, v.dx * s + v.dy * c);
       }
 
+      _lastJointTapAt = null;
+      _lastJointTapPos = null;
       shape.moveHandle(activeHandleIndex!, snap.point, mirrorHandles: mirrorHandles);
       // Two-piece arrow behaviors:
       // 1) Tip/joint drag (head handle 1 or shaft handle 1): compass around
@@ -2630,9 +2978,20 @@ class EditableShapesController {
     if (isDraggingBody && lastDragPos != null) {
       final delta = worldPos - lastDragPos!;
       if (delta.distance > 0.1) _didModifyInDrag = true;
-      shape.translate(delta);
+      // A real drag is not a tap: it must not count toward a
+      // double-tap that would relink the pieces just separated.
+      if (delta.distance > 4.0 / zoom) {
+        _lastJointTapAt = null;
+        _lastJointTapPos = null;
+      }
+      // Undo last frame's snap correction first so the candidate
+      // accumulates real distance from the snap target (see
+      // _lastBodySnapCorrection): otherwise a disconnected head
+      // stays glued to the shaft end frame after frame.
+      final rawDelta = delta - _lastBodySnapCorrection;
+      shape.translate(rawDelta);
       // Moving one piece of a two-piece arrow moves the other with it.
-      partnerOf(shape)?.translate(delta);
+      partnerOf(shape)?.translate(rawDelta);
       lastDragPos = worldPos;
 
       // Magnetic vertex snap for the body: evaluate the candidate points
@@ -2645,6 +3004,11 @@ class EditableShapesController {
           ('end', end),
         ],
         EditableChevron(:final tip) => [('tip', tip)],
+        EditableDelimiter(:final start, :final end, :final midHandle) => [
+          ('start', start),
+          ('mid', midHandle),
+          ('end', end),
+        ],
         _ => const <(String, Offset)>[],
       };
       SnapResult? bestSnap;
@@ -2669,6 +3033,7 @@ class EditableShapesController {
         partnerOf(shape)?.translate(bestCorrection);
         shape.translate(bestCorrection);
       }
+      _lastBodySnapCorrection = bestCorrection ?? Offset.zero;
       lastSnap = bestSnap;
       repaint.notify();
       return true;
@@ -2691,6 +3056,7 @@ class EditableShapesController {
     isDraggingBody = false;
     lastDragPos = null;
     lastSnap = null;
+    _lastBodySnapCorrection = Offset.zero;
     _clearHeldSnap();
     _beforeEditJson = null;
     _didModifyInDrag = false;
@@ -2808,6 +3174,7 @@ class EditableShapesController {
         angleAnchor,
         rawPos,
         toleranceRad: 0.10,
+        scale: zoom,
       );
       if (angled != rawPos && (angled - rawPos).distance <= vertexRadius) {
         return SnapResult(angled, SnapKind.angle);

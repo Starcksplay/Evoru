@@ -642,6 +642,19 @@ class MoveItemsOp extends WhiteboardOp {
   final Offset delta;
 }
 
+class RotateItemsOp extends WhiteboardOp {
+  const RotateItemsOp({
+    required this.strokes,
+    required this.shapes,
+    required this.pivot,
+    required this.angleRad,
+  });
+  final List<Stroke> strokes;
+  final List<EditableShape> shapes;
+  final Offset pivot;
+  final double angleRad;
+}
+
 class RecolorItemsOp extends WhiteboardOp {
   const RecolorItemsOp({
     this.strokeChanges = const [],
@@ -789,6 +802,23 @@ class WhiteboardHistory {
         }
         for (final sh in shapes) {
           sh.translate(d);
+        }
+      case RotateItemsOp(
+          :final strokes,
+          :final shapes,
+          :final pivot,
+          :final angleRad
+        ):
+        final a = reverse ? -angleRad : angleRad;
+        for (final s in strokes) {
+          final oldCell = grid.remove(s);
+          if (oldCell != null) dirty.add(oldCell);
+          s.rotateAround(pivot, a);
+          final newCell = grid.add(s);
+          if (newCell != null) dirty.add(newCell);
+        }
+        for (final sh in shapes) {
+          sh.rotateAround(pivot, a);
         }
       case RecolorItemsOp(:final strokeChanges, :final shapeChanges):
         for (final c in strokeChanges) {

@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$ja extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'ペンを離して自動図形化';
 	@override String get recolorPenTooltip => 'インクの色を変更';
 	@override String get recolorPenSize => 'ペン先サイズ';
+	@override String get selectModeLasso => 'フリーラッソ';
+	@override String get selectModeRectangle => '矩形選択';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$ja extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => '中央に戻る';
 	@override String get clearBoardTitle => 'ボードを消去';
 	@override String get clearBoardConfirm => '無限ホワイトボードのすべての線を消去してもよろしいですか？';
+	@override String get clearBoardConfirmA4 => 'A4シートの内容をすべて消去してもよろしいですか？';
 	@override String get clearBoardAction => '消去';
 	@override String get saveAsNoteTitle => 'ノートとして保存';
 	@override String get nothingToSave => '保存する内容がありません';

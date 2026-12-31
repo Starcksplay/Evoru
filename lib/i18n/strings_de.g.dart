@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$de extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Auto-Formen beim Absetzen';
 	@override String get recolorPenTooltip => 'Tinte umfärben';
 	@override String get recolorPenSize => 'Spitzengröße';
+	@override String get selectModeLasso => 'Freies Lasso';
+	@override String get selectModeRectangle => 'Rechteckauswahl';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$de extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Zurück zur Mitte';
 	@override String get clearBoardTitle => 'Whiteboard leeren';
 	@override String get clearBoardConfirm => 'Möchtest du wirklich alle Striche vom unendlichen Whiteboard löschen?';
+	@override String get clearBoardConfirmA4 => 'Möchtest du wirklich den gesamten Inhalt des A4-Blatts löschen?';
 	@override String get clearBoardAction => 'Leeren';
 	@override String get saveAsNoteTitle => 'Als Notiz speichern';
 	@override String get nothingToSave => 'Nichts zum Speichern vorhanden';

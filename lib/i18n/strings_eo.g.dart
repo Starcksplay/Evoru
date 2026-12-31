@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$eo extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Aŭtomataj formoj post levo';
 	@override String get recolorPenTooltip => 'Rekolorigi inkon';
 	@override String get recolorPenSize => 'Grando de pinto';
+	@override String get selectModeLasso => 'Libera lazo';
+	@override String get selectModeRectangle => 'Rektangula elekto';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$eo extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Reiri al centro';
 	@override String get clearBoardTitle => 'Viŝi tabulon';
 	@override String get clearBoardConfirm => 'Ĉu vi certe volas forviŝi ĉiujn strekojn el la senfina tabulo?';
+	@override String get clearBoardConfirmA4 => 'Ĉu vi certe volas forviŝi ĉion el la A4-folio?';
 	@override String get clearBoardAction => 'Viŝi';
 	@override String get saveAsNoteTitle => 'Konservi kiel noton';
 	@override String get nothingToSave => 'Nenio por konservi';

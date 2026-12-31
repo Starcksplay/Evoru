@@ -142,6 +142,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
   var history = EditorHistory();
 
+  /// While true, Quill change events are not recorded in [history].
+  /// Set when clearing/restoring the A4 whiteboard's text wholesale,
+  /// which is already a single [HistoricClearBoard] entry.
+  bool _suppressQuillHistory = false;
+
   late bool needsNaming = widget.needsNaming && stows.editorPromptRename.value;
 
   late Tool _currentTool = () {
@@ -281,6 +286,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     _fingerLassoPageIndex = pageIdx;
     final localStart = page.renderBox!.globalToLocal(startGlobalPos);
     final localCurrent = page.renderBox!.globalToLocal(currentGlobalPos);
+    Select.currentSelect.rectangleMode =
+        stows.evoruSelectRectangleMode.value;
     Select.currentSelect.onDragStart(localStart, pageIdx);
     Select.currentSelect.onDragUpdate(localCurrent);
     page.redrawStrokes();
@@ -338,6 +345,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   Offset? _stretchOrigEnd;
 
   bool _resizingSelection = false;
+  bool _rotatingSelection = false;
+  Offset? _rotatePivot;
+  double _rotateStartAngle = 0;
+  double _rotateAppliedAngle = 0;
   Offset? _resizeFixedCorner;
   Rect? _resizeLastBounds;
   Rect? _resizeOrigBounds;
@@ -538,6 +549,22 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         strokeWidth: stroke.options.size,
         squareCaps: squareCaps,
       ),
+      DetectedDelimiter(
+        :final kind,
+        :final start,
+        :final end,
+        :final depth
+      ) =>
+        EditableDelimiter(
+          id: id,
+          kind: kind,
+          start: start,
+          end: end,
+          depth: depth,
+          color: stroke.color,
+          strokeWidth: stroke.options.size,
+          squareCaps: squareCaps,
+        ),
     };
   }
 
@@ -583,7 +610,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       final controller = page.editableShapesController;
       controller.canonicalArrowMold = stows.evoruCanonicalArrowMold.value;
       controller.mirrorHandles = stows.evoruMirrorShapeHandles.value;
-      controller.snapNewShapeToNeighbors(shape);
+      controller.snapNewShapeToNeighbors(
+        shape,
+        snapRadius: 28.0 / _transformationController.value.approxScale,
+      );
       final (connectedShape, removedParabola) = _maybeConnectParabola(
         controller,
         shape,
@@ -1090,6 +1120,32 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         page.editableShapesController.replaceFromJson(historic.beforeJson);
         page.redrawStrokes();
 
+      case (final HistoricRotateSelection historic):
+        createPage(historic.pageIndex);
+        final page = coreInfo.pages[historic.pageIndex];
+        final currentSel = Select.currentSelect;
+        final matchesActiveSelection =
+            currentSel.doneSelecting &&
+            currentSel.selectResult.pageIndex == historic.pageIndex &&
+            (historic.strokes.any(currentSel.selectResult.strokes.contains) ||
+                historic.images.any(currentSel.selectResult.images.contains) ||
+                historic.shapes.any(currentSel.selectResult.shapes.contains));
+        final result = SelectResult(
+          pageIndex: historic.pageIndex,
+          strokes: historic.strokes,
+          images: historic.images,
+          shapes: historic.shapes,
+          path: matchesActiveSelection
+              ? currentSel.selectResult.path
+              : Path(),
+          pageIndexStart: historic.pageIndex,
+        );
+        Select.applyRotation(result, historic.pivot, -historic.angleRad);
+        if (matchesActiveSelection) {
+          currentSel.selectResult.path = result.path;
+        }
+        page.redrawStrokes();
+
       case (final HistoricReplaceStrokes historic):
         final affectedPages = <int>{};
         for (final stroke in historic.added) {
@@ -1109,6 +1165,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           }
         }
         removeExcessPages();
+
+      case (final HistoricClearBoard historic):
+        // Undoing the clear restores everything; redoing it
+        // (historic.reversed) clears everything again.
+        _applyClearBoard(historic, restore: !historic.reversed);
     }
 
     if (historic is! HistoricMove) {
@@ -1224,6 +1285,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         if (!hitSelection && activeSelect.isResizeMode) {
           final bounds = Select.computeSelectionBounds(activeSelect.selectResult);
           if (!bounds.isEmpty) {
+            final rotPos = Select.rotationHandlePosition(bounds, scale,
+                aboveWouldClip: bounds.top - 30.0 / scale < 0);
+            if ((localPos - rotPos).distance <= handleHitRadius) {
+              hitSelection = true;
+            }
             for (final corner in [
               bounds.topLeft,
               bounds.topRight,
@@ -1385,6 +1451,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       _stretchOrigStart = null;
       _stretchOrigEnd = null;
       _resizingSelection = false;
+      _rotatingSelection = false;
+      _rotatePivot = null;
+      _rotateAppliedAngle = 0;
       _resizeFixedCorner = null;
       _resizeLastBounds = null;
       _resizeOrigBounds = null;
@@ -1393,8 +1462,29 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       final scale = _transformationController.value.approxScale.clamp(0.4, 2.5);
       final handleHitRadius = (44.0 / scale).clamp(28.0, 85.0);
 
-      // Allow handle/resize hit-testing with finger or stylus when resize mode is enabled
+      // Rotation handle (5th) hit-test, finger or stylus.
       if (select.isResizeMode &&
+          select.doneSelecting &&
+          select.selectResult.pageIndex == dragPageIndex! &&
+          !select.selectResult.isEmpty) {
+        final bounds = Select.computeSelectionBounds(select.selectResult);
+        if (!bounds.isEmpty) {
+          final rotPos = Select.rotationHandlePosition(bounds, scale,
+              aboveWouldClip: bounds.top - 30.0 / scale < 0);
+          if ((position - rotPos).distance <= handleHitRadius) {
+            _rotatingSelection = true;
+            _rotatePivot = bounds.center;
+            _rotateStartAngle =
+                math.atan2(position.dy - bounds.center.dy,
+                    position.dx - bounds.center.dx);
+            _rotateAppliedAngle = 0;
+          }
+        }
+      }
+
+      // Allow handle/resize hit-testing with finger or stylus when resize mode is enabled
+      if (!_rotatingSelection &&
+          select.isResizeMode &&
           select.doneSelecting &&
           select.selectResult.pageIndex == dragPageIndex! &&
           (select.selectResult.strokes.isNotEmpty ||
@@ -1468,11 +1558,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         }
       }
 
-      if (_stretchingLine != null || _resizingSelection) {
+      if (_stretchingLine != null || _resizingSelection || _rotatingSelection) {
         // Handled in onDrawUpdate!
       } else if (insideExistingSelection) {
         // Drag/move selection in onDrawUpdate!
       } else {
+        select.rectangleMode = stows.evoruSelectRectangleMode.value;
         select.onDragStart(position, dragPageIndex!);
         history.canRedo = true; // selection doesn't affect history
       }
@@ -1573,7 +1664,21 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       removeExcessPages();
     } else if (currentTool is Select) {
       final select = currentTool as Select;
-      if (_stretchingLine != null && _stretchAnchorEnd != null) {
+      if (_rotatingSelection && _rotatePivot != null) {
+        final pivot = _rotatePivot!;
+        final ang = math.atan2(position.dy - pivot.dy, position.dx - pivot.dx);
+        var total = ang - _rotateStartAngle;
+        // Normalize to [-pi, pi] then soft-snap total rotation.
+        while (total > math.pi) { total -= 2 * math.pi; }
+        while (total < -math.pi) { total += 2 * math.pi; }
+        total = Select.snapRotationAngle(total);
+        final delta = total - _rotateAppliedAngle;
+        if (delta != 0) {
+          Select.applyRotation(select.selectResult, pivot, delta);
+          _rotateAppliedAngle = total;
+        }
+        page.redrawStrokes();
+      } else if (_stretchingLine != null && _stretchAnchorEnd != null) {
         // Live stretch & rotate selected line with 0°/45°/90° + magnetic table snap!
         final anchor = _stretchAnchorEnd!;
         final dx = position.dx - anchor.dx;
@@ -2161,7 +2266,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             createPage(newStroke.pageIndex);
             page.editableShapesController.canonicalArrowMold =
                 stows.evoruCanonicalArrowMold.value;
-            page.editableShapesController.snapNewShapeToNeighbors(shape);
+            page.editableShapesController.snapNewShapeToNeighbors(
+              shape,
+              snapRadius: 28.0 / _transformationController.value.approxScale,
+            );
             final (connectedShape, removedParabola) = _maybeConnectParabola(
               page.editableShapesController,
               shape,
@@ -2239,7 +2347,27 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           );
         }
       } else if (currentTool is Select) {
-        if (_stretchingLine != null) {
+        if (_rotatingSelection) {
+          final select = currentTool as Select;
+          if (_rotatePivot != null && _rotateAppliedAngle != 0) {
+            history.recordChange(
+              HistoricRotateSelection(
+                pageIndex: select.selectResult.pageIndex,
+                pivot: _rotatePivot!,
+                angleRad: _rotateAppliedAngle,
+                strokes: List<Stroke>.from(select.selectResult.strokes),
+                images: List<EditorImage>.from(select.selectResult.images),
+                shapes:
+                    List<EditableShape>.from(select.selectResult.shapes),
+              ),
+            );
+          }
+          _rotatingSelection = false;
+          _rotatePivot = null;
+          _rotateAppliedAngle = 0;
+          page.redrawStrokes();
+          shouldSave = true;
+        } else if (_stretchingLine != null) {
           final line = _stretchingLine!;
           final newA = Offset(line.points.first.x, line.points.first.y);
           final newB = Offset(line.points.last.x, line.points.last.y);
@@ -2314,6 +2442,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               page.strokes,
               page.images,
               page.editableShapesController,
+              _transformationController.value.approxScale,
             );
 
             if (select.selectResult.isEmpty) {
@@ -2436,6 +2565,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   void listenToQuillChanges(QuillStruct quill, int pageIndex) {
     quill.changeSubscription?.cancel();
     quill.changeSubscription = quill.controller.changes.listen((event) {
+      if (_suppressQuillHistory) return;
       final undoRedoButtonsNeedUpdating = !history.canUndo || history.canRedo;
       _addQuillChangeToHistory(
         quill: quill,
@@ -3241,6 +3371,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         bottom: stows.editorToolbarAlignment.value != .up,
         child: Toolbar(
           readOnly: coreInfo.readOnly,
+          // Long-press Select-mode menu in notebooks and A4 whiteboard.
+          enableSelectModeMenu: true,
           setTool: (tool) {
             _toolBeforeFingerLasso = null;
             if (tool is Eraser && currentTool is Eraser) {
@@ -3973,6 +4105,128 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       );
     });
     autosaveAfterDelay();
+  }
+
+  /// Clears the A4 whiteboard: strokes, editable shapes, images
+  /// (including background images) and Quill text on every page,
+  /// recorded as one [HistoricClearBoard] so a single Undo restores
+  /// everything.
+  ///
+  /// Whiteboard-only: this is a no-op for notebooks. Both the embedded
+  /// flag and the reserved whiteboard path must match, so no notebook
+  /// can ever be cleared through here even if called by mistake.
+  void clearWhiteboardA4() {
+    if (coreInfo.readOnly) return;
+    if (!widget.embeddedInWhiteboard ||
+        coreInfo.filePath != Whiteboard.filePath) {
+      return;
+    }
+    if (!hasWhiteboardContent) return;
+
+    final removedStrokes = <Stroke>[];
+    final removedImages = <EditorImage>[];
+    final shapesByPage = <int, List<EditableShape>>{};
+    final backgroundImagesByPage = <int, EditorImage>{};
+    final quillDeltasByPage = <int, List<dynamic>>{};
+    for (int i = 0; i < coreInfo.pages.length; i++) {
+      final page = coreInfo.pages[i];
+      removedStrokes.addAll(page.strokes);
+      removedImages.addAll(page.images);
+      if (page.editableShapesController.shapes.isNotEmpty) {
+        shapesByPage[i] = page.editableShapesController.shapes.toList();
+      }
+      if (page.backgroundImage != null) {
+        backgroundImagesByPage[i] = page.backgroundImage!;
+      }
+      if (!page.quill.controller.document.isEmpty()) {
+        quillDeltasByPage[i] =
+            page.quill.controller.document.toDelta().toJson();
+      }
+    }
+
+    final historic = HistoricClearBoard(
+      strokes: removedStrokes,
+      images: removedImages,
+      shapesByPage: shapesByPage,
+      backgroundImagesByPage: backgroundImagesByPage,
+      quillDeltasByPage: quillDeltasByPage,
+    );
+    setState(() {
+      _applyClearBoard(historic, restore: false);
+      history.recordChange(historic);
+    });
+    autosaveAfterDelay();
+  }
+
+  /// Applies a [HistoricClearBoard]: with [restore] false it removes
+  /// everything the historic captured; with true it puts it all back.
+  /// Repaints every affected page; the caller handles setState/autosave
+  /// (undo/redo already do, [clearWhiteboardA4] wraps this in setState).
+  void _applyClearBoard(HistoricClearBoard historic, {required bool restore}) {
+    Select.currentSelect.unselect();
+
+    // Wholesale Quill document swaps must not add their own history
+    // entries. Change events are delivered asynchronously, so the
+    // flag is only lifted in a microtask queued after them.
+    _suppressQuillHistory = true;
+    scheduleMicrotask(() => _suppressQuillHistory = false);
+
+    if (restore) {
+      for (final stroke in historic.strokes) {
+        createPage(stroke.pageIndex);
+        coreInfo.pages[stroke.pageIndex].insertStroke(stroke);
+      }
+      for (final image in historic.images) {
+        createPage(image.pageIndex);
+        coreInfo.pages[image.pageIndex].images.add(image);
+        image.newImage = true;
+      }
+      for (final entry in historic.shapesByPage.entries) {
+        createPage(entry.key);
+        final page = coreInfo.pages[entry.key];
+        for (final shape in entry.value) {
+          page.editableShapesController.addShape(shape.clone());
+        }
+      }
+      for (final entry in historic.backgroundImagesByPage.entries) {
+        createPage(entry.key);
+        coreInfo.pages[entry.key].backgroundImage = entry.value;
+        entry.value.newImage = true;
+      }
+      for (final entry in historic.quillDeltasByPage.entries) {
+        createPage(entry.key);
+        final controller = coreInfo.pages[entry.key].quill.controller;
+        controller.document = flutter_quill.Document.fromJson(entry.value);
+        controller.updateSelection(
+          const TextSelection.collapsed(offset: 0),
+          flutter_quill.ChangeSource.local,
+        );
+      }
+    } else {
+      for (final page in coreInfo.pages) {
+        page.strokes.clear();
+        page.laserStrokes.clear();
+        page.images.clear();
+        page.backgroundImage = null;
+        page.editableShapesController.shapes.clear();
+        page.editableShapesController.selectedShape = null;
+        page.editableShapesController.activeHandleIndex = null;
+        if (!page.quill.controller.document.isEmpty()) {
+          final controller = page.quill.controller;
+          controller.document = flutter_quill.Document();
+          controller.updateSelection(
+            const TextSelection.collapsed(offset: 0),
+            flutter_quill.ChangeSource.local,
+          );
+        }
+      }
+      removeExcessPages();
+    }
+
+    for (final page in coreInfo.pages) {
+      page.redrawStrokes();
+      page.editableShapesController.repaint.notify();
+    }
   }
 
   Future<void> showVersionTooNewDialog() async {

@@ -130,6 +130,14 @@ class CircleStroke extends Stroke {
   }
 
   @override
+  void rotateAround(Offset pivot, double angleRad) {
+    final c = cos(angleRad), sn = sin(angleRad);
+    final d = center - pivot;
+    center = pivot + Offset(d.dx * c - d.dy * sn, d.dx * sn + d.dy * c);
+    markPolygonNeedsUpdating();
+  }
+
+  @override
   void resizeBounds(Rect oldBounds, Rect newBounds) {
     center = newBounds.center;
     radius = max(4.0, min(newBounds.width.abs(), newBounds.height.abs()) / 2);

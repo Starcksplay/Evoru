@@ -1125,6 +1125,8 @@ class _Translations$evoru$editor$fa extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'اشکال خودکار هنگام برداشتن قلم';
 	@override String get recolorPenTooltip => 'تغییر رنگ جوهر';
 	@override String get recolorPenSize => 'اندازه نوک';
+	@override String get selectModeLasso => 'کمند آزاد';
+	@override String get selectModeRectangle => 'انتخاب مستطیلی';
 }
 
 // Path: evoru.whiteboard
@@ -1139,6 +1141,7 @@ class _Translations$evoru$whiteboard$fa extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'بازگشت به مرکز';
 	@override String get clearBoardTitle => 'پاک کردن تخته';
 	@override String get clearBoardConfirm => 'آیا مطمئن هستید که می‌خواهید همه خطوط تخته بی‌نهایت را پاک کنید؟';
+	@override String get clearBoardConfirmA4 => 'آیا مطمئن هستید که می‌خواهید همه محتوای برگه A4 را پاک کنید؟';
 	@override String get clearBoardAction => 'پاک کردن';
 	@override String get saveAsNoteTitle => 'ذخیره به‌عنوان یادداشت';
 	@override String get nothingToSave => 'چیزی برای ذخیره وجود ندارد';

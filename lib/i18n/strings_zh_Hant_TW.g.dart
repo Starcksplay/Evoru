@@ -1127,6 +1127,8 @@ class Translations$evoru$editor$zh_Hant_TW extends Translations$evoru$editor$en 
 	@override String get autoShapeOnLiftTooltip => '抬筆自動成形';
 	@override String get recolorPenTooltip => '更改墨水顏色';
 	@override String get recolorPenSize => '筆尖大小';
+	@override String get selectModeLasso => '自由套索';
+	@override String get selectModeRectangle => '矩形選取';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class Translations$evoru$whiteboard$zh_Hant_TW extends Translations$evoru$whiteb
 	@override String get resetCenterTooltip => '回到中心';
 	@override String get clearBoardTitle => '清空白板';
 	@override String get clearBoardConfirm => '確定要清除無限白板上的所有筆畫嗎？';
+	@override String get clearBoardConfirmA4 => '確定要清除 A4 紙上的所有內容嗎？';
 	@override String get clearBoardAction => '清空';
 	@override String get saveAsNoteTitle => '另存為筆記';
 	@override String get nothingToSave => '沒有可儲存的內容';

@@ -1125,6 +1125,8 @@ class _Translations$evoru$editor$pt_BR extends Translations$evoru$editor$pt {
 	@override String get autoShapeOnLiftTooltip => 'Auto-formas ao soltar';
 	@override String get recolorPenTooltip => 'Mudar cor da tinta';
 	@override String get recolorPenSize => 'Tamanho da ponta';
+	@override String get selectModeLasso => 'Laço livre';
+	@override String get selectModeRectangle => 'Seleção retangular';
 }
 
 // Path: evoru.whiteboard
@@ -1139,6 +1141,7 @@ class _Translations$evoru$whiteboard$pt_BR extends Translations$evoru$whiteboard
 	@override String get resetCenterTooltip => 'Voltar ao centro';
 	@override String get clearBoardTitle => 'Limpar quadro';
 	@override String get clearBoardConfirm => 'Tem certeza de que deseja apagar todos os traços do quadro infinito?';
+	@override String get clearBoardConfirmA4 => 'Tem certeza de que deseja apagar todo o conteúdo da folha A4?';
 	@override String get clearBoardAction => 'Limpar';
 	@override String get saveAsNoteTitle => 'Salvar como nota';
 	@override String get nothingToSave => 'Não há nada para salvar';

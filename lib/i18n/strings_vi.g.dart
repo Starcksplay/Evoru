@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$vi extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Tự động nhận dạng hình khi nhấc bút';
 	@override String get recolorPenTooltip => 'Đổi màu mực';
 	@override String get recolorPenSize => 'Kích thước đầu bút';
+	@override String get selectModeLasso => 'Thòng lọng tự do';
+	@override String get selectModeRectangle => 'Chọn hình chữ nhật';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$vi extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Về trung tâm';
 	@override String get clearBoardTitle => 'Xóa bảng trắng';
 	@override String get clearBoardConfirm => 'Bạn có chắc muốn xóa toàn bộ nét vẽ trên bảng trắng vô tận không?';
+	@override String get clearBoardConfirmA4 => 'Bạn có chắc muốn xóa toàn bộ nội dung trên tờ A4 không?';
 	@override String get clearBoardAction => 'Xóa';
 	@override String get saveAsNoteTitle => 'Lưu thành ghi chú';
 	@override String get nothingToSave => 'Không có gì để lưu';

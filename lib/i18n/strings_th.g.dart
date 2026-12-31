@@ -1126,6 +1126,8 @@ class _Translations$evoru$editor$th extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'แปลงรูปทรงอัตโนมัติเมื่อยกปากกา';
 	@override String get recolorPenTooltip => 'เปลี่ยนสีหมึก';
 	@override String get recolorPenSize => 'ขนาดหัวปากกา';
+	@override String get selectModeLasso => 'บ่วงอิสระ';
+	@override String get selectModeRectangle => 'การเลือกแบบสี่เหลี่ยมผืนผ้า';
 }
 
 // Path: evoru.whiteboard
@@ -1140,6 +1142,7 @@ class _Translations$evoru$whiteboard$th extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'กลับสู่กึ่งกลาง';
 	@override String get clearBoardTitle => 'ล้างไวท์บอร์ด';
 	@override String get clearBoardConfirm => 'คุณแน่ใจหรือไม่ว่าต้องการลบเส้นทั้งหมดในไวท์บอร์ดไร้ขีดจำกัด?';
+	@override String get clearBoardConfirmA4 => 'คุณแน่ใจหรือไม่ว่าต้องการลบเนื้อหาทั้งหมดในแผ่น A4?';
 	@override String get clearBoardAction => 'ล้าง';
 	@override String get saveAsNoteTitle => 'บันทึกเป็นโน้ต';
 	@override String get nothingToSave => 'ไม่มีเนื้อหาให้บันทึก';

@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$id extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Bentuk otomatis saat pena diangkat';
 	@override String get recolorPenTooltip => 'Ubah warna tinta';
 	@override String get recolorPenSize => 'Ukuran ujung';
+	@override String get selectModeLasso => 'Laso bebas';
+	@override String get selectModeRectangle => 'Seleksi persegi panjang';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$id extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Kembali ke tengah';
 	@override String get clearBoardTitle => 'Bersihkan papan tulis';
 	@override String get clearBoardConfirm => 'Yakin ingin menghapus semua goresan dari papan tulis tanpa batas?';
+	@override String get clearBoardConfirmA4 => 'Yakin ingin menghapus semua isi lembar A4?';
 	@override String get clearBoardAction => 'Bersihkan';
 	@override String get saveAsNoteTitle => 'Simpan sebagai catatan';
 	@override String get nothingToSave => 'Tidak ada yang bisa disimpan';

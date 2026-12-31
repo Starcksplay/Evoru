@@ -592,6 +592,18 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
         ..color = primaryColor.withValues(alpha: 0.08)
         ..style = PaintingStyle.fill;
       canvas.drawPath(activeSelection.path, fillPaint);
+      if (Select.currentSelect.doneSelecting &&
+          (activeSelection.strokes.isNotEmpty ||
+              activeSelection.shapes.isNotEmpty ||
+              activeSelection.images.isNotEmpty)) {
+        final bounds = Select.computeSelectionBounds(activeSelection);
+        if (!bounds.isEmpty) {
+          final topScreen = camera.worldToScreen(bounds.topCenter).dy;
+          Select.paintRotationHandle(
+              canvas, bounds, camera.scale, primaryColor,
+              aboveWouldClip: topScreen < 40);
+        }
+      }
     }
 
     // 3. Selected shape + linked partner + handles. NOT every shape:

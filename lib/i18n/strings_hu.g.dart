@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$hu extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Automatikus alakzatok felemeléskor';
 	@override String get recolorPenTooltip => 'Tinta átszínezése';
 	@override String get recolorPenSize => 'Hegyméret';
+	@override String get selectModeLasso => 'Szabad lasszó';
+	@override String get selectModeRectangle => 'Téglalap kijelölés';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$hu extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Vissza a középpontba';
 	@override String get clearBoardTitle => 'Tábla törlése';
 	@override String get clearBoardConfirm => 'Biztosan törölni szeretnéd az összes vonást a végtelen tábláról?';
+	@override String get clearBoardConfirmA4 => 'Biztosan törölni szeretnéd az A4-es lap teljes tartalmát?';
 	@override String get clearBoardAction => 'Törlés';
 	@override String get saveAsNoteTitle => 'Mentés jegyzetként';
 	@override String get nothingToSave => 'Nincs mit menteni';

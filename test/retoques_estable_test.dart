@@ -132,12 +132,12 @@ void main() {
     });
   });
 
-  group('3. u en automatico no, parabola simetrica', () {
-    test('u de escritura con autoformas prendido no se hace parabola', () {
+  group('3. Modo Formas: u se convierte, parabola simetrica', () {
+    test('u con autoformas prendido se hace parabola (Modo Formas)', () {
       for (final (w, h) in [(44.0, 60.0), (90.0, 110.0), (140.0, 150.0)]) {
         expect(
           ShapeRecognizer.recognizeOnLift(letterU(w, h), enabled: true),
-          isNot(isA<DetectedParabola>()),
+          isA<DetectedParabola>(),
           reason: 'u ${w}x$h',
         );
       }

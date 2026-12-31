@@ -1126,6 +1126,8 @@ class _Translations$evoru$editor$ko extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => '펜을 뗄 때 자동 도형 변환';
 	@override String get recolorPenTooltip => '잉크 색상 변경';
 	@override String get recolorPenSize => '펜촉 크기';
+	@override String get selectModeLasso => '자유 올가미';
+	@override String get selectModeRectangle => '사각형 선택';
 }
 
 // Path: evoru.whiteboard
@@ -1140,6 +1142,7 @@ class _Translations$evoru$whiteboard$ko extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => '중앙으로 돌아가기';
 	@override String get clearBoardTitle => '화이트보드 지우기';
 	@override String get clearBoardConfirm => '무한 화이트보드의 모든 획을 지우시겠습니까?';
+	@override String get clearBoardConfirmA4 => 'A4 시트의 모든 내용을 지우시겠습니까?';
 	@override String get clearBoardAction => '지우기';
 	@override String get saveAsNoteTitle => '노트로 저장';
 	@override String get nothingToSave => '저장할 내용이 없습니다';

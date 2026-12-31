@@ -535,6 +535,20 @@ class Stroke {
     _fastBounds = _fastBounds?.shift(offset);
   }
 
+  /// Rotates all points around [pivot], preserving pressure/options.
+  void rotateAround(Offset pivot, double angleRad) {
+    if (angleRad == 0) return;
+    final c = cos(angleRad), sn = sin(angleRad);
+    for (int i = 0; i < points.length; i++) {
+      final pt = points[i];
+      final dx = pt.x - pivot.dx, dy = pt.y - pivot.dy;
+      points[i] = PointVector(
+          pivot.dx + dx * c - dy * sn, pivot.dy + dx * sn + dy * c,
+          pt.pressure);
+    }
+    markPolygonNeedsUpdating();
+  }
+
   void markPolygonNeedsUpdating() {
     _lowQualityPolygon = null;
     _highQualityPolygon = null;

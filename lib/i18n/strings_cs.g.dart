@@ -1127,6 +1127,8 @@ class _Translations$evoru$editor$cs extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'Automatické tvary po zvednutí pera';
 	@override String get recolorPenTooltip => 'Přebarvit inkoust';
 	@override String get recolorPenSize => 'Velikost hrotu';
+	@override String get selectModeLasso => 'Volné laso';
+	@override String get selectModeRectangle => 'Obdélníkový výběr';
 }
 
 // Path: evoru.whiteboard
@@ -1141,6 +1143,7 @@ class _Translations$evoru$whiteboard$cs extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'Zpět na střed';
 	@override String get clearBoardTitle => 'Vymazat tabuli';
 	@override String get clearBoardConfirm => 'Opravdu chcete vymazat všechny tahy z nekonečné tabule?';
+	@override String get clearBoardConfirmA4 => 'Opravdu chcete vymazat veškerý obsah listu A4?';
 	@override String get clearBoardAction => 'Vymazat';
 	@override String get saveAsNoteTitle => 'Uložit jako poznámku';
 	@override String get nothingToSave => 'Není co uložit';

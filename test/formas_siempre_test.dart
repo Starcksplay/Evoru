@@ -45,9 +45,9 @@ void main() {
       expect(ShapeRecognizer.recognizeOnLift(small, enabled: true, scale: 2.59),
           isA<DetectedParabola>());
     });
-    test('letra u chica no se convierte en automatico', () {
+    test('Modo Formas: u chica SI se convierte (sin filtro anti-letras)', () {
       expect(ShapeRecognizer.recognizeOnLift(parabola(36, 52), enabled: true),
-          isNot(isA<DetectedParabola>()));
+          isA<DetectedParabola>());
     });
     test('manteniendo, parabola chica si', () {
       expect(ShapeRecognizer.recognize(parabola(90, 45)), isA<DetectedParabola>());

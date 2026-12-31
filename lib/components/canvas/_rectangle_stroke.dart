@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:fixnum/fixnum.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:one_dollar_unistroke_recognizer/one_dollar_unistroke_recognizer.dart';
@@ -7,6 +8,7 @@ import 'package:sbn/has_size.dart';
 
 class RectangleStroke extends Stroke {
   Rect rect;
+  double rotation = 0;
 
   new({
     required super.color,
@@ -16,6 +18,7 @@ class RectangleStroke extends Stroke {
     required super.page,
     required super.toolId,
     required this.rect,
+    this.rotation = 0,
   }) {
     options.isComplete = true;
   }
@@ -50,7 +53,8 @@ class RectangleStroke extends Stroke {
       pageIndex: pageIndex,
       page: page,
       toolId: .parsePenType(json['ty'], fallback: .shapePen),
-      rect: .fromLTWH(
+      rotation: (json['rot'] as num?)?.toDouble() ?? 0,
+        rect: .fromLTWH(
         json['rl'] ?? 0,
         json['rt'] ?? 0,
         json['rw'] ?? 0,
@@ -67,6 +71,7 @@ class RectangleStroke extends Stroke {
       'rt': rect.top,
       'rw': rect.width,
       'rh': rect.height,
+      if (rotation != 0) 'rot': rotation,
       'pe': pressureEnabled,
       'c': color.toARGB32(),
     }..addAll(options.toJson());
@@ -82,26 +87,48 @@ class RectangleStroke extends Stroke {
   @override
   List<Offset> getPolygon({required StrokeQuality quality}) {
     final numPoints = length / 4 ~/ quality.N;
-    return [
-      // left side
+    final pts = <Offset>[
       for (int i = 0; i < numPoints; ++i)
         Offset(rect.left, rect.top + rect.height * i / numPoints),
-      // bottom side
       for (int i = 0; i < numPoints; ++i)
         Offset(rect.left + rect.width * i / numPoints, rect.bottom),
-      // right side
       for (int i = 0; i < numPoints; ++i)
         Offset(rect.right, rect.bottom - rect.height * i / numPoints),
-      // top side
       for (int i = 0; i < numPoints; ++i)
         Offset(rect.right - rect.width * i / numPoints, rect.top),
+    ];
+    if (rotation == 0) return pts;
+    final c = cos(rotation), sn = sin(rotation), ctr = rect.center;
+    return [
+      for (final q in pts)
+        ctr + Offset((q.dx-ctr.dx)*c-(q.dy-ctr.dy)*sn,
+            (q.dx-ctr.dx)*sn+(q.dy-ctr.dy)*c),
+    ];
+  }
+
+  List<Offset> _rotatedCorners() {
+    final corners = [
+      rect.topLeft,
+      rect.bottomLeft,
+      rect.bottomRight,
+      rect.topRight,
+    ];
+    if (rotation == 0) return corners;
+    final c = cos(rotation), sn = sin(rotation), ctr = rect.center;
+    return [
+      for (final q in corners)
+        ctr +
+            Offset(
+              (q.dx - ctr.dx) * c - (q.dy - ctr.dy) * sn,
+              (q.dx - ctr.dx) * sn + (q.dy - ctr.dy) * c,
+            ),
     ];
   }
 
   /// Returns a [Path] with four lines for each side of the rectangle.
   @override
   Path getPath(List<Offset> polygon, {bool smooth = true}) =>
-      Path()..addRect(rect);
+      Path()..addPolygon(_rotatedCorners(), true);
 
   @override
   @Deprecated('Cannot add points to a rectangle stroke.')
@@ -135,12 +162,30 @@ class RectangleStroke extends Stroke {
   }
 
   @override
-  Rect get fastBounds => rect.inflate(options.size * 0.5);
+  Rect get fastBounds {
+    if (rotation == 0) return rect.inflate(options.size * 0.5);
+    final pts = _rotatedCorners();
+    var r = Rect.fromPoints(pts.first, pts.first);
+    for (final q in pts) {
+      r = r.expandToInclude(Rect.fromPoints(q, q));
+    }
+    return r.inflate(options.size * 0.5);
+  }
 
   @override
   void shift(Offset offset) {
     rect = rect.shift(offset);
     super.shift(offset);
+  }
+
+  @override
+  void rotateAround(Offset pivot, double angleRad) {
+    final c = cos(angleRad), sn = sin(angleRad);
+    final d = rect.center - pivot;
+    final center = pivot + Offset(d.dx*c-d.dy*sn, d.dx*sn+d.dy*c);
+    rect = Rect.fromCenter(center: center, width: rect.width, height: rect.height);
+    rotation += angleRad;
+    markPolygonNeedsUpdating();
   }
 
   @override
@@ -173,5 +218,6 @@ class RectangleStroke extends Stroke {
     page: page,
     toolId: toolId,
     rect: rect,
+    rotation: rotation,
   );
 }

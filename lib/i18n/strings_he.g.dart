@@ -1129,6 +1129,8 @@ class _Translations$evoru$editor$he extends Translations$evoru$editor$en {
 	@override String get autoShapeOnLiftTooltip => 'צורות אוטומטיות בהרמת עט';
 	@override String get recolorPenTooltip => 'שינוי צבע דיו';
 	@override String get recolorPenSize => 'גודל קצה';
+	@override String get selectModeLasso => 'לאסו חופשי';
+	@override String get selectModeRectangle => 'בחירה מלבנית';
 }
 
 // Path: evoru.whiteboard
@@ -1143,6 +1145,7 @@ class _Translations$evoru$whiteboard$he extends Translations$evoru$whiteboard$en
 	@override String get resetCenterTooltip => 'חזרה למרכז';
 	@override String get clearBoardTitle => 'ניקוי לוח';
 	@override String get clearBoardConfirm => 'האם למחוק את כל הקווים מהלוח האינסופי?';
+	@override String get clearBoardConfirmA4 => 'האם למחוק את כל התוכן מדף ה-A4?';
 	@override String get clearBoardAction => 'ניקוי';
 	@override String get saveAsNoteTitle => 'שמירה כפתק';
 	@override String get nothingToSave => 'אין מה לשמור';
