@@ -585,6 +585,108 @@ void main() {
       expect(ctrl.shapes, isEmpty);
     });
   });
+  group('tabla: costado, simetria y soltar', () {
+    test('linea al costado: copia la altura vecina, espaciado parejo '
+        'y las filas llegan hasta ella', () {
+      final ctrl = _tablaGrid();
+      final v3 = _tablaLine('v3', const Offset(562, 110), const Offset(558, 290));
+      expect(ctrl.snapNewShapeToNeighbors(v3), isTrue);
+      ctrl.addShape(v3);
+      expect(v3.start, const Offset(550, 100));
+      expect(v3.end, const Offset(550, 300));
+      expect(v3.linkId, _byId(ctrl, 'v1').linkId);
+      expect(_byId(ctrl, 'h1').end, const Offset(550, 150));
+      expect(_byId(ctrl, 'h2').end, const Offset(550, 250));
+      expect(ctrl.dragGroupOf(v3), hasLength(5));
+    });
+
+    test('linea lejos de la tabla no se pega', () {
+      final ctrl = _tablaGrid();
+      final v3 = _tablaLine('v3', const Offset(900, 110), const Offset(900, 290));
+      expect(ctrl.snapNewShapeToNeighbors(v3), isFalse);
+      expect(v3.linkId, isNull);
+    });
+
+    test('columna interior casi pareja se centra (simetria)', () {
+      final ctrl = EditableShapesController();
+      ctrl.addShape(
+          _tablaLine('v1', const Offset(100, 100), const Offset(100, 300)));
+      ctrl.addShape(
+          _tablaLine('v3', const Offset(500, 100), const Offset(500, 300)));
+      final h1 = _tablaLine('h1', const Offset(95, 150), const Offset(505, 150));
+      expect(ctrl.snapNewShapeToNeighbors(h1), isTrue);
+      ctrl.addShape(h1);
+      final v2 = _tablaLine('v2', const Offset(288, 110), const Offset(292, 290));
+      expect(ctrl.snapNewShapeToNeighbors(v2), isTrue);
+      ctrl.addShape(v2);
+      expect(v2.start.dx, 300);
+      expect(v2.end.dx, 300);
+      expect(v2.linkId, h1.linkId);
+    });
+
+    test('tocar y arrastrar una linea la suelta; llevarla lejos la deja '
+        'libre y el resto sigue siendo tabla', () {
+      final ctrl = _tablaGrid();
+      // Toque (sin arrastrar) arma la liberacion.
+      expect(
+        ctrl.onPointerDown(
+            const Offset(250, 250), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      expect(ctrl.onPointerUp(), isNull);
+      // Siguiente arrastre mueve solo esa linea.
+      expect(
+        ctrl.onPointerDown(
+            const Offset(250, 250), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      expect(ctrl.dragGroupOf(ctrl.selectedShape!), hasLength(1));
+      ctrl.onPointerMove(const Offset(250, 420), 1.0);
+      final delta = ctrl.onPointerUp();
+      expect(delta, isNotNull);
+      final h2 = _byId(ctrl, 'h2');
+      expect(h2.start, const Offset(150, 420));
+      expect(h2.linkId, isNull);
+      expect(_byId(ctrl, 'v1').start, const Offset(150, 100));
+      expect(_byId(ctrl, 'h1').linkId, 'table_h1');
+      expect(ctrl.dragGroupOf(_byId(ctrl, 'h1')), hasLength(3));
+    });
+
+    test('soltarla de nuevo tocando la tabla se vuelve a pegar', () {
+      final ctrl = _tablaGrid();
+      ctrl.onPointerDown(
+          const Offset(250, 250), 1.0, PointerDeviceKind.touch);
+      ctrl.onPointerUp();
+      ctrl.onPointerDown(
+          const Offset(250, 250), 1.0, PointerDeviceKind.touch);
+      ctrl.onPointerMove(const Offset(250, 253), 1.0);
+      ctrl.onPointerUp();
+      final h2 = _byId(ctrl, 'h2');
+      expect(h2.linkId, 'table_h1');
+      expect(h2.start, const Offset(150, 253));
+      expect(h2.end, const Offset(350, 253));
+    });
+
+    test('arrastre directo (sin toque previo) sigue moviendo el bloque',
+        () {
+      final ctrl = _tablaGrid();
+      ctrl.onPointerDown(
+          const Offset(250, 250), 1.0, PointerDeviceKind.touch);
+      expect(ctrl.dragGroupOf(ctrl.selectedShape!), hasLength(4));
+      ctrl.onPointerMove(const Offset(260, 250), 1.0);
+      ctrl.onPointerUp();
+      // Mover el bloque no arma la liberacion: otro arrastre sigue
+      // moviendo todo.
+      ctrl.onPointerDown(
+          const Offset(260, 250), 1.0, PointerDeviceKind.touch);
+      ctrl.onPointerMove(const Offset(270, 250), 1.0);
+      ctrl.onPointerUp();
+      expect(_byId(ctrl, 'h1').linkId, 'table_h1');
+      expect(_byId(ctrl, 'h2').linkId, 'table_h1');
+      expect(_byId(ctrl, 'v1').start, const Offset(170, 100));
+    });
+  });
+
   group('autoformas dedo (recognizeOnLift isTouch)', () {
     test('línea arqueada de dedo sí, de stylus no, también con zoom', () {
       List<Offset> bowLine(double coordScale) => [
