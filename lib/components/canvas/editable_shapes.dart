@@ -157,10 +157,15 @@ class ShapeEditDelta {
   final String id;
   final Map<String, dynamic> beforeJson;
   final Map<String, dynamic> afterJson;
+
+  /// Other shapes changed by the same gesture (table group: the
+  /// rect plus its divider lines), so one Undo restores all.
+  final List<ShapeEditDelta> extraEdits;
   const ShapeEditDelta({
     required this.id,
     required this.beforeJson,
     required this.afterJson,
+    this.extraEdits = const [],
   });
 }
 
@@ -175,11 +180,12 @@ abstract class EditableShape {
   /// with a line drawn later into an arrow (5-second window).
   DateTime? createdAt;
 
-  /// Two-piece arrow link: a shaft [EditableLine] and a head
-  /// [EditableChevron] sharing a linkId are connected at the joint
-  /// (line.end == chevron.tip). Null = standalone shape. Persisted as
-  /// 'link' so the connection survives save/load; older versions ignore
-  /// the unknown key and just see a line and a chevron.
+  /// Link group id, persisted as 'link' (older versions ignore the
+  /// unknown key). Two kinds: 'link_...' = two-piece arrow (shaft
+  /// [EditableLine] + head [EditableChevron] joined at the joint);
+  /// 'table_...' = quick table (one [EditableRect] + its internal
+  /// divider [EditableLine]s snapped wall to wall). Null =
+  /// standalone shape.
   String? linkId;
 
   EditableShape({
@@ -620,7 +626,7 @@ abstract class EditableShape {
           strokeWidth: strokeWidth,
           squareCaps: squareCaps,
           rotation: _parseDouble(json['rot']),
-        );
+        )..linkId = json['link'] as String?;
       case 'oval':
         return EditableOval(
           id: id,
@@ -986,7 +992,7 @@ class EditableLine extends EditableShape {
       ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
       ..strokeJoin = squareCaps ? StrokeJoin.miter : StrokeJoin.round;
     var drawEnd = end;
-    if (linkId != null && squareCaps) {
+    if (linkId != null && !linkId!.startsWith('table_') && squareCaps) {
       final d = end - start;
       final len = d.distance;
       if (len > 1e-6) {
@@ -1127,6 +1133,7 @@ class EditableRect extends EditableShape {
         'r': rect.right,
         'b': rect.bottom,
         if (rotation != 0) 'rot': rotation,
+        if (linkId != null) 'link': linkId,
       };
 }
 
@@ -2430,6 +2437,11 @@ class EditableShapesController {
   Map<String, dynamic>? _beforeEditJson;
   bool _didModifyInDrag = false;
 
+  /// Before-json of every table-group shape, captured lazily on the
+  /// first move of a drag (geometry still untouched then), so the
+  /// group edit undoes as one.
+  Map<String, Map<String, dynamic>>? _beforeGroupJson;
+
   // Double-tap on a two-piece arrow joint toggles the connection:
   // linked pieces disconnect, unlinked pieces reconnect.
   DateTime? _lastJointTapAt;
@@ -2522,9 +2534,10 @@ class EditableShapesController {
   }
 
   /// The other piece of a two-piece arrow, or null if standalone.
+  /// Table links are groups, not arrow pairs: no partner.
   EditableShape? partnerOf(EditableShape shape) {
     final link = shape.linkId;
-    if (link == null) return null;
+    if (link == null || link.startsWith('table_')) return null;
     for (final s in shapes) {
       if (s.id != shape.id && s.linkId == link) return s;
     }
@@ -2803,6 +2816,172 @@ class EditableShapesController {
     return null;
   }
 
+
+  // --- QUICK TABLE (rect + internal divider lines, 'table_' link) ---
+
+  static bool _isTableLink(String? link) =>
+      link != null && link.startsWith('table_');
+
+  /// The table rect [shape] belongs to: itself for the rect, the
+  /// rect sharing its table link for a divider line, else null.
+  EditableRect? _tableRectOf(EditableShape shape) {
+    if (!_isTableLink(shape.linkId)) return null;
+    if (shape is EditableRect) return shape;
+    for (final s in shapes) {
+      if (s is EditableRect && s.linkId == shape.linkId) return s;
+    }
+    return null;
+  }
+
+  /// Divider lines of the table with [link] (rect not included).
+  List<EditableLine> _tableLines(String link) => [
+        for (final s in shapes)
+          if (s is EditableLine && s.linkId == link) s,
+      ];
+
+  /// Whole table group (rect + dividers) when [shape] is the rect,
+  /// just [shape] otherwise. Body-dragging the rect moves the
+  /// group; dragging a divider slides only that divider.
+  /// Shapes that move together when [shape] is dragged: the whole
+  /// table when the rect is dragged, both arrow pieces, else just
+  /// [shape]. Painters use it to keep the group in the live layer.
+  List<EditableShape> dragGroupOf(EditableShape shape) {
+    final group = _tableGroupOf(shape);
+    if (group.length > 1) return group;
+    final partner = partnerOf(shape);
+    return partner == null ? group : [shape, partner];
+  }
+
+  List<EditableShape> _tableGroupOf(EditableShape shape) {
+    if (shape is EditableRect && _isTableLink(shape.linkId)) {
+      return [shape, ..._tableLines(shape.linkId!)];
+    }
+    return [shape];
+  }
+
+  /// Snaps a freshly drawn near-horizontal/vertical [line] inside an
+  /// existing axis-aligned [EditableRect] into a table divider:
+  /// stretched exactly wall to wall and linked with the rect's
+  /// table linkId (assigning 'table_<rect.id>' when the rect has
+  /// none yet). Qualifies when the line crosses at least ~65% of
+  /// the interior width/height, or its ends land near opposite
+  /// walls. Returns true when snapped.
+  bool _snapLineIntoTable(EditableLine line, double snapRadius) {
+    if (line.isArrow || _isTableLink(line.linkId)) return false;
+    final dx = (line.end.dx - line.start.dx).abs();
+    final dy = (line.end.dy - line.start.dy).abs();
+    final horizontal = dy <= dx * 0.36;
+    final vertical = dx <= dy * 0.36;
+    if (!horizontal && !vertical) return false;
+    EditableRect? best;
+    var bestArea = double.infinity;
+    for (final s in shapes) {
+      if (s is! EditableRect || s.id == line.id) continue;
+      if (s.rotation != 0) continue;
+      if (s.linkId != null && !_isTableLink(s.linkId)) continue;
+      final r = s.rect;
+      if (r.width < 20 || r.height < 20) continue;
+      final ok = horizontal
+          ? _lineSpansRect(line, r, snapRadius, horizontal: true)
+          : _lineSpansRect(line, r, snapRadius, horizontal: false);
+      if (!ok) continue;
+      final area = r.width * r.height;
+      if (area < bestArea) {
+        bestArea = area;
+        best = s;
+      }
+    }
+    if (best == null) return false;
+    final rect = best;
+    final r = rect.rect;
+    rect.linkId ??= 'table_${rect.id}';
+    line.linkId = rect.linkId;
+    if (horizontal) {
+      final y = ((line.start.dy + line.end.dy) / 2)
+          .clamp(r.top + 2, r.bottom - 2)
+          .toDouble();
+      final leftToRight = line.start.dx <= line.end.dx;
+      line.start = Offset(leftToRight ? r.left : r.right, y);
+      line.end = Offset(leftToRight ? r.right : r.left, y);
+    } else {
+      final x = ((line.start.dx + line.end.dx) / 2)
+          .clamp(r.left + 2, r.right - 2)
+          .toDouble();
+      final topToBottom = line.start.dy <= line.end.dy;
+      line.start = Offset(x, topToBottom ? r.top : r.bottom);
+      line.end = Offset(x, topToBottom ? r.bottom : r.top);
+    }
+    return true;
+  }
+
+  bool _lineSpansRect(
+    EditableLine line,
+    Rect r,
+    double snapRadius, {
+    required bool horizontal,
+  }) {
+    final overshoot = math.max(snapRadius * 1.5, 12.0);
+    if (horizontal) {
+      final y = (line.start.dy + line.end.dy) / 2;
+      if (y <= r.top + 2 || y >= r.bottom - 2) return false;
+      final lo = math.min(line.start.dx, line.end.dx);
+      final hi = math.max(line.start.dx, line.end.dx);
+      if (lo < r.left - overshoot || hi > r.right + overshoot) return false;
+      final covered =
+          (math.min(hi, r.right) - math.max(lo, r.left)) / r.width;
+      final endsNearWalls = (lo - r.left).abs() <= snapRadius &&
+          (hi - r.right).abs() <= snapRadius;
+      return covered >= 0.65 || endsNearWalls;
+    } else {
+      final x = (line.start.dx + line.end.dx) / 2;
+      if (x <= r.left + 2 || x >= r.right - 2) return false;
+      final lo = math.min(line.start.dy, line.end.dy);
+      final hi = math.max(line.start.dy, line.end.dy);
+      if (lo < r.top - overshoot || hi > r.bottom + overshoot) return false;
+      final covered =
+          (math.min(hi, r.bottom) - math.max(lo, r.top)) / r.height;
+      final endsNearWalls = (lo - r.top).abs() <= snapRadius &&
+          (hi - r.bottom).abs() <= snapRadius;
+      return covered >= 0.65 || endsNearWalls;
+    }
+  }
+
+  /// After a rect handle drag resized the table from [oldRect] to
+  /// its new bounds, re-stretch every divider wall to wall keeping
+  /// its relative position inside the rect.
+  void _relayoutTableLines(EditableRect rect, Rect oldRect) {
+    if (!_isTableLink(rect.linkId) || rect.rotation != 0) return;
+    final r = rect.rect;
+    for (final line in _tableLines(rect.linkId!)) {
+      final horizontal =
+          (line.end.dy - line.start.dy).abs() <=
+              (line.end.dx - line.start.dx).abs();
+      if (horizontal) {
+        final frac = oldRect.height <= 1e-6
+            ? 0.5
+            : (((line.start.dy + line.end.dy) / 2 - oldRect.top) /
+                    oldRect.height)
+                .clamp(0.0, 1.0)
+                .toDouble();
+        final y = r.top + frac * r.height;
+        final leftToRight = line.start.dx <= line.end.dx;
+        line.start = Offset(leftToRight ? r.left : r.right, y);
+        line.end = Offset(leftToRight ? r.right : r.left, y);
+      } else {
+        final frac = oldRect.width <= 1e-6
+            ? 0.5
+            : (((line.start.dx + line.end.dx) / 2 - oldRect.left) /
+                    oldRect.width)
+                .clamp(0.0, 1.0)
+                .toDouble();
+        final x = r.left + frac * r.width;
+        final topToBottom = line.start.dy <= line.end.dy;
+        line.start = Offset(x, topToBottom ? r.top : r.bottom);
+        line.end = Offset(x, topToBottom ? r.bottom : r.top);
+      }
+    }
+  }
+
   /// Magnetically snaps a newly created [EditableChevron] (`<` / `>`) onto a
   /// nearby [EditableLine] endpoint (or snaps a newly created [EditableLine]'s
   /// endpoint onto a nearby [EditableChevron.tip]) to seamlessly form an arrow.
@@ -2814,13 +2993,19 @@ class EditableShapesController {
   /// standard symmetric mold. Snapping onto old/already-linked ink only
   /// aligns magnetically, as before, and never connects.
   bool snapNewShapeToNeighbors(EditableShape shape, {double snapRadius = 28.0}) {
+    // Quick table first: a line drawn across an existing rect
+    // becomes its divider instead of hunting for a chevron tip.
+    if (shape is EditableLine &&
+        _snapLineIntoTable(shape, snapRadius)) {
+      return true;
+    }
     if (shape is EditableChevron) {
       EditableLine? bestLine;
       Offset? bestTarget;
       double bestDist = snapRadius;
       for (final other in shapes) {
         if (other.id == shape.id) continue;
-        if (other is EditableLine) {
+        if (other is EditableLine && !_isTableLink(other.linkId)) {
           for (final endPt in [other.start, other.end]) {
             final d = (shape.tip - endPt).distance;
             if (d < bestDist) {
@@ -2904,7 +3089,18 @@ class EditableShapesController {
       if (s.id == id) { target = s; break; }
     }
     final link = target?.linkId;
-    shapes.removeWhere((s) => s.id == id || (link != null && s.linkId == link));
+    if (_isTableLink(link)) {
+      // Removing the table rect removes its dividers with it;
+      // removing one divider removes only that row/column.
+      if (target is EditableRect) {
+        shapes.removeWhere((s) => s.linkId == link);
+      } else {
+        shapes.removeWhere((s) => s.id == id);
+      }
+    } else {
+      shapes.removeWhere(
+          (s) => s.id == id || (link != null && s.linkId == link));
+    }
     return shapes.length != before;
   }
 
@@ -2917,6 +3113,18 @@ class EditableShapesController {
       if (selectedShape?.id == updated.id) selectedShape = updated;
     } else {
       shapes.add(updated);
+    }
+  }
+
+  /// If a table rect was erased, its dividers become plain lines
+  /// again instead of keeping a dangling table link.
+  void _clearOrphanTableLinks(List<EditableShape> removed) {
+    for (final s in removed) {
+      if (s is EditableRect && _isTableLink(s.linkId)) {
+        for (final line in _tableLines(s.linkId!)) {
+          line.linkId = null;
+        }
+      }
     }
   }
 
@@ -2935,6 +3143,7 @@ class EditableShapesController {
         shapes.removeAt(i);
       }
     }
+    _clearOrphanTableLinks(removed);
     return removed;
   }
 
@@ -2960,6 +3169,7 @@ class EditableShapesController {
         shapes.removeAt(i);
       }
     }
+    _clearOrphanTableLinks(removed);
     return removed;
   }
 
@@ -3011,6 +3221,9 @@ class EditableShapesController {
     double scale,
   ) {
     if (added is EditableChevron && added.linkId == null) return null;
+    // A table divider just snapped wall to wall: live-adjusting an
+    // endpoint while the pen is still down would detach it.
+    if (_isTableLink(added.linkId)) return null;
     // A delimiter's pen ends on the final tip (handle 2). Never grab
     // the mid handle here: with a small span it can be the closest
     // handle and live-adjusting it would collapse/flip the depth
@@ -3039,6 +3252,7 @@ class EditableShapesController {
     lastSnap = null;
     _clearHeldSnap();
     _beforeEditJson = null;
+    _beforeGroupJson = null;
     _didModifyInDrag = false;
   }
 
@@ -3056,6 +3270,7 @@ class EditableShapesController {
     bool drawingTool = false,
   }) {
     _clearHeldSnap();
+    _beforeGroupJson = null;
     _lastBodySnapCorrection = Offset.zero;
     didToggleArrowLinkOnLastPointerDown = false;
     // Double-tap on the joint of a two-piece arrow toggles the
@@ -3067,7 +3282,7 @@ class EditableShapesController {
     final jointTol = 28.0 / zoom;
     EditableShape? linkedPiece;
     for (final s in shapes) {
-      if (s.linkId == null) continue;
+      if (s.linkId == null || _isTableLink(s.linkId)) continue;
       final joint = jointOf(s);
       if (joint == null || (worldPos - joint).distance > jointTol) continue;
       linkedPiece = s;
@@ -3308,6 +3523,16 @@ class EditableShapesController {
   bool onPointerMove(Offset worldPos, double zoom) {
     final shape = selectedShape;
     if (shape == null) return false;
+    // Table group snapshot before the first modification of this
+    // drag, so rect + dividers undo as one edit.
+    if (_beforeGroupJson == null) {
+      final tableRect = _tableRectOf(shape);
+      if (tableRect != null) {
+        _beforeGroupJson = {
+          for (final g in _tableGroupOf(tableRect)) g.id: g.toJson(),
+        };
+      }
+    }
 
     if (activeHandleIndex != null) {
       Offset? anchor;
@@ -3327,8 +3552,24 @@ class EditableShapesController {
       // edge (snap target included); the partner push-in below keeps
       // the rest of a linked arrow / mirrored wing inside too.
       final wall = pageBounds;
-      final target =
+      var target =
           wall == null ? snap.point : clampPointToPage(snap.point, wall);
+      // Divider handle drag: the endpoint stays glued to its wall
+      // and slides along it; the row/column stays wall to wall.
+      final dividerRect =
+          shape is EditableLine ? _tableRectOf(shape) : null;
+      final dividerHorizontal = shape is EditableLine &&
+          (shape.end.dy - shape.start.dy).abs() <=
+              (shape.end.dx - shape.start.dx).abs();
+      if (dividerRect != null && shape is EditableLine) {
+        final r = dividerRect.rect;
+        final dragged = activeHandleIndex == 0 ? shape.start : shape.end;
+        target = dividerHorizontal
+            ? Offset(dragged.dx,
+                target.dy.clamp(r.top + 2, r.bottom - 2).toDouble())
+            : Offset(target.dx.clamp(r.left + 2, r.right - 2).toDouble(),
+                dragged.dy);
+      }
       lastSnap = wall == null || target == snap.point
           ? snap
           : SnapResult(target, SnapKind.none);
@@ -3359,7 +3600,31 @@ class EditableShapesController {
 
       _lastJointTapAt = null;
       _lastJointTapPos = null;
+      final oldTableRect =
+          shape is EditableRect && _isTableLink(shape.linkId)
+              ? shape.rect
+              : null;
       shape.moveHandle(activeHandleIndex!, target, mirrorHandles: mirrorHandles);
+      if (oldTableRect != null && shape is EditableRect) {
+        _relayoutTableLines(shape, oldTableRect);
+      }
+      if (dividerRect != null && shape is EditableLine) {
+        // Other endpoint follows on the perpendicular axis so the
+        // divider never tilts or detaches from the opposite wall.
+        if (dividerHorizontal) {
+          if (activeHandleIndex == 0) {
+            shape.end = Offset(shape.end.dx, shape.start.dy);
+          } else {
+            shape.start = Offset(shape.start.dx, shape.end.dy);
+          }
+        } else {
+          if (activeHandleIndex == 0) {
+            shape.end = Offset(shape.start.dx, shape.end.dy);
+          } else {
+            shape.start = Offset(shape.end.dx, shape.start.dy);
+          }
+        }
+      }
       // Two-piece arrow behaviors:
       // 1) Tip/joint drag (head handle 1 or shaft handle 1): compass around
       //    fixed shaft.start, rotating both wings cleanly by dAngle.
@@ -3422,9 +3687,14 @@ class EditableShapesController {
         var combined = shape.bounds;
         final p = partnerOf(shape);
         if (p != null) combined = combined.expandToInclude(p.bounds);
+        for (final g in _tableGroupOf(shape)) {
+          combined = combined.expandToInclude(g.bounds);
+        }
         final push = pushInDeltaToPage(combined, wall);
         if (push != Offset.zero) {
-          shape.translate(push);
+          for (final g in _tableGroupOf(shape)) {
+            g.translate(push);
+          }
           p?.translate(push);
         }
       }
@@ -3451,15 +3721,43 @@ class EditableShapesController {
       // stays glued to the shaft end frame after frame.
       var rawDelta = delta - _lastBodySnapCorrection;
       final wall = pageBounds;
+      // Table body drag: rect moves its whole group; a divider
+      // slides only on its perpendicular axis, clamped inside the
+      // rect, staying glued wall to wall.
+      final tableGroup = _tableGroupOf(shape);
+      final dividerRect =
+          shape is EditableLine ? _tableRectOf(shape) : null;
+      if (dividerRect != null && shape is EditableLine) {
+        final r = dividerRect.rect;
+        final horizontal =
+            (shape.end.dy - shape.start.dy).abs() <=
+                (shape.end.dx - shape.start.dx).abs();
+        if (horizontal) {
+          final y = (shape.start.dy + rawDelta.dy)
+              .clamp(r.top + 2, r.bottom - 2)
+              .toDouble();
+          rawDelta = Offset(0, y - shape.start.dy);
+        } else {
+          final x = (shape.start.dx + rawDelta.dx)
+              .clamp(r.left + 2, r.right - 2)
+              .toDouble();
+          rawDelta = Offset(x - shape.start.dx, 0);
+        }
+      }
       if (wall != null) {
-        // Combined bounds of the pair: whichever piece hits the wall
-        // stops that axis, the other axis keeps sliding.
+        // Combined bounds of the pair/group: whichever piece hits
+        // the wall stops that axis, the other axis keeps sliding.
         var combined = shape.bounds;
         final p = partnerOf(shape);
         if (p != null) combined = combined.expandToInclude(p.bounds);
+        for (final g in tableGroup) {
+          combined = combined.expandToInclude(g.bounds);
+        }
         rawDelta = clampDeltaToPage(combined, rawDelta, wall);
       }
-      shape.translate(rawDelta);
+      for (final g in tableGroup) {
+        g.translate(rawDelta);
+      }
       // Moving one piece of a two-piece arrow moves the other with it.
       partnerOf(shape)?.translate(rawDelta);
       lastDragPos = worldPos;
@@ -3468,19 +3766,26 @@ class EditableShapesController {
       // (line start/end, chevron tip) and apply the SMALLEST correction,
       // to both pieces, before notifying. The linked partner is excluded
       // inside findSnapPoint, so the joint never snaps onto itself.
-      final candidatePts = switch (shape) {
-        EditableLine(:final start, :final end) => [
-          ('start', start),
-          ('end', end),
-        ],
-        EditableChevron(:final tip) => [('tip', tip)],
-        EditableDelimiter(:final start, :final end, :final midHandle) => [
-          ('start', start),
-          ('mid', midHandle),
-          ('end', end),
-        ],
-        _ => const <(String, Offset)>[],
-      };
+      final candidatePts = dividerRect != null
+          ? const <(String, Offset)>[]
+          : switch (shape) {
+              EditableLine(:final start, :final end) => [
+                ('start', start),
+                ('end', end),
+              ],
+              EditableChevron(:final tip) => [('tip', tip)],
+              EditableDelimiter(
+                :final start,
+                :final end,
+                :final midHandle
+              ) =>
+                [
+                  ('start', start),
+                  ('mid', midHandle),
+                  ('end', end),
+                ],
+              _ => const <(String, Offset)>[],
+            };
       SnapResult? bestSnap;
       Offset? bestCorrection;
       for (final (name, pt) in candidatePts) {
@@ -3509,7 +3814,9 @@ class EditableShapesController {
               clampDeltaToPage(combined, appliedCorrection, wall);
         }
         partnerOf(shape)?.translate(appliedCorrection);
-        shape.translate(appliedCorrection);
+        for (final g in tableGroup) {
+          g.translate(appliedCorrection);
+        }
       }
       _lastBodySnapCorrection = appliedCorrection ?? Offset.zero;
       lastSnap = bestSnap;
@@ -3524,12 +3831,32 @@ class EditableShapesController {
   ShapeEditDelta? onPointerUp() {
     ShapeEditDelta? delta;
     if (_didModifyInDrag && _beforeEditJson != null && selectedShape != null) {
+      final extras = <ShapeEditDelta>[];
+      final beforeGroup = _beforeGroupJson;
+      if (beforeGroup != null) {
+        for (final entry in beforeGroup.entries) {
+          if (entry.key == selectedShape!.id) continue;
+          for (final g in shapes) {
+            if (g.id != entry.key) continue;
+            final after = g.toJson();
+            if (after.toString() != entry.value.toString()) {
+              extras.add(ShapeEditDelta(
+                id: g.id,
+                beforeJson: entry.value,
+                afterJson: after,
+              ));
+            }
+          }
+        }
+      }
       delta = ShapeEditDelta(
         id: selectedShape!.id,
         beforeJson: _beforeEditJson!,
         afterJson: selectedShape!.toJson(),
+        extraEdits: extras,
       );
     }
+    _beforeGroupJson = null;
     activeHandleIndex = null;
     isDraggingBody = false;
     lastDragPos = null;
@@ -3697,8 +4024,10 @@ class EditableShapesController {
     final sel = selectedShape;
     final selPartner = sel == null ? null : partnerOf(sel);
     final paint = Paint()..isAntiAlias = true;
+    final liveGroup =
+        sel == null ? const <EditableShape>[] : dragGroupOf(sel);
     for (final s in shapes) {
-      if (onlySelectedAndPartner && s != sel && s != selPartner) continue;
+      if (onlySelectedAndPartner && !liveGroup.contains(s)) continue;
       try {
         s.paint(canvas, paint);
       } catch (_) {

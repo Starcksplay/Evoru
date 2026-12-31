@@ -431,7 +431,9 @@ abstract class EditorExporter {
                         pdfGraphics.strokePath();
                       } else {
                         var lineEnd = shape.end;
-                        if (shape.linkId != null && shape.squareCaps) {
+                        if (shape.linkId != null &&
+                            !shape.linkId!.startsWith('table_') &&
+                            shape.squareCaps) {
                           final d = shape.end - shape.start;
                           final len = d.distance;
                           if (len > 1e-6) {

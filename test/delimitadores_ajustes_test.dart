@@ -234,10 +234,10 @@ void main() {
       }
     });
 
-    test('negativo: número 3 a mano no es llave ni delimitador', () {
-      // Dos panzas hacia afuera con hendidura hacia adentro en
-      // el centro: hombro inferior ~0.96 y chordDeviation ~0.70
-      // lo rechazan como brace; tampoco es bracket ni paren.
+    test('montaña de 3 a mano ahora es llave }', () {
+      // Dos panzas hacia la derecha con hendidura central: ahora
+      // la «montaña de 3» se acepta como llave que abre a
+      // la derecha (depth negativo = pico a la derecha).
       final three = [
         for (int i = 0; i <= 120; i++)
           () {
@@ -247,10 +247,10 @@ void main() {
             return Offset(x.toDouble(), 20 + 120 * tt);
           }(),
       ];
-      expect(
-        ShapeRecognizer.tryFitDelimiter(three, shapesMode: true),
-        isNull,
-      );
+      final detected =
+          ShapeRecognizer.tryFitDelimiter(three, shapesMode: true);
+      expect(detected?.kind, DelimiterKind.brace);
+      expect(detected!.depth, lessThan(0));
     });
 
     test('negativos: <, (, C, L, sin(x) y parábolas no son brace', () {

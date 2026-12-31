@@ -386,12 +386,20 @@ class const HistoricShapeEdit({
   required final int pageIndex,
   required final Map<String, dynamic> beforeJson,
   required final Map<String, dynamic> afterJson,
+
+  /// Other shapes changed by the same gesture (table group), as
+  /// (beforeJson, afterJson) pairs restored in the same Undo.
+  final List<(Map<String, dynamic>, Map<String, dynamic>)> extraEdits =
+      const [],
 }) extends Historic {
   @override
   HistoricShapeEdit reverse() => .new(
     pageIndex: pageIndex,
     beforeJson: afterJson,
     afterJson: beforeJson,
+    extraEdits: [
+      for (final (before, after) in extraEdits) (after, before),
+    ],
   );
 }
 

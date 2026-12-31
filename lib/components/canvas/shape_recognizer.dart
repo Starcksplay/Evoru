@@ -1664,8 +1664,7 @@ class ShapeRecognizer {
     if (isScratchLike(rawPoints, scale: safeScale)) return null;
     final frame = _DelimiterFrame.of(rawPoints);
     if (frame == null) return null;
-    if (frame.span < (shapesMode ? 28.0 : 36.0) / safeScale) return null;
-    if (frame.depth.abs() < 6.0 / safeScale) return null;
+    if (frame.span < 12.0 / safeScale) return null;
     // Mostly monotonic along the axis (tips -> spine -> tips still
     // advances; a loop or scribble does not).
     var mono = 0;
@@ -1677,6 +1676,15 @@ class ShapeRecognizer {
       if (dt >= -0.02) mono++;
     }
     if (total < 6 || mono / total < 0.80) return null;
+    // 'Montana de 3' brace (epsilon / 3): two bellies to the same
+    // side with a central indent, at ANY size (no minimum-size
+    // filter beyond the anti-tap span above), in both Auto-shapes
+    // and Hold-to-Snap. Checked before the classic size gates and
+    // before bracket/paren so the bellies are never stolen.
+    final threeBrace = _tryFitThreeBrace(frame, safeScale);
+    if (threeBrace != null) return threeBrace;
+    if (frame.span < (shapesMode ? 28.0 : 36.0) / safeScale) return null;
+    if (frame.depth.abs() < 6.0 / safeScale) return null;
     // One-sided excursion: sine/scratch cross to the other side.
     // Up to 0.35 of depth is tolerated ONLY for a brace: a hand
     // '{' often starts/ends with a tiny curl or overshoot past
@@ -1801,6 +1809,57 @@ class ShapeRecognizer {
     return f.finish(DelimiterKind.bracket, (v1 + v2) / 2);
   }
 
+  /// 'Montana de 3' brace: a continuous vertical stroke with two
+  /// bellies bulging to the SAME side and a central indent back
+  /// toward the chord (shape of epsilon / 3). Bellies to the left
+  /// read as '{', bellies to the right as '}' (the signed depth
+  /// carries the side, exactly like a classic brace peak).
+  /// Signature in normalized depth w(t) = v/depth: two maxima in
+  /// the quarter bands (>= 0.72) and a clear valley between them
+  /// (at least 0.22 below the smaller belly). That separates it
+  /// from '(' / C / parabola (one central belly, no valley), '['
+  /// (flat spine, valley ~1), '<' (central peak) and L (axis not
+  /// vertical, one belly). No size filter: only relative ratios.
+  static DetectedDelimiter? _tryFitThreeBrace(
+      _DelimiterFrame f, double safeScale) {
+    // Vertical stroke only (axis within ~35 degrees of vertical).
+    if (f.u.dy.abs() < 0.819) return null;
+    if (f.depth.abs() < 2.5 / safeScale) return null;
+    final ratio = f.depth.abs() / f.span;
+    if (ratio < 0.08 || ratio > 0.60) return null;
+    if (f.oppositeExcursion > f.depth.abs() * 0.35) return null;
+    double w(double t) => f.vAtT(t) / f.depth;
+    double maxW(double a, double b) {
+      var m = -double.infinity;
+      for (var t = a; t <= b + 1e-9; t += 0.02) {
+        m = math.max(m, w(t));
+      }
+      return m;
+    }
+
+    double minW(double a, double b) {
+      var m = double.infinity;
+      for (var t = a; t <= b + 1e-9; t += 0.02) {
+        m = math.min(m, w(t));
+      }
+      return m;
+    }
+
+    final belly1 = maxW(0.12, 0.42);
+    final belly2 = maxW(0.58, 0.88);
+    if (belly1 < 0.72 || belly2 < 0.72) return null;
+    final valley = minW(0.40, 0.60);
+    if (valley > math.min(belly1, belly2) - 0.22) return null;
+    // Indent may touch the chord but must not cross far past it
+    // (that is a sine/scratch crossing to the other side).
+    if (valley < -0.20) return null;
+    // Bellies must rise clearly from the tips: a flat spine '['
+    // is already deep at the tips' neighbourhood and has no
+    // valley; a '<' peaks in the middle instead.
+    if (belly1 < w(0.04) + 0.12 || belly2 < w(0.96) + 0.12) return null;
+    return f.finish(DelimiterKind.brace, f.depth);
+  }
+
   static DetectedDelimiter? _tryFitBrace(_DelimiterFrame f, double safeScale) {
     final ratio = f.depth.abs() / f.span;
     // Human braces: nobody draws them symmetric or with a print
@@ -1838,8 +1897,8 @@ class ShapeRecognizer {
     // Not two straight '<' arms: a real brace bows away from the
     // tip->peak chords in the middle band (shoulders/hooks), a
     // chevron lies on them (~0.04). The upper bound is wide for
-    // fast braces with soft or exaggerated hooks; a '3' (two
-    // bellies, centre indent) bows far past it (~0.70).
+    // fast braces with soft or exaggerated hooks. (A '3' never
+    // reaches here: _tryFitThreeBrace claims it first.)
     final chordDev = f.chordDeviationMid();
     if (chordDev < 0.055 || chordDev > 0.40) return null;
     // Hooks may leave the tips fully sideways (horizontal hooks

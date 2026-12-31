@@ -94,7 +94,8 @@ class _EvoruTutorialPageState extends State<EvoruTutorialPage> {
             body: tutorial.step2Item1Body,
           ),
           _TutorialItem(
-            icon: Icons.auto_awesome_rounded,
+            icon: Icons.category_outlined,
+            iconWidget: const _AutoShapeButtonReplica(),
             title: tutorial.step2Item2Title,
             body: tutorial.step2Item2Body,
           ),
@@ -221,13 +222,49 @@ enum _TutorialArt { gestures, shapes, customize, sync }
 class _TutorialItem {
   const _TutorialItem({
     required this.icon,
+    this.iconWidget,
     required this.title,
     required this.body,
   });
 
   final IconData icon;
+
+  /// Optional exact replica of a real toolbar button; when present it
+  /// replaces [icon] so the tutorial shows what the user really sees.
+  final Widget? iconWidget;
   final String? title;
   final String body;
+}
+
+/// Exact replica of the editor toolbar's Auto-shapes button
+/// (`_AutoShapeToolbarIcon` in toolbar.dart): the shapes/category icon
+/// with a small sparkle badge at the top-end corner, NOT the generic
+/// three-sparkles `Icons.auto_awesome_rounded`.
+class _AutoShapeButtonReplica extends StatelessWidget {
+  const _AutoShapeButtonReplica();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = ColorScheme.of(context).onPrimaryContainer;
+    return SizedBox(
+      width: 26,
+      height: 26,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Align(
+            alignment: AlignmentDirectional.bottomStart,
+            child: Icon(Icons.category_outlined, size: 22, color: color),
+          ),
+          PositionedDirectional(
+            top: -2,
+            end: -3,
+            child: Icon(Icons.auto_awesome, size: 13, color: color),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _TutorialStep {
@@ -271,53 +308,70 @@ class _TutorialStepView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              for (final item in step.items) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsetsDirectional.all(16),
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: colorScheme.outlineVariant),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsetsDirectional.all(10),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(
-                          item.icon,
-                          size: 24,
-                          color: colorScheme.onPrimaryContainer,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (item.title != null) ...[
-                              Text(
-                                item.title!,
-                                style: textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
+              if (step.art == _TutorialArt.sync)
+                // Final step: open layout, no square card/box around
+                // the explanation.
+                for (final item in step.items)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 8,
+                    ),
+                    child: Text(
+                      item.body,
+                      textAlign: TextAlign.center,
+                      style: textTheme.bodyLarge,
+                    ),
+                  )
+              else
+                for (final item in step.items) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsetsDirectional.all(16),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: colorScheme.outlineVariant),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsetsDirectional.all(10),
+                          decoration: BoxDecoration(
+                            color: colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child:
+                              item.iconWidget ??
+                              Icon(
+                                item.icon,
+                                size: 24,
+                                color: colorScheme.onPrimaryContainer,
                               ),
-                              const SizedBox(height: 4),
-                            ],
-                            Text(item.body, style: textTheme.bodyLarge),
-                          ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (item.title != null) ...[
+                                Text(
+                                  item.title!,
+                                  style: textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                              ],
+                              Text(item.body, style: textTheme.bodyLarge),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-              ],
+                  const SizedBox(height: 12),
+                ],
             ],
           ),
         ),
@@ -338,6 +392,34 @@ class _TutorialIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
+    if (art == _TutorialArt.sync) {
+      // Open, floating sync visual: soft circle only, no heavy
+      // rectangular box.
+      return SizedBox(
+        width: 220,
+        height: 150,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 132,
+              height: 132,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colorScheme.primaryContainer.withValues(alpha: 0.55),
+              ),
+            ),
+            CustomPaint(
+              size: const Size(220, 150),
+              painter: _TutorialArtPainter(
+                art: art,
+                colorScheme: colorScheme,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
       width: 220,
       height: 150,
@@ -352,18 +434,109 @@ class _TutorialIllustration extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(28),
       ),
-      child: CustomPaint(
-        painter: _TutorialArtPainter(art: art, colorScheme: colorScheme),
+      child: switch (art) {
+        _TutorialArt.gestures || _TutorialArt.shapes =>
+          _AnimatedTutorialArt(art: art),
+        _ => CustomPaint(
+          painter: _TutorialArtPainter(art: art, colorScheme: colorScheme),
+        ),
+      },
+    );
+  }
+}
+
+/// Looping GIF-like animation for the gestures and shapes steps.
+/// The [AnimationController] is created here and disposed with the
+/// widget, so leaving the tutorial never leaks a ticker.
+class _AnimatedTutorialArt extends StatefulWidget {
+  const _AnimatedTutorialArt({required this.art});
+
+  final _TutorialArt art;
+
+  @override
+  State<_AnimatedTutorialArt> createState() => _AnimatedTutorialArtState();
+}
+
+class _AnimatedTutorialArtState extends State<_AnimatedTutorialArt>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.art == _TutorialArt.gestures
+        ? const Duration(milliseconds: 5600)
+        : const Duration(milliseconds: 4600),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = ColorScheme.of(context);
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => CustomPaint(
+        painter: _TutorialArtPainter(
+          art: widget.art,
+          colorScheme: colorScheme,
+          progress: _controller.value,
+        ),
       ),
     );
   }
 }
 
 class _TutorialArtPainter extends CustomPainter {
-  const _TutorialArtPainter({required this.art, required this.colorScheme});
+  const _TutorialArtPainter({
+    required this.art,
+    required this.colorScheme,
+    this.progress = 1,
+  });
 
   final _TutorialArt art;
   final ColorScheme colorScheme;
+
+  /// Loop position 0..1 for the animated steps; 1 = static final pose.
+  final double progress;
+
+  /// The first [fraction] of [path], for drawing strokes progressively.
+  Path _partial(Path path, double fraction) {
+    if (fraction >= 1) return path;
+    if (fraction <= 0) return Path();
+    final result = Path();
+    for (final metric in path.computeMetrics()) {
+      result.addPath(
+        metric.extractPath(0, metric.length * fraction.clamp(0.0, 1.0)),
+        Offset.zero,
+      );
+    }
+    return result;
+  }
+
+  /// Endpoint of the first [fraction] of [path] (the moving fingertip /
+  /// pen tip).
+  Offset _tipAt(Path path, double fraction) {
+    final metric = path.computeMetrics().first;
+    return metric
+        .getTangentForOffset(metric.length * fraction.clamp(0.0, 1.0))!
+        .position;
+  }
+
+  void _dashed(Canvas canvas, Path path, Paint paint) {
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final end = math.min(distance + 7, metric.length);
+        canvas.drawPath(metric.extractPath(distance, end), paint);
+        distance = end + 5;
+      }
+    }
+  }
+
+  double _phase(double t, double start, double end) =>
+      ((t - start) / (end - start)).clamp(0.0, 1.0);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -385,79 +558,223 @@ class _TutorialArtPainter extends CustomPainter {
 
     switch (art) {
       case _TutorialArt.gestures:
-        // A selection loop with a finger dot, crossed by a scratch-out
-        // scribble.
-        final loop = Path()
-          ..moveTo(p(0.18, 0.72).dx, p(0.18, 0.72).dy)
-          ..cubicTo(
-            p(0.14, 0.34).dx,
-            p(0.14, 0.34).dy,
-            p(0.42, 0.18).dx,
-            p(0.42, 0.18).dy,
-            p(0.60, 0.34).dx,
-            p(0.60, 0.34).dy,
-          )
-          ..cubicTo(
-            p(0.76, 0.48).dx,
-            p(0.76, 0.48).dy,
-            p(0.66, 0.78).dx,
-            p(0.66, 0.78).dy,
-            p(0.44, 0.82).dx,
-            p(0.44, 0.82).dy,
-          )
-          ..cubicTo(
-            p(0.28, 0.84).dx,
-            p(0.28, 0.84).dy,
-            p(0.20, 0.82).dx,
-            p(0.20, 0.82).dy,
-            p(0.18, 0.72).dx,
-            p(0.18, 0.72).dy,
-          );
-        canvas.drawPath(loop, ink);
-        canvas.drawCircle(p(0.60, 0.34), 9, fill);
-        final scratch = Path()
+        // Looping demo, two actions back to back:
+        //  1) finger touches and drags a dashed lasso around an ink
+        //     stroke; closing it highlights/selects the stroke.
+        //  2) a zig-zag scratch-out crosses another stroke and both
+        //     fade away before the loop restarts.
+        final t = progress;
+        final inkStroke = Path()
           ..moveTo(p(0.30, 0.62).dx, p(0.30, 0.62).dy)
-          ..lineTo(p(0.78, 0.40).dx, p(0.78, 0.40).dy)
-          ..lineTo(p(0.34, 0.48).dx, p(0.34, 0.48).dy)
-          ..lineTo(p(0.82, 0.58).dx, p(0.82, 0.58).dy);
-        canvas.drawPath(scratch, accent);
-      case _TutorialArt.shapes:
-        // A wobbly freehand circle next to a clean rectangle, with
-        // sparkles.
-        final wobbly = Path();
-        for (var i = 0; i <= 24; i++) {
-          final angle = i / 24 * 2 * math.pi;
-          final wobble = 1 + 0.10 * math.sin(angle * 3);
-          final point = Offset(
-            p(0.34, 0.50).dx + math.cos(angle) * size.width * 0.16 * wobble,
-            p(0.34, 0.50).dy + math.sin(angle) * size.height * 0.30 * wobble,
+          ..cubicTo(
+            p(0.40, 0.38).dx,
+            p(0.40, 0.38).dy,
+            p(0.52, 0.66).dx,
+            p(0.52, 0.66).dy,
+            p(0.62, 0.44).dx,
+            p(0.62, 0.44).dy,
+          )
+          ..cubicTo(
+            p(0.68, 0.34).dx,
+            p(0.68, 0.34).dy,
+            p(0.72, 0.48).dx,
+            p(0.72, 0.48).dy,
+            p(0.74, 0.58).dx,
+            p(0.74, 0.58).dy,
           );
-          if (i == 0) {
-            wobbly.moveTo(point.dx, point.dy);
-          } else {
-            wobbly.lineTo(point.dx, point.dy);
+        if (t < 0.52) {
+          final loop = Path()
+            ..moveTo(p(0.18, 0.74).dx, p(0.18, 0.74).dy)
+            ..cubicTo(
+              p(0.14, 0.34).dx,
+              p(0.14, 0.34).dy,
+              p(0.44, 0.16).dx,
+              p(0.44, 0.16).dy,
+              p(0.64, 0.30).dx,
+              p(0.64, 0.30).dy,
+            )
+            ..cubicTo(
+              p(0.84, 0.44).dx,
+              p(0.84, 0.44).dy,
+              p(0.78, 0.80).dx,
+              p(0.78, 0.80).dy,
+              p(0.50, 0.84).dx,
+              p(0.50, 0.84).dy,
+            )
+            ..cubicTo(
+              p(0.30, 0.86).dx,
+              p(0.30, 0.86).dy,
+              p(0.20, 0.84).dx,
+              p(0.20, 0.84).dy,
+              p(0.18, 0.74).dx,
+              p(0.18, 0.74).dy,
+            );
+          final draw = _phase(t, 0.04, 0.40);
+          final selected = _phase(t, 0.40, 0.46);
+          if (selected > 0) {
+            canvas.drawPath(
+              loop,
+              Paint()..color = colorScheme.primary.withValues(
+                alpha: 0.18 * selected,
+              ),
+            );
           }
+          canvas.drawPath(
+            inkStroke,
+            Paint()
+              ..color = Color.lerp(
+                colorScheme.onPrimaryContainer,
+                colorScheme.primary,
+                selected,
+              )!
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 5 + 2 * selected
+              ..strokeCap = StrokeCap.round,
+          );
+          _dashed(canvas, _partial(loop, draw), accent);
+          if (draw > 0 && draw < 1) {
+            final finger = _tipAt(loop, draw);
+            canvas.drawCircle(
+              finger,
+              11,
+              Paint()
+                ..color = colorScheme.primary.withValues(alpha: 0.30),
+            );
+            canvas.drawCircle(finger, 6, fill);
+          }
+        } else {
+          final scratch = Path()
+            ..moveTo(p(0.24, 0.66).dx, p(0.24, 0.66).dy)
+            ..lineTo(p(0.78, 0.36).dx, p(0.78, 0.36).dy)
+            ..lineTo(p(0.28, 0.46).dx, p(0.28, 0.46).dy)
+            ..lineTo(p(0.80, 0.62).dx, p(0.80, 0.62).dy)
+            ..lineTo(p(0.32, 0.72).dx, p(0.32, 0.72).dy);
+          final draw = _phase(t, 0.56, 0.84);
+          final fade = 1 - _phase(t, 0.86, 0.97);
+          canvas.drawPath(
+            inkStroke,
+            Paint()
+              ..color = colorScheme.onPrimaryContainer.withValues(
+                alpha: fade,
+              )
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 5
+              ..strokeCap = StrokeCap.round,
+          );
+          canvas.drawPath(
+            _partial(scratch, draw),
+            Paint()
+              ..color = colorScheme.primary.withValues(alpha: fade)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 5
+              ..strokeCap = StrokeCap.round
+              ..strokeJoin = StrokeJoin.round,
+          );
         }
-        canvas.drawPath(wobbly, ink);
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromPoints(p(0.58, 0.26), p(0.86, 0.74)),
-            const Radius.circular(10),
-          ),
-          accent,
-        );
-        for (final center in [p(0.52, 0.20), p(0.90, 0.16), p(0.56, 0.84)]) {
-          final sparkle = Path()
-            ..moveTo(center.dx, center.dy - 9)
-            ..lineTo(center.dx + 3, center.dy - 3)
-            ..lineTo(center.dx + 9, center.dy)
-            ..lineTo(center.dx + 3, center.dy + 3)
-            ..lineTo(center.dx, center.dy + 9)
-            ..lineTo(center.dx - 3, center.dy + 3)
-            ..lineTo(center.dx - 9, center.dy)
-            ..lineTo(center.dx - 3, center.dy - 3)
-            ..close();
-          canvas.drawPath(sparkle, fill);
+      case _TutorialArt.shapes:
+        // Looping demo: a wobbly freehand circle is drawn, the pen
+        // holds still at the end (progress ring pulsing at the tip),
+        // then it snaps into a perfect circle.
+        final t = progress;
+        final center = p(0.50, 0.50);
+        final radiusX = size.width * 0.24;
+        final radiusY = size.height * 0.32;
+        Path wobblyCircle(double fraction) {
+          final path = Path();
+          final steps = 48;
+          for (var i = 0; i <= steps; i++) {
+            final angle = -math.pi / 2 + i / steps * 2 * math.pi;
+            final wobble = 1 + 0.11 * math.sin(angle * 3 + 0.7);
+            final point = Offset(
+              center.dx + math.cos(angle) * radiusX * wobble,
+              center.dy + math.sin(angle) * radiusY * wobble,
+            );
+            if (i == 0) {
+              path.moveTo(point.dx, point.dy);
+            } else {
+              path.lineTo(point.dx, point.dy);
+            }
+          }
+          return _partial(path, fraction);
+        }
+
+        final draw = _phase(t, 0.02, 0.42);
+        final hold = _phase(t, 0.42, 0.66);
+        final snapped = t >= 0.66;
+        final fade = 1 - _phase(t, 0.94, 1.0);
+        if (!snapped) {
+          canvas.drawPath(
+            wobblyCircle(draw),
+            Paint()
+              ..color = colorScheme.onPrimaryContainer.withValues(
+                alpha: fade,
+              )
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 5
+              ..strokeCap = StrokeCap.round
+              ..strokeJoin = StrokeJoin.round,
+          );
+          if (draw > 0) {
+            final tip = _tipAt(wobblyCircle(1), draw);
+            canvas.drawCircle(tip, 5, fill);
+            if (hold > 0) {
+              // Hold-to-snap wait indicator: progress ring filling
+              // around the still pen tip.
+              canvas.drawCircle(
+                tip,
+                13,
+                Paint()
+                  ..color = colorScheme.primary.withValues(alpha: 0.25)
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 3,
+              );
+              canvas.drawArc(
+                Rect.fromCircle(center: tip, radius: 13),
+                -math.pi / 2,
+                hold * 2 * math.pi,
+                false,
+                Paint()
+                  ..color = colorScheme.primary
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 3.5
+                  ..strokeCap = StrokeCap.round,
+              );
+            }
+          }
+        } else {
+          final pop = 1 + 0.05 * (1 - _phase(t, 0.66, 0.76));
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: center,
+              width: radiusX * 2 * pop,
+              height: radiusY * 2 * pop,
+            ),
+            Paint()
+              ..color = colorScheme.primary.withValues(alpha: fade)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 5,
+          );
+          for (final sparkleCenter in [
+            p(0.16, 0.18),
+            p(0.86, 0.14),
+            p(0.82, 0.86),
+          ]) {
+            final sparkle = Path()
+              ..moveTo(sparkleCenter.dx, sparkleCenter.dy - 9)
+              ..lineTo(sparkleCenter.dx + 3, sparkleCenter.dy - 3)
+              ..lineTo(sparkleCenter.dx + 9, sparkleCenter.dy)
+              ..lineTo(sparkleCenter.dx + 3, sparkleCenter.dy + 3)
+              ..lineTo(sparkleCenter.dx, sparkleCenter.dy + 9)
+              ..lineTo(sparkleCenter.dx - 3, sparkleCenter.dy + 3)
+              ..lineTo(sparkleCenter.dx - 9, sparkleCenter.dy)
+              ..lineTo(sparkleCenter.dx - 3, sparkleCenter.dy - 3)
+              ..close();
+            canvas.drawPath(
+              sparkle,
+              Paint()
+                ..color = colorScheme.primary.withValues(alpha: fade),
+            );
+          }
         }
       case _TutorialArt.customize:
         // Three sliders with knobs at different positions.
@@ -520,5 +837,7 @@ class _TutorialArtPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TutorialArtPainter oldDelegate) =>
-      art != oldDelegate.art || colorScheme != oldDelegate.colorScheme;
+      art != oldDelegate.art ||
+      colorScheme != oldDelegate.colorScheme ||
+      progress != oldDelegate.progress;
 }

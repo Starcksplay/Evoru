@@ -124,7 +124,8 @@ class RecolorPen extends Tool {
     final toRecolor = <EditableShape>{...touched};
     for (final shape in touched) {
       final link = shape.linkId;
-      if (link == null) continue;
+      // Arrow pieces recolor together; a table piece recolors alone.
+      if (link == null || link.startsWith('table_')) continue;
       for (final other in shapes) {
         if (other.linkId == link) toRecolor.add(other);
       }

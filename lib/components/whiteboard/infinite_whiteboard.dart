@@ -1633,12 +1633,23 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           (s) => s.id == id,
           orElse: () => _shapesController.selectedShape!,
         );
+        final mainOp = ModifyShapeOp(
+          shapeId: id,
+          beforeJson: bJson,
+          afterJson: delta?.afterJson ?? currentShape.toJson(),
+        );
         _history.record(
-          ModifyShapeOp(
-            shapeId: id,
-            beforeJson: bJson,
-            afterJson: delta?.afterJson ?? currentShape.toJson(),
-          ),
+          (delta?.extraEdits.isEmpty ?? true)
+              ? mainOp
+              : CompositeOp([
+                  mainOp,
+                  for (final e in delta!.extraEdits)
+                    ModifyShapeOp(
+                      shapeId: e.id,
+                      beforeJson: e.beforeJson,
+                      afterJson: e.afterJson,
+                    ),
+                ]),
         );
         _dirty = true;
         _scheduleAutosave();

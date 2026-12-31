@@ -408,13 +408,13 @@ class InfiniteWhiteboardDryPainter extends CustomPainter {
     final editing = isEditingShape?.call() ?? false;
     final draggedShape =
         editing ? editableShapesController.selectedShape : null;
-    final draggedPartner = draggedShape == null
-        ? null
-        : editableShapesController.partnerOf(draggedShape);
+    final draggedGroup = draggedShape == null
+        ? const <EditableShape>[]
+        : editableShapesController.dragGroupOf(draggedShape);
     final visibleShapes = InfiniteWhiteboardCulling.cullShapes(
       editableShapesController.shapes,
       visibleWorld,
-    ).where((s) => s != draggedShape && s != draggedPartner).toList();
+    ).where((s) => !draggedGroup.contains(s)).toList();
 
     if (visibleOverflow.isNotEmpty || visibleShapes.isNotEmpty) {
       canvas.save();

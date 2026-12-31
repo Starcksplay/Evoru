@@ -1237,6 +1237,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         createPage(historic.pageIndex);
         final page = coreInfo.pages[historic.pageIndex];
         page.editableShapesController.replaceFromJson(historic.beforeJson);
+        for (final (before, _) in historic.extraEdits) {
+          page.editableShapesController.replaceFromJson(before);
+        }
         page.redrawStrokes();
 
       case (final HistoricRotateSelection historic):
@@ -2328,6 +2331,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             pageIndex: _editableShapePageIndex ?? dragPageIndex!,
             beforeJson: delta.beforeJson,
             afterJson: delta.afterJson,
+            extraEdits: [
+              for (final e in delta.extraEdits)
+                (e.beforeJson, e.afterJson),
+            ],
           ),
         );
         autosaveAfterDelay();
