@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_circle_stroke.dart';
 import 'package:saber/components/canvas/_rectangle_stroke.dart';
 import 'package:saber/components/canvas/_stroke.dart';
+import 'package:saber/components/canvas/editable_shapes.dart';
 import 'package:saber/data/tools/_tool.dart';
 import 'package:sbn/change.dart';
 import 'package:sbn/tool_id.dart';
@@ -29,6 +30,7 @@ class RecolorPen extends Tool {
   double get size => defaultRadius;
 
   final Map<Stroke, Change<Color>> _pendingChanges = {};
+  final Map<EditableShape, Change<Color>> _pendingShapeChanges = {};
 
   @override
   ToolId get toolId => ToolId.fountainPen;
@@ -43,54 +45,210 @@ class RecolorPen extends Tool {
     List<Stroke> strokes, {
     Offset? previousPosition,
     double? radiusOverride,
+    List<EditableShape> shapes = const [],
   }) {
-    final radius = radiusOverride ?? size;
-    final from = previousPosition ?? position;
+    if (!position.dx.isFinite || !position.dy.isFinite) return false;
+    final radius = (radiusOverride ?? size).isFinite
+        ? math.max(0.0, radiusOverride ?? size)
+        : size;
+    final from = previousPosition != null &&
+            previousPosition.dx.isFinite &&
+            previousPosition.dy.isFinite
+        ? previousPosition
+        : position;
     final segBounds = Rect.fromPoints(from, position).inflate(radius + 2.0);
     bool anyChanged = false;
 
     for (final stroke in strokes) {
       if (stroke.color == color) continue;
-
-      final halfStroke = stroke.options.size * 0.5;
-      if (!segBounds.overlaps(stroke.fastBounds.inflate(halfStroke))) {
-        continue;
-      }
-
-      final effectiveRadius = radius + stroke.options.size * 0.35;
-      if (_strokeTouchedBySegment(stroke, from, position, effectiveRadius)) {
-        final existing = _pendingChanges[stroke];
-        if (existing == null) {
-          _pendingChanges[stroke] = Change<Color>(
-            previous: stroke.color,
-            current: color,
-          );
-        } else {
-          _pendingChanges[stroke] = Change<Color>(
-            previous: existing.previous,
-            current: color,
-          );
+      try {
+        final halfStroke = stroke.options.size * 0.5;
+        if (!segBounds.overlaps(stroke.fastBounds.inflate(halfStroke))) {
+          continue;
         }
-        stroke.color = color;
-        anyChanged = true;
+        final effectiveRadius = radius + stroke.options.size * 0.35;
+        if (_strokeTouchedBySegment(stroke, from, position, effectiveRadius)) {
+          final existing = _pendingChanges[stroke];
+          _pendingChanges[stroke] = Change<Color>(
+            previous: existing?.previous ?? stroke.color,
+            current: color,
+          );
+          stroke.color = color;
+          anyChanged = true;
+        }
+      } catch (_) {
+        // One malformed stroke must never trap the whole drag.
+        continue;
       }
     }
 
+    if (shapes.isNotEmpty) {
+      anyChanged = _recolorShapesAt(from, position, segBounds, radius, shapes) ||
+          anyChanged;
+    }
     return anyChanged;
+  }
+
+  /// Recolors every [EditableShape] touched by the brush segment.
+  /// Touching one piece of a linked two-piece arrow recolors both
+  /// pieces, even when the touched piece already has the target color.
+  bool _recolorShapesAt(
+    Offset from,
+    Offset to,
+    Rect segBounds,
+    double radius,
+    List<EditableShape> shapes,
+  ) {
+    final touched = <EditableShape>{};
+    for (final shape in shapes) {
+      try {
+        final tolerance = radius + shape.strokeWidth * 0.5;
+        final bounds = shape.bounds;
+        if (bounds.left.isFinite &&
+            bounds.top.isFinite &&
+            bounds.right.isFinite &&
+            bounds.bottom.isFinite &&
+            !segBounds.inflate(tolerance).overlaps(bounds)) {
+          continue;
+        }
+        if (_shapeTouchedBySegment(shape, from, to, tolerance)) {
+          touched.add(shape);
+        }
+      } catch (_) {
+        continue;
+      }
+    }
+    if (touched.isEmpty) return false;
+
+    // Expand to linked partners (shaft <-> chevron head).
+    final toRecolor = <EditableShape>{...touched};
+    for (final shape in touched) {
+      final link = shape.linkId;
+      if (link == null) continue;
+      for (final other in shapes) {
+        if (other.linkId == link) toRecolor.add(other);
+      }
+    }
+
+    var anyChanged = false;
+    for (final shape in toRecolor) {
+      if (shape.color == color) continue;
+      final existing = _pendingShapeChanges[shape];
+      _pendingShapeChanges[shape] = Change<Color>(
+        previous: existing?.previous ?? shape.color,
+        current: color,
+      );
+      shape.color = color;
+      anyChanged = true;
+    }
+    return anyChanged;
+  }
+
+  static bool _shapeTouchedBySegment(
+    EditableShape shape,
+    Offset from,
+    Offset to,
+    double tolerance,
+  ) {
+    bool polylineTouched(List<Offset> points, {bool closed = false}) {
+      if (points.isEmpty) return false;
+      if (points.length == 1) {
+        return _distPointToSegment(points.first, from, to) <= tolerance;
+      }
+      for (var i = 1; i < points.length; i++) {
+        if (_distSegmentToSegment(points[i - 1], points[i], from, to) <=
+            tolerance) {
+          return true;
+        }
+      }
+      return closed &&
+          _distSegmentToSegment(points.last, points.first, from, to) <=
+              tolerance;
+    }
+
+    if (shape is EditableArrow) {
+      // snapSegments only carries the shaft; the wings must paint too.
+      final (wing1, wing2) = shape.wings;
+      return _distSegmentToSegment(shape.start, shape.end, from, to) <=
+              tolerance ||
+          _distSegmentToSegment(wing1, shape.end, from, to) <= tolerance ||
+          _distSegmentToSegment(shape.end, wing2, from, to) <= tolerance;
+    }
+    final segments = shape.snapSegments;
+    if (segments.isNotEmpty) {
+      for (final (a, b) in segments) {
+        if (_distSegmentToSegment(a, b, from, to) <= tolerance) return true;
+      }
+      return false;
+    }
+    if (shape is EditableCurveShape) {
+      return polylineTouched(shape.samplePoints());
+    }
+    if (shape is EditableDelimiter) {
+      return polylineTouched(shape.samplePoints());
+    }
+    if (shape is EditableOval) {
+      return polylineTouched(
+        shape.samplePerimeterPoints(segments: 72),
+        closed: true,
+      );
+    }
+    // Fallback: sample the brush segment against the shape's own
+    // point hit-test (step well under the tolerance so a fast drag
+    // cannot jump over the shape).
+    final distance = (to - from).distance;
+    final step = math.max(1.0, tolerance * 0.75);
+    final steps = math.min(256, math.max(1, (distance / step).ceil()));
+    for (var i = 0; i <= steps; i++) {
+      final point = Offset.lerp(from, to, i / steps)!;
+      if (shape.hitTestBody(point, tolerance)) return true;
+    }
+    return false;
   }
 
   /// Finalizes the current drag and returns the grouped color changes
   /// (`{stroke: Change(previous, current)}`) for a single History action.
-  Map<Stroke, Change<Color>> onDragEnd() {
-    final result = <Stroke, Change<Color>>{};
+  /// Finalizes the drag for strokes AND shapes in one grouped change.
+  /// Hosts should prefer this over [onDragEnd] so shape recolors are
+  /// recorded in the same single Undo/Redo step.
+  ({
+    Map<Stroke, Change<Color>> strokes,
+    Map<EditableShape, Change<Color>> shapes,
+  }) finishDrag() {
+    final strokeResult = <Stroke, Change<Color>>{
+      for (final entry in _pendingChanges.entries)
+        if (entry.value.previous != entry.value.current)
+          entry.key: entry.value,
+    };
+    final shapeResult = <EditableShape, Change<Color>>{
+      for (final entry in _pendingShapeChanges.entries)
+        if (entry.value.previous != entry.value.current)
+          entry.key: entry.value,
+    };
+    _pendingChanges.clear();
+    _pendingShapeChanges.clear();
+    return (strokes: strokeResult, shapes: shapeResult);
+  }
+
+  Map<Stroke, Change<Color>> onDragEnd() => finishDrag().strokes;
+
+  /// Aborts the drag, restoring every live-recolored stroke/shape to
+  /// its pre-drag color and clearing all pending state. Used on
+  /// pointer cancel / tool switch / exception so pending changes can
+  /// never leak into the next gesture.
+  void cancelDrag() {
     for (final entry in _pendingChanges.entries) {
-      if (entry.value.previous != entry.value.current) {
-        result[entry.key] = entry.value;
-      }
+      entry.key.color = entry.value.previous;
+    }
+    for (final entry in _pendingShapeChanges.entries) {
+      entry.key.color = entry.value.previous;
     }
     _pendingChanges.clear();
-    return result;
+    _pendingShapeChanges.clear();
   }
+
+  bool get hasPendingChanges =>
+      _pendingChanges.isNotEmpty || _pendingShapeChanges.isNotEmpty;
 
   static bool _strokeTouchedBySegment(
     Stroke stroke,

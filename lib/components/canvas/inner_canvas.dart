@@ -221,24 +221,30 @@ class _InnerCanvasState extends State<InnerCanvas> {
             ),
           ),
           Positioned.fill(
-            child: RepaintBoundary(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: EditableShapesPainter(
-                    repaint: Listenable.merge([
-                      page.editableShapesController.repaint,
-                      if (widget.redrawPageListenable != null)
-                        widget.redrawPageListenable!,
-                    ]),
-                    controller: page.editableShapesController,
-                    currentScale: widget.currentScale,
+            // A4 only: shapes are clipped to the page so a huge or
+            // off-page shape can never paint over neighbouring pages
+            // or the toolbar. The infinite whiteboard has no page
+            // rect and is not clipped this way.
+            child: ClipRect(
+              child: RepaintBoundary(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                      painter: EditableShapesPainter(
+                        repaint: Listenable.merge([
+                          page.editableShapesController.repaint,
+                          if (widget.redrawPageListenable != null)
+                            widget.redrawPageListenable!,
+                        ]),
+                        controller: page.editableShapesController,
+                        currentScale: widget.currentScale,
+                      ),
+                      isComplex: true,
+                      willChange: true,
+                    ),
                   ),
-                  isComplex: true,
-                  willChange: true,
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

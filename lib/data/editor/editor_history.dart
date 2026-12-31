@@ -272,15 +272,19 @@ class const HistoricQuillReverseChange({
       .new(pageIndex: pageIndex, quillChange: quillChange);
 }
 
-/// Some strokes' colors were changed.
+/// Some strokes' and/or editable shapes' colors were changed.
 class const HistoricColorChange({
   required final int pageIndex,
   required final Map<Stroke, Change<Color>> colorChanges,
+  final Map<EditableShape, Change<Color>> shapeColorChanges = const {},
 }) extends Historic {
   @override
   HistoricColorChange reverse() => .new(
     pageIndex: pageIndex,
     colorChanges: colorChanges.map(
+      (key, value) => MapEntry(key, value.reverse()),
+    ),
+    shapeColorChanges: shapeColorChanges.map(
       (key, value) => MapEntry(key, value.reverse()),
     ),
   );

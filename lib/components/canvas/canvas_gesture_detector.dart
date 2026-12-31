@@ -29,6 +29,7 @@ class CanvasGestureDetector extends StatefulWidget {
     required this.onDrawEnd,
     this.onQuickTap,
     this.onStylusTap,
+    this.fingerLassoAllowed,
     this.onFingerLassoStart,
     this.onFingerLassoUpdate,
     this.onFingerLassoEnd,
@@ -59,6 +60,12 @@ class CanvasGestureDetector extends StatefulWidget {
   final ValueChanged<ScaleEndDetails> onDrawEnd;
   final ValueChanged<Offset>? onQuickTap;
   final ValueChanged<Offset>? onStylusTap;
+
+  /// Extra gate for tap+drag finger lasso, on top of the user pref.
+  /// The editor disables it while finger drawing is on or while the
+  /// eraser/recolor pen is active: a finger scribble must draw/erase,
+  /// never turn into a temporary lasso that steals the tool.
+  final bool Function()? fingerLassoAllowed;
   final void Function(Offset startGlobalPos, Offset currentGlobalPos)?
       onFingerLassoStart;
   final ValueChanged<Offset>? onFingerLassoUpdate;
@@ -458,7 +465,41 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   bool get isFingerLassoActive => _fingerLassoActive;
   Matrix4? _preSecondTapTransform;
 
+  bool get _fingerLassoEnabled =>
+      stows.evoruFingerTapDragLassoEnabled.value &&
+      (widget.fingerLassoAllowed?.call() ??
+          !stows.editorFingerDrawing.value);
+
+  /// Hard reset used on tool switches: the active flag can never stay
+  /// stuck on (which would disable pan and every draw gesture).
+  void resetFingerLasso() {
+    _fingerLassoDetector.reset();
+    _preSecondTapTransform = null;
+    if (_fingerLassoActive) {
+      if (mounted) {
+        setState(() => _fingerLassoActive = false);
+      } else {
+        _fingerLassoActive = false;
+      }
+    }
+  }
+
   void _handleFingerLassoAction(FingerLassoAction action) {
+    try {
+      _handleFingerLassoActionImpl(action);
+    } catch (_) {
+      // Never let a lasso callback wedge pan/draw for later gestures.
+      final wasActive = _fingerLassoActive;
+      resetFingerLasso();
+      if (wasActive) {
+        try {
+          widget.onFingerLassoCancel?.call();
+        } catch (_) {}
+      }
+    }
+  }
+
+  void _handleFingerLassoActionImpl(FingerLassoAction action) {
     switch (action.type) {
       case FingerLassoActionType.none:
         return;
@@ -525,7 +566,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     final isStylus =
         event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus;
-    final fingerLassoEnabled = stows.evoruFingerTapDragLassoEnabled.value;
+    final fingerLassoEnabled = _fingerLassoEnabled;
 
     if (event is PointerDownEvent) {
       if (isStylus) {
@@ -545,14 +586,14 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
         }
         _touchCount++;
       }
-      if (fingerLassoEnabled) {
+      {
         final action = _fingerLassoDetector.onPointerDown(
           pointerId: event.pointer,
           kind: event.kind,
           position: event.position,
           timestampMs: nowMs,
           screenSize: MediaQuery.sizeOf(context),
-          enabled: true,
+          enabled: fingerLassoEnabled,
           isTextEditing: widget.isTextEditing(),
         );
         if (_fingerLassoDetector.isAwaitingSecondDrag) {
@@ -573,13 +614,13 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
         _pointerExceededTapSlop = false;
       }
     } else if (event is PointerMoveEvent) {
-      if (fingerLassoEnabled) {
+      {
         final action = _fingerLassoDetector.onPointerMove(
           pointerId: event.pointer,
           kind: event.kind,
           position: event.position,
           timestampMs: nowMs,
-          enabled: true,
+          enabled: fingerLassoEnabled,
           isTextEditing: widget.isTextEditing(),
         );
         _handleFingerLassoAction(action);
@@ -673,16 +714,26 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       StylusPalmGuard.stylusUp(event.pointer);
     }
     final wasFingerLassoActive = _fingerLassoActive;
-    if (stows.evoruFingerTapDragLassoEnabled.value) {
+    {
+      // Always run, even if the pref/tool changed mid-gesture: this is
+      // what clears _fingerLassoActive on pointer-up.
       final action = _fingerLassoDetector.onPointerUp(
         pointerId: event.pointer,
         kind: event.kind,
         position: event.position,
         timestampMs: nowMs,
-        enabled: true,
+        enabled: _fingerLassoEnabled,
         isTextEditing: widget.isTextEditing(),
       );
       _handleFingerLassoAction(action);
+      if (wasFingerLassoActive && !_fingerLassoDetector.isLassoActive) {
+        // Belt and braces against any detector/flag desync.
+        if (_fingerLassoActive && mounted) {
+          setState(() => _fingerLassoActive = false);
+        } else {
+          _fingerLassoActive = false;
+        }
+      }
     }
     final isStylus =
         event.kind == PointerDeviceKind.stylus ||
@@ -726,13 +777,23 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
         event.kind == PointerDeviceKind.invertedStylus) {
       StylusPalmGuard.stylusUp(event.pointer);
     }
-    if (stows.evoruFingerTapDragLassoEnabled.value) {
+    {
       final action = _fingerLassoDetector.onPointerCancel(
         pointerId: event.pointer,
         kind: event.kind,
         timestampMs: DateTime.now().millisecondsSinceEpoch,
       );
       _handleFingerLassoAction(action);
+      if (!_fingerLassoDetector.isLassoActive && _fingerLassoActive) {
+        if (mounted) {
+          setState(() => _fingerLassoActive = false);
+        } else {
+          _fingerLassoActive = false;
+        }
+        try {
+          widget.onFingerLassoCancel?.call();
+        } catch (_) {}
+      }
     }
     if (event.pointer == _stylusDownPointerId) {
       _stylusDownPointerId = null;

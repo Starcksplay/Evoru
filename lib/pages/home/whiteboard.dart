@@ -273,7 +273,10 @@ class _WhiteboardState extends State<Whiteboard> {
               const SizedBox(width: 6),
               Expanded(
                 child: Align(
-                  alignment: Alignment.centerRight,
+                  // End edge: right in LTR, left in RTL, so the actions
+                  // stay opposite the mode selector (start) instead of
+                  // clustering against it in RTL.
+                  alignment: AlignmentDirectional.centerEnd,
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(

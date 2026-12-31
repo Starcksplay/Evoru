@@ -256,6 +256,51 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     }
   }
 
+  /// Global safety net: no transient gesture flag may ever stay stuck
+  /// after a pointer up/cancel, an exception, or a tool switch. A stuck
+  /// _editingEditableShape/_rotatingSelection/_resizingSelection/
+  /// _isDrawingStroke (or a stale Pen.currentStroke/dragPageIndex) made
+  /// every later gesture a no-op: no drawing, no erasing, no tool use.
+  void _resetTransientGestureFlags() {
+    _cancelHoldToSnap();
+    _isDrawingStroke = false;
+    if (_editingEditableShape) {
+      final pageIdx = _editableShapePageIndex;
+      if (pageIdx != null && pageIdx >= 0 && pageIdx < coreInfo.pages.length) {
+        try {
+          coreInfo.pages[pageIdx].editableShapesController.onPointerUp();
+        } catch (_) {}
+      }
+    }
+    _editingEditableShape = false;
+    _editableShapePageIndex = null;
+    _rotatingSelection = false;
+    Select.currentSelect.isRotatingSelection = false;
+    _resizingSelection = false;
+    _rotatePivot = null;
+    _rotateAppliedAngle = 0;
+    _resizeFixedCorner = null;
+    _resizeLastBounds = null;
+    _resizeOrigBounds = null;
+    _resizeOrigShapeJsons = const [];
+    _stretchingLine = null;
+    _stretchingEndIndex = -1;
+    _stretchAnchorEnd = null;
+    _stretchOrigStart = null;
+    _stretchOrigEnd = null;
+    dragPageIndex = null;
+    Pen.currentStroke = null;
+    LaserPointer.isDrawing = false;
+    if (currentTool is RecolorPen) {
+      (currentTool as RecolorPen).cancelDrag();
+    }
+    if (currentTool is Eraser) {
+      final eraser = currentTool as Eraser;
+      eraser.onDragEnd();
+      eraser.onPreciseDragEnd();
+    }
+  }
+
   void _restoreToolAfterFingerLasso() {
     final prev = _toolBeforeFingerLasso;
     _toolBeforeFingerLasso = null;
@@ -267,6 +312,19 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   void _onFingerLassoStart(Offset startGlobalPos, Offset currentGlobalPos) {
+    try {
+      _onFingerLassoStartImpl(startGlobalPos, currentGlobalPos);
+    } catch (e, st) {
+      log.warning('Finger lasso start failed; resetting gesture state', e, st);
+      _fingerLassoPageIndex = null;
+      Select.currentSelect.unselect();
+      _restoreToolAfterFingerLasso();
+      _resetTransientGestureFlags();
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _onFingerLassoStartImpl(Offset startGlobalPos, Offset currentGlobalPos) {
     if (coreInfo.readOnly) return;
     final pageIdx =
         onWhichPageIsFocalPoint(startGlobalPos) ??
@@ -276,9 +334,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     if (page.renderBox == null) return;
 
     HapticFeedback.selectionClick();
-    if (Pen.currentStroke != null) {
-      Pen.currentStroke = null;
-    }
+    Pen.currentStroke = null;
+    _isDrawingStroke = false;
     if (currentTool is! Select) {
       _toolBeforeFingerLasso ??= currentTool;
       currentTool = Select.currentSelect;
@@ -295,46 +352,66 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   void _onFingerLassoUpdate(Offset currentGlobalPos) {
-    final pageIdx = _fingerLassoPageIndex;
-    if (pageIdx == null || pageIdx >= coreInfo.pages.length) return;
-    final page = coreInfo.pages[pageIdx];
-    if (page.renderBox == null) return;
-    final localPos = page.renderBox!.globalToLocal(currentGlobalPos);
-    Select.currentSelect.onDragUpdate(localPos);
-    _schedulePageRedraw(page);
+    try {
+      final pageIdx = _fingerLassoPageIndex;
+      if (pageIdx == null || pageIdx >= coreInfo.pages.length) return;
+      final page = coreInfo.pages[pageIdx];
+      if (page.renderBox == null) return;
+      final localPos = page.renderBox!.globalToLocal(currentGlobalPos);
+      Select.currentSelect.onDragUpdate(localPos);
+      _schedulePageRedraw(page);
+    } catch (e, st) {
+      log.warning('Finger lasso update failed; cancelling lasso', e, st);
+      _onFingerLassoCancel();
+    }
   }
 
   void _onFingerLassoEnd(Offset endGlobalPos) {
     final pageIdx = _fingerLassoPageIndex;
     _fingerLassoPageIndex = null;
-    if (pageIdx == null || pageIdx >= coreInfo.pages.length) return;
-    final page = coreInfo.pages[pageIdx];
-    if (page.renderBox != null) {
-      final localPos = page.renderBox!.globalToLocal(endGlobalPos);
-      Select.currentSelect.onDragUpdate(localPos);
-    }
-    Select.currentSelect.onDragEnd(
-      page.strokes,
-      page.images,
-      page.editableShapesController,
-    );
-    if (Select.currentSelect.selectResult.isEmpty) {
+    try {
+      if (pageIdx == null || pageIdx >= coreInfo.pages.length) return;
+      final page = coreInfo.pages[pageIdx];
+      if (page.renderBox != null) {
+        final localPos = page.renderBox!.globalToLocal(endGlobalPos);
+        Select.currentSelect.onDragUpdate(localPos);
+      }
+      Select.currentSelect.onDragEnd(
+        page.strokes,
+        page.images,
+        page.editableShapesController,
+      );
+      page.redrawStrokes();
+    } catch (e, st) {
+      log.warning('Finger lasso end failed; resetting gesture state', e, st);
       Select.currentSelect.unselect();
-      _restoreToolAfterFingerLasso();
+    } finally {
+      // Empty selection, missing page, or exception: the temporary
+      // Select tool must never stay stuck after a finger scribble.
+      if (Select.currentSelect.selectResult.isEmpty) {
+        Select.currentSelect.unselect();
+        _restoreToolAfterFingerLasso();
+      }
+      _isDrawingStroke = false;
+      Pen.currentStroke = null;
+      if (mounted) setState(() {});
     }
-    page.redrawStrokes();
-    if (mounted) setState(() {});
   }
 
   void _onFingerLassoCancel() {
     final pageIdx = _fingerLassoPageIndex;
     _fingerLassoPageIndex = null;
-    Select.currentSelect.unselect();
-    _restoreToolAfterFingerLasso();
-    if (pageIdx != null && pageIdx < coreInfo.pages.length) {
-      coreInfo.pages[pageIdx].redrawStrokes();
+    try {
+      Select.currentSelect.unselect();
+      if (pageIdx != null && pageIdx < coreInfo.pages.length) {
+        coreInfo.pages[pageIdx].redrawStrokes();
+      }
+    } finally {
+      _restoreToolAfterFingerLasso();
+      _isDrawingStroke = false;
+      Pen.currentStroke = null;
+      if (mounted) setState(() {});
     }
-    if (mounted) setState(() {});
   }
 
   // Interactive line endpoint stretching & shape corner resizing in Select tool
@@ -350,6 +427,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   double _rotateStartAngle = 0;
   double _rotateAppliedAngle = 0;
   Offset? _resizeFixedCorner;
+  // Pointer-to-content-corner offset captured when a (padded) corner
+  // handle is grabbed, so resizing does not jump by the padding.
+  Offset _resizeGrabOffset = Offset.zero;
   Rect? _resizeLastBounds;
   Rect? _resizeOrigBounds;
   List<Map<String, dynamic>> _resizeOrigShapeJsons = const [];
@@ -620,7 +700,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         _transformationController.value.approxScale,
       );
       shape = connectedShape;
-      final added = controller.addShape(shape);
+      final added = controller.addShape(
+        shape,
+        clampToPageRect: Offset.zero & page.size,
+      );
       if (removedParabola != null) {
         history.recordChange(
           HistoricShapeDelete(
@@ -893,6 +976,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   void undo([Historic? historic]) {
+    // Set when undoing/redoing a rotation that matches the active
+    // selection: that selection stays open (with its outline rebuilt
+    // as a clean axis-aligned box) instead of being dropped below.
+    var keepSelectionAfterUndo = false;
     if (historic == null) {
       if (!history.canUndo) return;
 
@@ -1057,9 +1144,14 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         for (final entry in historic.colorChanges.entries) {
           entry.key.color = entry.value.previous;
         }
+        for (final entry in historic.shapeColorChanges.entries) {
+          entry.key.color = entry.value.previous;
+        }
         if (historic.pageIndex >= 0 &&
             historic.pageIndex < coreInfo.pages.length) {
-          coreInfo.pages[historic.pageIndex].redrawStrokes();
+          final page = coreInfo.pages[historic.pageIndex];
+          page.editableShapesController.repaint.notify();
+          page.redrawStrokes();
         }
 
       case (final HistoricBackgroundPatternChange historic):
@@ -1135,14 +1227,17 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           strokes: historic.strokes,
           images: historic.images,
           shapes: historic.shapes,
-          path: matchesActiveSelection
-              ? currentSel.selectResult.path
-              : Path(),
+          path: Path(),
           pageIndexStart: historic.pageIndex,
         );
         Select.applyRotation(result, historic.pivot, -historic.angleRad);
         if (matchesActiveSelection) {
-          currentSel.selectResult.path = result.path;
+          // Never leave the rotated-diamond outline behind: rebuild
+          // the clean axis-aligned box around the un-rotated content
+          // and keep the selection (and its handles) alive.
+          Select.rebuildSelectionPath(currentSel.selectResult,
+              _transformationController.value.approxScale);
+          keepSelectionAfterUndo = true;
         }
         page.redrawStrokes();
 
@@ -1172,7 +1267,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         _applyClearBoard(historic, restore: !historic.reversed);
     }
 
-    if (historic is! HistoricMove) {
+    if (historic is! HistoricMove && !keepSelectionAfterUndo) {
       Select.currentSelect.unselect();
     }
 
@@ -1212,6 +1307,19 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   PointerDeviceKind? currentPointerKind;
   double? currentPressure;
   bool isDrawGesture(ScaleStartDetails details) {
+    try {
+      return _isDrawGestureImpl(details);
+    } catch (e, st) {
+      // A throw here wedges the scale recognizer for every later
+      // gesture; fail closed to pan/zoom with clean flags instead.
+      log.warning('isDrawGesture failed; resetting gesture state', e, st);
+      _resetTransientGestureFlags();
+      lastSeenPointerCount = 0;
+      return false;
+    }
+  }
+
+  bool _isDrawGestureImpl(ScaleStartDetails details) {
     StylusPalmGuard.drawingToolActive =
         currentTool is Pen || currentTool is Eraser || currentTool is RecolorPen;
     if (coreInfo.readOnly) return false;
@@ -1260,6 +1368,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       if (isStylus && currentTool is! Select) {
         activeSelect.unselect();
         setState(() {});
+      } else if (currentTool is Eraser || currentTool is RecolorPen) {
+        // Explicitly chosen eraser/recolor always acts, even inside an
+        // open selection left behind by a finger scribble/lasso.
+        activeSelect.unselect();
+        setState(() {});
       } else {
         final selPage = coreInfo.pages[pageIdx];
         final localPos = selPage.renderBox!.globalToLocal(details.focalPoint);
@@ -1283,18 +1396,21 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           }
         }
         if (!hitSelection && activeSelect.isResizeMode) {
-          final bounds = Select.computeSelectionBounds(activeSelect.selectResult);
-          if (!bounds.isEmpty) {
-            final rotPos = Select.rotationHandlePosition(bounds, scale,
-                aboveWouldClip: bounds.top - 30.0 / scale < 0);
+          // Handles live on the padded selection box (same box the
+          // painter draws), not on the raw content bounds.
+          final box = Select.selectionBox(activeSelect.selectResult, scale);
+          if (!box.isEmpty) {
+            final rotPos = Select.rotationHandlePosition(box, scale,
+                aboveWouldClip:
+                    Select.rotationHandleAboveWouldClip(box, scale));
             if ((localPos - rotPos).distance <= handleHitRadius) {
               hitSelection = true;
             }
             for (final corner in [
-              bounds.topLeft,
-              bounds.topRight,
-              bounds.bottomRight,
-              bounds.bottomLeft,
+              box.topLeft,
+              box.topRight,
+              box.bottomRight,
+              box.bottomLeft,
             ]) {
               if ((localPos - corner).distance <= handleHitRadius * 0.95) {
                 hitSelection = true;
@@ -1342,7 +1458,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
     if (!stows.editorFingerDrawing.value &&
         !isStylus &&
-        currentPressure == null) {
+        currentPressure == null &&
+        currentTool is! Eraser &&
+        currentTool is! RecolorPen) {
+      // Finger drawing off only blocks finger ink. Eraser/RecolorPen
+      // were chosen explicitly in the toolbar, so a finger must always
+      // be able to erase/recolor (also after a finger scribble).
       log.fine('Non-stylus found, rejected stroke');
       return false;
     }
@@ -1354,6 +1475,27 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   static const changePageThreshold = 50.0;
 
   void onDrawStart(ScaleStartDetails details) {
+    try {
+      _onDrawStartImpl(details);
+    } catch (e, st) {
+      log.warning('onDrawStart failed; resetting gesture state', e, st);
+      if (currentTool is RecolorPen) {
+        (currentTool as RecolorPen).cancelDrag();
+      }
+      _erasedEditableShapes.clear();
+      _resetTransientGestureFlags();
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _onDrawStartImpl(ScaleStartDetails details) {
+    if (dragPageIndex == null ||
+        dragPageIndex! < 0 ||
+        dragPageIndex! >= coreInfo.pages.length ||
+        coreInfo.pages[dragPageIndex!].renderBox == null) {
+      _resetTransientGestureFlags();
+      return;
+    }
     _isDrawingStroke = true;
     _lenovoStylusController?.onStrokeStarted();
     _lastStylusActivityTime = DateTime.now();
@@ -1452,9 +1594,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       _stretchOrigEnd = null;
       _resizingSelection = false;
       _rotatingSelection = false;
+      select.isRotatingSelection = false;
       _rotatePivot = null;
       _rotateAppliedAngle = 0;
       _resizeFixedCorner = null;
+      _resizeGrabOffset = Offset.zero;
       _resizeLastBounds = null;
       _resizeOrigBounds = null;
       _resizeOrigShapeJsons = const [];
@@ -1467,16 +1611,19 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           select.doneSelecting &&
           select.selectResult.pageIndex == dragPageIndex! &&
           !select.selectResult.isEmpty) {
-        final bounds = Select.computeSelectionBounds(select.selectResult);
-        if (!bounds.isEmpty) {
-          final rotPos = Select.rotationHandlePosition(bounds, scale,
-              aboveWouldClip: bounds.top - 30.0 / scale < 0);
+        final box = Select.selectionBox(select.selectResult, scale);
+        if (!box.isEmpty) {
+          final rotPos = Select.rotationHandlePosition(box, scale,
+              aboveWouldClip:
+                  Select.rotationHandleAboveWouldClip(box, scale));
           if ((position - rotPos).distance <= handleHitRadius) {
             _rotatingSelection = true;
-            _rotatePivot = bounds.center;
-            _rotateStartAngle =
-                math.atan2(position.dy - bounds.center.dy,
-                    position.dx - bounds.center.dx);
+            // Painters read this to hide the corner handles while
+            // the outline is a rotated diamond.
+            select.isRotatingSelection = true;
+            _rotatePivot = box.center;
+            _rotateStartAngle = math.atan2(position.dy - box.center.dy,
+                position.dx - box.center.dx);
             _rotateAppliedAngle = 0;
           }
         }
@@ -1513,16 +1660,22 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         } else {
           final bounds = Select.computeSelectionBounds(select.selectResult);
           if (!bounds.isEmpty) {
+            // Grab targets are the padded box corners (where the
+            // circles are painted); resize geometry stays in content
+            // bounds, with the grab offset compensating the padding
+            // so the content does not jump on the first move.
+            final box = Select.selectionBox(select.selectResult, scale);
             final corners = [
-              (bounds.topLeft, bounds.bottomRight),
-              (bounds.topRight, bounds.bottomLeft),
-              (bounds.bottomRight, bounds.topLeft),
-              (bounds.bottomLeft, bounds.topRight),
+              (box.topLeft, bounds.topLeft, bounds.bottomRight),
+              (box.topRight, bounds.topRight, bounds.bottomLeft),
+              (box.bottomRight, bounds.bottomRight, bounds.topLeft),
+              (box.bottomLeft, bounds.bottomLeft, bounds.topRight),
             ];
-            for (final (corner, opposite) in corners) {
+            for (final (corner, contentCorner, opposite) in corners) {
               if ((position - corner).distance <= handleHitRadius * 0.9) {
                 _resizingSelection = true;
                 _resizeFixedCorner = opposite;
+                _resizeGrabOffset = position - contentCorner;
                 _resizeLastBounds = bounds;
                 _resizeOrigBounds = bounds;
                 _resizeOrigShapeJsons = [
@@ -1569,7 +1722,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       }
     } else if (currentTool is RecolorPen) {
       final recolor = currentTool as RecolorPen;
-      if (recolor.recolorAt(position, page.strokes)) {
+      if (recolor.recolorAt(
+        position,
+        page.strokes,
+        shapes: page.editableShapesController.shapes,
+      )) {
+        page.editableShapesController.repaint.notify();
         page.redrawStrokes();
       }
     } else if (currentTool is LaserPointer) {
@@ -1588,7 +1746,27 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   void onDrawUpdate(ScaleUpdateDetails details) {
-    if (dragPageIndex == null) {
+    try {
+      _onDrawUpdateImpl(details);
+    } catch (e, st) {
+      log.warning('onDrawUpdate failed; resetting gesture state', e, st);
+      if (currentTool is RecolorPen) {
+        (currentTool as RecolorPen).cancelDrag();
+      }
+      _erasedEditableShapes.clear();
+      _resetTransientGestureFlags();
+      if (mounted) {
+        setState(() {});
+        _markNonHistoryChangeAndAutosave();
+      }
+    }
+  }
+
+  void _onDrawUpdateImpl(ScaleUpdateDetails details) {
+    if (dragPageIndex == null ||
+        dragPageIndex! < 0 ||
+        dragPageIndex! >= coreInfo.pages.length ||
+        coreInfo.pages[dragPageIndex!].renderBox == null) {
       return;
     }
     final page = coreInfo.pages[dragPageIndex!];
@@ -1700,19 +1878,23 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         } else {
           _stretchingLine!.setLineEndpoints(anchor, moved);
         }
-        final box = Select.computeStrokesBounds([_stretchingLine!]).inflate(24);
-        select.selectResult.path = Path()..addRect(box);
+        Select.rebuildSelectionPath(select.selectResult,
+            _transformationController.value.approxScale);
         page.redrawStrokes();
       } else if (_resizingSelection &&
           _resizeFixedCorner != null &&
           _resizeLastBounds != null) {
         final fixed = _resizeFixedCorner!;
-        final dx = (position.dx - fixed.dx).abs() < 12
-            ? (position.dx >= fixed.dx ? 12.0 : -12.0)
-            : (position.dx - fixed.dx);
-        final dy = (position.dy - fixed.dy).abs() < 12
-            ? (position.dy >= fixed.dy ? 12.0 : -12.0)
-            : (position.dy - fixed.dy);
+        // Effective pointer in content-corner terms (see
+        // _resizeGrabOffset): grabbing the padded handle must not
+        // grow the content by the padding on the first move.
+        final effective = position - _resizeGrabOffset;
+        final dx = (effective.dx - fixed.dx).abs() < 12
+            ? (effective.dx >= fixed.dx ? 12.0 : -12.0)
+            : (effective.dx - fixed.dx);
+        final dy = (effective.dy - fixed.dy).abs() < 12
+            ? (effective.dy >= fixed.dy ? 12.0 : -12.0)
+            : (effective.dy - fixed.dy);
         final newBounds = Rect.fromPoints(
           fixed,
           Offset(fixed.dx + dx, fixed.dy + dy),
@@ -1728,7 +1910,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           shape.scaleAround(fixed, sx, sy);
         }
         _resizeLastBounds = newBounds;
-        select.selectResult.path = Path()..addRect(newBounds.inflate(24));
+        Select.rebuildSelectionPath(select.selectResult,
+            _transformationController.value.approxScale);
         page.redrawStrokes();
       } else if (select.doneSelecting) {
         // Between -1 and 1
@@ -1791,7 +1974,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         position,
         page.strokes,
         previousPosition: previousPosition,
+        shapes: page.editableShapesController.shapes,
       )) {
+        page.editableShapesController.repaint.notify();
         _schedulePageRedraw(page);
       }
     } else if (currentTool is LaserPointer) {
@@ -2006,6 +2191,24 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   void onDrawEnd(ScaleEndDetails details) {
+    try {
+      _onDrawEndImpl(details);
+    } catch (e, st) {
+      log.warning('onDrawEnd failed; resetting gesture state', e, st);
+      if (currentTool is RecolorPen) {
+        (currentTool as RecolorPen).cancelDrag();
+      }
+      _erasedEditableShapes.clear();
+      if (mounted) _markNonHistoryChangeAndAutosave();
+    } finally {
+      // Whatever happened above (early return or exception), no flag
+      // survives pointer-up: the next gesture always starts clean.
+      _resetTransientGestureFlags();
+      _lenovoStylusController?.onStrokeEnded();
+    }
+  }
+
+  void _onDrawEndImpl(ScaleEndDetails details) {
     _isDrawingStroke = false;
     _lastStylusActivityTime = DateTime.now();
     _cancelHoldToSnap();
@@ -2184,6 +2387,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 color: newStroke.color,
                 strokeWidth: newStroke.options.size,
                 squareCaps: stows.evoruSquareLineCaps.value,
+                clampToPageRect: Offset.zero & page.size,
               );
               page.redrawStrokes();
               history.recordChange(
@@ -2233,6 +2437,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 color: newStroke.color,
                 strokeWidth: newStroke.options.size,
                 squareCaps: stows.evoruSquareLineCaps.value,
+                clampToPageRect: Offset.zero & page.size,
               );
               page.redrawStrokes();
               history.recordChange(
@@ -2276,7 +2481,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               _transformationController.value.approxScale,
             );
             shape = connectedShape;
-            final added = page.editableShapesController.addShape(shape);
+            final added = page.editableShapesController.addShape(
+              shape,
+              clampToPageRect: Offset.zero & page.size,
+            );
             if (removedParabola != null) {
               history.recordChange(
                 HistoricShapeDelete(
@@ -2362,7 +2570,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               ),
             );
           }
+          // Release: replace the rotated-diamond outline with the
+          // clean axis-aligned box around the rotated content, so
+          // dashed outline, corner handles and ↻ all share it.
+          Select.rebuildSelectionPath(select.selectResult,
+              _transformationController.value.approxScale);
           _rotatingSelection = false;
+          select.isRotatingSelection = false;
           _rotatePivot = null;
           _rotateAppliedAngle = 0;
           page.redrawStrokes();
@@ -2452,16 +2666,18 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         }
       } else if (currentTool is RecolorPen) {
         final recolor = currentTool as RecolorPen;
-        final changes = recolor.onDragEnd();
-        if (changes.isEmpty) {
+        final changes = recolor.finishDrag();
+        if (changes.strokes.isEmpty && changes.shapes.isEmpty) {
           shouldSave = false;
         } else {
           history.recordChange(
             HistoricColorChange(
               pageIndex: dragPageIndex!,
-              colorChanges: changes,
+              colorChanges: changes.strokes,
+              shapeColorChanges: changes.shapes,
             ),
           );
+          page.editableShapesController.repaint.notify();
           page.redrawStrokes();
         }
       } else if (currentTool is LaserPointer) {
@@ -3234,6 +3450,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       onHoverPosition: onHoverPosition,
       onHoveringEnd: onHoveringEnd,
       onStylusButtonChanged: onStylusButtonChanged,
+      fingerLassoAllowed: () =>
+          !stows.editorFingerDrawing.value &&
+          currentTool is! Eraser &&
+          currentTool is! RecolorPen,
       onFingerLassoStart: _onFingerLassoStart,
       onFingerLassoUpdate: _onFingerLassoUpdate,
       onFingerLassoEnd: _onFingerLassoEnd,
@@ -3375,6 +3595,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           enableSelectModeMenu: true,
           setTool: (tool) {
             _toolBeforeFingerLasso = null;
+            // Changing tool always recovers from any stuck gesture.
+            _canvasGestureDetectorKey.currentState?.resetFingerLasso();
+            if (currentTool is RecolorPen && tool is! RecolorPen) {
+              (currentTool as RecolorPen).cancelDrag();
+            }
+            _resetTransientGestureFlags();
+            lastSeenPointerCount = 0;
             if (tool is Eraser && currentTool is Eraser) {
               // setTool(Eraser) is a special case to toggle the eraser on/off
               tool = _lastNonEraserTool;
@@ -3521,27 +3748,51 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               } else if (currentTool is RecolorPen) {
                 (currentTool as RecolorPen).color = color;
               } else if (currentTool is Select) {
-                // Changes color of selected strokes
+                // Changes color of selected strokes and editable shapes
                 final select = currentTool as Select;
-                if (select.doneSelecting) {
+                if (select.doneSelecting &&
+                    !select.selectResult.isEmpty) {
                   final strokes = select.selectResult.strokes;
+                  final shapes = select.selectResult.shapes;
 
                   final colorChanges = <Stroke, Change<Color>>{};
                   for (final stroke in strokes) {
+                    if (stroke.color == color) continue;
                     colorChanges[stroke] = Change(
                       previous: stroke.color,
                       current: color,
                     );
                     stroke.color = color;
                   }
+                  final shapeColorChanges =
+                      <EditableShape, Change<Color>>{};
+                  for (final shape in shapes) {
+                    if (shape.color == color) continue;
+                    shapeColorChanges[shape] = Change(
+                      previous: shape.color,
+                      current: color,
+                    );
+                    shape.color = color;
+                  }
 
-                  history.recordChange(
-                    HistoricColorChange(
-                      pageIndex: strokes.first.pageIndex,
-                      colorChanges: colorChanges,
-                    ),
-                  );
-                  autosaveAfterDelay();
+                  if (colorChanges.isNotEmpty ||
+                      shapeColorChanges.isNotEmpty) {
+                    final pageIndex = select.selectResult.pageIndex;
+                    history.recordChange(
+                      HistoricColorChange(
+                        pageIndex: pageIndex,
+                        colorChanges: colorChanges,
+                        shapeColorChanges: shapeColorChanges,
+                      ),
+                    );
+                    if (pageIndex >= 0 &&
+                        pageIndex < coreInfo.pages.length) {
+                      final page = coreInfo.pages[pageIndex];
+                      page.editableShapesController.repaint.notify();
+                      page.redrawStrokes();
+                    }
+                    autosaveAfterDelay();
+                  }
                 }
               }
             });
@@ -3634,9 +3885,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             ],
           ),
           if (_toolbarCollapsed)
-            Positioned(
+            PositionedDirectional(
               top: MediaQuery.paddingOf(context).top + 8,
-              right: 12,
+              end: 12,
               child: Material(
                 color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.92),
                 elevation: 3,
@@ -3744,9 +3995,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 (!stows.editorToolbarShowInFullscreen.value ||
                     _toolbarCollapsed ||
                     !stows.toolbarShowFullscreen.value))
-              Positioned(
+              PositionedDirectional(
                 top: MediaQuery.paddingOf(context).top + 8,
-                left: 12,
+                start: 12,
                 child: Material(
                   color: colorScheme.surfaceContainerHighest.withValues(
                     alpha: 0.92,

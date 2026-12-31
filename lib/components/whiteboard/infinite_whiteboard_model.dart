@@ -707,6 +707,14 @@ class WhiteboardHistory {
 
   bool get canUndo => _undoStack.isNotEmpty;
   bool get canRedo => _redoStack.isNotEmpty;
+
+  /// The op the next undo/redo would apply, without applying it.
+  /// Lets the host keep an active selection alive (with a rebuilt
+  /// outline) when the op is a rotation of that selection.
+  WhiteboardOp? get nextUndoOp =>
+      _undoStack.isEmpty ? null : _undoStack.last;
+  WhiteboardOp? get nextRedoOp =>
+      _redoStack.isEmpty ? null : _redoStack.last;
   int get undoCount => _undoStack.length;
   int get redoCount => _redoStack.length;
 

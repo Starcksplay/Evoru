@@ -31,6 +31,15 @@ class Select extends Tool {
   var doneSelecting = false;
   var isResizeMode = false;
 
+  /// True while the user is dragging the rotation (↻) handle. Hosts
+  /// (editor / infinite whiteboard) own the gesture, but painters only
+  /// see this tool, so they read the flag from here: while it is set,
+  /// `selectResult.path` is the rotated outline (a diamond at ~45°) and
+  /// the axis-aligned corner handles must stay hidden; on release the
+  /// host rebuilds the path as a clean axis-aligned box (see
+  /// [rebuildSelectionPath]) and clears this flag.
+  var isRotatingSelection = false;
+
   /// Rectangular selection instead of free lasso. Hosts set this from
   /// the persisted preference before a drag starts.
   var rectangleMode = false;
@@ -53,27 +62,88 @@ class Select extends Tool {
     return (angleRad - nearest).abs() <= 4 * math.pi / 180 ? nearest : angleRad;
   }
 
-  /// Position of the 5th (rotation) handle: outside the box, centred
-  /// above it by ~26 screen px; below it if [aboveWouldClip].
-  static Offset rotationHandlePosition(Rect bounds, double scale,
-      {bool aboveWouldClip = false}) {
-    final gap = 26.0 / scale.clamp(0.1, 10.0);
-    return Offset(bounds.center.dx,
-        aboveWouldClip ? bounds.bottom + gap : bounds.top - gap);
+  /// Padding (screen px) between the selected content and the
+  /// selection box. The dashed outline, the 4 corner handles and the
+  /// rotation (↻) handle stem all derive from the SAME box:
+  /// `computeSelectionBounds(result).inflate(padding / scale)`
+  /// (see [selectionBox]). Before this, the dashed outline used the
+  /// padded `path` while the corners/↻ used the unpadded content
+  /// bounds, so the blue circles floated inside the dashed box and
+  /// the ↻ circle (26/scale from the content edge) landed right on
+  /// the dashed line (24/scale from the content edge).
+  static const double selectionBoxPadding = 24.0;
+
+  /// The one selection box: axis-aligned content bounds inflated by
+  /// [selectionBoxPadding] screen px at [scale]. Empty selections
+  /// yield [Rect.zero].
+  static Rect selectionBox(SelectResult result, double scale) {
+    if (result.isEmpty) return Rect.zero;
+    final content = computeSelectionBounds(result);
+    return content.inflate(selectionBoxPadding / scale.clamp(0.1, 10.0));
   }
 
-  /// Draws the 5th rotation handle: stem from box edge + circle with a
-  /// curved-arrow (↻) glyph stroked inside, sized in screen px.
-  static void paintRotationHandle(Canvas canvas, Rect bounds, double scale,
+  /// Rebuilds [SelectResult.path] as a clean axis-aligned rectangle:
+  /// [selectionBox] around the (possibly rotated) content. Called
+  /// when a rotation drag ends and after undo/redo of a rotation, so
+  /// the outline never stays as the rotated diamond that
+  /// [applyRotation] produces mid-gesture. Returns the box.
+  static Rect rebuildSelectionPath(SelectResult result, double scale) {
+    final box = selectionBox(result, scale);
+    if (!box.isEmpty) {
+      result.path = Path()..addRect(box);
+    }
+    return box;
+  }
+
+  /// Radius (world units) of the rotation (↻) handle circle.
+  static double rotationHandleRadius(double scale) =>
+      13.0 / scale.clamp(0.45, 1.5);
+
+  /// Distance (world units) from the selection-box edge to the centre
+  /// of the ↻ circle. Always strictly greater than
+  /// [rotationHandleRadius], so the whole circle — not just its
+  /// centre — sits outside the box, clear of the dashed outline and
+  /// of the content, at every zoom.
+  static double rotationHandleGap(double scale) =>
+      rotationHandleRadius(scale) + 14.0 / scale.clamp(0.45, 1.5);
+
+  /// Position of the 5th (rotation) handle: outside [box] (the padded
+  /// selection box, see [selectionBox]), centred above it; below it
+  /// if [aboveWouldClip]. The stem starts at the box edge and runs
+  /// outward, so it never crosses the dashed outline or the content.
+  static Offset rotationHandlePosition(Rect box, double scale,
+      {bool aboveWouldClip = false}) {
+    final gap = rotationHandleGap(scale);
+    return Offset(
+        box.center.dx, aboveWouldClip ? box.bottom + gap : box.top - gap);
+  }
+
+  /// True if the ↻ handle above [box] would cross [topLimit] (page
+  /// coordinates in the editor, so 0; hosts with a camera convert the
+  /// handle's top edge to screen space themselves). Accounts for the
+  /// full handle extent (gap + radius), not just its centre.
+  static bool rotationHandleAboveWouldClip(Rect box, double scale,
+      {double topLimit = 0}) {
+    return box.top - rotationHandleGap(scale) - rotationHandleRadius(scale) <
+        topLimit;
+  }
+
+  /// Draws the 5th rotation handle: stem from the selection-box edge
+  /// outward + circle with a curved-arrow (↻) glyph stroked inside,
+  /// sized in screen px. [box] must be the padded selection box (see
+  /// [selectionBox]) so the stem starts exactly on the dashed edge.
+  static void paintRotationHandle(Canvas canvas, Rect box, double scale,
       Color color, {bool aboveWouldClip = false}) {
-    final pos = rotationHandlePosition(bounds, scale,
+    final pos = rotationHandlePosition(box, scale,
         aboveWouldClip: aboveWouldClip);
-    final edge = Offset(bounds.center.dx,
-        aboveWouldClip ? bounds.bottom : bounds.top);
-    final r = 13.0 / scale.clamp(0.45, 1.5);
+    final edge = Offset(box.center.dx, aboveWouldClip ? box.bottom : box.top);
+    final r = rotationHandleRadius(scale);
+    // Stem only up to the circle's rim: it touches the dashed edge at
+    // [edge] and otherwise stays strictly outside the box.
+    final stemEnd = pos + Offset(0, aboveWouldClip ? -r : r);
     canvas.drawLine(
         edge,
-        pos,
+        stemEnd,
         Paint()
           ..color = color
           ..strokeWidth = 2.0 / scale.clamp(0.5, 1.5));
@@ -142,6 +212,7 @@ class Select extends Tool {
   void unselect() {
     doneSelecting = false;
     isResizeMode = false;
+    isRotatingSelection = false;
     _dragPoints.clear();
     selectResult = SelectResult(
       pageIndex: -1,
@@ -177,6 +248,7 @@ class Select extends Tool {
   void onDragStart(Offset position, int pageIndex) {
     doneSelecting = false;
     isResizeMode = false;
+    isRotatingSelection = false;
     _dragPoints
       ..clear()
       ..add(position);
@@ -264,7 +336,11 @@ class Select extends Tool {
       return Rect.fromCircle(center: s.center, radius: s.radius + pad);
     }
     if (s is RectangleStroke) {
-      return s.rect.inflate(s.options.size * 0.5 + 2.0);
+      // fastBounds is the axis-aligned box of the ROTATED corners
+      // (already inflated by half the stroke size); s.rect alone
+      // would under-report a rotated rectangle and the rebuilt
+      // selection box would clip its corners.
+      return s.fastBounds.inflate(2.0);
     }
     return s.fastBounds;
   }
@@ -302,9 +378,27 @@ class Select extends Tool {
       }
     }
     for (final image in result.images) {
-      acc = acc == null
-          ? image.dstRect
-          : acc.expandToInclude(image.dstRect);
+      // A rotated image's axis-aligned extent is the box of its
+      // rotated corners, not dstRect (which keeps the unrotated
+      // width/height); otherwise the selection box clips it at 45°.
+      var imageBounds = image.dstRect;
+      if (image.rotation != 0) {
+        final r = image.dstRect;
+        Rect? rotated;
+        for (final corner in [
+          r.topLeft,
+          r.topRight,
+          r.bottomRight,
+          r.bottomLeft,
+        ]) {
+          final p = rotatePoint(corner, r.center, image.rotation);
+          final pointRect = Rect.fromPoints(p, p);
+          rotated =
+              rotated == null ? pointRect : rotated.expandToInclude(pointRect);
+        }
+        imageBounds = rotated ?? r;
+      }
+      acc = acc == null ? imageBounds : acc.expandToInclude(imageBounds);
     }
     return acc ?? Rect.zero;
   }
@@ -333,7 +427,7 @@ class Select extends Tool {
     }
     doneSelecting = true;
     isResizeMode = false;
-    final box = computeStrokesBounds([best]).inflate(24);
+    final box = computeStrokesBounds([best]).inflate(selectionBoxPadding);
     selectResult = SelectResult(
       pageIndex: pageIndex,
       strokes: [best],
@@ -399,9 +493,11 @@ class Select extends Tool {
         unselect();
         return;
       }
-      final box = computeSelectionBounds(selectResult);
-      selectResult.path = Path()
-        ..addRect(box.isEmpty ? rect : box.inflate(24.0 / safeScale));
+      if (computeSelectionBounds(selectResult).isEmpty) {
+        selectResult.path = Path()..addRect(rect);
+      } else {
+        rebuildSelectionPath(selectResult, safeScale);
+      }
       return;
     }
     selectResult.path.close();
@@ -467,8 +563,7 @@ class Select extends Tool {
 
     if ((selectResult.strokes.isNotEmpty || selectResult.shapes.isNotEmpty) &&
         selectResult.images.isEmpty) {
-      final box = computeSelectionBounds(selectResult).inflate(24.0 / safeScale);
-      selectResult.path = Path()..addRect(box);
+      rebuildSelectionPath(selectResult, safeScale);
     }
   }
 

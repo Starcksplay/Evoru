@@ -580,28 +580,50 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
       );
     }
 
-    // 2. Selection lasso + selected bounds
+    // 2. Selection outline + rotation handle. Same geometry as the
+    // A4 editor: while selecting or rotating, the outline is the
+    // live path (lasso, or the rotated diamond mid-rotation); once
+    // done and not rotating it is the clean axis-aligned selection
+    // box (content + padding), and the ↻ stem leaves that same box
+    // outward. This painter has no corner resize circles (the
+    // infinite board has no corner-resize gesture), so there are no
+    // corner handles to hide mid-rotation here.
     if (activeSelection != null) {
+      final select = Select.currentSelect;
+      final box = (select.doneSelecting && !select.isRotatingSelection)
+          ? Select.selectionBox(activeSelection, camera.scale)
+          : Rect.zero;
+      final outlinePath =
+          box.isEmpty ? activeSelection.path : (Path()..addRect(box));
       final selPaint = Paint()
         ..color = primaryColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0 / camera.scale;
-      canvas.drawPath(activeSelection.path, selPaint);
+      canvas.drawPath(outlinePath, selPaint);
 
       final fillPaint = Paint()
         ..color = primaryColor.withValues(alpha: 0.08)
         ..style = PaintingStyle.fill;
-      canvas.drawPath(activeSelection.path, fillPaint);
-      if (Select.currentSelect.doneSelecting &&
-          (activeSelection.strokes.isNotEmpty ||
-              activeSelection.shapes.isNotEmpty ||
-              activeSelection.images.isNotEmpty)) {
-        final bounds = Select.computeSelectionBounds(activeSelection);
-        if (!bounds.isEmpty) {
-          final topScreen = camera.worldToScreen(bounds.topCenter).dy;
+      canvas.drawPath(outlinePath, fillPaint);
+      if (select.doneSelecting && !activeSelection.isEmpty) {
+        final liveBox = Select.selectionBox(activeSelection, camera.scale);
+        if (!liveBox.isEmpty) {
+          // Mid-rotation, start the ↻ stem from the union with the
+          // diamond path's extent so it never crosses the outline;
+          // at rest the path was rebuilt to liveBox on release.
+          final handleBox = select.isRotatingSelection
+              ? liveBox.expandToInclude(activeSelection.path.getBounds())
+              : liveBox;
+          final handleTopScreen = camera
+              .worldToScreen(Offset(
+                  handleBox.center.dx,
+                  handleBox.top -
+                      Select.rotationHandleGap(camera.scale) -
+                      Select.rotationHandleRadius(camera.scale)))
+              .dy;
           Select.paintRotationHandle(
-              canvas, bounds, camera.scale, primaryColor,
-              aboveWouldClip: topScreen < 40);
+              canvas, handleBox, camera.scale, primaryColor,
+              aboveWouldClip: handleTopScreen < 0);
         }
       }
     }

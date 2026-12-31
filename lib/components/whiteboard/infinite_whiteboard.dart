@@ -230,6 +230,10 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _isPanningWithFinger = false;
     _lastPanPos = null;
     _isMovingSelection = false;
+    _isRotatingSelection = false;
+    Select.currentSelect.isRotatingSelection = false;
+    _rotatePivot = null;
+    _rotateAppliedAngle = 0;
     _lastSelectionDragLocal = null;
     _selectionMoveTotalDelta = Offset.zero;
     final wasEditingShape = _editingEditableShape;
@@ -249,11 +253,21 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _gestureErasedShapes.clear();
     _fingerLassoDetector.reset();
     _cameraBeforeFingerLasso = null;
-    if (_currentStroke != null || Pen.currentStroke is LaserStroke) {
-      _currentStroke = null;
-      Pen.currentStroke = null;
+    _currentStroke = null;
+    Pen.currentStroke = null;
+    LaserPointer.isDrawing = false;
+    if (_currentTool is RecolorPen) {
+      (_currentTool as RecolorPen).cancelDrag();
     }
-    if (clearSelection ||
+    if (_currentTool is Eraser) {
+      final eraser = _currentTool as Eraser;
+      eraser.onDragEnd();
+      eraser.onPreciseDragEnd();
+    }
+    if (_isTempFingerLassoActive) {
+      Select.currentSelect.unselect();
+      _restoreToolAfterTempFingerLasso();
+    } else if (clearSelection ||
         (_currentTool is Select && !(_currentTool as Select).doneSelecting)) {
       Select.currentSelect.unselect();
       _restoreToolAfterTempFingerLasso();
@@ -472,11 +486,28 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _liveRepaint.notify();
   }
 
+  /// After undo/redo of a rotation that matches the active
+  /// selection, keep that selection open with its outline rebuilt
+  /// as a clean axis-aligned box (never the rotated diamond).
+  /// Returns true if the selection was kept.
+  bool _keepSelectionAfterRotateHistory(WhiteboardOp? op) {
+    if (op is! RotateItemsOp || _currentTool is! Select) return false;
+    final select = _currentTool as Select;
+    if (!select.doneSelecting || select.selectResult.isEmpty) return false;
+    final matches =
+        op.strokes.any(select.selectResult.strokes.contains) ||
+            op.shapes.any(select.selectResult.shapes.contains);
+    if (!matches) return false;
+    Select.rebuildSelectionPath(select.selectResult, _camera.scale);
+    return true;
+  }
+
   void _undo() {
     if (!_history.canUndo) return;
+    final op = _history.nextUndoOp;
     final dirtyCells = _history.undo(_strokes, _spatialGrid, _shapesController);
     _pictureCache.invalidateCells(dirtyCells);
-    if (_currentTool is Select) {
+    if (_currentTool is Select && !_keepSelectionAfterRotateHistory(op)) {
       (_currentTool as Select).unselect();
     }
     setState(() {});
@@ -486,9 +517,10 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
 
   void _redo() {
     if (!_history.canRedo) return;
+    final op = _history.nextRedoOp;
     final dirtyCells = _history.redo(_strokes, _spatialGrid, _shapesController);
     _pictureCache.invalidateCells(dirtyCells);
-    if (_currentTool is Select) {
+    if (_currentTool is Select && !_keepSelectionAfterRotateHistory(op)) {
       (_currentTool as Select).unselect();
     }
     setState(() {});
@@ -715,16 +747,30 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     return false;
   }
 
+  /// True if the ↻ handle above [box] would leave the top of the
+  /// screen (full handle extent: gap + radius, in screen space).
+  bool _rotationHandleAboveWouldClip(Rect box) {
+    final handleTopScreen = _camera
+        .worldToScreen(Offset(
+            box.center.dx,
+            box.top -
+                Select.rotationHandleGap(_camera.scale) -
+                Select.rotationHandleRadius(_camera.scale)))
+        .dy;
+    return handleTopScreen < 0;
+  }
+
   bool _isRotationHandleHit(Select select, Offset worldPos) {
     if (!select.doneSelecting ||
         select.selectResult.isEmpty) {
       return false;
     }
-    final bounds = Select.computeSelectionBounds(select.selectResult);
-    if (bounds.isEmpty) return false;
-    final topScreen = _camera.worldToScreen(bounds.topCenter).dy;
-    final pos = Select.rotationHandlePosition(bounds, _camera.scale,
-        aboveWouldClip: topScreen < 40);
+    // Handle hangs from the padded selection box (same box the
+    // painter draws), not the raw content bounds.
+    final box = Select.selectionBox(select.selectResult, _camera.scale);
+    if (box.isEmpty) return false;
+    final pos = Select.rotationHandlePosition(box, _camera.scale,
+        aboveWouldClip: _rotationHandleAboveWouldClip(box));
     return (worldPos - pos).distance <= 28.0 / _camera.scale;
   }
 
@@ -733,16 +779,18 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         select.selectResult.isEmpty) {
       return false;
     }
-    final bounds = Select.computeSelectionBounds(select.selectResult);
-    if (bounds.isEmpty) return false;
-    final topScreen = _camera.worldToScreen(bounds.topCenter).dy;
-    final pos = Select.rotationHandlePosition(bounds, _camera.scale,
-        aboveWouldClip: topScreen < 40);
+    final box = Select.selectionBox(select.selectResult, _camera.scale);
+    if (box.isEmpty) return false;
+    final pos = Select.rotationHandlePosition(box, _camera.scale,
+        aboveWouldClip: _rotationHandleAboveWouldClip(box));
     if ((worldPos - pos).distance > 28.0 / _camera.scale) return false;
     _isRotatingSelection = true;
-    _rotatePivot = bounds.center;
-    _rotateStartAngle = math.atan2(
-        worldPos.dy - bounds.center.dy, worldPos.dx - bounds.center.dx);
+    // Painters read this to hide corner handles / keep the ↻ stem
+    // clear of the rotated-diamond outline mid-gesture.
+    select.isRotatingSelection = true;
+    _rotatePivot = box.center;
+    _rotateStartAngle =
+        math.atan2(worldPos.dy - box.center.dy, worldPos.dx - box.center.dx);
     _rotateAppliedAngle = 0;
     _modifiedDuringGesture = false;
     return true;
@@ -757,6 +805,16 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   }
 
   void _onPointerDown(PointerDownEvent event) {
+    try {
+      _onPointerDownImpl(event);
+    } catch (e, st) {
+      _log.warning('Whiteboard pointer down failed; resetting', e, st);
+      _resetTransientGestureState();
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _onPointerDownImpl(PointerDownEvent event) {
     // Clean up any stale pointer lock if _activeDrawPointer is no longer in _activePointers
     if (_activeDrawPointer != null &&
         !_activePointers.containsKey(_activeDrawPointer!)) {
@@ -912,6 +970,22 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       final activeSelect = _currentTool is Select
           ? (_currentTool as Select)
           : Select.currentSelect;
+
+      // (0) Explicitly chosen Eraser/RecolorPen always act with a
+      // finger, even in stylus-only mode and even inside an open
+      // selection left by a finger scribble. Finger drawing off only
+      // blocks finger ink, never erasing/recoloring.
+      if (_currentTool is Eraser || _currentTool is RecolorPen) {
+        _fingerLassoDetector.reset();
+        _cameraBeforeFingerLasso = null;
+        if (Select.currentSelect.doneSelecting) {
+          Select.currentSelect.unselect();
+        }
+        _toolBeforeFingerLasso = null;
+        _isTempFingerLassoActive = false;
+        _startToolPointerDown(worldPos, event.localPosition, null, event.kind);
+        return;
+      }
 
       if (_tryStartRotateSelection(activeSelect, worldPos)) {
         if (_currentTool is! Select) {
@@ -1142,6 +1216,16 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   }
 
   void _onPointerMove(PointerMoveEvent event) {
+    try {
+      _onPointerMoveImpl(event);
+    } catch (e, st) {
+      _log.warning('Whiteboard pointer move failed; resetting', e, st);
+      _resetTransientGestureState();
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _onPointerMoveImpl(PointerMoveEvent event) {
     if (_ignoredTouchPointerIds.contains(event.pointer)) return;
     if (!_activePointers.containsKey(event.pointer)) return;
 
@@ -1350,6 +1434,38 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   }
 
   void _onPointerUpOrCancel(PointerEvent event) {
+    try {
+      _onPointerUpOrCancelImpl(event);
+    } catch (e, st) {
+      _log.warning('Whiteboard pointer up/cancel failed; resetting', e, st);
+      _resetTransientGestureState();
+      if (mounted) {
+        setState(() {});
+        _scheduleAutosave();
+      }
+    } finally {
+      // No transient flag may survive the last pointer leaving, even
+      // on an early return above. A finished temp-lasso selection is
+      // not transient, so it is deliberately not cleared here.
+      if (_activePointers.isEmpty &&
+          (_editingEditableShape ||
+              _isRotatingSelection ||
+              _isMovingSelection ||
+              _isPanningWithFinger ||
+              _isDrawingStroke ||
+              _activeDrawPointer != null)) {
+        _resetTransientGestureState();
+      }
+      if (_activePointers.isEmpty) {
+        _isDrawingStroke = false;
+        if (_currentStroke == null && _currentTool is! LaserPointer) {
+          Pen.currentStroke = null;
+        }
+      }
+    }
+  }
+
+  void _onPointerUpOrCancelImpl(PointerEvent event) {
     final isCancel = event is PointerCancelEvent;
     final nowMs = DateTime.now().millisecondsSinceEpoch;
 
@@ -1531,6 +1647,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
 
     if (_isRotatingSelection) {
       _isRotatingSelection = false;
+      if (_currentTool is Select) {
+        final select = _currentTool as Select;
+        select.isRotatingSelection = false;
+        // Release: replace the rotated-diamond outline with the
+        // clean axis-aligned box around the rotated content.
+        Select.rebuildSelectionPath(select.selectResult, _camera.scale);
+      }
       if (_modifiedDuringGesture &&
           _rotateAppliedAngle != 0 &&
           _rotatePivot != null &&
@@ -1636,15 +1759,23 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     }
 
     if (_currentTool is RecolorPen) {
-      final changes = (_currentTool as RecolorPen).onDragEnd();
+      final changes = (_currentTool as RecolorPen).finishDrag();
       _lastRecolorWorld = null;
-      if (changes.isNotEmpty) {
+      if (changes.strokes.isNotEmpty || changes.shapes.isNotEmpty) {
         _history.record(
           RecolorItemsOp(
             strokeChanges: [
-              for (final e in changes.entries)
+              for (final e in changes.strokes.entries)
                 (
                   stroke: e.key,
+                  oldColor: e.value.previous,
+                  newColor: e.value.current,
+                ),
+            ],
+            shapeChanges: [
+              for (final e in changes.shapes.entries)
+                (
+                  shape: e.key,
                   oldColor: e.value.previous,
                   newColor: e.value.current,
                 ),
@@ -2094,8 +2225,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       worldRadius + 32.0,
     );
     final candidates = _spatialGrid.queryRect(queryBounds);
-    if (candidates.isEmpty) return;
-
+    // Shapes live outside the stroke spatial grid: a shape-only area
+    // must still recolor (this early return was why parabolas etc.
+    // never painted on the whiteboard).
     final prevColors = <Stroke, Color>{
       for (final s in candidates) s: s.color,
     };
@@ -2104,6 +2236,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       candidates,
       previousPosition: fromWorld,
       radiusOverride: worldRadius,
+      shapes: _shapesController.shapes,
     );
     if (changed) {
       for (final s in candidates) {
@@ -2138,6 +2271,34 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       );
       _scheduleAutosave();
     }
+    if (_isRotatingSelection) {
+      // Cancel mid-rotation finishes like a release: record the
+      // rotation already applied, rebuild the clean axis-aligned
+      // outline (never leave the diamond), and clear the flags —
+      // previously the rotating flag leaked into the next gesture.
+      _isRotatingSelection = false;
+      if (_currentTool is Select) {
+        final select = _currentTool as Select;
+        select.isRotatingSelection = false;
+        Select.rebuildSelectionPath(select.selectResult, _camera.scale);
+        if (_modifiedDuringGesture &&
+            _rotateAppliedAngle != 0 &&
+            _rotatePivot != null) {
+          final sel = select.selectResult;
+          _history.record(
+            RotateItemsOp(
+              strokes: List<Stroke>.from(sel.strokes),
+              shapes: List<EditableShape>.from(sel.shapes),
+              pivot: _rotatePivot!,
+              angleRad: _rotateAppliedAngle,
+            ),
+          );
+          _scheduleAutosave();
+        }
+      }
+      _rotatePivot = null;
+      _rotateAppliedAngle = 0;
+    }
     if (_currentTool is Select && !(_currentTool as Select).doneSelecting) {
       (_currentTool as Select).unselect();
       _restoreToolAfterTempFingerLasso();
@@ -2148,8 +2309,25 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _isPanningWithFinger = false;
     _lastPanPos = null;
     _isMovingSelection = false;
+    _isRotatingSelection = false;
+    Select.currentSelect.isRotatingSelection = false;
+    _rotatePivot = null;
+    _rotateAppliedAngle = 0;
     _lastSelectionDragLocal = null;
     _selectionMoveTotalDelta = Offset.zero;
+    _lastRecolorWorld = null;
+    if (_currentTool is RecolorPen) {
+      (_currentTool as RecolorPen).cancelDrag();
+    }
+    if (_currentTool is Eraser) {
+      final eraser = _currentTool as Eraser;
+      eraser.onDragEnd();
+      eraser.onPreciseDragEnd();
+    }
+    _gestureErasedStrokes.clear();
+    _gestureErasedShapes.clear();
+    _modifiedDuringGesture = false;
+    LaserPointer.isDrawing = false;
     final wasEditingShape = _editingEditableShape;
     if (_editingEditableShape) {
       // Clear the controller's drag state too (handle/body/snap), so a
@@ -2552,9 +2730,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
                     ),
                   ),
                   if (_toolbarCollapsed)
-                    Positioned(
+                    PositionedDirectional(
                       top: (isFullscreen ? MediaQuery.paddingOf(context).top : 0) + 8,
-                      right: 12,
+                      end: 12,
                       child: Material(
                         color: theme.colorScheme.surfaceContainerHighest
                             .withValues(alpha: 0.92),
@@ -2595,9 +2773,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
                       (_toolbarCollapsed ||
                           !stows.editorToolbarShowInFullscreen.value ||
                           !stows.toolbarShowFullscreen.value))
-                    Positioned(
+                    PositionedDirectional(
                       top: MediaQuery.paddingOf(context).top + 8,
-                      left: 12,
+                      start: 12,
                       child: Material(
                         color: theme.colorScheme.surfaceContainerHighest
                             .withValues(alpha: 0.92),

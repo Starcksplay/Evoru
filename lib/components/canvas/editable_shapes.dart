@@ -100,6 +100,291 @@ abstract class EditableShape {
   Map<String, dynamic> toJson();
   EditableShape clone() => EditableShape.fromJson(toJson())!;
 
+  static double _finiteOr(double value, double fallback) =>
+      value.isFinite ? value : fallback;
+
+  static Offset _finiteOffset(Offset point, Offset fallback) => Offset(
+        _finiteOr(point.dx, fallback.dx),
+        _finiteOr(point.dy, fallback.dy),
+      );
+
+  static Rect _finiteRect(Rect rect, Offset fallback) {
+    var result = Rect.fromLTRB(
+      _finiteOr(rect.left, fallback.dx - 20),
+      _finiteOr(rect.top, fallback.dy - 20),
+      _finiteOr(rect.right, fallback.dx + 20),
+      _finiteOr(rect.bottom, fallback.dy + 20),
+    );
+    if (result.width < 1 || result.height < 1) {
+      result = Rect.fromCenter(
+        center: _finiteOffset(result.center, fallback),
+        width: math.max(10, result.width.abs()),
+        height: math.max(10, result.height.abs()),
+      );
+    }
+    return result;
+  }
+
+  static bool _rectIsFinite(Rect rect) =>
+      rect.left.isFinite &&
+      rect.top.isFinite &&
+      rect.right.isFinite &&
+      rect.bottom.isFinite;
+
+  /// Replaces NaN/Infinity geometry with finite values around [fallback].
+  /// Returns true when anything had to be repaired. This never throws: a
+  /// single malformed shape must not be able to trap a gesture or a paint.
+  bool sanitizeGeometry(Offset fallback) {
+    var changed = false;
+    Offset fixPoint(Offset point) {
+      final fixed = _finiteOffset(point, fallback);
+      if (fixed != point) changed = true;
+      return fixed;
+    }
+
+    if (!strokeWidth.isFinite || strokeWidth <= 0) {
+      strokeWidth = 3;
+      changed = true;
+    } else if (strokeWidth > 64) {
+      strokeWidth = 64;
+      changed = true;
+    }
+
+    final shape = this;
+    if (shape is EditableArrow) {
+      shape.start = fixPoint(shape.start);
+      shape.end = fixPoint(shape.end);
+      double? fixPositive(double? value) {
+        if (value == null) return null;
+        if (!value.isFinite || value <= 0) {
+          changed = true;
+          return null;
+        }
+        return value;
+      }
+
+      double? fixAngle(double? value) {
+        if (value == null || value.isFinite) return value;
+        changed = true;
+        return null;
+      }
+
+      shape.headLen = fixPositive(shape.headLen);
+      shape.headLen1 = fixPositive(shape.headLen1);
+      shape.headLen2 = fixPositive(shape.headLen2);
+      shape.wingAngleRad = fixAngle(shape.wingAngleRad);
+      shape.wingAngle1Rad = fixAngle(shape.wingAngle1Rad);
+      shape.wingAngle2Rad = fixAngle(shape.wingAngle2Rad);
+    } else if (shape is EditableLine) {
+      shape.start = fixPoint(shape.start);
+      shape.end = fixPoint(shape.end);
+    } else if (shape is EditableRect) {
+      final fixed = _finiteRect(shape.rect, fallback);
+      if (fixed != shape.rect) changed = true;
+      shape.rect = fixed;
+      if (!shape.rotation.isFinite) {
+        shape.rotation = 0;
+        changed = true;
+      }
+    } else if (shape is EditableOval) {
+      final fixed = _finiteRect(shape.rect, fallback);
+      if (fixed != shape.rect) changed = true;
+      shape.rect = fixed;
+      if (!shape.rotation.isFinite) {
+        shape.rotation = 0;
+        changed = true;
+      }
+    } else if (shape is EditablePolygon) {
+      try {
+        if (shape.vertices.isEmpty) {
+          shape.vertices.addAll([
+            fallback + const Offset(-20, 15),
+            fallback + const Offset(0, -20),
+            fallback + const Offset(20, 15),
+          ]);
+          changed = true;
+        }
+        for (var i = 0; i < shape.vertices.length; i++) {
+          shape.vertices[i] = fixPoint(shape.vertices[i]);
+        }
+      } catch (_) {
+        // Const vertex list: leave it; clampGroupToRect skips non-finite
+        // bounds instead of throwing.
+      }
+    } else if (shape is EditableChevron) {
+      shape.arm1 = fixPoint(shape.arm1);
+      shape.tip = fixPoint(shape.tip);
+      shape.arm2 = fixPoint(shape.arm2);
+    } else if (shape is EditableDelimiter) {
+      shape.start = fixPoint(shape.start);
+      shape.end = fixPoint(shape.end);
+      if (!shape.depth.isFinite) {
+        shape.depth = 24;
+        changed = true;
+      }
+    } else if (shape is EditableCurveShape) {
+      shape.left = fixPoint(shape.left);
+      shape.apex = fixPoint(shape.apex);
+      shape.right = fixPoint(shape.right);
+      if (!shape.apexU.isFinite || shape.apexU < 0 || shape.apexU > 1) {
+        shape.apexU = _finiteOr(shape.apexU, 0.5).clamp(0.0, 1.0);
+        changed = true;
+      }
+      var maxAbsNormalizedY = 0.0;
+      try {
+        for (var i = 0; i < shape.normalizedPoints.length; i++) {
+          final point = shape.normalizedPoints[i];
+          final fixed = Offset(
+            _finiteOr(point.dx, 0).clamp(-0.5, 1.5),
+            _finiteOr(point.dy, 0).clamp(-2.0, 2.0),
+          );
+          if (fixed != point) changed = true;
+          shape.normalizedPoints[i] = fixed;
+          maxAbsNormalizedY = math.max(maxAbsNormalizedY, fixed.dy.abs());
+        }
+      } catch (_) {
+        for (final point in shape.normalizedPoints) {
+          if (point.dy.isFinite) {
+            maxAbsNormalizedY = math.max(maxAbsNormalizedY, point.dy.abs());
+          }
+        }
+      }
+      // A near-zero apexV makes samplePoints() divide by ~0 and explode
+      // far outside the page (the huge-sine lockup). Re-anchor it to the
+      // template's real peak so the regenerated curve stays bounded.
+      if (!shape.apexV.isFinite || shape.apexV.abs() < 0.02) {
+        final sign = shape.apexV.isFinite && shape.apexV < 0 ? -1.0 : 1.0;
+        shape.apexV = sign * math.max(0.02, maxAbsNormalizedY);
+        changed = true;
+      }
+      if (shape is EditableSine) {
+        try {
+          for (var i = 0; i < shape.extrema.length; i++) {
+            shape.extrema[i] = fixPoint(shape.extrema[i]);
+          }
+        } catch (_) {}
+      }
+    }
+    return changed;
+  }
+
+  /// Scales (only down) and translates this shape so its bounds and
+  /// handles lie inside [pageRect]. Used for newly created A4 shapes;
+  /// the infinite whiteboard never calls this. Returns true if changed.
+  bool clampToRect(Rect pageRect) => clampGroupToRect([this], pageRect);
+
+  /// Group version of [clampToRect]: every shape gets the same
+  /// scale/translate, so a linked arrow's shaft and head stay joined.
+  static bool clampGroupToRect(List<EditableShape> shapes, Rect pageRect) {
+    if (shapes.isEmpty || pageRect.isEmpty || !_rectIsFinite(pageRect)) {
+      return false;
+    }
+    var changed = false;
+    for (final shape in shapes) {
+      try {
+        changed = shape.sanitizeGeometry(pageRect.center) || changed;
+      } catch (_) {}
+    }
+
+    Rect? combinedBounds() {
+      Rect? combined;
+      for (final shape in shapes) {
+        try {
+          final bounds = shape.bounds;
+          if (!_rectIsFinite(bounds)) continue;
+          combined = combined?.expandToInclude(bounds) ?? bounds;
+        } catch (_) {}
+      }
+      return combined;
+    }
+
+    var combined = combinedBounds();
+    if (combined == null) return changed;
+    const eps = 0.01;
+    bool inside(Rect rect) =>
+        rect.left >= pageRect.left - eps &&
+        rect.top >= pageRect.top - eps &&
+        rect.right <= pageRect.right + eps &&
+        rect.bottom <= pageRect.bottom + eps;
+    if (inside(combined)) return changed;
+
+    var scale = 1.0;
+    if (combined.width > pageRect.width && combined.width > 0) {
+      scale = math.min(scale, pageRect.width / combined.width);
+    }
+    if (combined.height > pageRect.height && combined.height > 0) {
+      scale = math.min(scale, pageRect.height / combined.height);
+    }
+    if (scale < 1 && scale.isFinite && scale > 0) {
+      final pivot = combined.topLeft;
+      for (final shape in shapes) {
+        try {
+          // Rect/Oval scaleAround refuses results under 10px on either
+          // axis, which would leave a huge-but-thin shape unclamped.
+          if (shape is EditableRect) {
+            shape.rect = Rect.fromPoints(
+              scalePoint(shape.rect.topLeft, pivot, scale, scale),
+              scalePoint(shape.rect.bottomRight, pivot, scale, scale),
+            );
+          } else if (shape is EditableOval) {
+            shape.rect = Rect.fromPoints(
+              scalePoint(shape.rect.topLeft, pivot, scale, scale),
+              scalePoint(shape.rect.bottomRight, pivot, scale, scale),
+            );
+          } else {
+            shape.scaleAround(pivot, scale, scale);
+          }
+        } catch (_) {}
+      }
+      changed = true;
+      combined = combinedBounds() ?? combined;
+    }
+
+    final dx = combined.width <= pageRect.width
+        ? (combined.left < pageRect.left
+            ? pageRect.left - combined.left
+            : combined.right > pageRect.right
+                ? pageRect.right - combined.right
+                : 0.0)
+        : pageRect.left - combined.left;
+    final dy = combined.height <= pageRect.height
+        ? (combined.top < pageRect.top
+            ? pageRect.top - combined.top
+            : combined.bottom > pageRect.bottom
+                ? pageRect.bottom - combined.bottom
+                : 0.0)
+        : pageRect.top - combined.top;
+    if (dx != 0 || dy != 0) {
+      for (final shape in shapes) {
+        try {
+          shape.translate(Offset(dx, dy));
+        } catch (_) {}
+      }
+      changed = true;
+    }
+
+    // Last resort: pull any still-outside handle back onto the page so
+    // every handle stays reachable, whatever the shape type.
+    for (final shape in shapes) {
+      try {
+        final handles = shape.handles;
+        for (var i = 0; i < handles.length; i++) {
+          final handle = handles[i];
+          if (!handle.dx.isFinite || !handle.dy.isFinite) continue;
+          final clamped = Offset(
+            handle.dx.clamp(pageRect.left, pageRect.right),
+            handle.dy.clamp(pageRect.top, pageRect.bottom),
+          );
+          if (clamped != handle) {
+            shape.moveHandle(i, clamped);
+            changed = true;
+          }
+        }
+      } catch (_) {}
+    }
+    return changed;
+  }
+
   static const double defaultMiterLimit = 4.0;
   static const double acuteJoinFallbackRad = 30.0 * math.pi / 180.0;
   static const double arrowWingAngleRad = 32.0 * math.pi / 180.0;
@@ -1456,8 +1741,10 @@ abstract class EditableCurveShape extends EditableShape {
   /// Sine template in chord frame (u along left->right 0..1, v = signed
   /// deviation / axis length). Empty for parabola (pure 3-point curve).
   final List<Offset> normalizedPoints;
-  final double apexU;
-  final double apexV;
+  // Mutable so sanitizeGeometry() can repair a degenerate template
+  // (apexV ~ 0) instead of letting samplePoints() explode off-page.
+  double apexU;
+  double apexV;
 
   EditableCurveShape({
     required super.id,
@@ -1933,7 +2220,14 @@ class EditableSine extends EditableCurveShape {
     final ampVector = apex - (left + chord * apexU);
     return [
       for (final p in normalizedPoints)
-        left + chord * p.dx + ampVector * (p.dy / apexV),
+        // Clamp the template ratio: a degenerate apexV must never send
+        // sampled points to enormous/NaN coordinates (paint/hit lockup).
+        left +
+            chord * (p.dx.isFinite ? p.dx.clamp(-0.5, 1.5) : 0.0) +
+            ampVector *
+                (p.dy.isFinite && apexV.isFinite && apexV.abs() >= 1e-6
+                    ? (p.dy / apexV).clamp(-4.0, 4.0)
+                    : 0.0),
     ];
   }
 
@@ -2085,7 +2379,12 @@ class EditableShapesController {
   /// it is split into a linked shaft line + chevron head (see
   /// [arrowPieces]) and the head becomes the selection. Returns the
   /// shape that represents the addition (the head for arrows).
-  EditableShape addShape(EditableShape shape) {
+  EditableShape addShape(EditableShape shape, {Rect? clampToPageRect}) {
+    // Only creation sites pass a page rect (A4); undo/redo/move/duplicate
+    // and the infinite whiteboard add shapes exactly as they are.
+    if (clampToPageRect != null) {
+      shape.clampToRect(clampToPageRect);
+    }
     if (shape is EditableArrow) {
       shape.createdAt ??= DateTime.now();
       final (shaft, head) = arrowPieces(shape);
@@ -2246,16 +2545,20 @@ class EditableShapesController {
     required Color color,
     required double strokeWidth,
     bool squareCaps = false,
+    Rect? clampToPageRect,
   }) {
     if (canonicalArrowMold) {
-      final head = addShape(EditableArrow(
-        id: id,
-        tail: match.tail,
-        tip: match.tip,
-        color: color,
-        strokeWidth: strokeWidth,
-        squareCaps: squareCaps,
-      )) as EditableChevron;
+      final head = addShape(
+        EditableArrow(
+          id: id,
+          tail: match.tail,
+          tip: match.tip,
+          color: color,
+          strokeWidth: strokeWidth,
+          squareCaps: squareCaps,
+        ),
+        clampToPageRect: clampToPageRect,
+      ) as EditableChevron;
       return (partnerOf(head) as EditableLine, head);
     }
     final shaft = EditableLine(
@@ -2275,6 +2578,10 @@ class EditableShapesController {
       strokeWidth: strokeWidth,
       squareCaps: squareCaps,
     );
+    if (clampToPageRect != null) {
+      // Same transform for both pieces: the joint stays joined.
+      EditableShape.clampGroupToRect([shaft, head], clampToPageRect);
+    }
     addShape(shaft);
     addShape(head);
     linkArrowPieces(shaft, head);
@@ -3215,22 +3522,29 @@ class EditableShapesController {
     bool onlySelectedAndPartner = false,
   }) {
     if (shapes.isEmpty && selectedShape == null && lastSnap == null) return;
+    final safeZoom = zoom.isFinite && zoom > 0 ? zoom : 1.0;
     final sel = selectedShape;
     final selPartner = sel == null ? null : partnerOf(sel);
     final paint = Paint()..isAntiAlias = true;
     for (final s in shapes) {
       if (onlySelectedAndPartner && s != sel && s != selPartner) continue;
-      s.paint(canvas, paint);
+      try {
+        s.paint(canvas, paint);
+      } catch (_) {
+        // One malformed/huge shape must never blank or trap the layer.
+        continue;
+      }
     }
 
     if (sel != null) {
-      final r = 11.0 / zoom;
+      final r = 11.0 / safeZoom;
       final fill = Paint()..color = const Color(0xFFFFFFFF);
       final ring = Paint()
         ..color = const Color(0xFF2563EB)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5 / zoom;
+        ..strokeWidth = 2.5 / safeZoom;
       for (final h in sel.handles) {
+        if (!h.dx.isFinite || !h.dy.isFinite) continue;
         canvas.drawCircle(h, r, fill);
         canvas.drawCircle(h, r, ring);
       }
@@ -3255,8 +3569,8 @@ class EditableShapesController {
       final snapPaint = Paint()
         ..color = const Color(0xFF16A34A)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5 / zoom;
-      canvas.drawCircle(lastSnap!.point, 12.0 / zoom, snapPaint);
+        ..strokeWidth = 2.5 / safeZoom;
+      canvas.drawCircle(lastSnap!.point, 12.0 / safeZoom, snapPaint);
     }
   }
 }

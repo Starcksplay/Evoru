@@ -57,9 +57,9 @@ class CanvasHud extends HookWidget {
         duration: const Duration(milliseconds: 200),
         child: Stack(
           children: [
-            Positioned(
+            PositionedDirectional(
               top: 5,
-              left: 5,
+              start: 5,
               child: CanvasGestureLockBtn(
                 lock: zoomLock,
                 setLock: setZoomLock,
@@ -69,9 +69,9 @@ class CanvasHud extends HookWidget {
                     : t.editor.hud.lockZoom,
               ),
             ),
-            Positioned(
+            PositionedDirectional(
               top: 45,
-              left: 5,
+              start: 5,
               child: CanvasGestureLockBtn(
                 lock: singleFingerPanLock,
                 setLock: setSingleFingerPanLock,
@@ -81,9 +81,9 @@ class CanvasHud extends HookWidget {
                     : t.editor.hud.lockSingleFingerPan,
               ),
             ),
-            Positioned(
+            PositionedDirectional(
               top: 85,
-              left: 5,
+              start: 5,
               child: CanvasGestureLockBtn(
                 lock: axisAlignedPanLock,
                 setLock: setAxisAlignedPanLock,
@@ -97,9 +97,9 @@ class CanvasHud extends HookWidget {
                 ),
               ),
             ),
-            Positioned(
+            PositionedDirectional(
               top: 5,
-              right: 5,
+              end: 5,
               child: AnimatedBuilder(
                 animation: transformationController,
                 builder: (context, _) => CanvasZoomIndicator(

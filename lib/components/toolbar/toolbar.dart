@@ -285,8 +285,19 @@ class _ToolbarState extends State<Toolbar> {
           ? buttonTopLeft.dy - menuHeight - gap
           : buttonTopLeft.dy + buttonSize.height + gap;
     }
-    left = left.clamp(8.0, screenSize.width - menuWidth - 8.0);
-    top = top.clamp(8.0, screenSize.height - menuHeight - 8.0);
+    // Clamp inside the screen; guard the upper bound so a screen
+    // narrower than the menu cannot invert the clamp range.
+    final maxLeft = screenSize.width - menuWidth - 8.0;
+    left = left.clamp(8.0, maxLeft < 8.0 ? 8.0 : maxLeft);
+    final maxTop = screenSize.height - menuHeight - 8.0;
+    top = top.clamp(8.0, maxTop < 8.0 ? 8.0 : maxTop);
+    // The anchor math above is physical (button global position), so
+    // convert to a start offset instead of mirroring the position:
+    // the popover stays glued to its button in RTL and LTR alike.
+    final textDirection = Directionality.of(context);
+    final start = textDirection == TextDirection.rtl
+        ? screenSize.width - left - menuWidth
+        : left;
 
     _selectModeMenuEntry = OverlayEntry(
       builder: (overlayContext) {
@@ -349,46 +360,52 @@ class _ToolbarState extends State<Toolbar> {
           );
         }
 
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _closeSelectModeMenu,
-                child: const ColoredBox(color: Colors.transparent),
+        // The overlay lives above the page, so carry the button's
+        // direction explicitly: PositionedDirectional and the menu
+        // rows must resolve start/end the same way as the toolbar.
+        return Directionality(
+          textDirection: textDirection,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _closeSelectModeMenu,
+                  child: const ColoredBox(color: Colors.transparent),
+                ),
               ),
-            ),
-            Positioned(
-              left: left,
-              top: top,
-              width: menuWidth,
-              child: Material(
-                elevation: 6,
-                color: colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(14),
-                clipBehavior: Clip.antiAlias,
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      modeRow(
-                        isRectangle: false,
-                        label: t.evoru.editor.selectModeLasso,
-                        icon: const Icon(CupertinoIcons.lasso),
-                      ),
-                      const SizedBox(height: 4),
-                      modeRow(
-                        isRectangle: true,
-                        label: t.evoru.editor.selectModeRectangle,
-                        icon: const _DashedRectangleIcon(size: 20),
-                      ),
-                    ],
+              PositionedDirectional(
+                start: start,
+                top: top,
+                width: menuWidth,
+                child: Material(
+                  elevation: 6,
+                  color: colorScheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        modeRow(
+                          isRectangle: false,
+                          label: t.evoru.editor.selectModeLasso,
+                          icon: const Icon(CupertinoIcons.lasso),
+                        ),
+                        const SizedBox(height: 4),
+                        modeRow(
+                          isRectangle: true,
+                          label: t.evoru.editor.selectModeRectangle,
+                          icon: const _DashedRectangleIcon(size: 20),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -817,8 +834,8 @@ class _ToolbarState extends State<Toolbar> {
                                 : null,
                           ),
                         if (widget.enableSelectModeMenu)
-                          const Positioned(
-                            right: -5,
+                          const PositionedDirectional(
+                            end: -5,
                             bottom: -5,
                             child: Icon(Icons.arrow_drop_down, size: 12),
                           ),
@@ -1161,15 +1178,15 @@ class _AutoShapeToolbarIcon extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Align(
-            alignment: Alignment.bottomLeft,
+            alignment: AlignmentDirectional.bottomStart,
             child: Icon(
               selected ? Icons.category : Icons.category_outlined,
               size: 18,
             ),
           ),
-          const Positioned(
+          const PositionedDirectional(
             top: -2,
-            right: -3,
+            end: -3,
             child: Icon(Icons.auto_awesome, size: 11),
           ),
         ],

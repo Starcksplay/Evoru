@@ -369,17 +369,35 @@ class CanvasPainter extends CustomPainter {
 
   void _drawSelection(Canvas canvas) {
     if (currentSelection == null) return;
+    final select = Select.currentSelect;
+    final selection = currentSelection!;
+
+    // One box for everything: while selecting (lasso/rect drag) or
+    // while rotating, the outline is the live `path` (the lasso, or
+    // the rotated diamond mid-rotation). Once the selection is done
+    // and not rotating, the outline is the clean axis-aligned
+    // selection box — the same box the corner handles sit on and the
+    // ↻ stem leaves from — recomputed at the current scale so its
+    // padding stays constant in screen px across zooms. (The stored
+    // path is rebuilt to this same box when a rotation ends; see
+    // Select.rebuildSelectionPath.)
+    final box = (select.doneSelecting && !select.isRotatingSelection)
+        ? Select.selectionBox(selection, currentScale)
+        : Rect.zero;
+    final outlinePath = box.isEmpty
+        ? selection.path
+        : (Path()..addRect(box));
 
     // draw translucent fill
     canvas.drawPath(
-      currentSelection!.path,
+      outlinePath,
       Paint()..color = primaryColor.withValues(alpha: 0.1),
     );
 
     // draw dashed stroke
     canvas.drawPath(
       dashPath(
-        currentSelection!.path,
+        outlinePath,
         dashArray: CircularIntervalList([10, 10]),
       ),
       Paint()
@@ -389,7 +407,7 @@ class CanvasPainter extends CustomPainter {
     );
 
     // Only show resize/endpoint handles when resize mode is toggled on
-    if (!Select.currentSelect.isResizeMode) return;
+    if (!select.isResizeMode) return;
 
     final handleRadius = (11.0 / currentScale.clamp(0.45, 1.5)).clamp(7.5, 22.0);
     final fill = Paint()
@@ -400,34 +418,57 @@ class CanvasPainter extends CustomPainter {
       ..strokeWidth = (2.8 / currentScale.clamp(0.5, 1.5)).clamp(2.0, 5.0)
       ..style = .stroke;
 
+    // Box the handles hang from. Mid-rotation the stored path is a
+    // diamond whose axis-aligned extent can poke past the live
+    // content box, so the ↻ stem starts from the union of both and
+    // never crosses the dashed diamond; at rest the union is just
+    // the selection box (the path was rebuilt to it on release).
+    final liveBox = Select.selectionBox(selection, currentScale);
+    if (liveBox.isEmpty) return;
+    final handleBox = select.isRotatingSelection
+        ? liveBox.expandToInclude(selection.path.getBounds())
+        : liveBox;
+    final aboveWouldClip =
+        Select.rotationHandleAboveWouldClip(handleBox, currentScale);
+
     // If a single straight line is selected, draw crisp blue draggable endpoint handles!
-    if (currentSelection!.strokes.length == 1 &&
-        currentSelection!.shapes.isEmpty &&
-        currentSelection!.strokes.first.isStraightLineShape) {
-      final line = currentSelection!.strokes.first;
+    if (selection.strokes.length == 1 &&
+        selection.shapes.isEmpty &&
+        selection.strokes.first.isStraightLineShape) {
+      final line = selection.strokes.first;
       final a = Offset(line.points.first.x, line.points.first.y);
       final b = Offset(line.points.last.x, line.points.last.y);
       for (final endPt in [a, b]) {
         canvas.drawCircle(endPt, handleRadius, fill);
         canvas.drawCircle(endPt, handleRadius, ring);
       }
-    } else if (currentSelection!.strokes.isNotEmpty ||
-        currentSelection!.shapes.isNotEmpty) {
-      // Draw 4 corner resize handles for selected shapes / stroke groups!
-      final bounds = Select.computeSelectionBounds(currentSelection!);
-      if (!bounds.isEmpty) {
+      // The line can be rotated by the ↻ handle too (the editor
+      // hit-tests it), so paint it here as well instead of leaving
+      // an invisible grab target above the box.
+      Select.paintRotationHandle(canvas, handleBox, currentScale, primaryColor,
+          aboveWouldClip: aboveWouldClip);
+    } else if (!selection.isEmpty) {
+      // 4 corner resize handles ON the corners of the dashed box —
+      // but hidden while rotating: mid-gesture the outline is a
+      // rotated diamond and axis-aligned corner circles would float
+      // outside it. They come back on release, on the rebuilt box.
+      // (Image-only selections get no corners: the editor only
+      // resizes strokes/shapes, but they do get the ↻ handle below,
+      // which the editor hit-tests for any non-empty selection.)
+      if (!select.isRotatingSelection &&
+          (selection.strokes.isNotEmpty || selection.shapes.isNotEmpty)) {
         for (final corner in [
-          bounds.topLeft,
-          bounds.topRight,
-          bounds.bottomRight,
-          bounds.bottomLeft,
+          liveBox.topLeft,
+          liveBox.topRight,
+          liveBox.bottomRight,
+          liveBox.bottomLeft,
         ]) {
           canvas.drawCircle(corner, handleRadius * 0.85, fill);
           canvas.drawCircle(corner, handleRadius * 0.85, ring);
         }
-        Select.paintRotationHandle(canvas, bounds, currentScale, primaryColor,
-            aboveWouldClip: bounds.top - 30.0 / currentScale < 0);
       }
+      Select.paintRotationHandle(canvas, handleBox, currentScale, primaryColor,
+          aboveWouldClip: aboveWouldClip);
     }
   }
 
@@ -550,7 +591,15 @@ class EditableShapesPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    controller.paintOverlay(canvas, currentScale);
+    // A4 page clip (the infinite whiteboard paints shapes through its
+    // own painter without a page rect).
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    try {
+      controller.paintOverlay(canvas, currentScale);
+    } finally {
+      canvas.restore();
+    }
   }
 
   @override
