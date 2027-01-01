@@ -762,29 +762,6 @@ class _ToolbarState extends State<Toolbar> {
                         ),
                       ),
               ),
-              ToolbarIconButton(
-                tooltip: t.evoru.editor.recolorPenTooltip,
-                selected: widget.currentTool is RecolorPen,
-                enabled: !widget.readOnly,
-                onPressed: () {
-                  toolOptionsType.value = .hide;
-                  if (widget.currentTool is RecolorPen) {
-                    toggleColorOptions();
-                  } else {
-                    widget.setTool(RecolorPen.currentRecolorPen);
-                    if (stows.evoruRecolorPenAutoOpenColorBar.value) {
-                      showColorOptions.value = true;
-                      showExportOptions.value = false;
-                    }
-                  }
-                },
-                padding: buttonPadding,
-                child: RecolorPenToolbarIcon(
-                  color: RecolorPen.currentRecolorPen.color
-                      .withInversion(invert)
-                      .withValues(alpha: 1),
-                ),
-              ),
               ValueListenableBuilder<bool>(
                 valueListenable: stows.evoruSelectRectangleMode,
                 builder: (context, rectangleMode, _) {
@@ -844,19 +821,29 @@ class _ToolbarState extends State<Toolbar> {
                   );
                 },
               ),
-              if (stows.toolbarShowLaser.value)
-                ToolbarIconButton(
-                  tooltip: t.editor.pens.laserPointer,
-                  selected:
-                      widget.currentTool == LaserPointer.currentLaserPointer,
-                  enabled: true, // even in read-only mode
-                  onPressed: () {
-                    toolOptionsType.value = .hide;
-                    widget.setTool(LaserPointer.currentLaserPointer);
-                  },
-                  padding: buttonPadding,
-                  child: const Icon(Symbols.stylus_laser_pointer),
+              ToolbarIconButton(
+                tooltip: t.evoru.editor.recolorPenTooltip,
+                selected: widget.currentTool is RecolorPen,
+                enabled: !widget.readOnly,
+                onPressed: () {
+                  toolOptionsType.value = .hide;
+                  if (widget.currentTool is RecolorPen) {
+                    toggleColorOptions();
+                  } else {
+                    widget.setTool(RecolorPen.currentRecolorPen);
+                    if (stows.evoruRecolorPenAutoOpenColorBar.value) {
+                      showColorOptions.value = true;
+                      showExportOptions.value = false;
+                    }
+                  }
+                },
+                padding: buttonPadding,
+                child: RecolorPenToolbarIcon(
+                  color: RecolorPen.currentRecolorPen.color
+                      .withInversion(invert)
+                      .withValues(alpha: 1),
                 ),
+              ),
               ToolbarIconButton(
                 tooltip: t.editor.toolbar.toggleEraser,
                 selected: widget.currentTool is Eraser,
@@ -874,6 +861,19 @@ class _ToolbarState extends State<Toolbar> {
                 padding: buttonPadding,
                 child: const FaIcon(FontAwesomeIcons.eraser, size: 16),
               ),
+              if (stows.toolbarShowLaser.value)
+                ToolbarIconButton(
+                  tooltip: t.editor.pens.laserPointer,
+                  selected:
+                      widget.currentTool == LaserPointer.currentLaserPointer,
+                  enabled: true, // even in read-only mode
+                  onPressed: () {
+                    toolOptionsType.value = .hide;
+                    widget.setTool(LaserPointer.currentLaserPointer);
+                  },
+                  padding: buttonPadding,
+                  child: const Icon(Symbols.stylus_laser_pointer),
+                ),
               ValueListenableBuilder<bool>(
                 valueListenable: stows.evoruAutoShapeOnLift,
                 builder: (context, enabled, _) {

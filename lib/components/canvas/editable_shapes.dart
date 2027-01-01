@@ -3769,6 +3769,19 @@ class EditableShapesController {
     final matched = <EditableShape>[];
     for (final s in shapes) {
       if (!lassoBounds.overlaps(s.bounds.inflate(hitTolerance))) continue;
+      // Table pieces are strict: lassoing text inside a cell (even
+      // grazing a divider) must not grab the table. A table piece
+      // only enters when the lasso really encloses it whole: all
+      // 4 corners of a table rect, both endpoints of a table line.
+      // Enclosing the whole table from outside still selects it.
+      if (_isTableLink(s.linkId)) {
+        final anchors = switch (s) {
+          EditableLine line => [line.start, line.end],
+          _ => s.handles,
+        };
+        if (anchors.every(lassoPath.contains)) matched.add(s);
+        continue;
+      }
       final pts = s.samplePerimeterPoints();
       bool hit = false;
       for (final p in pts) {
@@ -4539,6 +4552,7 @@ class EditableShapesController {
     // detaches it automatically, so it can be moved alone right
     // away instead of dragging the whole table.
     final sel = selectedShape;
+    var detachedByShrink = false;
     if (activeHandleIndex != null &&
         sel is EditableLine &&
         _isLinesOnlyTableLink(sel.linkId)) {
@@ -4564,6 +4578,7 @@ class EditableShapesController {
         }
         sel.linkId = null;
         _clearSoloLineTableLink(oldLink);
+        detachedByShrink = true;
         _didModifyInDrag = true;
       }
     }
@@ -4584,6 +4599,28 @@ class EditableShapesController {
       _detachArmedId = null;
     }
     _detachDrag = false;
+    // Re-attach a loose line dropped back onto a table: a real body
+    // or handle drag (not the double-tap that just detached it, and
+    // not a shrink that just separated it) ending on/near a rect
+    // table or a lines-only grid re-joins it, exactly like a newly
+    // drawn line. Neighbours are snapshotted first so one Undo
+    // restores both the move and the re-attachment (extraEdits).
+    if (_didModifyInDrag &&
+        !didDetachTableLineOnLastPointerDown &&
+        !detachedByShrink &&
+        (isDraggingBody || activeHandleIndex != null) &&
+        upShape is EditableLine &&
+        upShape.linkId == null &&
+        !upShape.isArrow) {
+      _beforeGroupJson ??= {};
+      for (final g in shapes) {
+        if (g.id != upShape.id) {
+          _beforeGroupJson!.putIfAbsent(g.id, () => g.toJson());
+        }
+      }
+      _snapLineIntoTable(upShape, 28.0) ||
+          _snapLineIntoLineTable(upShape, 28.0);
+    }
     if (_didModifyInDrag && _beforeEditJson != null && selectedShape != null) {
       final extras = <ShapeEditDelta>[];
       final beforeGroup = _beforeGroupJson;

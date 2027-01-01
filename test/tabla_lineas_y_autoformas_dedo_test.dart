@@ -1082,4 +1082,77 @@ void main() {
       expect(chevron, isNot(isA<DetectedArrow>()));
     });
   });
+
+  group('re-enganchar línea suelta a la tabla', () {
+    EditableLine reLine(String id, Offset a, Offset b) => EditableLine(
+          id: id,
+          start: a,
+          end: b,
+          color: const Color(0xFF000000),
+          strokeWidth: 3,
+        )..linkId = 'table_grid';
+
+    void down(EditableShapesController c, Offset pos) =>
+        c.onPointerDown(pos, 1, PointerDeviceKind.touch);
+
+    void drag(EditableShapesController c, Offset from, Offset to) {
+      down(c, from);
+      c.onPointerMove(to, 1);
+      c.onPointerUp();
+    }
+
+    test('por cuerpo: doble toque despega, arrastrar de vuelta '
+        're-pega y vuelve a moverse en bloque', () {
+      final c = EditableShapesController();
+      final v1 = reLine('v1', const Offset(100, 50), const Offset(100, 250));
+      final v2 = reLine('v2', const Offset(200, 50), const Offset(200, 250));
+      final row = reLine('row', const Offset(50, 100), const Offset(250, 100));
+      final row2 =
+          reLine('row2', const Offset(50, 200), const Offset(250, 200));
+      c.shapes.addAll([v1, v2, row, row2]);
+
+      // Double-tap detaches; that same pointer-up must not re-attach.
+      down(c, const Offset(150, 100));
+      c.onPointerUp();
+      down(c, const Offset(150, 100));
+      c.onPointerUp();
+      expect(row.linkId, isNull);
+
+      // Move it far away: stays loose.
+      drag(c, const Offset(150, 100), const Offset(150, 500));
+      expect(row.linkId, isNull);
+
+      // Drag it back onto the grid: re-attaches on pointer-up.
+      drag(c, Offset(150, row.start.dy), const Offset(150, 100));
+      expect(row.linkId, 'table_grid');
+
+      // And moves in block with the table again.
+      final beforeX = row.start.dx;
+      drag(c, const Offset(100, 60), const Offset(130, 60));
+      expect(row.start.dx, greaterThan(beforeX + 10));
+      c.dispose();
+    });
+
+    test('estirando handle: achicar despega, volver a tocar la '
+        'perpendicular re-vincula', () {
+      final c = EditableShapesController();
+      final v = reLine('v', const Offset(100, 50), const Offset(100, 250))
+        ..linkId = 'table_t';
+      final h = reLine('h', const Offset(50, 150), const Offset(250, 150))
+        ..linkId = 'table_t';
+      c.shapes.addAll([v, h]);
+
+      // Select, then shrink the tip until it no longer touches the
+      // perpendicular: detaches on pointer-up.
+      down(c, const Offset(175, 150));
+      c.onPointerUp();
+      drag(c, const Offset(250, 150), const Offset(60, 150));
+      expect(h.linkId, isNull);
+
+      // Stretch the tip back across the perpendicular: re-links.
+      drag(c, Offset(h.end.dx, 150), const Offset(160, 150));
+      expect(h.linkId, 'table_t');
+      c.dispose();
+    });
+  });
 }

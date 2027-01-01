@@ -482,7 +482,20 @@ class Select extends Tool {
       }
       if (shapesController != null) {
         for (final shape in shapesController.shapes) {
-          if (boundsTouchOrOverlap(shape.bounds, rect)) {
+          // Same strict table rule as the free lasso: a table piece
+          // only enters when really enclosed whole (4 corners of a
+          // table rect, both endpoints of a table line), so boxing
+          // text inside a cell never grabs the table.
+          final linkId = shape.linkId;
+          if (linkId != null && linkId.startsWith('table_')) {
+            final anchors = switch (shape) {
+              EditableLine line => [line.start, line.end],
+              _ => shape.handles,
+            };
+            if (anchors.every(rect.contains)) {
+              selectResult.shapes.add(shape);
+            }
+          } else if (boundsTouchOrOverlap(shape.bounds, rect)) {
             selectResult.shapes.add(shape);
           }
         }
