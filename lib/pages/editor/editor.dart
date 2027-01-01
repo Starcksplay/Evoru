@@ -288,8 +288,21 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     _stretchAnchorEnd = null;
     _stretchOrigStart = null;
     _stretchOrigEnd = null;
+    // Discarding a live stroke must repaint its layer: clearing
+    // Pen.currentStroke alone left the ink painted on the live
+    // canvas with no model entry (ghost the eraser cannot reach)
+    // after a pointer cancel / early return / exception.
+    final livePageIndex = Pen.currentStroke?.pageIndex ?? dragPageIndex;
     dragPageIndex = null;
-    Pen.currentStroke = null;
+    if (Pen.currentStroke != null) {
+      Pen.currentStroke = null;
+      if (livePageIndex != null &&
+          livePageIndex >= 0 &&
+          livePageIndex < coreInfo.pages.length) {
+        coreInfo.pages[livePageIndex].redrawLiveStroke();
+        coreInfo.pages[livePageIndex].redrawStrokes();
+      }
+    }
     LaserPointer.isDrawing = false;
     if (currentTool is RecolorPen) {
       (currentTool as RecolorPen).cancelDrag();
@@ -2314,6 +2327,16 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     }
   }
 
+  /// Pointer cancel (finger lifted by the system, palm takeover,
+  /// gesture arena loss): discard the live stroke and repaint its
+  /// layer instead of leaving a ghost. Safe if onDrawEnd also
+  /// fires for the same cancel: Pen.onDragEnd then returns null.
+  void onDrawCancel() {
+    _erasedEditableShapes.clear();
+    _resetTransientGestureFlags();
+    if (mounted) setState(() {});
+  }
+
   void _onDrawEndImpl(ScaleEndDetails details) {
     _isDrawingStroke = false;
     _lastStylusActivityTime = DateTime.now();
@@ -2579,49 +2602,62 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           } catch (_) {
             detected = null;
           }
-          if (detected != null) {
-            var shape = _buildEditableShapeFromDetected(detected, newStroke);
-            createPage(newStroke.pageIndex);
-            page.editableShapesController.canonicalArrowMold =
-                stows.evoruCanonicalArrowMold.value;
-            page.editableShapesController.snapNewShapeToNeighbors(
-              shape,
-              snapRadius: 28.0 / _transformationController.value.approxScale,
-            );
-            final (connectedShape, removedParabola) = _maybeConnectParabola(
-              page.editableShapesController,
-              shape,
-              _transformationController.value.approxScale,
-            );
-            shape = connectedShape;
-            final added = page.editableShapesController.addShape(
-              shape,
-              clampToPageRect: Offset.zero & page.size,
-            );
-            if (removedParabola != null) {
+          // Safety net for the whole conversion, not just
+          // recognition: if snap/connect/add/history throws,
+          // fall through and commit the raw stroke below so it
+          // stays visible and erasable instead of a ghost left
+          // on the live layer with no model entry.
+          EditableShape? addedShape;
+          try {
+            if (detected != null) {
+              var shape = _buildEditableShapeFromDetected(detected, newStroke);
+              createPage(newStroke.pageIndex);
+              page.editableShapesController.canonicalArrowMold =
+                  stows.evoruCanonicalArrowMold.value;
+              page.editableShapesController.snapNewShapeToNeighbors(
+                shape,
+                snapRadius: 28.0 / _transformationController.value.approxScale,
+              );
+              final (connectedShape, removedParabola) = _maybeConnectParabola(
+                page.editableShapesController,
+                shape,
+                _transformationController.value.approxScale,
+              );
+              shape = connectedShape;
+              final added = addedShape = page.editableShapesController.addShape(
+                shape,
+                clampToPageRect: Offset.zero & page.size,
+              );
+              if (removedParabola != null) {
+                history.recordChange(
+                  HistoricShapeDelete(
+                    pageIndex: newStroke.pageIndex,
+                    shapes: [removedParabola.clone()],
+                  ),
+                );
+              }
+              final isUnlinkedPiece = (added is EditableChevron ||
+                      (added is EditableLine && !added.isArrow)) &&
+                  added.linkId == null;
+              page.editableShapesController.selectedShape =
+                  isUnlinkedPiece ? null : added;
+              page.redrawStrokes();
+              history.recordChange(HistoricAdd(strokes: [newStroke], images: []));
               history.recordChange(
-                HistoricShapeDelete(
+                HistoricShapeConvert(
                   pageIndex: newStroke.pageIndex,
-                  shapes: [removedParabola.clone()],
+                  rawStroke: newStroke,
+                  shape: shape.clone(),
                 ),
               );
+              HapticFeedback.selectionClick();
+              return;
             }
-            final isUnlinkedPiece = (added is EditableChevron ||
-                    (added is EditableLine && !added.isArrow)) &&
-                added.linkId == null;
-            page.editableShapesController.selectedShape =
-                isUnlinkedPiece ? null : added;
+          } catch (_) {
+            if (addedShape != null) {
+              page.editableShapesController.removeById(addedShape.id);
+            }
             page.redrawStrokes();
-            history.recordChange(HistoricAdd(strokes: [newStroke], images: []));
-            history.recordChange(
-              HistoricShapeConvert(
-                pageIndex: newStroke.pageIndex,
-                rawStroke: newStroke,
-                shape: shape.clone(),
-              ),
-            );
-            HapticFeedback.selectionClick();
-            return;
           }
         }
 
@@ -3559,6 +3595,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       onDrawStart: onDrawStart,
       onDrawUpdate: onDrawUpdate,
       onDrawEnd: onDrawEnd,
+      onDrawCancel: onDrawCancel,
       onHovering: onHovering,
       onHoverPosition: onHoverPosition,
       onHoveringEnd: onHoveringEnd,

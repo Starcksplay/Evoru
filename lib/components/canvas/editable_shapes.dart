@@ -2445,14 +2445,9 @@ class EditableShapesController {
   /// group edit undoes as one.
   Map<String, Map<String, dynamic>>? _beforeGroupJson;
 
-  // Lines-only table "release": tapping a table line (select, no
-  // drag) arms it; the NEXT drag that grabs the same line moves
-  // only that line (detaching it). A drag without that tap keeps
-  // moving the whole block. On release the line re-snaps into the
-  // table when it lands touching it, else it stays free.
-  String? _detachArmedId;
-  bool _detachDrag = false;
-  double _detachRadius = 28.0;
+  // A table line detaches ONLY by double-tap (see onPointerDown)
+  // or by shrinking its tip away from the table. A single tap
+  // never arms a release: tap + drag moves the whole block.
 
   // Double-tap on a two-piece arrow joint toggles the connection:
   // linked pieces disconnect, unlinked pieces reconnect.
@@ -2890,7 +2885,6 @@ class EditableShapesController {
       return [shape, ..._tableLines(shape.linkId!)];
     }
     if (shape is EditableLine && _isLinesOnlyTableLink(shape.linkId)) {
-      if (_detachDrag && selectedShape?.id == shape.id) return [shape];
       return _tableLines(shape.linkId!);
     }
     return [shape];
@@ -3053,8 +3047,10 @@ class EditableShapesController {
   /// corner-touches at least one perpendicular plain line within
   /// [snapRadius] forms / joins a table grid with it.
   ///
-  /// Everything that joins is straightened to exactly 0/90
-  /// degrees and shares one 'table_<id>' linkId; touching two
+  /// Only the new [line] is straightened to exactly 0/90 degrees
+  /// and pegged/aligned; lines already in the table keep their
+  /// exact start/end (only their linkId may merge). Everything
+  /// that joins shares one 'table_<id>' linkId; touching two
   /// existing lines-only groups merges them into one. An endpoint
   /// forming a T (or a corner) is pegged exactly onto the
   /// perpendicular, and the new line's endpoints align with the
@@ -3147,23 +3143,20 @@ class EditableShapesController {
         s.linkId = canonical;
       }
     }
+    // Existing lines are 100% still: never straighten, extend or
+    // trim them. Only the new line moves; neighbours just link.
     _straightenLine(line, horizontal);
     for (final m in perpendiculars) {
-      _straightenLine(m, !horizontal);
       m.linkId = canonical;
     }
     for (final p in parallels) {
-      _straightenLine(p, horizontal);
       p.linkId = canonical;
     }
     line.linkId = canonical;
 
     double axisOf(Offset p) => horizontal ? p.dx : p.dy;
-    double fixedOf(Offset p) => horizontal ? p.dy : p.dx;
     Offset withAxis(Offset p, double axis) =>
         horizontal ? Offset(axis, p.dy) : Offset(p.dx, axis);
-    Offset withFixed(Offset p, double fixed) =>
-        horizontal ? Offset(p.dx, fixed) : Offset(fixed, p.dy);
 
     // Peg a T / corner endpoint of the new line exactly onto a
     // perpendicular it touches. A small overshoot past the
@@ -3200,23 +3193,8 @@ class EditableShapesController {
       }
       pegged.add(i);
     }
-    // Peg the near endpoint of each perpendicular exactly onto
-    // the new line (extending a short border to the new row, or
-    // pulling a small overshoot back). A short perpendicular
-    // crossing the line with both ends near it is a cross, not a
-    // T, and is left alone.
-    for (final m in perpendiculars) {
-      final dStart =
-          ShapeRecognizer.distPointToSegment(m.start, line.start, line.end);
-      final dEnd =
-          ShapeRecognizer.distPointToSegment(m.end, line.start, line.end);
-      if (dStart <= tableSnapRadius && dEnd <= tableSnapRadius) continue;
-      if (dStart <= tableSnapRadius && dStart <= dEnd) {
-        m.start = withFixed(m.start, fixedOf(line.start));
-      } else if (dEnd <= tableSnapRadius) {
-        m.end = withFixed(m.end, fixedOf(line.start));
-      }
-    }
+    // Existing perpendiculars are NOT pegged/extended/trimmed
+    // onto the new line: they stay exactly where they were.
     // Align each unpegged endpoint with the same-side endpoint of
     // a parallel table line within snapRadius * 1.5, without
     // shortening the line back across a perpendicular it crossed.
@@ -3313,12 +3291,18 @@ class EditableShapesController {
     l.end = startIsLo ? hiP : loP;
   }
 
-  /// Makes the rows (or columns) of a table evenly spaced when they
-  /// were already almost even (every gap within 22% of the mean).
-  /// Outer lines never move; deliberately uneven tables are kept.
-  static void _equalizeSpacing(List<EditableLine> sorted, bool horizontal) {
+  /// When rows/columns were already almost evenly spaced (every
+  /// gap within 22% of the mean), centres only [extra] on the even
+  /// spacing. Existing lines never move.
+  static void _equalizeSpacingOf(
+    List<EditableLine> sorted,
+    bool horizontal,
+    EditableLine extra,
+  ) {
     final n = sorted.length;
     if (n < 3) return;
+    final index = sorted.indexOf(extra);
+    if (index <= 0 || index >= n - 1) return;
     final first = _crossOf(sorted.first, horizontal);
     final last = _crossOf(sorted.last, horizontal);
     final mean = (last - first) / (n - 1);
@@ -3328,9 +3312,7 @@ class EditableShapesController {
           _crossOf(sorted[i - 1], horizontal);
       if ((gap - mean).abs() > mean * 0.22) return;
     }
-    for (var i = 1; i < n - 1; i++) {
-      _setCross(sorted[i], horizontal, first + mean * i);
-    }
+    _setCross(extra, horizontal, first + mean * index);
   }
 
   /// Symmetry pass of a lines-only table: evens the spacing of rows
@@ -3361,21 +3343,23 @@ class EditableShapesController {
     if (hs.isEmpty || vs.isEmpty) return;
     hs.sort((a, b) => _crossOf(a, true).compareTo(_crossOf(b, true)));
     vs.sort((a, b) => _crossOf(a, false).compareTo(_crossOf(b, false)));
-    _equalizeSpacing(hs, true);
-    _equalizeSpacing(vs, false);
+    // Only the line being added may move here. Existing rows and
+    // columns keep their exact coordinates: no equalizing their
+    // spacing and no flushing their ends.
+    if (extra == null) return;
     final tol = snapRadius * 1.5;
-    if (vs.length >= 2) {
-      final xLo = _crossOf(vs.first, false);
-      final xHi = _crossOf(vs.last, false);
-      for (final h in hs) {
-        _alignAlongEnds(h, true, xLo, xHi, tol);
+    final extraHorizontal = _nearAxisHorizontal(extra);
+    if (extraHorizontal == true) {
+      _equalizeSpacingOf(hs, true, extra);
+      if (vs.length >= 2) {
+        _alignAlongEnds(extra, true, _crossOf(vs.first, false),
+            _crossOf(vs.last, false), tol);
       }
-    }
-    if (hs.length >= 2) {
-      final yLo = _crossOf(hs.first, true);
-      final yHi = _crossOf(hs.last, true);
-      for (final v in vs) {
-        _alignAlongEnds(v, false, yLo, yHi, tol);
+    } else if (extraHorizontal == false) {
+      _equalizeSpacingOf(vs, false, extra);
+      if (hs.length >= 2) {
+        _alignAlongEnds(extra, false, _crossOf(hs.first, true),
+            _crossOf(hs.last, true), tol);
       }
     }
   }
@@ -3384,8 +3368,8 @@ class EditableShapesController {
   /// inside the span of) an existing lines-only table, parallel to
   /// its rows/columns and overlapping at least half of the table's
   /// extent, becomes the next row/column: it takes the table's exact
-  /// extent, lands on the table's even spacing when within 35% of
-  /// it, and the table's perpendicular lines grow to reach it.
+  /// extent and lands on the table's even spacing when within 35%
+  /// of it. Existing perpendiculars do NOT grow to reach it.
   bool _snapLineBesideTable(
     EditableLine line,
     bool horizontal,
@@ -3405,7 +3389,6 @@ class EditableShapesController {
     };
     String? bestLink;
     var bestD = double.infinity;
-    var bestPerp = <EditableLine>[];
     var bestCLo = 0.0;
     var bestCHi = 0.0;
     double? bestAvg;
@@ -3457,7 +3440,6 @@ class EditableShapesController {
       if (dmin < bestD) {
         bestD = dmin;
         bestLink = link;
-        bestPerp = perp;
         bestCLo = cLo;
         bestCHi = cHi;
         bestAvg = avg;
@@ -3482,30 +3464,10 @@ class EditableShapesController {
     _setCross(line, horizontal, c);
     _setAlongRange(line, horizontal, bestTLo, bestTHi);
     line.linkId = link;
-    // Perpendicular lines grow to reach the new row / column.
-    for (final p in bestPerp) {
-      double pc(Offset o) => horizontal ? o.dy : o.dx;
-      final lo = math.min(pc(p.start), pc(p.end));
-      final hi = math.max(pc(p.start), pc(p.end));
-      final newLo = math.min(lo, c);
-      final newHi = math.max(hi, c);
-      if (newLo < lo || newHi > hi) {
-        _setAlongRange(p, !horizontal, newLo, newHi);
-      }
-    }
+    // Existing perpendiculars stay exactly as they were; only
+    // the new row/column was placed above.
     _normalizeLineTable(link, line, r);
     return true;
-  }
-
-  /// A table line released after a detached drag: it leaves its old
-  /// group and re-joins the table if it landed touching/beside one,
-  /// otherwise it stays a free line. Never leaves a one-line group.
-  void _rejoinDetachedLine(EditableLine line, double snapRadius) {
-    final oldLink = line.linkId;
-    line.linkId = null;
-    _clearSoloLineTableLink(oldLink);
-    _snapLineIntoLineTable(line, snapRadius);
-    repaint.notify();
   }
 
   /// After a rect handle drag resized the table from [oldRect] to
@@ -3873,7 +3835,6 @@ class EditableShapesController {
     _beforeGroupJson = null;
     _lastBodySnapCorrection = Offset.zero;
     didToggleArrowLinkOnLastPointerDown = false;
-    _detachDrag = false;
     didDetachTableLineOnLastPointerDown = false;
     // Double-tap on the joint of a two-piece arrow toggles the
     // connection: linked pieces disconnect (the ONLY way to
@@ -4166,16 +4127,6 @@ class EditableShapesController {
 
     for (int i = shapes.length - 1; i >= 0; i--) {
       if (shapes[i].hitTestBody(worldPos, bodyTol)) {
-        final grabbed = shapes[i];
-        _detachDrag = grabbed is EditableLine &&
-            _detachArmedId == grabbed.id &&
-            _isLinesOnlyTableLink(grabbed.linkId);
-        if (!_detachDrag) _detachArmedId = null;
-        if (_detachDrag) {
-          _beforeGroupJson = {
-            for (final l in _tableLines(grabbed.linkId!)) l.id: l.toJson(),
-          };
-        }
         selectedShape = shapes[i];
         activeHandleIndex = null;
         isDraggingBody = true;
@@ -4418,7 +4369,6 @@ class EditableShapesController {
     if (isDraggingBody && lastDragPos != null) {
       final delta = worldPos - lastDragPos!;
       if (delta.distance > 0.1) _didModifyInDrag = true;
-      _detachRadius = 28.0 / zoom;
       // A real drag is not a tap: it must not count toward a
       // double-tap that would relink the pieces just separated.
       if (delta.distance > 4.0 / zoom) {
@@ -4584,21 +4534,6 @@ class EditableShapesController {
     }
     ShapeEditDelta? delta;
     final upShape = selectedShape;
-    if (isDraggingBody && upShape is EditableLine) {
-      if (_detachDrag && _didModifyInDrag) {
-        _rejoinDetachedLine(upShape, _detachRadius);
-        _detachArmedId = null;
-      } else if (!_didModifyInDrag &&
-          _isLinesOnlyTableLink(upShape.linkId)) {
-        // A plain tap on a table line: next drag releases it.
-        _detachArmedId = upShape.id;
-      } else {
-        _detachArmedId = null;
-      }
-    } else {
-      _detachArmedId = null;
-    }
-    _detachDrag = false;
     // Re-attach a loose line dropped back onto a table: a real body
     // or handle drag (not the double-tap that just detached it, and
     // not a shrink that just separated it) ending on/near a rect

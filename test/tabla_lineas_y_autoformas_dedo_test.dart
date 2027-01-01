@@ -101,8 +101,9 @@ void main() {
 
       expect(h.start, const Offset(100, 200));
       expect(h.end, const Offset(300, 200));
-      expect(v.start, const Offset(202, 100));
-      expect(v.end, const Offset(202, 300));
+      // La línea que ya estaba no se endereza ni se mueve 1 px.
+      expect(v.start, const Offset(200, 100));
+      expect(v.end, const Offset(204, 300));
       expect(h.linkId, 'table_h1');
       expect(v.linkId, h.linkId);
       expect(ctrl.partnerOf(h), isNull);
@@ -128,7 +129,7 @@ void main() {
       expect(h.end, const Offset(200, 200));
     });
 
-    test('T inversa: la perpendicular corta se extiende hasta la línea',
+    test('T inversa: la perpendicular corta NO se extiende',
         () {
       final ctrl = EditableShapesController();
       final v = _tablaLine('v1', const Offset(200, 100), const Offset(200, 185));
@@ -137,7 +138,7 @@ void main() {
       expect(ctrl.snapNewShapeToNeighbors(h), isTrue);
       ctrl.addShape(h);
       expect(v.start, const Offset(200, 100));
-      expect(v.end, const Offset(200, 200));
+      expect(v.end, const Offset(200, 185));
       expect(v.linkId, h.linkId);
     });
 
@@ -149,7 +150,7 @@ void main() {
       expect(ctrl.snapNewShapeToNeighbors(h), isTrue);
       ctrl.addShape(h);
       expect(h.start, const Offset(200, 301));
-      expect(v.end, const Offset(200, 301));
+      expect(v.end, const Offset(200, 285));
       expect(v.linkId, h.linkId);
     });
 
@@ -651,6 +652,26 @@ void main() {
       expect(v.start, const Offset(200, 100));
     });
 
+    test('pegar una línea no mueve ninguna existente ni 1 px', () {
+      final ctrl = _tablaGrid();
+      final before = {
+        for (final l in ctrl.shapes.whereType<EditableLine>())
+          l.id: (l.start, l.end),
+      };
+      // Nueva fila cruzando la grilla, corta de un lado y pasada
+      // del otro: solo ella se ajusta.
+      final h3 =
+          _tablaLine('h3', const Offset(120, 200), const Offset(390, 200));
+      expect(ctrl.snapNewShapeToNeighbors(h3), isTrue);
+      ctrl.addShape(h3);
+      expect(h3.linkId, 'table_h1');
+      for (final e in before.entries) {
+        final l = _byId(ctrl, e.key);
+        expect(l.start, e.value.$1, reason: '${e.key}.start se movió');
+        expect(l.end, e.value.$2, reason: '${e.key}.end se movió');
+      }
+    });
+
     test('imantado generoso: 45 corta o pasada se pega exacta', () {
       // Corta: termina 45 antes de la perpendicular.
       var ctrl = EditableShapesController();
@@ -674,8 +695,8 @@ void main() {
     });
   });
   group('tabla: costado, simetria y soltar', () {
-    test('linea al costado: copia la altura vecina, espaciado parejo '
-        'y las filas llegan hasta ella', () {
+    test('linea al costado: copia la altura vecina y las filas '
+        'existentes no se estiran hasta ella', () {
       final ctrl = _tablaGrid();
       final v3 = _tablaLine('v3', const Offset(562, 110), const Offset(558, 290));
       expect(ctrl.snapNewShapeToNeighbors(v3), isTrue);
@@ -683,8 +704,8 @@ void main() {
       expect(v3.start, const Offset(550, 100));
       expect(v3.end, const Offset(550, 300));
       expect(v3.linkId, _byId(ctrl, 'v1').linkId);
-      expect(_byId(ctrl, 'h1').end, const Offset(550, 150));
-      expect(_byId(ctrl, 'h2').end, const Offset(550, 250));
+      expect(_byId(ctrl, 'h1').end, const Offset(350, 150));
+      expect(_byId(ctrl, 'h2').end, const Offset(350, 250));
       expect(ctrl.dragGroupOf(v3), hasLength(5));
     });
 
@@ -712,47 +733,33 @@ void main() {
       expect(v2.linkId, h1.linkId);
     });
 
-    test('tocar y arrastrar una linea la suelta; llevarla lejos la deja '
-        'libre y el resto sigue siendo tabla', () {
+    test('un solo toque NO despega: tocar y arrastrar mueve '
+        'el bloque entero', () {
       final ctrl = _tablaGrid();
-      // Toque (sin arrastrar) arma la liberacion.
+      // Toque simple (sin arrastrar): no arma ninguna liberación.
       expect(
         ctrl.onPointerDown(
             const Offset(250, 250), 1.0, PointerDeviceKind.touch),
         isTrue,
       );
       expect(ctrl.onPointerUp(), isNull);
-      // Siguiente arrastre mueve solo esa linea.
+      expect(_byId(ctrl, 'h2').linkId, 'table_h1');
+      // El arrastre siguiente mueve toda la tabla, no suelta h2.
+      // Se arrastra desde otro punto de la misma línea para que
+      // no cuente como doble toque (distancia > tolerancia).
       expect(
         ctrl.onPointerDown(
-            const Offset(250, 250), 1.0, PointerDeviceKind.touch),
+            const Offset(200, 250), 1.0, PointerDeviceKind.touch),
         isTrue,
       );
-      expect(ctrl.dragGroupOf(ctrl.selectedShape!), hasLength(1));
-      ctrl.onPointerMove(const Offset(250, 420), 1.0);
-      final delta = ctrl.onPointerUp();
-      expect(delta, isNotNull);
+      expect(ctrl.dragGroupOf(ctrl.selectedShape!), hasLength(4));
+      ctrl.onPointerMove(const Offset(200, 420), 1.0);
+      ctrl.onPointerUp();
       final h2 = _byId(ctrl, 'h2');
       expect(h2.start, const Offset(150, 420));
-      expect(h2.linkId, isNull);
-      expect(_byId(ctrl, 'v1').start, const Offset(150, 100));
-      expect(_byId(ctrl, 'h1').linkId, 'table_h1');
-      expect(ctrl.dragGroupOf(_byId(ctrl, 'h1')), hasLength(3));
-    });
-
-    test('soltarla de nuevo tocando la tabla se vuelve a pegar', () {
-      final ctrl = _tablaGrid();
-      ctrl.onPointerDown(
-          const Offset(250, 250), 1.0, PointerDeviceKind.touch);
-      ctrl.onPointerUp();
-      ctrl.onPointerDown(
-          const Offset(250, 250), 1.0, PointerDeviceKind.touch);
-      ctrl.onPointerMove(const Offset(250, 253), 1.0);
-      ctrl.onPointerUp();
-      final h2 = _byId(ctrl, 'h2');
       expect(h2.linkId, 'table_h1');
-      expect(h2.start, const Offset(150, 253));
-      expect(h2.end, const Offset(350, 253));
+      expect(_byId(ctrl, 'h1').start.dy, 320);
+      expect(_byId(ctrl, 'v1').start, const Offset(150, 270));
     });
 
     test('arrastre directo (sin toque previo) sigue moviendo el bloque',

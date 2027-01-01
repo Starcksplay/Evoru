@@ -27,6 +27,7 @@ class CanvasGestureDetector extends StatefulWidget {
     required this.onDrawStart,
     required this.onDrawUpdate,
     required this.onDrawEnd,
+    this.onDrawCancel,
     this.onQuickTap,
     this.onStylusTap,
     this.fingerLassoAllowed,
@@ -58,6 +59,7 @@ class CanvasGestureDetector extends StatefulWidget {
   final ValueChanged<ScaleStartDetails> onDrawStart;
   final ValueChanged<ScaleUpdateDetails> onDrawUpdate;
   final ValueChanged<ScaleEndDetails> onDrawEnd;
+  final VoidCallback? onDrawCancel;
   final ValueChanged<Offset>? onQuickTap;
   final ValueChanged<Offset>? onStylusTap;
 
@@ -771,7 +773,15 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   }
 
   void _listenerPointerCancelEvent(PointerEvent event) {
-    _ignoredTouchPointers.remove(event.pointer);
+    final wasIgnoredTouch = _ignoredTouchPointers.remove(event.pointer);
+    // A cancelled finger draw must reach the editor even when it
+    // was not a finger lasso: otherwise the live stroke stays
+    // painted with no model entry and the eraser cannot reach it.
+    if (event.kind == PointerDeviceKind.touch && !wasIgnoredTouch) {
+      try {
+        widget.onDrawCancel?.call();
+      } catch (_) {}
+    }
     _touchEnded(event);
     if (event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus) {

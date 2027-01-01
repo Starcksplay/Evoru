@@ -733,6 +733,23 @@ class _ToolbarState extends State<Toolbar> {
                 padding: buttonPadding,
                 child: const FaIcon(Highlighter.highlighterIcon, size: 16),
               ),
+              ToolbarIconButton(
+                tooltip: t.editor.toolbar.toggleEraser,
+                selected: widget.currentTool is Eraser,
+                enabled: !widget.readOnly,
+                onPressed: () {
+                  if (widget.currentTool is Eraser) {
+                    toolOptionsType.value = toolOptionsType.value == .eraser
+                        ? .hide
+                        : .eraser;
+                  } else {
+                    toolOptionsType.value = .eraser;
+                    widget.setTool(Eraser());
+                  }
+                },
+                padding: buttonPadding,
+                child: const FaIcon(FontAwesomeIcons.eraser, size: 16),
+              ),
               ValueListenableBuilder(
                 valueListenable: showColorOptions,
                 builder: (context, showColorOptions, child) {
@@ -843,23 +860,6 @@ class _ToolbarState extends State<Toolbar> {
                       .withInversion(invert)
                       .withValues(alpha: 1),
                 ),
-              ),
-              ToolbarIconButton(
-                tooltip: t.editor.toolbar.toggleEraser,
-                selected: widget.currentTool is Eraser,
-                enabled: !widget.readOnly,
-                onPressed: () {
-                  if (widget.currentTool is Eraser) {
-                    toolOptionsType.value = toolOptionsType.value == .eraser
-                        ? .hide
-                        : .eraser;
-                  } else {
-                    toolOptionsType.value = .eraser;
-                    widget.setTool(Eraser());
-                  }
-                },
-                padding: buttonPadding,
-                child: const FaIcon(FontAwesomeIcons.eraser, size: 16),
               ),
               if (stows.toolbarShowLaser.value)
                 ToolbarIconButton(

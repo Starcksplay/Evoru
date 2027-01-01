@@ -154,7 +154,10 @@ class ShapeRecognizer {
     // A finger circle/rect often stops a bit farther from its start:
     // closure gap 25% -> 30% of the diagonal, touch only. An open arc
     // (C, 270-320 degrees) still has a far larger chord/diag ratio.
-    final isClosed = chord <= diag * (isTouch ? 0.30 : 0.25);
+    // Human square: corner gap/overshoot can leave chord ~0.32*diag.
+    // A C arc that open has chord/diag far larger, and the rect fit
+    // below still demands points near all four corners.
+    final isClosed = chord <= diag * (isTouch ? 0.36 : 0.32);
     final closedSized =
         isClosed && diag >= 18.0 / safeScale && pathLen >= 18.0 / safeScale;
 
@@ -377,12 +380,16 @@ class ShapeRecognizer {
     final ratio = pathLen / math.max(1.0 / safeScale, perim);
     // Touch: a finger rect may stop short of closing (ratio a bit
     // under 0.78) or wobble its perimeter longer (up to ~1.43).
-    if (ratio < 0.78 / math.min(toleranceFactor, 1.08) ||
-        ratio > 1.30 * math.min(toleranceFactor, 1.10)) {
+    // Human perimeter: stopping short of the closing corner drops
+    // the ratio toward ~0.70; overshooting a corner and wobbling
+    // pushes it toward ~1.45. Circle perimeter ratio is ~0.785, so
+    // this gate alone never decides: corner coverage below does.
+    if (ratio < 0.68 || ratio > 1.45) {
       return null;
     }
     if (!_fitsRectEdgesStrictly(rawPoints, bounds, diag,
-        scale: safeScale, toleranceFactor: toleranceFactor)) {
+            scale: safeScale, toleranceFactor: toleranceFactor) &&
+        !_fitsRectEdgesHuman(rawPoints, bounds, diag, scale: safeScale)) {
       return null;
     }
     final w = bounds.width;
@@ -838,6 +845,84 @@ class ShapeRecognizer {
     return DetectedChevron(symArm1, tip, symArm2);
   }
 
+
+  /// Looser rect fit for a hand-drawn square/rect: bowed sides and a
+  /// corner overshoot may stray farther from the ideal edges than
+  /// [_fitsRectEdgesStrictly] allows, but a real rect still visits
+  /// all four corners and keeps most points near an edge. Corner
+  /// tolerance MUST stay below 0.146*diag: that is exactly how near
+  /// an inscribed circle gets to the corners, so anything wider
+  /// steals circles/ovals whose ShapeAI confidence fell under 0.68.
+  /// A triangle misses one corner entirely.
+  static bool _fitsRectEdgesHuman(
+    List<Offset> pts,
+    Rect bounds,
+    double diag, {
+    double scale = 1.0,
+  }) {
+    final safeScale = scale.clamp(0.10, 10.0);
+    if (pts.length < 8) return false;
+    final corners = [
+      bounds.topLeft,
+      bounds.topRight,
+      bounds.bottomRight,
+      bounds.bottomLeft,
+    ];
+    // 0.12*diag with a small absolute floor, hard-capped at
+    // 0.135*diag so the floor can never cross the circle's
+    // 0.146*diag corner distance on small shapes.
+    final cornerTol = math.min(
+      math.max(10.0 / safeScale, diag * 0.12),
+      diag * 0.135,
+    );
+    for (final corner in corners) {
+      var nearest = double.infinity;
+      for (final p in pts) {
+        nearest = math.min(nearest, (p - corner).distance);
+      }
+      if (nearest > cornerTol) return false;
+    }
+    final nearTol = math.max(12.0 / safeScale, diag * 0.10);
+    final maxTol = math.max(20.0 / safeScale, diag * 0.18);
+    var near = 0;
+    var sumDist = 0.0;
+    var sumEllipseErr = 0.0;
+    var sumRectErr = 0.0;
+    final rx = bounds.width * 0.5;
+    final ry = bounds.height * 0.5;
+    for (final p in pts) {
+      if (rx > 0 && ry > 0) {
+        final nx = (p.dx - bounds.center.dx) / rx;
+        final ny = (p.dy - bounds.center.dy) / ry;
+        sumEllipseErr += (_hypot(nx, ny) - 1.0).abs();
+        sumRectErr +=
+            math.min((1.0 - nx.abs()).abs(), (1.0 - ny.abs()).abs());
+      }
+      final d = math.min(
+        math.min(
+          distPointToSegment(p, bounds.topLeft, bounds.topRight),
+          distPointToSegment(p, bounds.topRight, bounds.bottomRight),
+        ),
+        math.min(
+          distPointToSegment(p, bounds.bottomRight, bounds.bottomLeft),
+          distPointToSegment(p, bounds.bottomLeft, bounds.topLeft),
+        ),
+      );
+      if (d > maxTol) return false;
+      if (d <= nearTol) near++;
+      sumDist += d;
+    }
+    if (near / pts.length < 0.82) return false;
+    // Ellipse guard: if it fits an ellipse clearly better than the
+    // rect edges, it is a circle/oval, never a human rect. Same
+    // comparison _tryFitOvalOrCircle uses, mirrored.
+    final ellipseErr = sumEllipseErr / pts.length;
+    final rectErr = sumRectErr / pts.length;
+    if (ellipseErr < 0.20 && ellipseErr < rectErr * 0.95) return false;
+    return (sumDist / pts.length) <=
+        math.max(7.0 / safeScale, diag * 0.065);
+  }
+
   static bool _fitsRectEdgesStrictly(
     List<Offset> pts,
     Rect bounds,
@@ -934,7 +1019,7 @@ class ShapeRecognizer {
     if (bounds != null &&
         diag >= minShapeSpanPx / safeScale &&
         pathLen >= minShapeSpanPx / safeScale &&
-        chord <= diag * 0.25) {
+        chord <= diag * 0.30) {
       final closed = _fitClosedShape(rawPoints, bounds, diag, safeScale);
       if (closed != null) return closed;
     }

@@ -1463,6 +1463,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         _isDrawingStroke = false;
         if (_currentStroke == null && _currentTool is! LaserPointer) {
           Pen.currentStroke = null;
+        } else if (_currentStroke != null && _activeDrawPointer == null) {
+          // Orphaned live stroke after a cancel/early return: no
+          // pointer owns it and it never entered _strokes, so it
+          // would paint forever and the eraser could not reach it.
+          _currentStroke = null;
+          Pen.currentStroke = null;
+          _repaintLive();
         }
       }
     }
@@ -1874,34 +1881,45 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           } catch (_) {
             detected = null;
           }
-          if (detected != null) {
-            var shape = _buildEditableShapeFromDetected(detected, finished);
-            _shapesController.canonicalArrowMold =
-                stows.evoruCanonicalArrowMold.value;
-            _shapesController.snapNewShapeToNeighbors(
-              shape,
-              snapRadius: 28.0 / _camera.scale,
-            );
-            final (connectedShape, removedParabola) =
-                _maybeConnectParabola(shape);
-            shape = connectedShape;
-            final added = _shapesController.addShape(shape);
-            final isUnlinkedPiece = (added is EditableChevron ||
-                    (added is EditableLine && !added.isArrow)) &&
-                added.linkId == null;
-            _shapesController.selectedShape = isUnlinkedPiece ? null : added;
-            _history.record(removedParabola == null
-                ? AddShapeOp(shape)
-                : CompositeOp(
-                    [RemoveShapesOp([removedParabola]), AddShapeOp(shape)]));
-            _dirty = true;
-            _repaintDry();
-            _currentStroke = null;
-            _repaintLive();
-            HapticFeedback.selectionClick();
-            setState(() {});
-            _scheduleAutosave();
-            return;
+          // Safety net for the whole conversion (see editor):
+          // on any failure fall through to committing the raw
+          // stroke, which clears _currentStroke and repaints
+          // live, instead of leaving an unerasable ghost.
+          EditableShape? addedShape;
+          try {
+            if (detected != null) {
+              var shape = _buildEditableShapeFromDetected(detected, finished);
+              _shapesController.canonicalArrowMold =
+                  stows.evoruCanonicalArrowMold.value;
+              _shapesController.snapNewShapeToNeighbors(
+                shape,
+                snapRadius: 28.0 / _camera.scale,
+              );
+              final (connectedShape, removedParabola) =
+                  _maybeConnectParabola(shape);
+              shape = connectedShape;
+              final added = addedShape = _shapesController.addShape(shape);
+              final isUnlinkedPiece = (added is EditableChevron ||
+                      (added is EditableLine && !added.isArrow)) &&
+                  added.linkId == null;
+              _shapesController.selectedShape = isUnlinkedPiece ? null : added;
+              _history.record(removedParabola == null
+                  ? AddShapeOp(shape)
+                  : CompositeOp(
+                      [RemoveShapesOp([removedParabola]), AddShapeOp(shape)]));
+              _dirty = true;
+              _repaintDry();
+              _currentStroke = null;
+              _repaintLive();
+              HapticFeedback.selectionClick();
+              setState(() {});
+              _scheduleAutosave();
+              return;
+            }
+          } catch (_) {
+            if (addedShape != null) {
+              _shapesController.removeById(addedShape.id);
+            }
           }
         }
 
