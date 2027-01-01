@@ -1056,8 +1056,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         return;
       }
 
-      // (4) Track Tap + Drag instant temporary lasso (awaits >10px drag on 2nd tap before activating)
-      if (stows.evoruFingerTapDragLassoEnabled.value) {
+      // (4) Track Tap + Drag instant temporary lasso (awaits >10px drag on 2nd tap before activating).
+      // Finger on a shape body/handle/filled table button blocks
+      // the lasso so the table can be grabbed/detached calmly;
+      // empty cell interiors still lasso text as before.
+      if (stows.evoruFingerTapDragLassoEnabled.value &&
+          !_shapesController.hitTestShapeForFingerLasso(
+              worldPos, _camera.scale)) {
         _fingerLassoDetector.onPointerDown(
           pointerId: event.pointer,
           kind: event.kind,

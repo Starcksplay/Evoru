@@ -31,6 +31,7 @@ class CanvasGestureDetector extends StatefulWidget {
     this.onQuickTap,
     this.onStylusTap,
     this.fingerLassoAllowed,
+    this.fingerLassoBlockedAt,
     this.onFingerLassoStart,
     this.onFingerLassoUpdate,
     this.onFingerLassoEnd,
@@ -68,6 +69,11 @@ class CanvasGestureDetector extends StatefulWidget {
   /// eraser/recolor pen is active: a finger scribble must draw/erase,
   /// never turn into a temporary lasso that steals the tool.
   final bool Function()? fingerLassoAllowed;
+
+  /// Position gate (global coords): true when the finger lands on
+  /// an editable shape body/handle, so tap+drag lasso must not
+  /// steal the touch. Empty cell interiors return false.
+  final bool Function(Offset globalPos)? fingerLassoBlockedAt;
   final void Function(Offset startGlobalPos, Offset currentGlobalPos)?
       onFingerLassoStart;
   final ValueChanged<Offset>? onFingerLassoUpdate;
@@ -595,7 +601,10 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
           position: event.position,
           timestampMs: nowMs,
           screenSize: MediaQuery.sizeOf(context),
-          enabled: fingerLassoEnabled,
+          enabled: fingerLassoEnabled &&
+              !(event.kind == PointerDeviceKind.touch &&
+                  (widget.fingerLassoBlockedAt?.call(event.position) ??
+                      false)),
           isTextEditing: widget.isTextEditing(),
         );
         if (_fingerLassoDetector.isAwaitingSecondDrag) {

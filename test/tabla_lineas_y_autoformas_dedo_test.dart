@@ -562,14 +562,17 @@ void main() {
       ctrl.snapNewShapeToNeighbors(row);
       ctrl.addShape(row);
 
-      // La divisora se desliza solo en su eje; el rect no se mueve
-      // y no es un arrastre de bloque.
+      // Nivel 1: tocar la divisora selecciona toda la tabla y su
+      // botón relleno la desliza solo en su eje; el rect no se mueve.
       expect(
         ctrl.onPointerDown(
-            const Offset(200, 180), 1.0, PointerDeviceKind.touch),
+            const Offset(150, 180), 1.0, PointerDeviceKind.touch),
         isTrue,
       );
-      ctrl.onPointerMove(const Offset(260, 230), 1.0);
+      ctrl.onPointerUp();
+      final btn = ctrl.tableLineButtonCenter(row);
+      expect(ctrl.onPointerDown(btn, 1.0, PointerDeviceKind.touch), isTrue);
+      ctrl.onPointerMove(btn + const Offset(60, 50), 1.0);
       final delta = ctrl.onPointerUp();
       expect(row.start, const Offset(100, 230));
       expect(row.end, const Offset(300, 230));
@@ -588,31 +591,36 @@ void main() {
       expect(ctrl.shapes, isEmpty);
     });
 
-    test('doble toque despega una línea de la tabla', () {
+    test('selección en 2 niveles: tabla entera, luego palo aislado '
+        'que al arrastrar se desengancha', () {
       final ctrl = _tablaGrid();
-      // Primer toque: selecciona, no despega.
+      // 1er toque (fuera del botón relleno): toda la tabla.
       expect(ctrl.onPointerDown(
-          const Offset(250, 250), 1.0, PointerDeviceKind.touch), isTrue);
+          const Offset(200, 250), 1.0, PointerDeviceKind.touch), isTrue);
       ctrl.onPointerUp();
+      expect(ctrl.isolatedTableLineId, isNull);
+      expect(ctrl.dragGroupOf(ctrl.selectedShape!), hasLength(4));
       expect(_byId(ctrl, 'h2').linkId, isNotNull);
-      // Segundo toque rápido sobre la misma línea: se suelta.
+      // 2do toque simple sobre el mismo palo: queda aislado, sin
+      // desengancharse todavía y sin importar el tiempo entre toques.
       expect(ctrl.onPointerDown(
-          const Offset(250, 250), 1.0, PointerDeviceKind.touch), isTrue);
-      expect(ctrl.didDetachTableLineOnLastPointerDown, isTrue);
-      expect(ctrl.isDraggingBody, isFalse);
-      final delta = ctrl.onPointerUp();
-      expect(_byId(ctrl, 'h2').linkId, isNull);
-      expect(delta!.id, 'h2');
-      // Moverla ahora no arrastra el resto.
-      expect(ctrl.onPointerDown(
-          const Offset(250, 250), 1.0, PointerDeviceKind.touch), isTrue);
-      ctrl.onPointerMove(const Offset(250, 320), 1.0);
+          const Offset(200, 250), 1.0, PointerDeviceKind.touch), isTrue);
       ctrl.onPointerUp();
+      expect(ctrl.isolatedTableLineId, 'h2');
+      expect(ctrl.dragGroupOf(ctrl.selectedShape!), hasLength(1));
+      expect(_byId(ctrl, 'h2').linkId, isNotNull);
+      // Arrastrarlo lo mueve solo y lo desengancha.
+      expect(ctrl.onPointerDown(
+          const Offset(200, 250), 1.0, PointerDeviceKind.touch), isTrue);
+      ctrl.onPointerMove(const Offset(200, 320), 1.0);
+      ctrl.onPointerUp();
+      expect(_byId(ctrl, 'h2').linkId, isNull);
       expect(_byId(ctrl, 'h2').start.dy, 320);
       expect(_byId(ctrl, 'h1').start.dy, 150);
       expect(_byId(ctrl, 'v1').start, const Offset(150, 100));
 
-      // Tabla de 2 líneas: despegar una limpia el link de la otra.
+      // Tabla de 2 líneas: aislar y arrastrar una limpia el link
+      // de la otra.
       final ctrl2 = EditableShapesController();
       final v = _tablaLine('v1', const Offset(200, 100), const Offset(200, 300));
       ctrl2.addShape(v);
@@ -623,8 +631,16 @@ void main() {
       ctrl2.onPointerUp();
       ctrl2.onPointerDown(const Offset(150, 200), 1.0, PointerDeviceKind.touch);
       ctrl2.onPointerUp();
+      expect(ctrl2.isolatedTableLineId, 'h1');
+      ctrl2.onPointerDown(const Offset(150, 200), 1.0, PointerDeviceKind.touch);
+      ctrl2.onPointerMove(const Offset(150, 260), 1.0);
+      ctrl2.onPointerUp();
       expect(h.linkId, isNull);
       expect(v.linkId, isNull);
+      // Tocar lienzo vacío deselecciona y limpia el aislado.
+      ctrl2.onPointerDown(const Offset(600, 600), 1.0, PointerDeviceKind.touch);
+      expect(ctrl2.selectedShape, isNull);
+      expect(ctrl2.isolatedTableLineId, isNull);
     });
 
     test('achicar hasta separar desvincula al soltar', () {
@@ -744,9 +760,10 @@ void main() {
       );
       expect(ctrl.onPointerUp(), isNull);
       expect(_byId(ctrl, 'h2').linkId, 'table_h1');
-      // El arrastre siguiente mueve toda la tabla, no suelta h2.
-      // Se arrastra desde otro punto de la misma línea para que
-      // no cuente como doble toque (distancia > tolerancia).
+      // Deseleccionar en vacío y arrastrar: mueve toda la tabla.
+      // (Un 2do toque sobre un palo lo aislaría, nivel 2.)
+      ctrl.onPointerDown(const Offset(600, 600), 1.0, PointerDeviceKind.touch);
+      ctrl.onPointerUp();
       expect(
         ctrl.onPointerDown(
             const Offset(200, 250), 1.0, PointerDeviceKind.touch),
@@ -770,8 +787,10 @@ void main() {
       expect(ctrl.dragGroupOf(ctrl.selectedShape!), hasLength(4));
       ctrl.onPointerMove(const Offset(260, 250), 1.0);
       ctrl.onPointerUp();
-      // Mover el bloque no arma la liberacion: otro arrastre sigue
-      // moviendo todo.
+      // Mover el bloque no arma la liberacion: tras deseleccionar,
+      // otro arrastre sigue moviendo todo.
+      ctrl.onPointerDown(const Offset(600, 600), 1.0, PointerDeviceKind.touch);
+      ctrl.onPointerUp();
       ctrl.onPointerDown(
           const Offset(260, 250), 1.0, PointerDeviceKind.touch);
       ctrl.onPointerMove(const Offset(270, 250), 1.0);
@@ -1118,23 +1137,27 @@ void main() {
           reLine('row2', const Offset(50, 200), const Offset(250, 200));
       c.shapes.addAll([v1, v2, row, row2]);
 
-      // Double-tap detaches; that same pointer-up must not re-attach.
-      down(c, const Offset(150, 100));
+      // Level 1, then level 2 isolate; dragging detaches it.
+      down(c, const Offset(130, 100));
       c.onPointerUp();
-      down(c, const Offset(150, 100));
+      down(c, const Offset(130, 100));
       c.onPointerUp();
-      expect(row.linkId, isNull);
+      expect(c.isolatedTableLineId, 'row');
+      expect(row.linkId, isNotNull);
 
-      // Move it far away: stays loose.
-      drag(c, const Offset(150, 100), const Offset(150, 500));
+      // Move it far away: detaches and stays loose.
+      drag(c, const Offset(130, 100), const Offset(130, 500));
       expect(row.linkId, isNull);
 
       // Drag it back onto the grid: re-attaches on pointer-up.
       drag(c, Offset(150, row.start.dy), const Offset(150, 100));
       expect(row.linkId, 'table_grid');
 
-      // And moves in block with the table again.
+      // And moves in block with the table again (deselect first,
+      // or the next tap would isolate that stick, level 2).
       final beforeX = row.start.dx;
+      down(c, const Offset(600, 600));
+      c.onPointerUp();
       drag(c, const Offset(100, 60), const Offset(130, 60));
       expect(row.start.dx, greaterThan(beforeX + 10));
       c.dispose();
@@ -1159,6 +1182,123 @@ void main() {
       // Stretch the tip back across the perpendicular: re-links.
       drag(c, Offset(h.end.dx, 150), const Offset(160, 150));
       expect(h.linkId, 'table_t');
+      c.dispose();
+    });
+
+    test('botón relleno mueve la fila y las puntas apoyadas la '
+        'siguen pegadas, Undo en un paso', () {
+      final c = EditableShapesController();
+      EditableLine mk(String id, Offset a, Offset b) =>
+          _tablaLine(id, a, b)..linkId = 'table_t';
+      final row = mk('row', const Offset(100, 150), const Offset(300, 150));
+      final col1 = mk('col1', const Offset(150, 150), const Offset(150, 300));
+      final col2 = mk('col2', const Offset(250, 150), const Offset(250, 300));
+      final base = mk('base', const Offset(100, 300), const Offset(300, 300));
+      c.shapes.addAll([row, col1, col2, base]);
+      // Nivel 1 y botón relleno de la fila.
+      down(c, const Offset(180, 150));
+      c.onPointerUp();
+      final btn = c.tableLineButtonCenter(row);
+      down(c, btn);
+      c.onPointerMove(btn + const Offset(0, 40), 1);
+      final delta = c.onPointerUp();
+      expect(row.start.dy, 190);
+      expect(col1.start, const Offset(150, 190));
+      expect(col2.start, const Offset(250, 190));
+      expect(col1.end, const Offset(150, 300));
+      expect(base.start.dy, 300);
+      expect(delta!.extraEdits.map((e) => e.id).toSet(),
+          containsAll(['col1', 'col2']));
+      c.dispose();
+    });
+
+    test('sin imán a distancia: soltar a 30px no vincula; extremo '
+        'a <=10px muestra halo y pega sin mover el destino', () {
+      final c = EditableShapesController();
+      final v = _tablaLine('v', const Offset(200, 50), const Offset(200, 250))
+        ..linkId = 'table_t';
+      final v2 = _tablaLine('v2', const Offset(300, 50), const Offset(300, 250))
+        ..linkId = 'table_t';
+      final loose =
+          _tablaLine('loose', const Offset(80, 150), const Offset(170, 150));
+      c.shapes.addAll([v, v2, loose]);
+      // Arrastrar el cuerpo y soltar con el extremo a 30px: suelta.
+      drag(c, const Offset(125, 150), const Offset(125, 160));
+      expect(loose.linkId, isNull);
+      expect(loose.end, const Offset(170, 160));
+      // Agarrar el extremo y acercarlo a 10px: halo en vivo.
+      down(c, loose.end);
+      c.onPointerMove(const Offset(190, 160), 1);
+      expect(c.snapPreviewPoint, const Offset(200, 160));
+      expect(c.snapPreviewTargetId, 'v');
+      c.onPointerUp();
+      expect(loose.end, const Offset(200, 160));
+      expect(loose.linkId, 'table_t');
+      expect(v.start, const Offset(200, 50));
+      expect(v.end, const Offset(200, 250));
+      expect(c.snapPreviewPoint, isNull);
+      c.dispose();
+    });
+
+    test('nivel 1: arrastrar el cuerpo mueve toda la tabla sin '
+        'arrancar el palo; toque simple sin arrastre aísla', () {
+      final ctrl = _tablaGrid();
+      // 1er toque: nivel 1.
+      expect(ctrl.onPointerDown(
+          const Offset(200, 250), 1.0, PointerDeviceKind.touch), isTrue);
+      ctrl.onPointerUp();
+      expect(ctrl.isolatedTableLineId, isNull);
+      // Apoyar en una línea y ARRASTRAR: mueve la tabla entera,
+      // no aísla ni desengancha ese palo.
+      expect(ctrl.onPointerDown(
+          const Offset(200, 250), 1.0, PointerDeviceKind.touch), isTrue);
+      ctrl.onPointerMove(const Offset(230, 250), 1.0);
+      ctrl.onPointerUp();
+      expect(ctrl.isolatedTableLineId, isNull);
+      expect(_byId(ctrl, 'h2').linkId, isNotNull);
+      expect(_byId(ctrl, 'h2').start.dy, 250);
+      expect(_byId(ctrl, 'h1').start.dx, greaterThan(100));
+      expect(_byId(ctrl, 'v1').start.dx, greaterThan(150));
+      // Toque simple sin arrastre sobre el palo: nivel 2.
+      expect(ctrl.onPointerDown(
+          const Offset(230, 250), 1.0, PointerDeviceKind.touch), isTrue);
+      ctrl.onPointerUp();
+      expect(ctrl.isolatedTableLineId, 'h2');
+      expect(ctrl.dragGroupOf(ctrl.selectedShape!), hasLength(1));
+      ctrl.dispose();
+    });
+
+    test('tabla con rect: esquina hueca en nivel 1 redimensiona '
+        'el rect y sus divisoras', () {
+      final c = EditableShapesController();
+      final rect = EditableRect(
+        id: 'r',
+        rect: const Rect.fromLTRB(100, 100, 400, 300),
+        color: const Color(0xFF000000),
+        strokeWidth: 3,
+      )..linkId = 'table_r';
+      final h = _tablaLine('h', const Offset(100, 200), const Offset(400, 200))
+        ..linkId = 'table_r';
+      final v = _tablaLine('v', const Offset(250, 100), const Offset(250, 300))
+        ..linkId = 'table_r';
+      c.addShape(rect);
+      c.addShape(h);
+      c.addShape(v);
+      // Nivel 1 tocando una divisora.
+      down(c, const Offset(180, 200));
+      c.onPointerUp();
+      expect(c.isolatedTableLineId, isNull);
+      // Agarrar la esquina inferior derecha y estirar.
+      down(c, const Offset(400, 300));
+      expect(c.selectedShape?.id, 'r');
+      expect(c.activeHandleIndex, isNotNull);
+      expect(c.isDraggingBody, isFalse);
+      c.onPointerMove(const Offset(460, 360), 1);
+      c.onPointerUp();
+      expect(rect.rect.right, greaterThan(430));
+      expect(rect.rect.bottom, greaterThan(330));
+      expect(h.end.dx, closeTo(rect.rect.right, 1));
+      expect(v.end.dy, closeTo(rect.rect.bottom, 1));
       c.dispose();
     });
   });

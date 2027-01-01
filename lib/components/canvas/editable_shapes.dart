@@ -2445,19 +2445,45 @@ class EditableShapesController {
   /// group edit undoes as one.
   Map<String, Map<String, dynamic>>? _beforeGroupJson;
 
-  // A table line detaches ONLY by double-tap (see onPointerDown)
-  // or by shrinking its tip away from the table. A single tap
-  // never arms a release: tap + drag moves the whole block.
+  // Two-level table selection (reference/node style): first tap
+  // selects the whole table, a second simple tap on one stick
+  // isolates it; dragging the isolated stick (or its filled
+  // button) detaches it. No fast double-tap timing is involved.
+  String? _isolatedTableLineId;
+  String? _pendingIsolateLineId;
+  String? get isolatedTableLineId => _isolatedTableLineId;
+  Offset? _snapPreviewPoint;
+  String? _snapPreviewTargetId;
+  Offset? get snapPreviewPoint => _snapPreviewPoint;
+  String? get snapPreviewTargetId => _snapPreviewTargetId;
+  bool _draggingTableLineButton = false;
+  bool _buttonDragIsolated = false;
+  double _lastZoom = 1.0;
+  final List<(EditableLine, int)> _buttonFollowers = [];
+
+  void _clearSnapPreview() {
+    _snapPreviewPoint = null;
+    _snapPreviewTargetId = null;
+  }
+
+  /// Clears shape/table selection and any snap preview.
+  void deselect() {
+    selectedShape = null;
+    _isolatedTableLineId = null;
+    _pendingIsolateLineId = null;
+    _clearSnapPreview();
+    activeHandleIndex = null;
+    isDraggingBody = false;
+    _draggingTableLineButton = false;
+    _buttonFollowers.clear();
+    repaint.notify();
+  }
 
   // Double-tap on a two-piece arrow joint toggles the connection:
   // linked pieces disconnect, unlinked pieces reconnect.
   DateTime? _lastJointTapAt;
   Offset? _lastJointTapPos;
 
-  // Double-tap on a table line detaches it from its table.
-  DateTime? _lastTableTapAt;
-  Offset? _lastTableTapPos;
-  String? _lastTableTapId;
 
   // Magnetic correction applied by the last body-drag frame. The
   // next frame's raw delta must undo it before translating, or the
@@ -2484,7 +2510,7 @@ class EditableShapesController {
   bool didToggleArrowLinkOnLastPointerDown = false;
 
   /// True when the most recent [onPointerDown] detached a table
-  /// line by double-tap (hosts: haptics + dirty/autosave).
+  /// line (kept for hosts: haptics + dirty/autosave).
   bool didDetachTableLineOnLastPointerDown = false;
 
   bool get isInteracting => activeHandleIndex != null || isDraggingBody;
@@ -2499,6 +2525,9 @@ class EditableShapesController {
     shapes.clear();
     _unknownShapesJson.clear();
     selectedShape = null;
+    _isolatedTableLineId = null;
+    _pendingIsolateLineId = null;
+    _clearSnapPreview();
     activeHandleIndex = null;
     isDraggingBody = false;
     lastSnap = null;
@@ -2881,14 +2910,97 @@ class EditableShapesController {
   /// whichever line is grabbed, so the block moves as one.
   List<EditableShape> _tableGroupOf(EditableShape shape) {
     if (!_isTableLink(shape.linkId)) return [shape];
-    if (shape is EditableRect) {
-      return [shape, ..._tableLines(shape.linkId!)];
-    }
-    if (shape is EditableLine && _isLinesOnlyTableLink(shape.linkId)) {
-      return _tableLines(shape.linkId!);
-    }
-    return [shape];
+    if (shape.id == _isolatedTableLineId) return [shape];
+    // Level 1: any piece drags the whole table (rect + dividers,
+    // or every line of a lines-only grid). A single divider/row
+    // moves inside the table only via its filled button.
+    return [
+      for (final s in shapes)
+        if (s.linkId == shape.linkId) s,
+    ];
   }
+
+  /// All pieces of the currently selected table, or empty.
+  List<EditableShape> get _selectedTableGroup {
+    final sel = selectedShape;
+    if (sel == null || !_isTableLink(sel.linkId)) return const [];
+    return [
+      for (final s in shapes)
+        if (s.linkId == sel.linkId) s,
+    ];
+  }
+
+  static Offset? _segmentIntersection(
+    Offset a1,
+    Offset a2,
+    Offset b1,
+    Offset b2,
+  ) {
+    final r = a2 - a1;
+    final s = b2 - b1;
+    final denom = r.dx * s.dy - r.dy * s.dx;
+    if (denom.abs() < 1e-9) return null;
+    final qp = b1 - a1;
+    final t = (qp.dx * s.dy - qp.dy * s.dx) / denom;
+    final u = (qp.dx * r.dy - qp.dy * r.dx) / denom;
+    if (t < -1e-9 || t > 1 + 1e-9 || u < -1e-9 || u > 1 + 1e-9) {
+      return null;
+    }
+    return a1 + r * t.clamp(0.0, 1.0).toDouble();
+  }
+
+  /// Centre of the filled (●) move button of a table [line]: its
+  /// midpoint, shifted along the line when the midpoint sits on an
+  /// intersection/endpoint so the two handle kinds never overlap.
+  Offset tableLineButtonCenter(EditableLine line, {double zoom = 1.0}) {
+    final blockers = <Offset>[line.start, line.end];
+    for (final s in shapes) {
+      if (s is EditableLine && s.id != line.id && s.linkId == line.linkId) {
+        final hit = _segmentIntersection(line.start, line.end, s.start, s.end);
+        if (hit != null) blockers.add(hit);
+      }
+    }
+    Offset? best;
+    var bestScore = -1.0;
+    for (final f in const [0.5, 0.38, 0.62, 0.3, 0.7, 0.22, 0.78]) {
+      final c = Offset.lerp(line.start, line.end, f)!;
+      var score = double.infinity;
+      for (final b in blockers) {
+        score = math.min(score, (c - b).distance);
+      }
+      // Prefer the midpoint unless it is crowded.
+      final weighted = score - (f - 0.5).abs() * 24.0 / zoom;
+      if (weighted > bestScore) {
+        bestScore = weighted;
+        best = c;
+      }
+    }
+    return best!;
+  }
+
+  /// True when a finger landing at [pos] is on a shape body, a
+  /// hollow handle or a filled table button: the finger-lasso
+  /// gesture must not steal that touch. The empty interior of a
+  /// table cell returns false, so lassoing text inside still works.
+  bool hitTestShapeForFingerLasso(Offset pos, double zoom) {
+    final safeZoom = zoom.isFinite && zoom > 0 ? zoom : 1.0;
+    for (final s in _selectedTableGroup) {
+      if (s is EditableLine &&
+          (_isolatedTableLineId == null || s.id == _isolatedTableLineId) &&
+          (pos - tableLineButtonCenter(s, zoom: safeZoom)).distance <=
+              28.0 / safeZoom) {
+        return true;
+      }
+    }
+    for (final s in shapes) {
+      if (s.handles.any((h) => (pos - h).distance <= 34.0 / safeZoom)) {
+        return true;
+      }
+      if (s.hitTestBody(pos, 24.0 / safeZoom)) return true;
+    }
+    return false;
+  }
+
 
   /// Snaps a freshly drawn near-horizontal/vertical [line] inside an
   /// existing axis-aligned [EditableRect] into a table divider:
@@ -3506,6 +3618,115 @@ class EditableShapesController {
     }
   }
 
+
+  /// Strict re-attachment of a dragged loose [line]: only real
+  /// contact counts (segment distance <= 12 screen px, i.e.
+  /// `12.0 / zoom` world units). Unlike a freshly drawn line there
+  /// is NO generous 52px magnet and NO beside-the-table grab: a
+  /// line dropped 20-45px away stays exactly where it was left.
+  /// Existing lines/rects never move; only [line] may peg an
+  /// endpoint onto the contact point and take the table link.
+  bool _strictReattachLine(EditableLine line, double zoom) {
+    if (line.isArrow || line.linkId != null) return false;
+    final radius = 12.0 / (zoom.isFinite && zoom > 0 ? zoom : 1.0);
+    // Rect table: both endpoints must really touch opposite walls
+    // from inside; then the line stretches exactly wall to wall.
+    final horizontal = _nearAxisHorizontal(line);
+    if (horizontal != null) {
+      for (final s in shapes) {
+        if (s is! EditableRect || s.rotation != 0) continue;
+        if (s.linkId != null && !_isTableLink(s.linkId)) continue;
+        final r = s.rect;
+        final lo = horizontal
+            ? math.min(line.start.dx, line.end.dx)
+            : math.min(line.start.dy, line.end.dy);
+        final hi = horizontal
+            ? math.max(line.start.dx, line.end.dx)
+            : math.max(line.start.dy, line.end.dy);
+        final cross = horizontal
+            ? (line.start.dy + line.end.dy) / 2
+            : (line.start.dx + line.end.dx) / 2;
+        final wallLo = horizontal ? r.left : r.top;
+        final wallHi = horizontal ? r.right : r.bottom;
+        final crossLo = horizontal ? r.top : r.left;
+        final crossHi = horizontal ? r.bottom : r.right;
+        if ((lo - wallLo).abs() <= radius &&
+            (hi - wallHi).abs() <= radius &&
+            cross > crossLo &&
+            cross < crossHi) {
+          s.linkId ??= 'table_${s.id}';
+          line.linkId = s.linkId;
+          _straightenLine(line, horizontal);
+          _setAlongRange(line, horizontal, wallLo, wallHi);
+          return true;
+        }
+      }
+    }
+    // Lines table / loose perpendicular: nearest real contact.
+    EditableLine? best;
+    var bestDist = radius;
+    for (final s in shapes) {
+      if (s is! EditableLine || s.id == line.id || s.isArrow) continue;
+      if (s.linkId != null && !_isLinesOnlyTableLink(s.linkId)) continue;
+      final d = _segmentDistance(line.start, line.end, s.start, s.end);
+      if (d <= bestDist) {
+        bestDist = d;
+        best = s;
+      }
+    }
+    if (best == null) return false;
+    final target = best;
+    // Peg a near endpoint exactly onto the target segment (the
+    // target itself does not move 1px); a crossing line keeps its
+    // geometry and simply links.
+    for (var i = 0; i < 2; i++) {
+      final end = i == 0 ? line.start : line.end;
+      final proj = _projectOnSegment(end, target.start, target.end);
+      if ((end - proj).distance <= radius &&
+          (proj - (i == 0 ? line.end : line.start)).distance >= 8.0) {
+        if (i == 0) {
+          line.start = proj;
+        } else {
+          line.end = proj;
+        }
+      }
+    }
+    final link = target.linkId ?? 'table_${target.id}';
+    target.linkId = link;
+    line.linkId = link;
+    return true;
+  }
+
+  /// Live snap preview while dragging a hollow endpoint: nearest
+  /// other line / table border within strict contact radius.
+  void _updateSnapPreview(EditableLine line, int handleIndex, double zoom) {
+    _clearSnapPreview();
+    final radius = 12.0 / (zoom.isFinite && zoom > 0 ? zoom : 1.0);
+    final end = handleIndex == 0 ? line.start : line.end;
+    var bestDist = radius;
+    for (final s in shapes) {
+      if (s.id == line.id) continue;
+      if (line.linkId != null &&
+          s.linkId == line.linkId &&
+          line.id != _isolatedTableLineId) {
+        continue;
+      }
+      final segments = <(Offset, Offset)>[
+        if (s is EditableLine && !s.isArrow) (s.start, s.end),
+        if (s is EditableRect) ...s.snapSegments,
+      ];
+      for (final (a, b) in segments) {
+        final proj = _projectOnSegment(end, a, b);
+        final d = (end - proj).distance;
+        if (d <= bestDist) {
+          bestDist = d;
+          _snapPreviewPoint = proj;
+          _snapPreviewTargetId = s.id;
+        }
+      }
+    }
+  }
+
   /// Magnetically snaps a newly created [EditableChevron] (`<` / `>`) onto a
   /// nearby [EditableLine] endpoint (or snaps a newly created [EditableLine]'s
   /// endpoint onto a nearby [EditableChevron.tip]) to seamlessly form an arrow.
@@ -3940,63 +4161,154 @@ class EditableShapesController {
         }
       }
     }
-    // Double-tap on a table line detaches it (linkId = null) so it
-    // moves alone, mirroring the arrow-joint double-tap. The first
-    // tap is recorded but not claimed, so a normal body drag still
-    // starts; only the second tap inside ~400 ms claims the touch
-    // and starts no block drag. Taps on a handle of the selected
-    // line are excluded so handle grabs never detach.
-    {
+    // Two-level table selection. First tap on any table piece
+    // selects the whole table; a second simple tap on one stick
+    // isolates it (dragging it then detaches it). Filled buttons
+    // and hollow endpoints of the selected table win over body
+    // taps. Drawing tools keep drawing: only precise handles of
+    // the already-selected shape grab in that mode (below).
+    if (!drawingTool) {
+      _lastZoom = zoom;
       final tableTol = 28.0 / zoom;
-      EditableLine? tableLine;
-      var bestDist = double.infinity;
-      for (final s in shapes) {
-        if (s is! EditableLine || !_isTableLink(s.linkId)) continue;
-        if (!s.hitTestBody(worldPos, tableTol)) continue;
-        final d = ShapeRecognizer.distPointToSegment(
-            worldPos, s.start, s.end);
-        if (d < bestDist) {
-          bestDist = d;
-          tableLine = s;
+      final selGroup = _selectedTableGroup;
+      final selLink = selGroup.isEmpty ? null : selGroup.first.linkId;
+      EditableLine? buttonLine;
+      var bestButtonDist = 28.0 / zoom;
+      for (final g in selGroup) {
+        if (g is! EditableLine) continue;
+        if (_isolatedTableLineId != null &&
+            g.id != _isolatedTableLineId) {
+          continue;
+        }
+        final d =
+            (worldPos - tableLineButtonCenter(g, zoom: zoom)).distance;
+        if (d <= bestButtonDist) {
+          bestButtonDist = d;
+          buttonLine = g;
         }
       }
-      final onSelectedHandle = tableLine != null &&
-          selectedShape?.id == tableLine.id &&
-          tableLine.handles
-              .any((h) => (worldPos - h).distance <= 18.0 / zoom);
-      if (tableLine != null && !onSelectedHandle) {
-        final now = DateTime.now();
-        final isDoubleTap = _lastTableTapAt != null &&
-            _lastTableTapId == tableLine.id &&
-            now.difference(_lastTableTapAt!) <=
-                const Duration(milliseconds: 400) &&
-            _lastTableTapPos != null &&
-            (worldPos - _lastTableTapPos!).distance <= tableTol;
-        if (isDoubleTap) {
-          _lastTableTapAt = null;
-          _lastTableTapPos = null;
-          _lastTableTapId = null;
-          final oldLink = tableLine.linkId;
-          _beforeEditJson = tableLine.toJson();
-          _beforeGroupJson = {
-            for (final g in shapes)
-              if (g.linkId == oldLink && g.id != tableLine.id)
-                g.id: g.toJson(),
-          };
-          tableLine.linkId = null;
-          _clearSoloLineTableLink(oldLink);
-          selectedShape = tableLine;
-          activeHandleIndex = null;
+      if (buttonLine != null) {
+        selectedShape = buttonLine;
+        activeHandleIndex = null;
+        isDraggingBody = true;
+        _draggingTableLineButton = true;
+        _buttonDragIsolated = _isolatedTableLineId == buttonLine.id;
+        lastDragPos = worldPos;
+        lastSnap = null;
+        _beforeEditJson = buttonLine.toJson();
+        _beforeGroupJson = {
+          for (final g in selGroup) g.id: g.toJson(),
+        };
+        _buttonFollowers.clear();
+        if (!_buttonDragIsolated) {
+          // Perpendicular endpoints resting on this line follow it.
+          for (final g in selGroup) {
+            if (g is! EditableLine || g.id == buttonLine.id) continue;
+            if (_nearAxisHorizontal(g) ==
+                _nearAxisHorizontal(buttonLine)) {
+              continue;
+            }
+            for (var i = 0; i < 2; i++) {
+              final pt = i == 0 ? g.start : g.end;
+              if (ShapeRecognizer.distPointToSegment(
+                      pt, buttonLine.start, buttonLine.end) <=
+                  2.5) {
+                _buttonFollowers.add((g, i));
+              }
+            }
+          }
+        }
+        _didModifyInDrag = false;
+        repaint.notify();
+        return true;
+      }
+      // Hollow handles of the selected table (level 1: any line
+      // endpoint plus the rect corners, so a table rect still
+      // resizes; level 2: only the isolated stick).
+      if (selGroup.isNotEmpty) {
+        (EditableShape, int)? bestEnd;
+        var bestEndDist = 34.0 / zoom;
+        for (final g in selGroup) {
+          if (g is EditableRect) {
+            if (_isolatedTableLineId != null) continue;
+            for (var i = 0; i < g.handles.length; i++) {
+              final d = (worldPos - g.handles[i]).distance;
+              if (d <= bestEndDist) {
+                bestEndDist = d;
+                bestEnd = (g, i);
+              }
+            }
+            continue;
+          }
+          if (g is! EditableLine) continue;
+          if (_isolatedTableLineId != null &&
+              g.id != _isolatedTableLineId) {
+            continue;
+          }
+          for (var i = 0; i < 2; i++) {
+            final pt = i == 0 ? g.start : g.end;
+            final d = (worldPos - pt).distance;
+            if (d <= bestEndDist) {
+              bestEndDist = d;
+              bestEnd = (g, i);
+            }
+          }
+        }
+        if (bestEnd != null) {
+          final (grabbed, index) = bestEnd;
+          selectedShape = grabbed;
+          activeHandleIndex = index;
           isDraggingBody = false;
           lastSnap = null;
-          _didModifyInDrag = true;
-          didDetachTableLineOnLastPointerDown = true;
+          _beforeEditJson = grabbed.toJson();
+          _beforeGroupJson = {
+            for (final g in selGroup) g.id: g.toJson(),
+          };
+          _didModifyInDrag = false;
           repaint.notify();
           return true;
         }
-        _lastTableTapAt = now;
-        _lastTableTapPos = worldPos;
-        _lastTableTapId = tableLine.id;
+      }
+      // Body tap on a table piece.
+      EditableShape? piece;
+      var bestPieceDist = double.infinity;
+      for (final g in shapes) {
+        if (!_isTableLink(g.linkId)) continue;
+        if (!g.hitTestBody(worldPos, tableTol)) continue;
+        final d = g is EditableLine
+            ? ShapeRecognizer.distPointToSegment(worldPos, g.start, g.end)
+            : tableTol;
+        if (d < bestPieceDist) {
+          bestPieceDist = d;
+          piece = g;
+        }
+      }
+      if (piece != null) {
+        final sameTable = selLink != null && piece.linkId == selLink;
+        if (sameTable && piece is EditableLine) {
+          // Second tap on a stick: only PENDING isolation. It
+          // activates on pointer-up if this was a simple tap;
+          // dragging now must move the whole table (level 1) or
+          // keep the previous isolation, never rip this stick out
+          // by accident.
+          _pendingIsolateLineId = piece.id;
+        } else {
+          _isolatedTableLineId = null;
+          _pendingIsolateLineId = null;
+        }
+        selectedShape = piece;
+        activeHandleIndex = null;
+        isDraggingBody = true;
+        lastDragPos = worldPos;
+        lastSnap = null;
+        _beforeEditJson = piece.toJson();
+        _beforeGroupJson = {
+          for (final g in shapes)
+            if (g.linkId == piece.linkId) g.id: g.toJson(),
+        };
+        _didModifyInDrag = false;
+        repaint.notify();
+        return true;
       }
     }
     if (drawingTool) {
@@ -4048,6 +4360,8 @@ class EditableShapesController {
       // Draw, don't grab: clear the selection so handles vanish and
       // the new stroke starts cleanly next to existing shapes.
       selectedShape = null;
+      _isolatedTableLineId = null;
+      _clearSnapPreview();
       activeHandleIndex = null;
       isDraggingBody = false;
       lastSnap = null;
@@ -4087,6 +4401,8 @@ class EditableShapesController {
         return true;
       }
       selectedShape = null;
+      _isolatedTableLineId = null;
+      _clearSnapPreview();
       activeHandleIndex = null;
       isDraggingBody = false;
       lastSnap = null;
@@ -4127,6 +4443,7 @@ class EditableShapesController {
 
     for (int i = shapes.length - 1; i >= 0; i--) {
       if (shapes[i].hitTestBody(worldPos, bodyTol)) {
+        if (!_isTableLink(shapes[i].linkId)) _isolatedTableLineId = null;
         selectedShape = shapes[i];
         activeHandleIndex = null;
         isDraggingBody = true;
@@ -4137,12 +4454,15 @@ class EditableShapesController {
     }
 
     selectedShape = null;
+    _isolatedTableLineId = null;
+    _clearSnapPreview();
     activeHandleIndex = null;
     isDraggingBody = false;
     return false;
   }
 
   bool onPointerMove(Offset worldPos, double zoom) {
+    _lastZoom = zoom;
     final shape = selectedShape;
     if (shape == null) return false;
     // Table group snapshot before the first modification of this
@@ -4181,8 +4501,10 @@ class EditableShapesController {
           wall == null ? snap.point : clampPointToPage(snap.point, wall);
       // Divider handle drag: the endpoint stays glued to its wall
       // and slides along it; the row/column stays wall to wall.
-      final dividerRect =
-          shape is EditableLine ? _tableRectOf(shape) : null;
+      final dividerRect = shape is EditableLine &&
+              shape.id != _isolatedTableLineId
+          ? _tableRectOf(shape)
+          : null;
       final dividerHorizontal = shape is EditableLine &&
           (shape.end.dy - shape.start.dy).abs() <=
               (shape.end.dx - shape.start.dx).abs();
@@ -4201,6 +4523,7 @@ class EditableShapesController {
       // of the block do not move.
       var axisConstrained = false;
       if (shape is EditableLine &&
+          shape.id != _isolatedTableLineId &&
           dividerRect == null &&
           _isLinesOnlyTableLink(shape.linkId)) {
         final horizontal = (shape.end.dy - shape.start.dy).abs() <=
@@ -4358,6 +4681,11 @@ class EditableShapesController {
           p?.translate(push);
         }
       }
+      if (shape is EditableLine && !shape.isArrow) {
+        _updateSnapPreview(shape, activeHandleIndex!, zoom);
+      } else {
+        _clearSnapPreview();
+      }
       _didModifyInDrag = true;
       // Notify only now, after shaft + head (compass/tail/wing) are both
       // updated for this frame: listeners never see a split joint, and the
@@ -4386,26 +4714,82 @@ class EditableShapesController {
       // clamped as one against the A4 walls below); a divider
       // slides only on its perpendicular axis, clamped inside the
       // rect, staying glued wall to wall.
+      // Filled-button drag: move only this line inside the table
+      // (cross-axis), followers keep their resting endpoint pegged.
+      // Isolated button/body drag: detach and move freely alone.
+      if (_draggingTableLineButton && shape is EditableLine) {
+        if (_buttonDragIsolated) {
+          if (delta.distance > 0.1 && _isTableLink(shape.linkId)) {
+            final oldLink = shape.linkId;
+            shape.linkId = null;
+            _clearSoloLineTableLink(oldLink);
+            didDetachTableLineOnLastPointerDown = true;
+          }
+          var d = rawDelta;
+          if (wall != null) {
+            d = clampDeltaToPage(shape.bounds, d, wall);
+          }
+          shape.translate(d);
+          lastDragPos = worldPos;
+          _lastBodySnapCorrection = Offset.zero;
+          lastSnap = null;
+          repaint.notify();
+          return true;
+        }
+        final horizontal = _nearAxisHorizontal(shape) ?? true;
+        var cross = horizontal ? rawDelta.dy : rawDelta.dx;
+        final rect = _tableRectOf(shape);
+        if (rect != null) {
+          final r = rect.rect;
+          final cur = horizontal ? shape.start.dy : shape.start.dx;
+          final lo = (horizontal ? r.top : r.left) + 2;
+          final hi = (horizontal ? r.bottom : r.right) - 2;
+          cross = (cur + cross).clamp(lo, hi).toDouble() - cur;
+        }
+        var d = horizontal ? Offset(0, cross) : Offset(cross, 0);
+        if (wall != null) {
+          var combined = shape.bounds;
+          for (final (f, _) in _buttonFollowers) {
+            combined = combined.expandToInclude(f.bounds);
+          }
+          d = clampDeltaToPage(combined, d, wall);
+        }
+        shape.translate(d);
+        for (final (f, idx) in _buttonFollowers) {
+          // Peg the resting endpoint's cross coordinate to the
+          // moved line; its other coordinate/rest never moves.
+          if (horizontal) {
+            if (idx == 0) {
+              f.start = Offset(f.start.dx, shape.start.dy);
+            } else {
+              f.end = Offset(f.end.dx, shape.start.dy);
+            }
+          } else {
+            if (idx == 0) {
+              f.start = Offset(shape.start.dx, f.start.dy);
+            } else {
+              f.end = Offset(shape.start.dx, f.end.dy);
+            }
+          }
+        }
+        lastDragPos = worldPos;
+        _lastBodySnapCorrection = Offset.zero;
+        lastSnap = null;
+        repaint.notify();
+        return true;
+      }
+      if (shape.id == _isolatedTableLineId &&
+          shape is EditableLine &&
+          delta.distance > 0.1 &&
+          _isTableLink(shape.linkId)) {
+        final oldLink = shape.linkId;
+        shape.linkId = null;
+        _clearSoloLineTableLink(oldLink);
+        didDetachTableLineOnLastPointerDown = true;
+      }
       final tableGroup = _tableGroupOf(shape);
       final dividerRect =
           shape is EditableLine ? _tableRectOf(shape) : null;
-      if (dividerRect != null && shape is EditableLine) {
-        final r = dividerRect.rect;
-        final horizontal =
-            (shape.end.dy - shape.start.dy).abs() <=
-                (shape.end.dx - shape.start.dx).abs();
-        if (horizontal) {
-          final y = (shape.start.dy + rawDelta.dy)
-              .clamp(r.top + 2, r.bottom - 2)
-              .toDouble();
-          rawDelta = Offset(0, y - shape.start.dy);
-        } else {
-          final x = (shape.start.dx + rawDelta.dx)
-              .clamp(r.left + 2, r.right - 2)
-              .toDouble();
-          rawDelta = Offset(x - shape.start.dx, 0);
-        }
-      }
       if (wall != null) {
         // Combined bounds of the pair/group: whichever piece hits
         // the wall stops that axis, the other axis keeps sliding.
@@ -4428,7 +4812,7 @@ class EditableShapesController {
       // (line start/end, chevron tip) and apply the SMALLEST correction,
       // to both pieces, before notifying. The linked partner is excluded
       // inside findSnapPoint, so the joint never snaps onto itself.
-      final candidatePts = dividerRect != null
+      final candidatePts = dividerRect != null || tableGroup.length > 1
           ? const <(String, Offset)>[]
           : switch (shape) {
               EditableLine(:final start, :final end) => [
@@ -4505,16 +4889,22 @@ class EditableShapesController {
     var detachedByShrink = false;
     if (activeHandleIndex != null &&
         sel is EditableLine &&
-        _isLinesOnlyTableLink(sel.linkId)) {
-      final horizontal = _nearAxisHorizontal(sel);
-      final touches = horizontal != null &&
-          shapes.any((s) =>
-              s is EditableLine &&
-              s.id != sel.id &&
-              s.linkId == sel.linkId &&
-              _nearAxisHorizontal(s) == !horizontal &&
-              _segmentDistance(sel.start, sel.end, s.start, s.end) <=
-                  8.0);
+        _isTableLink(sel.linkId) &&
+        (_isLinesOnlyTableLink(sel.linkId) ||
+            sel.id == _isolatedTableLineId)) {
+      final touches = shapes.any((s) {
+        if (s.id == sel.id || s.linkId != sel.linkId) return false;
+        if (s is EditableLine) {
+          return _segmentDistance(sel.start, sel.end, s.start, s.end) <=
+              8.0;
+        }
+        if (s is EditableRect) {
+          return s.snapSegments.any((seg) =>
+              _segmentDistance(sel.start, sel.end, seg.$1, seg.$2) <=
+              8.0);
+        }
+        return false;
+      });
       if (!touches) {
         final oldLink = sel.linkId;
         // Capture the would-be solo line's before-json (geometry
@@ -4534,14 +4924,11 @@ class EditableShapesController {
     }
     ShapeEditDelta? delta;
     final upShape = selectedShape;
-    // Re-attach a loose line dropped back onto a table: a real body
-    // or handle drag (not the double-tap that just detached it, and
-    // not a shrink that just separated it) ending on/near a rect
-    // table or a lines-only grid re-joins it, exactly like a newly
-    // drawn line. Neighbours are snapshotted first so one Undo
-    // restores both the move and the re-attachment (extraEdits).
+    // Strict re-attachment: a dragged loose line only re-joins on
+    // real contact (<= 12 screen px), never by generous proximity
+    // and never beside-the-table. The generous 52px magnet stays
+    // exclusive to freshly drawn lines (snapNewShapeToNeighbors).
     if (_didModifyInDrag &&
-        !didDetachTableLineOnLastPointerDown &&
         !detachedByShrink &&
         (isDraggingBody || activeHandleIndex != null) &&
         upShape is EditableLine &&
@@ -4553,8 +4940,17 @@ class EditableShapesController {
           _beforeGroupJson!.putIfAbsent(g.id, () => g.toJson());
         }
       }
-      _snapLineIntoTable(upShape, 28.0) ||
-          _snapLineIntoLineTable(upShape, 28.0);
+      // Halo preview: peg the dragged endpoint exactly on contact.
+      if (_snapPreviewPoint != null && activeHandleIndex != null) {
+        if (activeHandleIndex == 0) {
+          upShape.start = _snapPreviewPoint!;
+        } else {
+          upShape.end = _snapPreviewPoint!;
+        }
+      }
+      if (_strictReattachLine(upShape, _lastZoom)) {
+        _isolatedTableLineId = null;
+      }
     }
     if (_didModifyInDrag && _beforeEditJson != null && selectedShape != null) {
       final extras = <ShapeEditDelta>[];
@@ -4585,6 +4981,19 @@ class EditableShapesController {
     _beforeGroupJson = null;
     activeHandleIndex = null;
     isDraggingBody = false;
+    _draggingTableLineButton = false;
+    _buttonDragIsolated = false;
+    _buttonFollowers.clear();
+    _clearSnapPreview();
+    if (!_didModifyInDrag && _pendingIsolateLineId != null) {
+      // Simple second tap released without dragging: level 2.
+      _isolatedTableLineId = _pendingIsolateLineId;
+      repaint.notify();
+    }
+    _pendingIsolateLineId = null;
+    if (selectedShape != null && !_isTableLink(selectedShape!.linkId)) {
+      _isolatedTableLineId = null;
+    }
     lastDragPos = null;
     lastSnap = null;
     _lastBodySnapCorrection = Offset.zero;
@@ -4763,7 +5172,108 @@ class EditableShapesController {
       }
     }
 
-    if (sel != null) {
+    // Two-level table overlay: blue highlight, hollow circles at
+    // endpoints/intersections, filled move button per line.
+    final tableGroup = _selectedTableGroup;
+    if (sel != null && tableGroup.isNotEmpty) {
+      final isolated = _isolatedTableLineId;
+      final highlighted = [
+        for (final g in tableGroup)
+          if (isolated == null || g.id == isolated) g,
+      ];
+      final blue = Paint()
+        ..color = const Color(0xFF2563EB).withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.miter;
+      for (final g in highlighted) {
+        blue.strokeWidth = g.strokeWidth + 3.0 / safeZoom;
+        if (g is EditableLine) {
+          canvas.drawLine(g.start, g.end, blue);
+        } else if (g is EditableRect) {
+          canvas.save();
+          canvas.translate(g.rect.center.dx, g.rect.center.dy);
+          canvas.rotate(g.rotation);
+          canvas.translate(-g.rect.center.dx, -g.rect.center.dy);
+          canvas.drawRect(g.rect, blue);
+          canvas.restore();
+        }
+      }
+      final hollowCenters = <Offset>[];
+      void addHollow(Offset pt) {
+        if (!pt.dx.isFinite || !pt.dy.isFinite) return;
+        if (hollowCenters.any((c) => (c - pt).distance < 1.0)) return;
+        hollowCenters.add(pt);
+      }
+
+      final lines = [
+        for (final g in highlighted)
+          if (g is EditableLine) g,
+      ];
+      for (final l in lines) {
+        addHollow(l.start);
+        addHollow(l.end);
+      }
+      if (isolated == null) {
+        for (var i = 0; i < lines.length; i++) {
+          for (var j = i + 1; j < lines.length; j++) {
+            final hit = _segmentIntersection(
+                lines[i].start, lines[i].end, lines[j].start, lines[j].end);
+            if (hit != null) addHollow(hit);
+          }
+        }
+        for (final g in highlighted) {
+          if (g is EditableRect) {
+            for (final c in g.handles) {
+              addHollow(c);
+            }
+          }
+        }
+      }
+      final r = 8.0 / safeZoom;
+      final fill = Paint()..color = const Color(0xFFFFFFFF);
+      final ring = Paint()
+        ..color = const Color(0xFF2563EB)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5 / safeZoom;
+      for (final c in hollowCenters) {
+        canvas.drawCircle(c, r, fill);
+        canvas.drawCircle(c, r, ring);
+      }
+      final filled = Paint()..color = const Color(0xFF2563EB);
+      for (final l in lines) {
+        final c = tableLineButtonCenter(l, zoom: safeZoom);
+        canvas.drawCircle(c, 9.0 / safeZoom, filled);
+        canvas.drawCircle(c, 9.0 / safeZoom, ring);
+      }
+    }
+
+    // Snap halo: big translucent blue disc + highlighted target.
+    if (_snapPreviewPoint != null) {
+      final halo = Paint()
+        ..color = const Color(0xFF2563EB).withValues(alpha: 0.25);
+      canvas.drawCircle(_snapPreviewPoint!, 26.0 / safeZoom, halo);
+      final ring = Paint()
+        ..color = const Color(0xFF2563EB)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5 / safeZoom;
+      canvas.drawCircle(_snapPreviewPoint!, 12.0 / safeZoom, ring);
+      for (final g in shapes) {
+        if (g.id != _snapPreviewTargetId) continue;
+        final targetPaint = Paint()
+          ..color = const Color(0xFF2563EB)
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = g.strokeWidth + 3.0 / safeZoom;
+        if (g is EditableLine) {
+          canvas.drawLine(g.start, g.end, targetPaint);
+        } else if (g is EditableRect) {
+          canvas.drawRect(g.rect, targetPaint);
+        }
+      }
+    }
+
+    if (sel != null && tableGroup.isEmpty) {
       // Every painted handle of the pair (incl. the 4th tail / wing
       // handles) shares one adaptive visual radius; grab tolerance
       // in onPointerDown is untouched.

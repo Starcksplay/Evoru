@@ -3604,6 +3604,18 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           !stows.editorFingerDrawing.value &&
           currentTool is! Eraser &&
           currentTool is! RecolorPen,
+      // Finger on a shape body/handle/filled table button: no
+      // lasso steal. Empty cell interior: lasso still selects text.
+      fingerLassoBlockedAt: (globalPos) {
+        final pIdx = onWhichPageIsFocalPoint(globalPos);
+        if (pIdx == null) return false;
+        final page = coreInfo.pages[pIdx];
+        if (page.renderBox == null) return false;
+        final localPos = page.renderBox!.globalToLocal(globalPos);
+        final scale = _transformationController.value.approxScale;
+        return page.editableShapesController
+            .hitTestShapeForFingerLasso(localPos, scale);
+      },
       onFingerLassoStart: _onFingerLassoStart,
       onFingerLassoUpdate: _onFingerLassoUpdate,
       onFingerLassoEnd: _onFingerLassoEnd,
