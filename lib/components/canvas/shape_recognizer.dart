@@ -174,18 +174,6 @@ class ShapeRecognizer {
         toleranceFactor: toleranceFactor,
       );
       if (closed != null) return closed;
-    } else if (!isTouch && closedSized) {
-      // A smooth hand-drawn square/rect with gently bowed sides has a
-      // clean single-perimeter pathLen (ratio < 1.05) and fits all 4
-      // corners; check it before isScratchLike so bowed vertical edges
-      // cannot trip the scribble guard, while jagged/noisy rects and
-      // multi-pass tachados (ratio >= 1.05) still go through isScratchLike.
-      final perim = 2.0 * (bounds.width + bounds.height);
-      if (perim > 0 && pathLen / perim < 1.05) {
-        final rect = _fitRect(pts, bounds, diag, pathLen, safeScale,
-            toleranceFactor: toleranceFactor);
-        if (rect != null) return rect;
-      }
     }
     // Scratch-to-erase must never become any shape in Shapes Mode.
     if (isScratchLike(rawPoints, scale: safeScale)) return null;
@@ -1211,10 +1199,12 @@ class ShapeRecognizer {
     final horizontal = bounds.width >= bounds.height;
     final span = horizontal ? bounds.width : bounds.height;
     if (span <= 0) return false;
-    // Hysteresis prevents 1-2px hand jitter near a parabola apex or
-    // smooth bowed square edges from counting as scribble reversals,
-    // while keeping dense noisy scribbles and tachados rejected.
-    final hyst = math.max(3.5 / safeScale, span * 0.035);
+    // Hysteresis prevents 1px hand jitter near a parabola apex from
+    // counting as scribble reversals, while keeping noisy scribbles and
+    // tachados rejected. Requiring reverseTravel > span ensures a single
+    // unclosed square with bowed edges (reverseTravel < span) is not
+    // misclassified as a multi-pass scribble.
+    final hyst = 1.5 / safeScale;
     var reversals = 0;
     var lastSign = 0;
     var extremum = horizontal ? pts.first.dx : pts.first.dy;
@@ -1254,7 +1244,7 @@ class ShapeRecognizer {
     }
     // Tachado: goes back over itself several times (direction-symmetric).
     final reverseTravel = math.min(forward, backtrack);
-    return reversals >= 4 && reverseTravel > span * 0.8;
+    return reversals >= 4 && reverseTravel > span;
   }
 
   /// Two same-side parabolas in one stroke (\u222a\u222a or \u2229\u2229, like |sin x|):
@@ -1486,7 +1476,7 @@ class ShapeRecognizer {
 
       if (!quadRmse.isFinite || !linRmse.isFinite || linRmse < 1e-4) return null;
       if (quadRmse >= (shapesMode ? 0.90 : 0.78) * linRmse) return null;
-      if (quadRmse / diag >= (shapesMode ? 0.19 : 0.15)) return null;
+      if (quadRmse / diag >= (shapesMode ? 0.21 : 0.15)) return null;
 
       // Reject sharp 'V' corners: compare against piecewise-linear V anchored at extreme v
       int vIdx = 0;
@@ -1544,7 +1534,7 @@ class ShapeRecognizer {
       if (nearCount >= 2) {
         final nearRmse = math.sqrt(nearVertSq / nearCount);
         final nearLimit = shapesMode
-            ? math.max(9.0 / safeScale, diag * 0.13)
+            ? math.max(9.0 / safeScale, diag * 0.16)
             : diag * 0.11;
         if (!nearRmse.isFinite || nearRmse > nearLimit) return null;
       }

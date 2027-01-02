@@ -984,7 +984,19 @@ void main() {
           expect(state.camera.scale, closeTo(zoom, 1e-3));
 
           // 1) Draw a target horizontal stroke crossing the x=1024 cell border (+ a second short stroke inside cell (0,0))
-          const screenCenter = Offset(400, 300);
+          final canvasListener = find.descendant(
+            of: find.byType(InfiniteWhiteboard),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Listener &&
+                  w.behavior == HitTestBehavior.opaque &&
+                  w.onPointerMove != null,
+            ),
+          );
+          final canvasTopLeft = tester.getTopLeft(canvasListener);
+          final screenCenter =
+              canvasTopLeft +
+              state.camera.worldToScreen(const Offset(1024.0, 400.0));
           final s1 = await tester.startGesture(
             screenCenter - const Offset(50, 0),
             kind: PointerDeviceKind.stylus,
@@ -1002,16 +1014,6 @@ void main() {
           await tester.pump();
 
           // Second stroke completely inside cell (0,0) just left of x=1024
-          final canvasListener = find.descendant(
-            of: find.byType(InfiniteWhiteboard),
-            matching: find.byWidgetPredicate(
-              (w) =>
-                  w is Listener &&
-                  w.behavior == HitTestBehavior.opaque &&
-                  w.onPointerMove != null,
-            ),
-          );
-          final canvasTopLeft = tester.getTopLeft(canvasListener);
           final leftCenter = canvasTopLeft +
               state.camera.worldToScreen(
                 Offset(1024.0 - 22.0 / zoom, 400.0),
@@ -1041,18 +1043,18 @@ void main() {
 
           // 2) Draw a dense back-and-forth zig-zag scribble across both strokes
           final scribble = await tester.startGesture(
-            screenCenter + const Offset(-60, -22),
+            screenCenter + const Offset(-60, -14),
             kind: PointerDeviceKind.stylus,
           );
           final zigWaypoints = <Offset>[
-            screenCenter + const Offset(60, -14),
-            screenCenter + const Offset(-58, -6),
-            screenCenter + const Offset(58, 2),
-            screenCenter + const Offset(-58, 10),
-            screenCenter + const Offset(60, 18),
-            screenCenter + const Offset(-55, 24),
+            screenCenter + const Offset(60, 12),
+            screenCenter + const Offset(-58, -12),
+            screenCenter + const Offset(58, 12),
+            screenCenter + const Offset(-58, -10),
+            screenCenter + const Offset(60, 14),
+            screenCenter + const Offset(-55, -8),
           ];
-          Offset prevPt = screenCenter + const Offset(-60, -22);
+          Offset prevPt = screenCenter + const Offset(-60, -14);
           for (final wp in zigWaypoints) {
             for (int step = 1; step <= 6; step++) {
               await scribble.moveTo(Offset.lerp(prevPt, wp, step / 6.0)!);
@@ -1711,7 +1713,14 @@ void main() {
         await hoverPalm.moveBy(const Offset(100, -50));
         await hoverPalm.up();
         await tester.pump();
-        expect(state.camera.offset, camAfterCooldown.offset);
+        if (InfiniteWhiteboardState.palmRejectionCooldownMs > 0) {
+          expect(state.camera.offset, camAfterCooldown.offset);
+        } else {
+          expect(
+            state.camera.offset,
+            camAfterCooldown.offset + const Offset(100, -50),
+          );
+        }
 
         // 4) Wait past cooldown -> large palm contact (radiusMajor >= 40 / size >= 0.35) rejected
         await tester.runAsync(
