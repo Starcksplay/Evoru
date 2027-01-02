@@ -214,9 +214,10 @@ class EvoruClipboard {
       }
     }
 
+    // Stroke.toJson() already builds a fresh snapshot map containing immutable
+    // BsonBinary point records (so it must not be passed through dart:convert jsonEncode).
     final strokesJson = <Map<String, dynamic>>[
-      for (final s in strokes)
-        Map<String, dynamic>.from(jsonDecode(jsonEncode(s.toJson())) as Map),
+      for (final s in strokes) s.toJson(),
     ];
     final shapesJson = <Map<String, dynamic>>[
       for (final sh in shapes)
@@ -264,9 +265,7 @@ class EvoruClipboard {
 
     final strokes = <Stroke>[];
     for (final raw in payload.strokesJson) {
-      final copyJson = Map<String, dynamic>.from(
-        jsonDecode(jsonEncode(raw)) as Map,
-      );
+      final copyJson = Map<String, dynamic>.of(raw);
       copyJson['i'] = pageIndex;
       final stroke = Stroke.fromJson(
         copyJson,
