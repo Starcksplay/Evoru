@@ -292,6 +292,51 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       !coreInfo.readOnly &&
       (currentTool is Select || stows.alwaysShowImageLock.value);
 
+  /// Returns whether [localPos] (in page coordinates) falls inside the active
+  /// `Select` tool selection on [pageIndex] (outline, strokes, shapes, or
+  /// resize/rotate handles). Used so touching over an image that sits inside
+  /// or underneath an active lasso selection drags the selection instead of
+  /// being swallowed by `CanvasImage`.
+  bool _isPointInsideActiveSelection(int pageIndex, Offset localPos) {
+    final activeSelect = Select.currentSelect;
+    if (!activeSelect.doneSelecting ||
+        activeSelect.selectResult.pageIndex != pageIndex) {
+      return false;
+    }
+    if (activeSelect.selectResult.path.contains(localPos)) return true;
+    final scale = _transformationController.value.approxScale.clamp(0.4, 2.5);
+    final hitTol = 32.0 / scale;
+    for (final s in activeSelect.selectResult.strokes) {
+      if (Select.distanceToStroke(localPos, s) <= hitTol) return true;
+    }
+    for (final s in activeSelect.selectResult.shapes) {
+      if (s.hitTestBody(localPos, hitTol)) return true;
+    }
+    if (activeSelect.isResizeMode) {
+      final handleHitRadius = (44.0 / scale).clamp(28.0, 85.0);
+      final box = Select.selectionBox(activeSelect.selectResult, scale);
+      if (!box.isEmpty) {
+        final rotPos = Select.rotationHandlePosition(
+          box,
+          scale,
+          aboveWouldClip: Select.rotationHandleAboveWouldClip(box, scale),
+        );
+        if ((localPos - rotPos).distance <= handleHitRadius) return true;
+        for (final corner in [
+          box.topLeft,
+          box.topRight,
+          box.bottomRight,
+          box.bottomLeft,
+        ]) {
+          if ((localPos - corner).distance <= handleHitRadius * 0.95) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   bool _isImageInteractionAt(Offset globalPos) {
     if (coreInfo.readOnly) return false;
     final pIdx = onWhichPageIsFocalPoint(globalPos);
@@ -299,6 +344,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     final page = coreInfo.pages[pIdx];
     if (page.renderBox == null || page.images.isEmpty) return false;
     final localPos = page.renderBox!.globalToLocal(globalPos);
+    if (currentTool is Select && _isPointInsideActiveSelection(pIdx, localPos)) {
+      return false;
+    }
     final hit = _hitTestPageImage(page, localPos, includeHandles: true);
     if (hit == null || hit.locked) return false;
     return identical(hit, CanvasImage.activeImage);
@@ -1547,6 +1595,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       if (_isLockBadgeVisible &&
           _hitTestPageImageLockBadge(p, local) != null) {
         return true;
+      }
+      // If a lasso selection is already active and the user touches inside it
+      // (even over an image), let Select drag the selection instead of letting
+      // CanvasImage swallow the pointer.
+      if (currentTool is Select &&
+          _isPointInsideActiveSelection(initialPageIdx, local)) {
+        return false;
       }
       final hit = _hitTestPageImage(p, local, includeHandles: true);
       return hit != null &&
