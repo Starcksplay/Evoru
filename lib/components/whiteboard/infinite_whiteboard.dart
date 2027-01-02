@@ -20,6 +20,7 @@ import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/components/toolbar/toolbar.dart';
 import 'package:saber/components/whiteboard/infinite_whiteboard_model.dart';
 import 'package:saber/components/whiteboard/infinite_whiteboard_painter.dart';
+import 'package:saber/data/editor/evoru_clipboard.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
@@ -33,6 +34,7 @@ import 'package:saber/data/tools/pencil.dart';
 import 'package:saber/data/tools/recolor_pen.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/data/tools/shape_pen.dart';
+import 'package:saber/i18n/evoru_extra_strings.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 class _CanvasRepaintNotifier extends ChangeNotifier {
@@ -2562,6 +2564,98 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _repaintAll();
   }
 
+  Future<void> _copySelection() async {
+    if (_currentTool is! Select) return;
+    final select = _currentTool as Select;
+    if (!select.doneSelecting || select.selectResult.isEmpty) return;
+
+    final status = await EvoruClipboard.instance.copy(
+      strokes: select.selectResult.strokes,
+      shapes: select.selectResult.shapes,
+    );
+    if (!mounted) return;
+    if (status == ClipboardCopyStatus.ok) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(milliseconds: 1400),
+            content: Text(EvoruExtraStrings.copiedToClipboard),
+          ),
+        );
+    } else if (status == ClipboardCopyStatus.tooLarge) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(EvoruExtraStrings.clipboardTooLarge)),
+        );
+    }
+  }
+
+  void _pasteFromClipboard() {
+    if (EvoruClipboard.instance.isEmpty) return;
+    final targetCenter = _lastViewportSize.isEmpty
+        ? Offset.zero
+        : _camera.visibleWorldCenter(_lastViewportSize);
+    final pasted = EvoruClipboard.instance.materialize(
+      targetCenter: targetCenter,
+      pageIndex: 0,
+      page: InfiniteWhiteboardDocument.virtualPage,
+      includeImages: false,
+    );
+    if (pasted == null) return;
+
+    if (pasted.skippedImageCount > 0 && mounted) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(EvoruExtraStrings.clipboardSkippedImagesWhiteboard),
+          ),
+        );
+    }
+    if (pasted.isEmpty) return;
+
+    for (final s in pasted.strokes) {
+      _strokes.add(s);
+      final cell = _spatialGrid.add(s);
+      if (cell != null) _pictureCache.invalidateCell(cell);
+    }
+    for (final sh in pasted.shapes) {
+      _shapesController.addShape(sh);
+    }
+
+    final ops = <WhiteboardOp>[
+      if (pasted.strokes.isNotEmpty) AddStrokesOp(pasted.strokes),
+      for (final sh in pasted.shapes) AddShapeOp(sh),
+    ];
+    if (ops.isNotEmpty) {
+      _history.record(ops.length == 1 ? ops.first : CompositeOp(ops));
+    }
+
+    final select = Select.currentSelect;
+    _currentTool = select;
+    select.doneSelecting = true;
+    select.isResizeMode = false;
+    select.isRotatingSelection = false;
+    select.selectResult = SelectResult(
+      pageIndex: 0,
+      strokes: pasted.strokes,
+      images: const [],
+      shapes: pasted.shapes,
+      path: Path(),
+      pageIndexStart: 0,
+    );
+    Select.rebuildSelectionPath(
+      select.selectResult,
+      _camera.scale.clamp(InfiniteCamera.minScale, InfiniteCamera.maxScale),
+    );
+
+    _repaintAll();
+    setState(() {});
+    _scheduleAutosave();
+  }
+
   void _duplicateSelection() {
     if (_currentTool is! Select) return;
     final select = _currentTool as Select;
@@ -2773,7 +2867,8 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           });
         },
         pickPhoto: () {},
-        paste: () {},
+        paste: _pasteFromClipboard,
+        copySelection: _copySelection,
         duplicateSelection: _duplicateSelection,
         deleteSelection: _deleteSelection,
         exportAsSba: null,
@@ -2782,7 +2877,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         showExport: false,
         showPhoto: false,
         showText: false,
-        showPaste: false,
+        showPaste: true,
         onToggleCollapse: () => setState(() => _toolbarCollapsed = true),
       ),
       ),

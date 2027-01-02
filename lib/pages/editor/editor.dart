@@ -43,6 +43,7 @@ import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/editor_exporter.dart';
 import 'package:saber/data/editor/editor_history.dart';
+import 'package:saber/data/editor/evoru_clipboard.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/change_notifier_extensions.dart';
 import 'package:saber/data/extensions/matrix4_extensions.dart';
@@ -3710,9 +3711,117 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     return true;
   }
 
+  Future<void> _copySelection() async {
+    if (currentTool is! Select) return;
+    final select = currentTool as Select;
+    if (!select.doneSelecting || select.selectResult.isEmpty) return;
+
+    final status = await EvoruClipboard.instance.copy(
+      strokes: select.selectResult.strokes,
+      shapes: select.selectResult.shapes,
+      images: select.selectResult.images,
+    );
+    if (!mounted) return;
+    if (status == ClipboardCopyStatus.ok) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(milliseconds: 1400),
+            content: Text(EvoruExtraStrings.copiedToClipboard),
+          ),
+        );
+    } else if (status == ClipboardCopyStatus.tooLarge) {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(EvoruExtraStrings.clipboardTooLarge)),
+        );
+    }
+  }
+
   Future paste() async {
-    // Clipboard image paste removed to keep Saber M11 lightweight without Rust native bridge.
-    return;
+    if (coreInfo.readOnly ||
+        EvoruClipboard.instance.isEmpty ||
+        coreInfo.pages.isEmpty ||
+        !mounted) {
+      return;
+    }
+
+    final screenSize = MediaQuery.sizeOf(context);
+    final screenCenter = Offset(screenSize.width * 0.5, screenSize.height * 0.5);
+    final targetPageIndex =
+        (onWhichPageIsFocalPoint(screenCenter) ?? currentPageIndex).clamp(
+          0,
+          coreInfo.pages.length - 1,
+        );
+    final page = coreInfo.pages[targetPageIndex];
+    Offset targetCenter = Offset(page.size.width * 0.5, page.size.height * 0.5);
+    if (page.renderBox != null) {
+      final local = page.renderBox!.globalToLocal(screenCenter);
+      if (local.dx.isFinite && local.dy.isFinite) {
+        targetCenter = Offset(
+          local.dx.clamp(0.0, page.size.width).toDouble(),
+          local.dy.clamp(0.0, page.size.height).toDouble(),
+        );
+      }
+    }
+
+    final pasted = EvoruClipboard.instance.materialize(
+      targetCenter: targetCenter,
+      pageIndex: targetPageIndex,
+      page: page,
+      includeImages: true,
+      clampToPageBounds: _pageWallRect(page.size),
+      allocateImageId: () => coreInfo.nextImageId++,
+      assetCache: coreInfo.assetCache,
+      pageSize: page.size,
+      onMoveImage: onMoveImage,
+      onDeleteImage: onDeleteImage,
+      onMiscChange: _markNonHistoryChangeAndAutosave,
+      onImageLoad: () {
+        if (mounted) setState(() {});
+      },
+    );
+    if (pasted == null || pasted.isEmpty) return;
+
+    setState(() {
+      createPage(targetPageIndex);
+      page.strokes.addAll(pasted.strokes);
+      page.images.addAll(pasted.images);
+      for (final sh in pasted.shapes) {
+        page.editableShapesController.addShape(sh);
+      }
+
+      currentTool = Select.currentSelect;
+      final select = Select.currentSelect;
+      select.doneSelecting = true;
+      select.isResizeMode = false;
+      select.isRotatingSelection = false;
+      select.selectResult = SelectResult(
+        pageIndex: targetPageIndex,
+        strokes: pasted.strokes,
+        images: pasted.images,
+        shapes: pasted.shapes,
+        path: Path(),
+        pageIndexStart: targetPageIndex,
+      );
+      Select.rebuildSelectionPath(
+        select.selectResult,
+        _transformationController.value.approxScale,
+      );
+
+      history.recordChange(
+        HistoricAdd(
+          strokes: pasted.strokes,
+          images: pasted.images,
+          shapes: pasted.shapes.map((s) => s.clone()).toList(),
+          shapesPageIndex: pasted.shapes.isNotEmpty ? targetPageIndex : null,
+        ),
+      );
+      page.redrawStrokes();
+      autosaveAfterDelay();
+    });
   }
 
   Future exportAsPdf(BuildContext context) async {
@@ -4245,6 +4354,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             if (mounted) setState(() {});
           },
           currentTool: currentTool,
+          copySelection: _copySelection,
           duplicateSelection: () {
             final select = currentTool as Select;
             if (!select.doneSelecting) return;

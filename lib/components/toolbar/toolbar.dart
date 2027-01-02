@@ -17,6 +17,7 @@ import 'package:saber/components/toolbar/pen_modal.dart';
 import 'package:saber/components/toolbar/selection_bar.dart';
 import 'package:saber/components/toolbar/size_picker.dart';
 import 'package:saber/components/toolbar/toolbar_button.dart';
+import 'package:saber/data/editor/evoru_clipboard.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/color_extensions.dart';
 import 'package:saber/data/prefs.dart';
@@ -29,6 +30,7 @@ import 'package:saber/data/tools/pencil.dart';
 import 'package:saber/data/tools/recolor_pen.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/data/tools/shape_pen.dart';
+import 'package:saber/i18n/evoru_extra_strings.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 class Toolbar extends StatefulWidget {
@@ -48,6 +50,7 @@ class Toolbar extends StatefulWidget {
     required this.toggleFingerDrawing,
     required this.pickPhoto,
     required this.paste,
+    this.copySelection,
     required this.duplicateSelection,
     required this.deleteSelection,
     this.isResizeMode = false,
@@ -85,6 +88,7 @@ class Toolbar extends StatefulWidget {
 
   final VoidCallback paste;
 
+  final VoidCallback? copySelection;
   final VoidCallback duplicateSelection;
   final VoidCallback deleteSelection;
   final bool isResizeMode;
@@ -558,6 +562,7 @@ class _ToolbarState extends State<Toolbar> {
                 ),
               ),
               .select => SelectionBar(
+                copySelection: widget.copySelection,
                 duplicateSelection: widget.duplicateSelection,
                 deleteSelection: widget.deleteSelection,
                 isResizeMode: widget.isResizeMode,
@@ -987,6 +992,23 @@ class _ToolbarState extends State<Toolbar> {
                   onPressed: widget.onToggleCollapse!,
                   padding: buttonPadding,
                   child: const Icon(Icons.keyboard_arrow_up),
+                ),
+              if (widget.showPaste)
+                ValueListenableBuilder<bool>(
+                  valueListenable: EvoruClipboard.instance.hasContent,
+                  builder: (context, hasClipboard, _) {
+                    if (!hasClipboard) return const SizedBox.shrink();
+                    return ToolbarIconButton(
+                      tooltip: EvoruExtraStrings.paste,
+                      enabled: !widget.readOnly,
+                      onPressed: widget.paste,
+                      padding: buttonPadding,
+                      child: const AdaptiveIcon(
+                        icon: Icons.content_paste_rounded,
+                        cupertinoIcon: CupertinoIcons.doc_on_clipboard_fill,
+                      ),
+                    );
+                  },
                 ),
               Wrap(
                 direction: isToolbarVertical ? .vertical : .horizontal,
