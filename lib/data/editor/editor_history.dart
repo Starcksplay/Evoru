@@ -384,18 +384,32 @@ class const HistoricShapeConvert({
 class const HistoricShapeAdd({
   required final int pageIndex,
   required final List<EditableShape> shapes,
+  /// Existing shapes mutated atomically alongside this addition (e.g.
+  /// auto-extended table rows/columns), stored as `(beforeJson, afterJson)`.
+  final List<(Map<String, dynamic>, Map<String, dynamic>)> sideEffects =
+      const [],
 }) extends Historic {
   @override
-  HistoricShapeDelete reverse() => .new(pageIndex: pageIndex, shapes: shapes);
+  HistoricShapeDelete reverse() => .new(
+    pageIndex: pageIndex,
+    shapes: shapes,
+    sideEffects: sideEffects,
+  );
 }
 
 /// One or more [EditableShape]s were deleted/erased.
 class const HistoricShapeDelete({
   required final int pageIndex,
   required final List<EditableShape> shapes,
+  final List<(Map<String, dynamic>, Map<String, dynamic>)> sideEffects =
+      const [],
 }) extends Historic {
   @override
-  HistoricShapeAdd reverse() => .new(pageIndex: pageIndex, shapes: shapes);
+  HistoricShapeAdd reverse() => .new(
+    pageIndex: pageIndex,
+    shapes: shapes,
+    sideEffects: sideEffects,
+  );
 }
 
 /// One or more [removed] strokes were replaced by [added] fragments (precise eraser).

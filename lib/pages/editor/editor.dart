@@ -848,6 +848,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         shape,
         snapRadius: 28.0 / _transformationController.value.approxScale,
       );
+      final snapSideEffects = List<ShapeEditDelta>.of(
+        controller.lastSnapSideEffects,
+      );
       final (connectedShape, removedParabola) = _maybeConnectParabola(
         controller,
         shape,
@@ -880,15 +883,29 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       _editingEditableShape = true;
       _editableShapePageIndex = dragPageIndex;
       _cancelHoldToSnap();
-      // 2-step Undo: 1st = raw freehand stroke added, 2nd = converted to EditableShape
-      history.recordChange(HistoricAdd(strokes: [stroke], images: []));
-      history.recordChange(
-        HistoricShapeConvert(
-          pageIndex: dragPageIndex!,
-          rawStroke: stroke,
-          shape: shape.clone(),
-        ),
-      );
+      if (snapSideEffects.isNotEmpty) {
+        // Single-step Undo/Redo: removes the new column/row and restores all
+        // auto-extended table lines atomically.
+        history.recordChange(
+          HistoricShapeAdd(
+            pageIndex: dragPageIndex!,
+            shapes: [shape.clone()],
+            sideEffects: [
+              for (final e in snapSideEffects) (e.beforeJson, e.afterJson),
+            ],
+          ),
+        );
+      } else {
+        // 2-step Undo: 1st = raw freehand stroke added, 2nd = converted to EditableShape
+        history.recordChange(HistoricAdd(strokes: [stroke], images: []));
+        history.recordChange(
+          HistoricShapeConvert(
+            pageIndex: dragPageIndex!,
+            rawStroke: stroke,
+            shape: shape.clone(),
+          ),
+        );
+      }
       HapticFeedback.selectionClick();
       page.redrawStrokes();
       setState(() {});
@@ -1380,12 +1397,18 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         for (final s in historic.shapes) {
           page.editableShapesController.removeById(s.id);
         }
+        for (final (before, _) in historic.sideEffects) {
+          page.editableShapesController.replaceFromJson(before);
+        }
         page.redrawStrokes();
         removeExcessPages();
 
       case (final HistoricShapeDelete historic):
         createPage(historic.pageIndex);
         final page = coreInfo.pages[historic.pageIndex];
+        for (final (_, after) in historic.sideEffects) {
+          page.editableShapesController.replaceFromJson(after);
+        }
         for (final s in historic.shapes) {
           page.editableShapesController.addShape(s.clone());
         }
@@ -2820,6 +2843,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 shape,
                 snapRadius: 28.0 / _transformationController.value.approxScale,
               );
+              final snapSideEffects = List<ShapeEditDelta>.of(
+                page.editableShapesController.lastSnapSideEffects,
+              );
               final (connectedShape, removedParabola) = _maybeConnectParabola(
                 page.editableShapesController,
                 shape,
@@ -2844,14 +2870,29 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               page.editableShapesController.selectedShape =
                   isUnlinkedPiece ? null : added;
               page.redrawStrokes();
-              history.recordChange(HistoricAdd(strokes: [newStroke], images: []));
-              history.recordChange(
-                HistoricShapeConvert(
-                  pageIndex: newStroke.pageIndex,
-                  rawStroke: newStroke,
-                  shape: shape.clone(),
-                ),
-              );
+              if (snapSideEffects.isNotEmpty) {
+                history.recordChange(
+                  HistoricShapeAdd(
+                    pageIndex: newStroke.pageIndex,
+                    shapes: [shape.clone()],
+                    sideEffects: [
+                      for (final e in snapSideEffects)
+                        (e.beforeJson, e.afterJson),
+                    ],
+                  ),
+                );
+              } else {
+                history.recordChange(
+                  HistoricAdd(strokes: [newStroke], images: []),
+                );
+                history.recordChange(
+                  HistoricShapeConvert(
+                    pageIndex: newStroke.pageIndex,
+                    rawStroke: newStroke,
+                    shape: shape.clone(),
+                  ),
+                );
+              }
               HapticFeedback.selectionClick();
               return;
             }

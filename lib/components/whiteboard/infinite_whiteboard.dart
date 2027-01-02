@@ -657,6 +657,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         shape,
         snapRadius: 28.0 / _camera.scale,
       );
+      final snapSideEffects = List<ShapeEditDelta>.of(
+        _shapesController.lastSnapSideEffects,
+      );
       final (connectedShape, removedParabola) =
           _maybeConnectParabola(shape);
       shape = connectedShape;
@@ -665,10 +668,17 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           _shapesController.shapes.contains(shape)
               ? shape
               : _shapesController.selectedShape;
-      _history.record(removedParabola == null
-          ? AddShapeOp(shape)
-          : CompositeOp(
-              [RemoveShapesOp([removedParabola]), AddShapeOp(shape)]));
+      final ops = <WhiteboardOp>[
+        if (removedParabola != null) RemoveShapesOp([removedParabola]),
+        for (final e in snapSideEffects)
+          ModifyShapeOp(
+            shapeId: e.id,
+            beforeJson: e.beforeJson,
+            afterJson: e.afterJson,
+          ),
+        AddShapeOp(shape),
+      ];
+      _history.record(ops.length == 1 ? ops.first : CompositeOp(ops));
       _currentStroke = null;
       Pen.currentStroke = null;
       _isDrawingStroke = false;
@@ -2008,6 +2018,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
                 shape,
                 snapRadius: 28.0 / _camera.scale,
               );
+              final snapSideEffects = List<ShapeEditDelta>.of(
+                _shapesController.lastSnapSideEffects,
+              );
               final (connectedShape, removedParabola) =
                   _maybeConnectParabola(shape);
               shape = connectedShape;
@@ -2016,10 +2029,17 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
                       (added is EditableLine && !added.isArrow)) &&
                   added.linkId == null;
               _shapesController.selectedShape = isUnlinkedPiece ? null : added;
-              _history.record(removedParabola == null
-                  ? AddShapeOp(shape)
-                  : CompositeOp(
-                      [RemoveShapesOp([removedParabola]), AddShapeOp(shape)]));
+              final ops = <WhiteboardOp>[
+                if (removedParabola != null) RemoveShapesOp([removedParabola]),
+                for (final e in snapSideEffects)
+                  ModifyShapeOp(
+                    shapeId: e.id,
+                    beforeJson: e.beforeJson,
+                    afterJson: e.afterJson,
+                  ),
+                AddShapeOp(shape),
+              ];
+              _history.record(ops.length == 1 ? ops.first : CompositeOp(ops));
               _dirty = true;
               _repaintDry();
               _currentStroke = null;

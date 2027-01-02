@@ -244,13 +244,20 @@ void main() {
       ctrl.snapNewShapeToNeighbors(col);
       ctrl.addShape(col);
 
-      // Handle esquina inferior derecha (300,260) -> (400,340).
+      // Handle lateral derecho (300,180) -> (400,180) e inferior (250,260) -> (250,340).
       expect(
         ctrl.onPointerDown(
-            const Offset(300, 260), 1.0, PointerDeviceKind.stylus),
+            const Offset(300, 180), 1.0, PointerDeviceKind.stylus),
         isTrue,
       );
-      ctrl.onPointerMove(const Offset(400, 340), 1.0);
+      ctrl.onPointerMove(const Offset(400, 180), 1.0);
+      ctrl.onPointerUp();
+      expect(
+        ctrl.onPointerDown(
+            const Offset(250, 260), 1.0, PointerDeviceKind.stylus),
+        isTrue,
+      );
+      ctrl.onPointerMove(const Offset(250, 340), 1.0);
       ctrl.onPointerUp();
       final rect = ctrl.shapes.whereType<EditableRect>().single;
       expect(rect.rect, const Rect.fromLTRB(100, 100, 400, 340));

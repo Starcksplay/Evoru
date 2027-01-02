@@ -1055,12 +1055,54 @@ class EditableRect extends EditableShape {
         (handles[3], handles[0]),
       ];
 
+  /// Outer lateral/side midpoints in order: top (4), right (5), bottom (6), left (7).
+  List<Offset> get sideHandles {
+    final h = handles;
+    return [
+      Offset.lerp(h[0], h[1], 0.5)!,
+      Offset.lerp(h[1], h[2], 0.5)!,
+      Offset.lerp(h[2], h[3], 0.5)!,
+      Offset.lerp(h[3], h[0], 0.5)!,
+    ];
+  }
+
   @override
   void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
     final oldCenter = rect.center;
     final local = EditableShape.rotatePoint(newPos, oldCenter, -rotation);
-    final corners = [rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft];
-    final nextLocal = Rect.fromPoints(corners[(handleIndex + 2) % 4], local);
+    final Rect nextLocal;
+    if (handleIndex >= 4 && handleIndex <= 7) {
+      const minSide = 10.0;
+      nextLocal = switch (handleIndex) {
+        4 => Rect.fromLTRB(
+            rect.left,
+            math.min(local.dy, rect.bottom - minSide),
+            rect.right,
+            rect.bottom,
+          ),
+        5 => Rect.fromLTRB(
+            rect.left,
+            rect.top,
+            math.max(local.dx, rect.left + minSide),
+            rect.bottom,
+          ),
+        6 => Rect.fromLTRB(
+            rect.left,
+            rect.top,
+            rect.right,
+            math.max(local.dy, rect.top + minSide),
+          ),
+        _ => Rect.fromLTRB(
+            math.min(local.dx, rect.right - minSide),
+            rect.top,
+            rect.right,
+            rect.bottom,
+          ),
+      };
+    } else {
+      final corners = [rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft];
+      nextLocal = Rect.fromPoints(corners[(handleIndex + 2) % 4], local);
+    }
     if (rotation == 0) {
       rect = nextLocal;
       return;
@@ -3013,6 +3055,12 @@ class EditableShapesController {
     ];
   }
 
+  /// Existing shapes mutated atomically during the most recent
+  /// [snapNewShapeToNeighbors] call (e.g. table rows/columns auto-extended
+  /// when adding a new outer column/row), so callers can record a single
+  /// Undo/Redo step.
+  List<ShapeEditDelta> lastSnapSideEffects = const [];
+
   /// All pieces of the currently selected table, or empty.
   List<EditableShape> get _selectedTableGroup {
     final sel = selectedShape;
@@ -3021,6 +3069,102 @@ class EditableShapesController {
       for (final s in shapes)
         if (s.linkId == sel.linkId) s,
     ];
+  }
+
+  /// Returns the clean, deduplicated outer hollow handles (`○`) for [group]
+  /// (defaults to [_selectedTableGroup]).
+  ///
+  /// - Level 2 (isolated single line): both endpoints of that line.
+  /// - Rect table (Level 1): ONLY the 4 outer lateral/side midpoints of the
+  ///   [EditableRect] (`handleIndex` 4..7); zero corner or interior dots.
+  /// - Lines-only table (Level 1): ONLY outer boundary endpoints along each
+  ///   line's axis, deduplicated within 4 px so meeting border lines at corners
+  ///   never stack overlapping hollow circles, and NEVER at interior crossings
+  ///   (`+`) or interior T-junctions.
+  List<({EditableShape shape, int handleIndex, Offset position})>
+  tableHollowHandles({List<EditableShape>? group}) {
+    final members = group ?? _selectedTableGroup;
+    if (members.isEmpty) return const [];
+    final isolated = group == null ? _isolatedTableLineId : null;
+    if (isolated != null) {
+      for (final g in members) {
+        if (g is EditableLine && g.id == isolated) {
+          return [
+            (shape: g, handleIndex: 0, position: g.start),
+            (shape: g, handleIndex: 1, position: g.end),
+          ];
+        }
+      }
+      return const [];
+    }
+
+    for (final g in members) {
+      if (g is EditableRect) {
+        final sides = g.sideHandles;
+        return [
+          for (var i = 0; i < sides.length; i++)
+            if (sides[i].dx.isFinite && sides[i].dy.isFinite)
+              (shape: g, handleIndex: 4 + i, position: sides[i]),
+        ];
+      }
+    }
+
+    final lines = <EditableLine>[
+      for (final g in members)
+        if (g is EditableLine) g,
+    ];
+    if (lines.isEmpty) return const [];
+
+    var minX = double.infinity;
+    var maxX = -double.infinity;
+    var minY = double.infinity;
+    var maxY = -double.infinity;
+    for (final l in lines) {
+      for (final pt in [l.start, l.end]) {
+        if (!pt.dx.isFinite || !pt.dy.isFinite) continue;
+        if (pt.dx < minX) minX = pt.dx;
+        if (pt.dx > maxX) maxX = pt.dx;
+        if (pt.dy < minY) minY = pt.dy;
+        if (pt.dy > maxY) maxY = pt.dy;
+      }
+    }
+    if (!minX.isFinite || !maxX.isFinite || !minY.isFinite || !maxY.isFinite) {
+      return const [];
+    }
+
+    const boundaryTol = 6.0;
+    const dedupTol = 4.0;
+    final result =
+        <({EditableShape shape, int handleIndex, Offset position})>[];
+    for (final l in lines) {
+      final isH = _nearAxisHorizontal(l);
+      for (var idx = 0; idx < 2; idx++) {
+        final pt = idx == 0 ? l.start : l.end;
+        if (!pt.dx.isFinite || !pt.dy.isFinite) continue;
+        final bool onOuterBoundary;
+        if (isH == true) {
+          onOuterBoundary =
+              (pt.dx - minX).abs() <= boundaryTol ||
+              (pt.dx - maxX).abs() <= boundaryTol;
+        } else if (isH == false) {
+          onOuterBoundary =
+              (pt.dy - minY).abs() <= boundaryTol ||
+              (pt.dy - maxY).abs() <= boundaryTol;
+        } else {
+          onOuterBoundary =
+              (pt.dx - minX).abs() <= boundaryTol ||
+              (pt.dx - maxX).abs() <= boundaryTol ||
+              (pt.dy - minY).abs() <= boundaryTol ||
+              (pt.dy - maxY).abs() <= boundaryTol;
+        }
+        if (!onOuterBoundary) continue;
+        if (result.any((h) => (h.position - pt).distance <= dedupTol)) {
+          continue;
+        }
+        result.add((shape: l, handleIndex: idx, position: pt));
+      }
+    }
+    return result;
   }
 
   static Offset? _segmentIntersection(
@@ -3085,8 +3229,12 @@ class EditableShapesController {
         return true;
       }
     }
+    for (final h in tableHollowHandles()) {
+      if ((pos - h.position).distance <= 34.0 / safeZoom) return true;
+    }
     for (final s in shapes) {
-      if (s.handles.any((h) => (pos - h).distance <= 34.0 / safeZoom)) {
+      if (!_isTableLink(s.linkId) &&
+          s.handles.any((h) => (pos - h).distance <= 34.0 / safeZoom)) {
         return true;
       }
       if (s.hitTestBody(pos, 24.0 / safeZoom)) return true;
@@ -3327,6 +3475,83 @@ class EditableShapesController {
       });
       if (inTouchedGroup || touchesPerpendicular) parallels.add(other);
     }
+    // If the new line sits strictly outside ONE existing lines-only table's
+    // outer wall (a narrow new column/row drawn within tableSnapRadius of the
+    // outer wall without crossing existing perpendiculars), snap its span
+    // flush with the table and auto-extend all existing perpendicular lines of
+    // that single table to meet it (never merging two separate tables).
+    if (touchedLinks.length == 1 && parallels.isNotEmpty) {
+      final existingLink = touchedLinks.single;
+      final existingPar = <EditableLine>[
+        for (final s in shapes)
+          if (s is EditableLine &&
+              s.id != line.id &&
+              !s.isArrow &&
+              s.linkId == existingLink &&
+              _nearAxisHorizontal(s) == horizontal)
+            s,
+      ];
+      final existingPerp = <EditableLine>[
+        for (final s in shapes)
+          if (s is EditableLine &&
+              s.id != line.id &&
+              !s.isArrow &&
+              s.linkId == existingLink &&
+              _nearAxisHorizontal(s) == !horizontal)
+            s,
+      ];
+      if (existingPar.isNotEmpty && existingPerp.isNotEmpty) {
+        final cNew = _crossOf(line, horizontal);
+        var parLo = double.infinity;
+        var parHi = -double.infinity;
+        var spanLo = double.infinity;
+        var spanHi = -double.infinity;
+        for (final p in existingPar) {
+          final c = _crossOf(p, horizontal);
+          parLo = math.min(parLo, c);
+          parHi = math.max(parHi, c);
+          final a1 = horizontal ? p.start.dx : p.start.dy;
+          final a2 = horizontal ? p.end.dx : p.end.dy;
+          spanLo = math.min(spanLo, math.min(a1, a2));
+          spanHi = math.max(spanHi, math.max(a1, a2));
+        }
+        var perpLo = double.infinity;
+        var perpHi = -double.infinity;
+        for (final p in existingPerp) {
+          final a1 = !horizontal ? p.start.dx : p.start.dy;
+          final a2 = !horizontal ? p.end.dx : p.end.dy;
+          perpLo = math.min(perpLo, math.min(a1, a2));
+          perpHi = math.max(perpHi, math.max(a1, a2));
+        }
+        final outerLo = math.min(parLo, perpLo);
+        final outerHi = math.max(parHi, perpHi);
+        final lineALo = math.min(
+          horizontal ? line.start.dx : line.start.dy,
+          horizontal ? line.end.dx : line.end.dy,
+        );
+        final lineAHi = math.max(
+          horizontal ? line.start.dx : line.start.dy,
+          horizontal ? line.end.dx : line.end.dy,
+        );
+        final overlap = math.min(lineAHi, spanHi) - math.max(lineALo, spanLo);
+        final hasSpanOverlap =
+            spanHi > spanLo &&
+            overlap >= 0.5 * math.min(lineAHi - lineALo, spanHi - spanLo);
+        if (hasSpanOverlap && (cNew > outerHi + 2.0 || cNew < outerLo - 2.0)) {
+          _straightenLine(line, horizontal);
+          _setCross(line, horizontal, cNew);
+          _setAlongRange(line, horizontal, spanLo, spanHi);
+          line.linkId = existingLink;
+          _extendTablePerpendicularsForOuterLine(
+            existingLink,
+            line,
+            horizontal,
+          );
+          return true;
+        }
+      }
+    }
+
     // One link for all: keep an existing group's link when there
     // is one (merging any other touched groups into it), else
     // name the new group after the line that created it.
@@ -3695,10 +3920,86 @@ class EditableShapesController {
     _setCross(line, horizontal, c);
     _setAlongRange(line, horizontal, bestTLo, bestTHi);
     line.linkId = link;
-    // Existing perpendiculars stay exactly as they were; only
-    // the new row/column was placed above.
+    // Auto-extend every existing perpendicular line of this table continuously
+    // in place to meet the new outer column/row so outer hollow handles move
+    // cleanly to the new boundary and disappear from the previous wall.
+    _extendTablePerpendicularsForOuterLine(link, line, horizontal);
     _normalizeLineTable(link, line, r);
     return true;
+  }
+
+  /// Auto-extends every existing perpendicular line of table [link]
+  /// continuously in place to meet a newly added outer column/row [newLine]
+  /// (outside the table's low or high boundary), recording before/after JSON
+  /// deltas in [lastSnapSideEffects] for single-step Undo/Redo.
+  void _extendTablePerpendicularsForOuterLine(
+    String link,
+    EditableLine newLine,
+    bool newIsHorizontal,
+  ) {
+    final perpHorizontal = !newIsHorizontal;
+    final perps = <EditableLine>[
+      for (final s in shapes)
+        if (s is EditableLine &&
+            s.id != newLine.id &&
+            !s.isArrow &&
+            s.linkId == link &&
+            _nearAxisHorizontal(s) == perpHorizontal)
+          s,
+    ];
+    if (perps.isEmpty) return;
+
+    final c = _crossOf(newLine, newIsHorizontal);
+    double ax(Offset p) => perpHorizontal ? p.dx : p.dy;
+
+    var perpLo = double.infinity;
+    var perpHi = -double.infinity;
+    for (final p in perps) {
+      perpLo = math.min(perpLo, math.min(ax(p.start), ax(p.end)));
+      perpHi = math.max(perpHi, math.max(ax(p.start), ax(p.end)));
+    }
+    var parLo = double.infinity;
+    var parHi = -double.infinity;
+    for (final s in shapes) {
+      if (s is! EditableLine ||
+          s.id == newLine.id ||
+          s.isArrow ||
+          s.linkId != link) {
+        continue;
+      }
+      if (_nearAxisHorizontal(s) != newIsHorizontal) continue;
+      final sc = _crossOf(s, newIsHorizontal);
+      parLo = math.min(parLo, sc);
+      parHi = math.max(parHi, sc);
+    }
+    final outerLo = parLo.isFinite ? math.min(perpLo, parLo) : perpLo;
+    final outerHi = parHi.isFinite ? math.max(perpHi, parHi) : perpHi;
+
+    final extendsHigh = c > outerHi + 2.0;
+    final extendsLow = c < outerLo - 2.0;
+    if (!extendsHigh && !extendsLow) return;
+
+    final edits = <ShapeEditDelta>[];
+    for (final p in perps) {
+      final beforeJson = p.toJson();
+      final pLo = math.min(ax(p.start), ax(p.end));
+      final pHi = math.max(ax(p.start), ax(p.end));
+      final nextLo = extendsLow ? math.min(pLo, c) : pLo;
+      final nextHi = extendsHigh ? math.max(pHi, c) : pHi;
+      if ((nextLo - pLo).abs() > 1e-4 || (nextHi - pHi).abs() > 1e-4) {
+        _setAlongRange(p, perpHorizontal, nextLo, nextHi);
+        edits.add(
+          ShapeEditDelta(
+            id: p.id,
+            beforeJson: beforeJson,
+            afterJson: p.toJson(),
+          ),
+        );
+      }
+    }
+    if (edits.isNotEmpty) {
+      lastSnapSideEffects = edits;
+    }
   }
 
   /// After a rect handle drag resized the table from [oldRect] to
@@ -4013,6 +4314,7 @@ class EditableShapesController {
   /// standard symmetric mold. Snapping onto old/already-linked ink only
   /// aligns magnetically, as before, and never connects.
   bool snapNewShapeToNeighbors(EditableShape shape, {double snapRadius = 28.0}) {
+    lastSnapSideEffects = const [];
     // Quick table first: a line drawn across an existing rect
     // becomes its divider instead of hunting for a chevron tip;
     // failing that, a line crossing / T-touching a perpendicular
@@ -4586,36 +4888,17 @@ class EditableShapesController {
         repaint.notify();
         return true;
       }
-      // Hollow handles of the selected table (level 1: any line
-      // endpoint plus the rect corners, so a table rect still
-      // resizes; level 2: only the isolated stick).
+      // Hollow handles of the selected table: strictly aligned with
+      // tableHollowHandles() (4 outer sides on rect tables; outer lateral ends
+      // deduplicated on lines-only tables; both ends on Level 2 isolated line).
       if (selGroup.isNotEmpty) {
         (EditableShape, int)? bestEnd;
         var bestEndDist = 34.0 / zoom;
-        for (final g in selGroup) {
-          if (g is EditableRect) {
-            if (_isolatedTableLineId != null) continue;
-            for (var i = 0; i < g.handles.length; i++) {
-              final d = (worldPos - g.handles[i]).distance;
-              if (d <= bestEndDist) {
-                bestEndDist = d;
-                bestEnd = (g, i);
-              }
-            }
-            continue;
-          }
-          if (g is! EditableLine) continue;
-          if (_isolatedTableLineId != null &&
-              g.id != _isolatedTableLineId) {
-            continue;
-          }
-          for (var i = 0; i < 2; i++) {
-            final pt = i == 0 ? g.start : g.end;
-            final d = (worldPos - pt).distance;
-            if (d <= bestEndDist) {
-              bestEndDist = d;
-              bestEnd = (g, i);
-            }
+        for (final h in tableHollowHandles()) {
+          final d = (worldPos - h.position).distance;
+          if (d <= bestEndDist) {
+            bestEndDist = d;
+            bestEnd = (h.shape, h.handleIndex);
           }
         }
         if (bestEnd != null) {
@@ -4743,10 +5026,24 @@ class EditableShapesController {
         ?selectedShape,
         ...shapes.reversed.where((s) => s != selectedShape),
       ];
-      final candidates = <(EditableShape, int, Offset)>[
-        for (final s in ordered)
-          for (int i = 0; i < s.handles.length; i++) (s, i, s.handles[i]),
-      ];
+      final seenTableLinks = <String>{};
+      final candidates = <(EditableShape, int, Offset)>[];
+      for (final s in ordered) {
+        if (_isTableLink(s.linkId)) {
+          if (!seenTableLinks.add(s.linkId!)) continue;
+          final group = [
+            for (final g in shapes)
+              if (g.linkId == s.linkId) g,
+          ];
+          for (final h in tableHollowHandles(group: group)) {
+            candidates.add((h.shape, h.handleIndex, h.position));
+          }
+        } else {
+          for (int i = 0; i < s.handles.length; i++) {
+            candidates.add((s, i, s.handles[i]));
+          }
+        }
+      }
       final nearest = nearestHandleIndex(
         [for (final c in candidates) c.$3],
         worldPos,
@@ -5041,7 +5338,7 @@ class EditableShapesController {
           shape is EditableRect && _isTableLink(shape.linkId)
               ? shape.rect
               : null;
-      // Prevent axis-aligned rect-table corner drags from collapsing or
+      // Prevent axis-aligned rect-table side/corner drags from collapsing or
       // inverting past interior dividers (keep >= 14 px per row/column band).
       if (oldTableRect != null &&
           shape is EditableRect &&
@@ -5066,22 +5363,43 @@ class EditableShapesController {
           oldTableRect.height,
           math.max(24.0, (hDividers + 1) * minBandGap),
         );
-        final corners = [
-          oldTableRect.topLeft,
-          oldTableRect.topRight,
-          oldTableRect.bottomRight,
-          oldTableRect.bottomLeft,
-        ];
-        final opp = corners[(activeHandleIndex! + 2) % 4];
-        final dragIsLeft = activeHandleIndex == 0 || activeHandleIndex == 3;
-        final dragIsTop = activeHandleIndex == 0 || activeHandleIndex == 1;
-        final clampedX = dragIsLeft
-            ? math.min(target.dx, opp.dx - minW)
-            : math.max(target.dx, opp.dx + minW);
-        final clampedY = dragIsTop
-            ? math.min(target.dy, opp.dy - minH)
-            : math.max(target.dy, opp.dy + minH);
-        target = Offset(clampedX, clampedY);
+        if (activeHandleIndex! >= 4 && activeHandleIndex! <= 7) {
+          target = switch (activeHandleIndex!) {
+            4 => Offset(
+                target.dx,
+                math.min(target.dy, oldTableRect.bottom - minH),
+              ),
+            5 => Offset(
+                math.max(target.dx, oldTableRect.left + minW),
+                target.dy,
+              ),
+            6 => Offset(
+                target.dx,
+                math.max(target.dy, oldTableRect.top + minH),
+              ),
+            _ => Offset(
+                math.min(target.dx, oldTableRect.right - minW),
+                target.dy,
+              ),
+          };
+        } else {
+          final corners = [
+            oldTableRect.topLeft,
+            oldTableRect.topRight,
+            oldTableRect.bottomRight,
+            oldTableRect.bottomLeft,
+          ];
+          final opp = corners[(activeHandleIndex! + 2) % 4];
+          final dragIsLeft = activeHandleIndex == 0 || activeHandleIndex == 3;
+          final dragIsTop = activeHandleIndex == 0 || activeHandleIndex == 1;
+          final clampedX = dragIsLeft
+              ? math.min(target.dx, opp.dx - minW)
+              : math.max(target.dx, opp.dx + minW);
+          final clampedY = dragIsTop
+              ? math.min(target.dy, opp.dy - minH)
+              : math.max(target.dy, opp.dy + minH);
+          target = Offset(clampedX, clampedY);
+        }
       }
       shape.moveHandle(activeHandleIndex!, target, mirrorHandles: mirrorHandles);
       if (oldTableRect != null && shape is EditableRect) {
@@ -5893,52 +6211,32 @@ class EditableShapesController {
           }
         }
       }
-      final hollowCenters = <Offset>[];
-      void addHollow(Offset pt) {
-        if (!pt.dx.isFinite || !pt.dy.isFinite) return;
-        if (hollowCenters.any((c) => (c - pt).distance < 1.0)) return;
-        hollowCenters.add(pt);
-      }
-
       final lines = [
         for (final g in highlighted)
           if (g is EditableLine) g,
       ];
-      for (final l in lines) {
-        addHollow(l.start);
-        addHollow(l.end);
-      }
-      if (isolated == null) {
-        for (var i = 0; i < lines.length; i++) {
-          for (var j = i + 1; j < lines.length; j++) {
-            final hit = _segmentIntersection(
-                lines[i].start, lines[i].end, lines[j].start, lines[j].end);
-            if (hit != null) addHollow(hit);
-          }
-        }
-        for (final g in highlighted) {
-          if (g is EditableRect) {
-            for (final c in g.handles) {
-              addHollow(c);
-            }
-          }
-        }
-      }
-      final r = 8.0 / safeZoom;
+      final hollowHandles = tableHollowHandles();
+      // Compact, discrete outer lateral hollow circles (○) — strictly aligned
+      // with hit-testing (no corner clutter, no interior crossings/T-junctions).
+      final rHollow = 5.5 / safeZoom;
       final fill = Paint()..color = const Color(0xFFFFFFFF);
-      final ring = Paint()
+      final hollowRing = Paint()
         ..color = const Color(0xFF2563EB)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5 / safeZoom;
-      for (final c in hollowCenters) {
-        canvas.drawCircle(c, r, fill);
-        canvas.drawCircle(c, r, ring);
+        ..strokeWidth = 1.8 / safeZoom;
+      for (final h in hollowHandles) {
+        canvas.drawCircle(h.position, rHollow, fill);
+        canvas.drawCircle(h.position, rHollow, hollowRing);
       }
       final filled = Paint()..color = const Color(0xFF2563EB);
+      final filledRing = Paint()
+        ..color = const Color(0xFF2563EB)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2 / safeZoom;
       for (final l in lines) {
         final c = tableLineButtonCenter(l, zoom: safeZoom);
-        canvas.drawCircle(c, 9.0 / safeZoom, filled);
-        canvas.drawCircle(c, 9.0 / safeZoom, ring);
+        canvas.drawCircle(c, 8.5 / safeZoom, filled);
+        canvas.drawCircle(c, 8.5 / safeZoom, filledRing);
       }
     }
 

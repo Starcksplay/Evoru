@@ -712,7 +712,7 @@ void main() {
   });
   group('tabla: costado, simetria y soltar', () {
     test('linea al costado: copia la altura vecina y las filas '
-        'existentes no se estiran hasta ella', () {
+        'existentes se auto-extienden hasta la nueva columna', () {
       final ctrl = _tablaGrid();
       final v3 = _tablaLine('v3', const Offset(562, 110), const Offset(558, 290));
       expect(ctrl.snapNewShapeToNeighbors(v3), isTrue);
@@ -720,8 +720,8 @@ void main() {
       expect(v3.start, const Offset(550, 100));
       expect(v3.end, const Offset(550, 300));
       expect(v3.linkId, _byId(ctrl, 'v1').linkId);
-      expect(_byId(ctrl, 'h1').end, const Offset(350, 150));
-      expect(_byId(ctrl, 'h2').end, const Offset(350, 250));
+      expect(_byId(ctrl, 'h1').end, const Offset(550, 150));
+      expect(_byId(ctrl, 'h2').end, const Offset(550, 250));
       expect(ctrl.dragGroupOf(v3), hasLength(5));
     });
 
@@ -1269,8 +1269,8 @@ void main() {
       ctrl.dispose();
     });
 
-    test('tabla con rect: esquina hueca en nivel 1 redimensiona '
-        'el rect y sus divisoras', () {
+    test('tabla con rect: laterales huecos en nivel 1 redimensionan '
+        'el rect y sus divisoras (esquinas ocultas no interceptan)', () {
       final c = EditableShapesController();
       final rect = EditableRect(
         id: 'r',
@@ -1289,12 +1289,25 @@ void main() {
       down(c, const Offset(180, 200));
       c.onPointerUp();
       expect(c.isolatedTableLineId, isNull);
-      // Agarrar la esquina inferior derecha y estirar.
-      down(c, const Offset(400, 300));
+      // Solo 4 handles laterales (sin esquinas).
+      final hollow = c.tableHollowHandles();
+      expect(hollow, hasLength(4));
+      expect(
+        hollow.any((pt) => (pt.position - const Offset(400, 300)).distance < 5),
+        isFalse,
+      );
+      // Agarrar el lateral derecho (400, 200) y estirar a x=460.
+      down(c, const Offset(400, 200));
       expect(c.selectedShape?.id, 'r');
-      expect(c.activeHandleIndex, isNotNull);
+      expect(c.activeHandleIndex, 5);
       expect(c.isDraggingBody, isFalse);
-      c.onPointerMove(const Offset(460, 360), 1);
+      c.onPointerMove(const Offset(460, 200), 1);
+      c.onPointerUp();
+      // Agarrar el lateral inferior (280, 300) y estirar a y=360.
+      down(c, const Offset(280, 300));
+      expect(c.selectedShape?.id, 'r');
+      expect(c.activeHandleIndex, 6);
+      c.onPointerMove(const Offset(280, 360), 1);
       c.onPointerUp();
       expect(rect.rect.right, greaterThan(430));
       expect(rect.rect.bottom, greaterThan(330));
@@ -1555,7 +1568,7 @@ void main() {
       expect(vLeft.start.dy, lessThan(hMid.start.dy));
       expect(vLeft.end.dy, greaterThan(hMid.start.dy));
 
-      // Rect-table: arrastrar esquina superior izquierda muy abajo no invierte ni colapsa.
+      // Rect-table: arrastrar lateral superior muy abajo no invierte ni colapsa.
       final rectCtrl = EditableShapesController();
       final rect = EditableRect(
         id: 'rt',
@@ -1572,10 +1585,10 @@ void main() {
       );
       rectCtrl.onPointerUp();
       expect(
-        rectCtrl.onPointerDown(const Offset(100, 100), 1.0, PointerDeviceKind.touch),
+        rectCtrl.onPointerDown(const Offset(200, 100), 1.0, PointerDeviceKind.touch),
         isTrue,
       );
-      rectCtrl.onPointerMove(const Offset(100, 360), 1.0);
+      rectCtrl.onPointerMove(const Offset(200, 360), 1.0);
       rectCtrl.onPointerUp();
       expect(rect.rect.top, lessThan(rect.rect.bottom - 20));
       expect(row.start.dy, greaterThan(rect.rect.top));
@@ -1672,6 +1685,252 @@ void main() {
       expect(_byId(c, 'h1').start, origH1Before);
       expect(dupMid.dx.isFinite, isTrue);
       c.dispose();
+    });
+
+    test('#8 handles limpios en tablas vinculadas: puntos medios ● + laterales ○ exteriores '
+        'sin duplicados en esquinas ni cruces interiores (línea suelta intacta)', () {
+      // 1) Tabla solo líneas cerrada con una línea parcial interior:
+      final c = EditableShapesController();
+      EditableLine mk(String id, Offset a, Offset b) =>
+          _tablaLine(id, a, b)..linkId = 'table_clean';
+      final hTop = mk('hTop', const Offset(100, 100), const Offset(300, 100));
+      final hMid = mk('hMid', const Offset(100, 200), const Offset(300, 200));
+      final hBot = mk('hBot', const Offset(100, 300), const Offset(300, 300));
+      final vLeft = mk('vLeft', const Offset(100, 100), const Offset(100, 300));
+      final vMid = mk('vMid', const Offset(200, 100), const Offset(200, 300));
+      final vRight = mk('vRight', const Offset(300, 100), const Offset(300, 300));
+      final halfRow = mk('half', const Offset(100, 150), const Offset(200, 150));
+      c.shapes.addAll([hTop, hMid, hBot, vLeft, vMid, vRight, halfRow]);
+      c.selectedShape = hMid;
+
+      final hollow = c.tableHollowHandles();
+      // Cero círculos huecos en el cruce interior (200, 200) ni en la T interior (200, 150).
+      expect(
+        hollow.any((h) => (h.position - const Offset(200, 200)).distance < 5),
+        isFalse,
+      );
+      expect(
+        hollow.any((h) => (h.position - const Offset(200, 150)).distance < 5),
+        isFalse,
+      );
+      // Extremos laterales exteriores presentes y esquinas deduplicadas (máx 1 por esquina).
+      for (final corner in const [
+        Offset(100, 100),
+        Offset(300, 100),
+        Offset(100, 300),
+        Offset(300, 300),
+      ]) {
+        expect(
+          hollow.where((h) => (h.position - corner).distance < 4).length,
+          1,
+          reason: 'Esquina $corner debe estar deduplicada a 1',
+        );
+      }
+      expect(
+        hollow.any((h) => (h.position - const Offset(100, 200)).distance < 2),
+        isTrue,
+      );
+      expect(
+        hollow.any((h) => (h.position - const Offset(300, 200)).distance < 2),
+        isTrue,
+      );
+      expect(
+        hollow.any((h) => (h.position - const Offset(100, 150)).distance < 2),
+        isTrue,
+      );
+      // Cada línea conserva su botón relleno ●.
+      for (final l in [hTop, hMid, hBot, vLeft, vMid, vRight, halfRow]) {
+        expect(c.tableLineButtonCenter(l).dx.isFinite, isTrue);
+      }
+
+      // 2) Tabla con EditableRect: exactamente 4 handles laterales ○, 0 esquinas.
+      final rc = EditableShapesController();
+      final rect = EditableRect(
+        id: 'rClean',
+        rect: const Rect.fromLTRB(100, 100, 400, 300),
+        color: const Color(0xFF000000),
+        strokeWidth: 3,
+      )..linkId = 'table_rclean';
+      final divH = _tablaLine('dh', const Offset(100, 200), const Offset(400, 200))
+        ..linkId = 'table_rclean';
+      rc.shapes.addAll([rect, divH]);
+      rc.selectedShape = rect;
+      final rectHollow = rc.tableHollowHandles();
+      expect(rectHollow.map((h) => h.position).toList(), const [
+        Offset(250, 100),
+        Offset(400, 200),
+        Offset(250, 300),
+        Offset(100, 200),
+      ]);
+      // Tocar una esquina oculta (100, 100) NO activa handle resize.
+      expect(
+        rc.onPointerDown(const Offset(100, 100), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      expect(rc.activeHandleIndex, isNull);
+      expect(rc.isDraggingBody, isTrue);
+      rc.onPointerUp();
+
+      // 3) Línea suelta (linkId == null) mantiene intactos sus 2 extremos.
+      final sc = EditableShapesController();
+      final solo = _tablaLine('solo', const Offset(50, 80), const Offset(250, 80));
+      sc.addShape(solo);
+      sc.selectedShape = solo;
+      expect(solo.handles, const [Offset(50, 80), Offset(250, 80)]);
+      expect(
+        sc.onPointerDown(const Offset(250, 80), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      expect(sc.activeHandleIndex, 1);
+      sc.onPointerUp();
+
+      c.dispose();
+      rc.dispose();
+      sc.dispose();
+    });
+
+    test('#8 nueva columna (derecha/izquierda) auto-extiende filas, mueve ○ al borde nuevo, '
+        'deja 0 ○ en la pared interior vieja y Undo/Redo en 1 paso restaura el largo', () {
+      final ctrl = _tablaGrid();
+      final origLink = _byId(ctrl, 'h1').linkId!;
+      // v1: x=150 (100..300), v2: x=350 (100..300), h1: y=150 (150..350), h2: y=250 (150..350).
+
+      // Agregar nueva columna a la DERECHA (x=550).
+      final vRightNew = _tablaLine(
+        'vRightNew',
+        const Offset(555, 110),
+        const Offset(545, 290),
+      );
+      expect(ctrl.snapNewShapeToNeighbors(vRightNew), isTrue);
+      final rightSideEffects = List<ShapeEditDelta>.of(ctrl.lastSnapSideEffects);
+      ctrl.addShape(vRightNew);
+      ctrl.selectedShape = vRightNew;
+
+      expect(vRightNew.linkId, origLink);
+      expect(vRightNew.start, const Offset(550, 100));
+      expect(vRightNew.end, const Offset(550, 300));
+      expect(_byId(ctrl, 'h1').end, const Offset(550, 150));
+      expect(_byId(ctrl, 'h2').end, const Offset(550, 250));
+      expect(rightSideEffects, hasLength(2));
+
+      // ○ laterales se movieron a x=550 y desaparecieron de los cruces de la pared vieja x=350.
+      final hollowAfterRight = ctrl.tableHollowHandles();
+      expect(
+        hollowAfterRight.any((h) => (h.position - const Offset(550, 150)).distance < 2),
+        isTrue,
+      );
+      expect(
+        hollowAfterRight.any((h) => (h.position - const Offset(550, 250)).distance < 2),
+        isTrue,
+      );
+      expect(
+        hollowAfterRight.any((h) => (h.position - const Offset(350, 150)).distance < 2),
+        isFalse,
+      );
+      expect(
+        hollowAfterRight.any((h) => (h.position - const Offset(350, 250)).distance < 2),
+        isFalse,
+      );
+
+      // Single-step Undo: quita vRightNew y devuelve h1/h2 a x=350.
+      ctrl.removeById(vRightNew.id);
+      for (final e in rightSideEffects) {
+        ctrl.replaceFromJson(e.beforeJson);
+      }
+      expect(ctrl.shapes.any((s) => s.id == 'vRightNew'), isFalse);
+      expect(_byId(ctrl, 'h1').end, const Offset(350, 150));
+      expect(_byId(ctrl, 'h2').end, const Offset(350, 250));
+
+      // Single-step Redo: re-aplica sideEffects y vuelve a agregar vRightNew.
+      for (final e in rightSideEffects) {
+        ctrl.replaceFromJson(e.afterJson);
+      }
+      ctrl.addShape(vRightNew.clone());
+      expect(_byId(ctrl, 'h1').end, const Offset(550, 150));
+      expect(_byId(ctrl, 'h2').end, const Offset(550, 250));
+
+      // Agregar nueva columna a la IZQUIERDA (x=40, fuera de v1=150).
+      final vLeftNew = _tablaLine(
+        'vLeftNew',
+        const Offset(40, 110),
+        const Offset(40, 290),
+      );
+      expect(ctrl.snapNewShapeToNeighbors(vLeftNew), isTrue);
+      expect(ctrl.lastSnapSideEffects, hasLength(2));
+      ctrl.addShape(vLeftNew);
+      expect(vLeftNew.linkId, origLink);
+      expect(_byId(ctrl, 'h1').start, const Offset(40, 150));
+      expect(_byId(ctrl, 'h2').start, const Offset(40, 250));
+      ctrl.selectedShape = vLeftNew;
+      final hollowAfterLeft = ctrl.tableHollowHandles();
+      expect(
+        hollowAfterLeft.any((h) => (h.position - const Offset(40, 150)).distance < 2),
+        isTrue,
+      );
+      expect(
+        hollowAfterLeft.any((h) => (h.position - const Offset(150, 150)).distance < 2),
+        isFalse,
+      );
+      ctrl.dispose();
+    });
+
+    test('#8 nueva fila (abajo/arriba) auto-extiende verticales simétricamente '
+        'y mueve ○ al nuevo borde sin fusionar otra tabla', () {
+      final ctrl = _tablaGrid();
+      final origLink = _byId(ctrl, 'v1').linkId!;
+
+      // Segunda tabla independiente cercana para asegurar que nunca se fusionen (#5).
+      final otherV = _tablaLine('ov', const Offset(700, 100), const Offset(700, 300))
+        ..linkId = 'table_other';
+      final otherH = _tablaLine('oh', const Offset(650, 200), const Offset(800, 200))
+        ..linkId = 'table_other';
+      ctrl.addShape(otherV);
+      ctrl.addShape(otherH);
+
+      // Nueva fila ABAJO (y=360 -> imanta a y=350 por espaciado parejo de 100).
+      final hBotNew = _tablaLine(
+        'hBotNew',
+        const Offset(160, 360),
+        const Offset(340, 360),
+      );
+      expect(ctrl.snapNewShapeToNeighbors(hBotNew), isTrue);
+      final botSideEffects = List<ShapeEditDelta>.of(ctrl.lastSnapSideEffects);
+      ctrl.addShape(hBotNew);
+      expect(hBotNew.linkId, origLink);
+      expect(_byId(ctrl, 'v1').end, const Offset(150, 350));
+      expect(_byId(ctrl, 'v2').end, const Offset(350, 350));
+      expect(botSideEffects, hasLength(2));
+
+      // ○ inferiores se movieron a y=350; y=300 ya no tiene ○.
+      ctrl.selectedShape = hBotNew;
+      final hollowBot = ctrl.tableHollowHandles();
+      expect(
+        hollowBot.any((h) => (h.position - const Offset(150, 350)).distance < 2),
+        isTrue,
+      );
+      expect(
+        hollowBot.any((h) => (h.position - const Offset(150, 300)).distance < 2),
+        isFalse,
+      );
+
+      // Nueva fila ARRIBA (y=45 -> imanta a y=50).
+      final hTopNew = _tablaLine(
+        'hTopNew',
+        const Offset(160, 45),
+        const Offset(340, 45),
+      );
+      expect(ctrl.snapNewShapeToNeighbors(hTopNew), isTrue);
+      ctrl.addShape(hTopNew);
+      expect(hTopNew.linkId, origLink);
+      expect(_byId(ctrl, 'v1').start, const Offset(150, 50));
+      expect(_byId(ctrl, 'v2').start, const Offset(350, 50));
+
+      // La otra tabla permanece 100% intacta y separada.
+      expect(otherV.linkId, 'table_other');
+      expect(otherH.linkId, 'table_other');
+      expect(otherV.start, const Offset(700, 100));
+      expect(otherV.end, const Offset(700, 300));
+      ctrl.dispose();
     });
   });
 }

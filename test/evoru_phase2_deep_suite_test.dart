@@ -362,16 +362,29 @@ void main() {
         expect(ctrl.selectedShape, isNotNull);
         expect(ctrl.isolatedTableLineId, isNull);
 
-        // Drag bottom-right corner of rect (400, 300) -> (460, 340)
+        // Drag right outer lateral handle (400, 200) -> (460, 200)
         expect(
           ctrl.onPointerDown(
-            const Offset(400, 300),
+            const Offset(400, 200),
             1.0,
             PointerDeviceKind.touch,
           ),
           isTrue,
         );
-        ctrl.onPointerMove(const Offset(460, 340), 1.0);
+        ctrl.onPointerMove(const Offset(460, 200), 1.0);
+        final deltaR = ctrl.onPointerUp();
+        expect(deltaR, isNotNull);
+
+        // Drag bottom outer lateral handle (280, 300) -> (280, 340)
+        expect(
+          ctrl.onPointerDown(
+            const Offset(280, 300),
+            1.0,
+            PointerDeviceKind.touch,
+          ),
+          isTrue,
+        );
+        ctrl.onPointerMove(const Offset(280, 340), 1.0);
         final delta = ctrl.onPointerUp();
         expect(delta, isNotNull);
         expect(r.rect.right, closeTo(460, 1.5));
