@@ -3071,16 +3071,18 @@ class EditableShapesController {
     ];
   }
 
-  /// Returns the clean, deduplicated outer hollow handles (`○`) for [group]
+  /// Returns the clean, deduplicated hollow handles (`○`) for [group]
   /// (defaults to [_selectedTableGroup]).
   ///
   /// - Level 2 (isolated single line): both endpoints of that line.
-  /// - Rect table (Level 1): ONLY the 4 outer lateral/side midpoints of the
-  ///   [EditableRect] (`handleIndex` 4..7); zero corner or interior dots.
-  /// - Lines-only table (Level 1): ONLY outer boundary endpoints along each
-  ///   line's axis, deduplicated within 4 px so meeting border lines at corners
-  ///   never stack overlapping hollow circles, and NEVER at interior crossings
-  ///   (`+`) or interior T-junctions.
+  /// - Rect table (Level 1): the 4 outer lateral/side midpoints of the
+  ///   [EditableRect] (`handleIndex` 4..7) plus endpoints of any partial
+  ///   interior divider terminating strictly inside the rect; zero corner dots
+  ///   and zero mid-line crossings.
+  /// - Lines-only table (Level 1): outer boundary endpoints plus endpoints of
+  ///   partial interior dividers terminating strictly inside the table boundary,
+  ///   deduplicated within 4 px so meeting borders never stack overlapping
+  ///   circles, and NEVER at mid-line `+` crossings or old full-span walls.
   List<({EditableShape shape, int handleIndex, Offset position})>
   tableHollowHandles({List<EditableShape>? group}) {
     final members = group ?? _selectedTableGroup;
@@ -3098,14 +3100,36 @@ class EditableShapesController {
       return const [];
     }
 
+    const boundaryTol = 6.0;
+    const dedupTol = 4.0;
+
     for (final g in members) {
       if (g is EditableRect) {
         final sides = g.sideHandles;
-        return [
-          for (var i = 0; i < sides.length; i++)
-            if (sides[i].dx.isFinite && sides[i].dy.isFinite)
-              (shape: g, handleIndex: 4 + i, position: sides[i]),
-        ];
+        final result =
+            <({EditableShape shape, int handleIndex, Offset position})>[
+              for (var i = 0; i < sides.length; i++)
+                if (sides[i].dx.isFinite && sides[i].dy.isFinite)
+                  (shape: g, handleIndex: 4 + i, position: sides[i]),
+            ];
+        if (g.rotation == 0 &&
+            g.rect.width > boundaryTol * 2 &&
+            g.rect.height > boundaryTol * 2) {
+          final inner = g.rect.deflate(boundaryTol);
+          for (final m in members) {
+            if (m is! EditableLine) continue;
+            for (var idx = 0; idx < 2; idx++) {
+              final pt = idx == 0 ? m.start : m.end;
+              if (!pt.dx.isFinite || !pt.dy.isFinite) continue;
+              if (!inner.contains(pt)) continue;
+              if (result.any((h) => (h.position - pt).distance <= dedupTol)) {
+                continue;
+              }
+              result.add((shape: m, handleIndex: idx, position: pt));
+            }
+          }
+        }
+        return result;
       }
     }
 
@@ -3115,49 +3139,12 @@ class EditableShapesController {
     ];
     if (lines.isEmpty) return const [];
 
-    var minX = double.infinity;
-    var maxX = -double.infinity;
-    var minY = double.infinity;
-    var maxY = -double.infinity;
-    for (final l in lines) {
-      for (final pt in [l.start, l.end]) {
-        if (!pt.dx.isFinite || !pt.dy.isFinite) continue;
-        if (pt.dx < minX) minX = pt.dx;
-        if (pt.dx > maxX) maxX = pt.dx;
-        if (pt.dy < minY) minY = pt.dy;
-        if (pt.dy > maxY) maxY = pt.dy;
-      }
-    }
-    if (!minX.isFinite || !maxX.isFinite || !minY.isFinite || !maxY.isFinite) {
-      return const [];
-    }
-
-    const boundaryTol = 6.0;
-    const dedupTol = 4.0;
     final result =
         <({EditableShape shape, int handleIndex, Offset position})>[];
     for (final l in lines) {
-      final isH = _nearAxisHorizontal(l);
       for (var idx = 0; idx < 2; idx++) {
         final pt = idx == 0 ? l.start : l.end;
         if (!pt.dx.isFinite || !pt.dy.isFinite) continue;
-        final bool onOuterBoundary;
-        if (isH == true) {
-          onOuterBoundary =
-              (pt.dx - minX).abs() <= boundaryTol ||
-              (pt.dx - maxX).abs() <= boundaryTol;
-        } else if (isH == false) {
-          onOuterBoundary =
-              (pt.dy - minY).abs() <= boundaryTol ||
-              (pt.dy - maxY).abs() <= boundaryTol;
-        } else {
-          onOuterBoundary =
-              (pt.dx - minX).abs() <= boundaryTol ||
-              (pt.dx - maxX).abs() <= boundaryTol ||
-              (pt.dy - minY).abs() <= boundaryTol ||
-              (pt.dy - maxY).abs() <= boundaryTol;
-        }
-        if (!onOuterBoundary) continue;
         if (result.any((h) => (h.position - pt).distance <= dedupTol)) {
           continue;
         }

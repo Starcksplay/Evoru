@@ -1704,14 +1704,15 @@ void main() {
       c.selectedShape = hMid;
 
       final hollow = c.tableHollowHandles();
-      // Cero círculos huecos en el cruce interior (200, 200) ni en la T interior (200, 150).
+      // Cero círculos huecos en el cruce interior '+' (200, 200);
+      // la línea parcial halfRow SÍ expone ○ en su extremo interior (200, 150) para estirarla.
       expect(
         hollow.any((h) => (h.position - const Offset(200, 200)).distance < 5),
         isFalse,
       );
       expect(
-        hollow.any((h) => (h.position - const Offset(200, 150)).distance < 5),
-        isFalse,
+        hollow.any((h) => (h.position - const Offset(200, 150)).distance < 2),
+        isTrue,
       );
       // Extremos laterales exteriores presentes y esquinas deduplicadas (máx 1 por esquina).
       for (final corner in const [
@@ -1931,6 +1932,62 @@ void main() {
       expect(otherV.start, const Offset(700, 100));
       expect(otherV.end, const Offset(700, 300));
       ctrl.dispose();
+    });
+
+    test('#8b divisoras parciales interiores exponen ○ en ambos extremos y se dejan estirar/acortar', () {
+      final c = EditableShapesController();
+      EditableLine mk(String id, Offset a, Offset b) =>
+          _tablaLine(id, a, b)..linkId = 'table_partial';
+      // Grilla 3x3: columnas x=100,200,300,400 y filas y=100,200,300,400.
+      final h1 = mk('h1', const Offset(100, 100), const Offset(400, 100));
+      final h2 = mk('h2', const Offset(100, 200), const Offset(400, 200));
+      final h3 = mk('h3', const Offset(100, 300), const Offset(400, 300));
+      final h4 = mk('h4', const Offset(100, 400), const Offset(400, 400));
+      final v1 = mk('v1', const Offset(100, 100), const Offset(100, 400));
+      final v2 = mk('v2', const Offset(200, 100), const Offset(200, 400));
+      final v3 = mk('v3', const Offset(300, 100), const Offset(300, 400));
+      final v4 = mk('v4', const Offset(400, 100), const Offset(400, 400));
+      // Divisora vertical parcial entre dos filas interiores (y=200..300 en x=250).
+      final vPartial = mk('vPart', const Offset(250, 200), const Offset(250, 300));
+      // Divisora horizontal parcial entre dos columnas interiores (x=200..300 en y=250).
+      final hPartial = mk('hPart', const Offset(200, 250), const Offset(300, 250));
+      c.shapes.addAll([h1, h2, h3, h4, v1, v2, v3, v4, vPartial, hPartial]);
+      c.selectedShape = h2;
+
+      final hollow = c.tableHollowHandles();
+      // Cruces '+' de líneas completas siguen sin ○ (ej. (200, 200), (300, 300), (250, 250)).
+      expect(hollow.any((h) => (h.position - const Offset(200, 200)).distance < 4), isFalse);
+      expect(hollow.any((h) => (h.position - const Offset(300, 300)).distance < 4), isFalse);
+      expect(hollow.any((h) => (h.position - const Offset(250, 250)).distance < 4), isFalse);
+
+      // Ambos extremos de vPartial y hPartial SÍ exponen ○.
+      expect(hollow.any((h) => (h.position - const Offset(250, 200)).distance < 2), isTrue);
+      expect(hollow.any((h) => (h.position - const Offset(250, 300)).distance < 2), isTrue);
+      expect(hollow.any((h) => (h.position - const Offset(200, 250)).distance < 2), isTrue);
+      expect(hollow.any((h) => (h.position - const Offset(300, 250)).distance < 2), isTrue);
+
+      // Arrastrar extremo inferior de vPartial (250, 300) hasta y=400 la estira limpiamente.
+      expect(
+        c.onPointerDown(const Offset(250, 300), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      expect(c.selectedShape?.id, 'vPart');
+      expect(c.activeHandleIndex, 1);
+      c.onPointerMove(const Offset(250, 400), 1.0);
+      c.onPointerUp();
+      expect(vPartial.end, const Offset(250, 400));
+
+      // Arrastrar extremo derecho de hPartial (300, 250) hasta x=400 la estira limpiamente.
+      expect(
+        c.onPointerDown(const Offset(300, 250), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      expect(c.selectedShape?.id, 'hPart');
+      expect(c.activeHandleIndex, 1);
+      c.onPointerMove(const Offset(400, 250), 1.0);
+      c.onPointerUp();
+      expect(hPartial.end, const Offset(400, 250));
+      c.dispose();
     });
   });
 }
