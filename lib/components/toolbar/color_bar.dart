@@ -132,31 +132,44 @@ class ColorBar extends StatefulWidget {
 
   /// Returns whether the color is now pinned.
   static bool toggleColorPinned(String colorString) {
+    final bool nowPinned;
     if (stows.pinnedColors.value.contains(colorString)) {
       stows.pinnedColors.value.remove(colorString);
       stows.recentColorsChronological.value.remove(colorString);
       stows.recentColorsPositioned.value.remove(colorString);
-      if (stows.recentColorsChronological.value.length >=
-          stows.recentColorsLength.value) {
-        // if full, replace oldest
-        final oldestColor = stows.recentColorsChronological.value.removeAt(0);
-        stows.recentColorsChronological.value.add(colorString);
-        final int oldestColorPosition = stows.recentColorsPositioned.value
-            .indexOf(oldestColor);
-        stows.recentColorsPositioned.value[oldestColorPosition] = colorString;
-      } else {
-        // not full, add to end
-        stows.recentColorsChronological.value.add(colorString);
-        stows.recentColorsPositioned.value.insert(0, colorString);
+      final maxRecent = stows.recentColorsLength.value;
+      if (maxRecent > 0) {
+        if (stows.recentColorsChronological.value.length >= maxRecent &&
+            stows.recentColorsChronological.value.isNotEmpty) {
+          // if full, replace oldest
+          final oldestColor = stows.recentColorsChronological.value.removeAt(0);
+          stows.recentColorsChronological.value.add(colorString);
+          final int oldestColorPosition = stows.recentColorsPositioned.value
+              .indexOf(oldestColor);
+          if (oldestColorPosition != -1) {
+            stows.recentColorsPositioned.value[oldestColorPosition] =
+                colorString;
+          } else {
+            stows.recentColorsPositioned.value.insert(0, colorString);
+          }
+        } else {
+          // not full, add to end
+          stows.recentColorsChronological.value.add(colorString);
+          stows.recentColorsPositioned.value.insert(0, colorString);
+        }
       }
-      return false;
+      nowPinned = false;
     } else {
       // add to pinned and remove from recent colors
       stows.pinnedColors.value.add(colorString);
       stows.recentColorsChronological.value.remove(colorString);
       stows.recentColorsPositioned.value.remove(colorString);
-      return true;
+      nowPinned = true;
     }
+    stows.pinnedColors.notifyListeners();
+    stows.recentColorsChronological.notifyListeners();
+    stows.recentColorsPositioned.notifyListeners();
+    return nowPinned;
   }
 
   @override
@@ -175,19 +188,44 @@ class _ColorBarState extends State<ColorBar> {
       if (stows.pinnedColors.value.isNotEmpty) ...[
         const ColorOptionSeparatorIcon(icon: Icons.pin_drop),
         for (final colorString in stows.pinnedColors.value)
+          if (int.tryParse(colorString) case final int parsedColor)
+            ColorOption(
+              isSelected:
+                  widget.currentColor?.withAlpha(255).toARGB32() == parsedColor,
+              enabled: widget.currentColor != null,
+              onTap: () => widget.setColor(Color(parsedColor)),
+              onLongPress: () =>
+                  setState(() => ColorBar.toggleColorPinned(colorString)),
+              tooltip: ColorBar.findColorName(Color(parsedColor)),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Color(parsedColor).withInversion(widget.invert),
+                  shape: .circle,
+                  border: Border.all(
+                    color: colorScheme.onSurface.withValues(alpha: 0.2),
+                    width: 1,
+                  ),
+                ),
+              ),
+            ),
+      ],
+
+      const ColorOptionSeparatorIcon(icon: Icons.history),
+
+      // recent colors
+      for (final colorString in stows.recentColorsPositioned.value.reversed)
+        if (int.tryParse(colorString) case final int parsedColor)
           ColorOption(
             isSelected:
-                widget.currentColor?.withAlpha(255).toARGB32() ==
-                int.parse(colorString),
+                widget.currentColor?.withAlpha(255).toARGB32() == parsedColor,
             enabled: widget.currentColor != null,
-            onTap: () => widget.setColor(Color(int.parse(colorString))),
+            onTap: () => widget.setColor(Color(parsedColor)),
             onLongPress: () =>
                 setState(() => ColorBar.toggleColorPinned(colorString)),
-            tooltip: ColorBar.findColorName(Color(int.parse(colorString))),
+            tooltip: ColorBar.findColorName(Color(parsedColor)),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: Color(int.parse(colorString))
-                    .withInversion(widget.invert),
+                color: Color(parsedColor).withInversion(widget.invert),
                 shape: .circle,
                 border: Border.all(
                   color: colorScheme.onSurface.withValues(alpha: 0.2),
@@ -196,32 +234,6 @@ class _ColorBarState extends State<ColorBar> {
               ),
             ),
           ),
-      ],
-
-      const ColorOptionSeparatorIcon(icon: Icons.history),
-
-      // recent colors
-      for (final colorString in stows.recentColorsPositioned.value.reversed)
-        ColorOption(
-          isSelected:
-              widget.currentColor?.withAlpha(255).toARGB32() ==
-              int.parse(colorString),
-          enabled: widget.currentColor != null,
-          onTap: () => widget.setColor(Color(int.parse(colorString))),
-          onLongPress: () =>
-              setState(() => ColorBar.toggleColorPinned(colorString)),
-          tooltip: ColorBar.findColorName(Color(int.parse(colorString))),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Color(int.parse(colorString)).withInversion(widget.invert),
-              shape: .circle,
-              border: Border.all(
-                color: colorScheme.onSurface.withValues(alpha: 0.2),
-                width: 1,
-              ),
-            ),
-          ),
-        ),
       // placeholders for `recentColorsLength` recent colors
       for (
         int i = 0;
@@ -253,8 +265,8 @@ class _ColorBarState extends State<ColorBar> {
       ColorOption(
         isSelected:
             widget.currentColor?.withAlpha(255).toARGB32() ==
-            pickedColor.toARGB32(),
-        enabled: true,
+            pickedColor.withInversion(widget.invert).withAlpha(255).toARGB32(),
+        enabled: widget.currentColor != null,
         onTap: () => openColorPicker(context),
         tooltip: t.editor.colors.colorPicker,
         child: const DecoratedBox(
@@ -296,34 +308,35 @@ class _ColorBarState extends State<ColorBar> {
     );
   }
 
-  void openColorPicker(BuildContext context) async {
+  Future<void> openColorPicker(BuildContext context) async {
+    var pendingColor = pickedColor;
     final bool? confirmChange = await showDialog(
       context: context,
-      builder: (BuildContext context) => _colorPickerDialog(context),
+      builder: (BuildContext context) => AdaptiveAlertDialog(
+        title: Text(t.settings.accentColorPicker.pickAColor),
+        content: SingleChildScrollView(
+          child: ColorPicker(
+            color: pendingColor,
+            pickersEnabled: const {ColorPickerType.wheel: true},
+            onColorChanged: (Color color) {
+              pendingColor = color;
+            },
+          ),
+        ),
+        actions: [
+          CupertinoDialogAction(
+            child: Text(MaterialLocalizations.of(context).saveButtonLabel),
+            onPressed: () {
+              Navigator.of(context).pop(true);
+            },
+          ),
+        ],
+      ),
     );
+    if (!mounted) return;
     if (confirmChange ?? false) {
+      pickedColor = pendingColor;
       widget.setColor(pickedColor.withInversion(widget.invert));
     }
   }
-
-  Widget _colorPickerDialog(BuildContext context) => AdaptiveAlertDialog(
-    title: Text(t.settings.accentColorPicker.pickAColor),
-    content: SingleChildScrollView(
-      child: ColorPicker(
-        color: pickedColor,
-        pickersEnabled: const {ColorPickerType.wheel: true},
-        onColorChanged: (Color color) {
-          pickedColor = color;
-        },
-      ),
-    ),
-    actions: [
-      CupertinoDialogAction(
-        child: Text(MaterialLocalizations.of(context).saveButtonLabel),
-        onPressed: () {
-          Navigator.of(context).pop(true);
-        },
-      ),
-    ],
-  );
 }

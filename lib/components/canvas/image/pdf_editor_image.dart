@@ -62,8 +62,10 @@ class PdfEditorImage extends EditorImage {
           '$sbnPath${Editor.extension}.$assetIndex',
         );
         pdfBytes = assetCache.get(pdfFile);
-      } else {
+      } else if (assetIndex >= 0 && assetIndex < inlineAssets.length) {
         pdfBytes = inlineAssets[assetIndex];
+      } else {
+        pdfBytes = Uint8List(0);
       }
     } else {
       if (kDebugMode) {
@@ -92,19 +94,26 @@ class PdfEditorImage extends EditorImage {
       pageIndex: json['i'] ?? 0,
       pageSize: .infinite,
       invertible: json['v'] ?? true,
-      backgroundFit: json['f'] != null ? .values[json['f']] : .contain,
+      backgroundFit: (json['f'] is int &&
+              (json['f'] as int) >= 0 &&
+              (json['f'] as int) < BoxFit.values.length)
+          ? BoxFit.values[json['f'] as int]
+          : .contain,
       onMoveImage: null,
       onDeleteImage: null,
       onMiscChange: null,
       onLoad: null,
       newImage: false,
       dstRect: .fromLTWH(
-        json['x'] ?? 0,
-        json['y'] ?? 0,
-        json['w'] ?? 0,
-        json['h'] ?? 0,
+        (json['x'] as num?)?.toDouble() ?? 0.0,
+        (json['y'] as num?)?.toDouble() ?? 0.0,
+        (json['w'] as num?)?.toDouble() ?? 0.0,
+        (json['h'] as num?)?.toDouble() ?? 0.0,
       ),
-      naturalSize: Size(json['nw'] ?? 0, json['nh'] ?? 0),
+      naturalSize: Size(
+        (json['nw'] as num?)?.toDouble() ?? 1000.0,
+        (json['nh'] as num?)?.toDouble() ?? 1400.0,
+      ),
       isThumbnail: isThumbnail,
     );
   }
@@ -116,11 +125,13 @@ class PdfEditorImage extends EditorImage {
 
     json['a'] = pdfFile != null
         ? assets.addFile(pdfFile!)
-        : assets.addBytes(pdfBytes!);
+        : assets.addBytes(pdfBytes ?? Uint8List(0));
     json['pdfi'] = pdfPage;
 
     return json;
   }
+
+  var _disposed = false;
 
   @override
   Future<void> firstLoad() async {
@@ -135,11 +146,16 @@ class PdfEditorImage extends EditorImage {
     }
 
     assert(id != -1, 'id must be set before firstLoad is called');
-    _pdfDocument.value ??= await assetCache.pdfDocumentCache.load(
-      pdfFile?.path ?? 'inline_pdf_$id.pdf',
-      pdfBytes: pdfBytes,
-    );
-    await _pdfDocument.value!.pages[pdfPage].ensureLoaded();
+    final doc = _pdfDocument.value ??
+        await assetCache.pdfDocumentCache.load(
+          pdfFile?.path ?? 'inline_pdf_${pdfBytes?.hashCode ?? id}.pdf',
+          pdfBytes: pdfBytes,
+        );
+    if (_disposed) return;
+    _pdfDocument.value ??= doc;
+    if (pdfPage >= 0 && pdfPage < doc.pages.length) {
+      await doc.pages[pdfPage].ensureLoaded();
+    }
   }
 
   @override
@@ -150,19 +166,8 @@ class PdfEditorImage extends EditorImage {
 
   @override
   Future<void> precache(BuildContext context) async {
-    if (_pdfDocument.value != null) return;
-
-    final completer = Completer<void>();
-
-    void onDocumentSet() {
-      if (_pdfDocument.value == null) return;
-      if (completer.isCompleted) return;
-      completer.complete();
-      _pdfDocument.removeListener(onDocumentSet);
-    }
-
-    _pdfDocument.addListener(onDocumentSet);
-    return completer.future;
+    if (_disposed || _pdfDocument.value != null) return;
+    await loadIn();
   }
 
   @override
@@ -214,6 +219,7 @@ class PdfEditorImage extends EditorImage {
 
   @override
   void dispose() {
+    _disposed = true;
     pdfBytes = null;
     _pdfDocument.dispose();
     super.dispose();

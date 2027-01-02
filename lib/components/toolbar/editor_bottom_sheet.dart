@@ -6,7 +6,6 @@ import 'package:saber/components/canvas/inner_canvas.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/list_extensions.dart';
-import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/extensions/box_fit_localized.dart';
 import 'package:saber/i18n/extensions/canvas_background_pattern_localized.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -289,7 +288,7 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
                 Text(widget.coreInfo.lineHeight.toString()),
                 Expanded(
                   child: Slider(
-                    value: widget.coreInfo.lineHeight.toDouble(),
+                    value: widget.coreInfo.lineHeight.toDouble().clamp(20.0, 100.0),
                     min: 20,
                     max: 100,
                     divisions: 8,
@@ -313,7 +312,7 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
                 Text(widget.coreInfo.lineThickness.toString()),
                 Expanded(
                   child: Slider(
-                    value: widget.coreInfo.lineThickness.toDouble(),
+                    value: widget.coreInfo.lineThickness.toDouble().clamp(1.0, 5.0),
                     min: 1,
                     max: 5,
                     divisions: 4,

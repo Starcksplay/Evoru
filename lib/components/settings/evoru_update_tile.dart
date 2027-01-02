@@ -25,14 +25,14 @@ Future<void> showEvoruUpdateDialog(
 }
 
 class EvoruCheckUpdatesTile extends StatefulWidget {
-  const EvoruCheckUpdatesTile({super.key});
+  const new({super.key});
 
   @override
   State<EvoruCheckUpdatesTile> createState() => _EvoruCheckUpdatesTileState();
 }
 
 class _EvoruCheckUpdatesTileState extends State<EvoruCheckUpdatesTile> {
-  bool _checking = false;
+  var _checking = false;
 
   Future<void> _checkForUpdates() async {
     if (_checking) return;
@@ -105,7 +105,7 @@ class _EvoruCheckUpdatesTileState extends State<EvoruCheckUpdatesTile> {
 }
 
 class _EvoruUpdateDialog extends StatefulWidget {
-  const _EvoruUpdateDialog({
+  const new({
     required this.release,
     required this.expectedBetaApk,
     required this.allowLaterDismiss,
@@ -120,13 +120,20 @@ class _EvoruUpdateDialog extends StatefulWidget {
 }
 
 class _EvoruUpdateDialogState extends State<_EvoruUpdateDialog> {
-  bool _downloading = false;
-  int _receivedBytes = 0;
-  int _totalBytes = 0;
+  var _downloading = false;
+  var _installing = false;
+  var _receivedBytes = 0;
+  var _totalBytes = 0;
   String? _error;
-  bool _needsPermission = false;
+  var _needsPermission = false;
   File? _downloadedFile;
   EvoruDownloadCancelToken? _cancelToken;
+
+  @override
+  void dispose() {
+    _cancelToken?.cancel();
+    super.dispose();
+  }
 
   String _formatMb(int bytes) => (bytes / (1024 * 1024)).toStringAsFixed(1);
 
@@ -190,6 +197,8 @@ class _EvoruUpdateDialogState extends State<_EvoruUpdateDialog> {
   }
 
   Future<void> _triggerInstall(File apkFile) async {
+    if (_installing) return;
+    _installing = true;
     try {
       final canInstall = await EvoruUpdater.canRequestPackageInstalls();
       if (!mounted) return;
@@ -207,6 +216,8 @@ class _EvoruUpdateDialogState extends State<_EvoruUpdateDialog> {
       setState(() {
         _error = t.evoru.settings.updateDownloadError(error: e.toString());
       });
+    } finally {
+      _installing = false;
     }
   }
 
@@ -231,7 +242,16 @@ class _EvoruUpdateDialogState extends State<_EvoruUpdateDialog> {
         : null;
     final percent = progress != null ? (progress * 100).round() : 0;
 
-    return AlertDialog(
+    return PopScope(
+      canPop: !_downloading,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _downloading) {
+          _cancelToken?.cancel();
+        } else if (didPop && widget.allowLaterDismiss && !_downloading) {
+          stows.evoruLastDismissedUpdateTag.value = widget.release.tagName;
+        }
+      },
+      child: AlertDialog(
       title: Row(
         children: [
           Expanded(
@@ -364,7 +384,11 @@ class _EvoruUpdateDialogState extends State<_EvoruUpdateDialog> {
         ),
         if (_needsPermission && _downloadedFile != null)
           TextButton(
-            onPressed: () => EvoruUpdater.openInstallPermissionSettings(),
+            onPressed: () async {
+              try {
+                await EvoruUpdater.openInstallPermissionSettings();
+              } catch (_) {}
+            },
             child: Text(t.evoru.settings.updateOpenSettings),
           ),
         if (!_downloading)
@@ -377,6 +401,7 @@ class _EvoruUpdateDialogState extends State<_EvoruUpdateDialog> {
             ),
           ),
       ],
+    ),
     );
   }
 }

@@ -73,7 +73,7 @@ void main() {
         final (fx, _) = f.filter(x, 50.0, t, stabilization: 0.25);
         lastX = fx;
       }
-      final targetX = 39 * 18.0;
+      const targetX = 39 * 18.0;
       // At 25% stabilization, fast motion tracks closely while remaining smooth
       expect((targetX - lastX).abs(), lessThan(85.0));
     });

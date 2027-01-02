@@ -39,23 +39,23 @@ import 'package:flutter/gestures.dart'
 ///    doing instead of the gesture being cancelled.
 /// 6. More than two touches: extras are always ignored.
 class PalmRejection {
-  PalmRejection();
+  new();
 
   /// All touches ignored this long after the last stylus activity.
-  static const int hardCooldownMs = 0;
+  static const hardCooldownMs = 0;
 
   /// Palm-like touches ignored this long after the last stylus activity.
-  static const int softCooldownMs = 0;
+  static const softCooldownMs = 0;
 
   /// A touch that landed this long before the stylus is treated as the
   /// palm arriving first and is demoted / rolled back.
-  static const int palmFirstWindowMs = 900;
+  static const palmFirstWindowMs = 900;
 
   /// Hover counts as "stylus present" for this long after the last hover.
-  static const int hoverStaleMs = 0;
+  static const hoverStaleMs = 0;
 
   /// Safety expiry if a stylus pointer-up/cancel is ever dropped on Android.
-  static const int staleStylusDownMs = 3000;
+  static const staleStylusDownMs = 3000;
 
   /// Minimum separation for two contacts to count as an intentional pinch.
   static const double minPinchSpanPx = 56;
@@ -63,10 +63,8 @@ class PalmRejection {
   /// Edge band (logical px) where a resting writing hand usually lands.
   static const double edgeBandPx = 72;
 
-  int _stylusDownCount = 0;
+  var _stylusDownCount = 0;
   int _lastStylusActivityMs = -1 << 30;
-  int _lastHoverMs = -1 << 30;
-  bool _hovering = false;
 
   bool get stylusDown => _stylusDownCount > 0;
 
@@ -93,18 +91,13 @@ class PalmRejection {
     _lastStylusActivityMs = nowMs;
   }
 
-  void stylusHoverAt(bool hovering, int nowMs) {
-    _hovering = hovering;
-    if (hovering) _lastHoverMs = nowMs;
-  }
+  void stylusHoverAt(bool hovering, int nowMs) {}
 
   void stylusMovedAt(int nowMs) => _lastStylusActivityMs = nowMs;
 
   void reset() {
     _stylusDownCount = 0;
-    _hovering = false;
     _lastStylusActivityMs = -1 << 30;
-    _lastHoverMs = -1 << 30;
   }
 
   /// Geometry score for a touch contact. >= 2 means palm-like.

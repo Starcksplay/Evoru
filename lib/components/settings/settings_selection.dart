@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/settings/settings_dropdown.dart';
 import 'package:saber/components/theming/adaptive_toggle_buttons.dart';
@@ -40,19 +39,24 @@ class SettingsSelection<T extends num> extends StatefulWidget {
 
 class _SettingsSelectionState<T extends num>
     extends State<SettingsSelection<T>> {
-  late final dropdownFocusNode = FocusNode(
-    debugLabel: 'dropdownFocusNode(${widget.pref.key})',
-  );
-
   @override
   void initState() {
     widget.pref.addListener(onChanged);
     super.initState();
   }
 
+  @override
+  void didUpdateWidget(SettingsSelection<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pref != widget.pref) {
+      oldWidget.pref.removeListener(onChanged);
+      widget.pref.addListener(onChanged);
+    }
+  }
+
   void onChanged() {
     widget.afterChange?.call(widget.pref.value);
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   @override
@@ -60,18 +64,32 @@ class _SettingsSelectionState<T extends num>
     if (!widget.options.any(
       (ToggleButtonsOption option) => widget.pref.value == option.value,
     )) {
-      if (kDebugMode)
-        throw Exception(
-          'SettingsSelection (${widget.pref.key}): Value ${widget.pref.value} is not in the list of values, set it to ${widget.options.first.value}?',
-        );
-      widget.pref.value = widget.options.first.value;
+      // Snap to nearest valid option post-frame instead of mutating during build.
+      final cur = widget.pref.value;
+      var nearest = widget.options.first.value;
+      var bestDist = (cur - nearest).abs();
+      for (final opt in widget.options) {
+        final d = (cur - opt.value).abs();
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = opt.value;
+        }
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            !widget.options.any((opt) => widget.pref.value == opt.value)) {
+          widget.pref.value = nearest;
+        }
+      });
     }
 
     final expSelectionWidth = widget.options.length * widget.optionsWidth;
     final useDropdownInstead =
         MediaQuery.sizeOf(context).width * 0.48 < expSelectionWidth;
     if (useDropdownInstead) {
-      // Use dropdown if there isn't enough horizontal space
+      // Use dropdown if there isn't enough horizontal space.
+      // Omit afterChange here because _SettingsSelectionState already listens
+      // to widget.pref and calls widget.afterChange.
       return SettingsDropdown<T>(
         pref: widget.pref,
         options: widget.options,
@@ -79,7 +97,6 @@ class _SettingsSelectionState<T extends num>
         subtitle: widget.subtitle,
         icon: widget.icon,
         iconBuilder: widget.iconBuilder,
-        afterChange: widget.afterChange,
       );
     }
 

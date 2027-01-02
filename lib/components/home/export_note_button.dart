@@ -24,116 +24,126 @@ class _ExportNoteButtonState extends State<ExportNoteButton> {
   final ValueNotifier<bool> isDialOpen = ValueNotifier(false);
   var _currentlyExporting = false;
 
+  @override
+  void dispose() {
+    isDialOpen.dispose();
+    super.dispose();
+  }
+
   Future exportFile(List<String> selectedFiles, bool exportPdf) async {
+    if (_currentlyExporting) return;
+    final filesSnapshot = List<String>.of(selectedFiles);
     setState(() => _currentlyExporting = true);
 
-    final files = <ArchiveFile>[];
-    for (final filePath in selectedFiles) {
-      final coreInfo = await EditorCoreInfo.loadFromFilePath(filePath);
-      if (!mounted) break;
+    try {
+      final files = <ArchiveFile>[];
+      for (final filePath in filesSnapshot) {
+        final coreInfo = await EditorCoreInfo.loadFromFilePath(filePath);
+        if (!mounted) return;
 
-      final fileNameWithoutExtension = coreInfo.filePath.substring(
-        coreInfo.filePath.lastIndexOf('/') + 1,
-      );
+        final fileNameWithoutExtension = coreInfo.filePath.substring(
+          coreInfo.filePath.lastIndexOf('/') + 1,
+        );
 
-      if (exportPdf) {
-        if (selectedFiles.length == 1 && coreInfo.pages.isNotEmpty) {
-          final selection = await showExportPagesDialog(
-            context: context,
-            totalPages: coreInfo.pages.length,
-            isPdfMode: true,
-            initialFileName: fileNameWithoutExtension,
-          );
-          if (selection == null ||
-              (!selection.mergeAll && selection.selectedIndices.isEmpty)) {
-            if (mounted) setState(() => _currentlyExporting = false);
-            return;
-          }
-          if (!mounted) break;
-          if (selection.mergeAll || selection.mergeSelectedInOnePdf) {
-            final pdfDoc = await EditorExporter.generatePdf(
-              coreInfo,
-              context,
-              selectedPageIndices:
-                  selection.mergeAll ? null : selection.selectedIndices,
-            );
-            final pdfBytes = await pdfDoc.save();
-            if (!mounted) break;
-            await FileManager.exportFile(
-              buildExportFileName(
-                baseName: selection.fileName,
-                extension: 'pdf',
-                isSingleOutput: true,
-              ),
-              pdfBytes,
+        if (exportPdf) {
+          if (filesSnapshot.length == 1 && coreInfo.pages.isNotEmpty) {
+            final selection = await showExportPagesDialog(
               context: context,
+              totalPages: coreInfo.pages.length,
+              isPdfMode: true,
+              initialFileName: fileNameWithoutExtension,
             );
-          } else {
-            for (final pageIndex in selection.selectedIndices) {
-              if (!mounted) break;
+            if (selection == null ||
+                (!selection.mergeAll && selection.selectedIndices.isEmpty)) {
+              return;
+            }
+            if (!mounted) return;
+            if (selection.mergeAll || selection.mergeSelectedInOnePdf) {
               final pdfDoc = await EditorExporter.generatePdf(
                 coreInfo,
                 context,
-                selectedPageIndices: [pageIndex],
+                selectedPageIndices:
+                    selection.mergeAll ? null : selection.selectedIndices,
               );
               final pdfBytes = await pdfDoc.save();
-              if (!mounted) break;
+              if (!mounted) return;
               await FileManager.exportFile(
                 buildExportFileName(
                   baseName: selection.fileName,
                   extension: 'pdf',
-                  isSingleOutput: false,
-                  pageNumber: pageIndex + 1,
+                  isSingleOutput: true,
                 ),
                 pdfBytes,
                 context: context,
               );
+            } else {
+              for (final pageIndex in selection.selectedIndices) {
+                if (!mounted) return;
+                final pdfDoc = await EditorExporter.generatePdf(
+                  coreInfo,
+                  context,
+                  selectedPageIndices: [pageIndex],
+                );
+                final pdfBytes = await pdfDoc.save();
+                if (!mounted) return;
+                await FileManager.exportFile(
+                  buildExportFileName(
+                    baseName: selection.fileName,
+                    extension: 'pdf',
+                    isSingleOutput: false,
+                    pageNumber: pageIndex + 1,
+                  ),
+                  pdfBytes,
+                  context: context,
+                );
+              }
             }
+            return;
           }
-          if (mounted) setState(() => _currentlyExporting = false);
-          return;
+          if (!mounted) return;
+          final pdfDoc = await EditorExporter.generatePdf(
+            coreInfo,
+            context,
+          );
+          final pdfBytes = await pdfDoc.save();
+          files.add(
+            ArchiveFile(
+              '$fileNameWithoutExtension.pdf',
+              pdfBytes.length,
+              pdfBytes,
+            ),
+          );
+        } else {
+          final sba = await coreInfo.saveToSba(currentPageIndex: null);
+          files.add(
+            ArchiveFile('$fileNameWithoutExtension.sba', sba.length, sba),
+          );
         }
-        if (!mounted) break;
-        final pdfDoc = await EditorExporter.generatePdf(
-          coreInfo,
-          context,
+      }
+
+      if (!mounted) return;
+      if (filesSnapshot.length == 1 && files.isNotEmpty) {
+        await FileManager.exportFile(
+          files.single.name,
+          files.single.content,
+          context: context,
         );
-        final pdfBytes = await pdfDoc.save();
-        files.add(
-          ArchiveFile(
-            '$fileNameWithoutExtension.pdf',
-            pdfBytes.length,
-            pdfBytes,
-          ),
-        );
-      } else {
-        final sba = await coreInfo.saveToSba(currentPageIndex: null);
-        files.add(
-          ArchiveFile('$fileNameWithoutExtension.sba', sba.length, sba),
+      } else if (filesSnapshot.length > 1 && files.isNotEmpty) {
+        final archive = Archive();
+        for (final archiveFile in files) {
+          archive.addFile(archiveFile);
+        }
+        await FileManager.exportFile(
+          '${files.first.name}.zip',
+          Uint8List.fromList(ZipEncoder().encode(archive)),
+          context: context,
         );
       }
-    }
-
-    if (!mounted) return;
-    if (selectedFiles.length == 1) {
-      await FileManager.exportFile(
-        files.single.name,
-        files.single.content,
-        context: context,
-      );
-    } else if (selectedFiles.length > 1) {
-      final archive = Archive();
-      for (final archiveFile in files) {
-        archive.addFile(archiveFile);
+    } finally {
+      if (mounted) {
+        setState(() => _currentlyExporting = false);
       }
-      await FileManager.exportFile(
-        '${files.first.name}.zip',
-        Uint8List.fromList(ZipEncoder().encode(archive)),
-        context: context,
-      );
     }
-
-    setState(() => _currentlyExporting = false);
   }
 
   @override

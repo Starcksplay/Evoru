@@ -50,7 +50,8 @@ class CanvasGestureDetector extends StatefulWidget {
     required this.placeholderPageBuilder,
     required this.isTextEditing,
     TransformationController? transformationController,
-  }) : _transformationController =
+  }) : _ownsTransformationController = transformationController == null,
+       _transformationController =
            transformationController ?? TransformationController();
 
   final String filePath;
@@ -101,7 +102,8 @@ class CanvasGestureDetector extends StatefulWidget {
 
   final bool Function() isTextEditing;
 
-  late final TransformationController _transformationController;
+  final bool _ownsTransformationController;
+  final TransformationController _transformationController;
 
   @override
   State<CanvasGestureDetector> createState() => CanvasGestureDetectorState();
@@ -329,14 +331,25 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     Keybinder.remove(_upKey);
     Keybinder.remove(_downKey);
     _arrowKeyPanTimers.forEach((_, timer) => timer.cancel());
+    _arrowKeyPanTimers.clear();
   }
+
+  var _didInitTransform = false;
 
   @override
   void initState() {
-    setInitialTransform();
     widget._transformationController.addListener(onTransformChanged);
     _assignKeybindings();
     super.initState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didInitTransform) {
+      _didInitTransform = true;
+      setInitialTransform();
+    }
   }
 
   /// When the widget is created, we still have an empty coreInfo.
@@ -413,6 +426,10 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     if (diffFrom1 < 0.05 && diffFrom1 > 0.001)
       _snapZoomTimer = Timer(const Duration(milliseconds: 200), resetZoom);
 
+    if (!containerBounds.hasBoundedWidth || containerBounds.maxWidth <= 0) {
+      return;
+    }
+
     if (scale < 1) {
       // horizontally center pages if zoomed out
       final center = containerBounds.maxWidth * (1 - scale) / 2;
@@ -456,20 +473,21 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
         transformation;
   }
 
+  int? _pointerDownId;
   Offset? _pointerDownPos;
-  int _pointerDownTimeMs = 0;
-  bool _pointerExceededTapSlop = false;
+  var _pointerDownTimeMs = 0;
+  var _pointerExceededTapSlop = false;
 
   // Separate tracking for stylus so resting palm/touch events never clobber taps
   int? _stylusDownPointerId;
   Offset? _stylusDownPos;
-  int _stylusDownTimeMs = 0;
+  var _stylusDownTimeMs = 0;
   double _stylusMaxMoveDist = 0;
-  bool _stylusDrawStarted = false;
+  var _stylusDrawStarted = false;
 
   // 1-finger Tap + Drag -> Instant Lasso detector
   final _fingerLassoDetector = FingerTapDragLassoDetector();
-  bool _fingerLassoActive = false;
+  var _fingerLassoActive = false;
   bool get isFingerLassoActive => _fingerLassoActive;
   Matrix4? _preSecondTapTransform;
 
@@ -541,9 +559,9 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   }
 
   final Set<int> _ignoredTouchPointers = {};
-  int _touchCount = 0;
+  var _touchCount = 0;
   int? _palmSnapshotPointer;
-  int _palmSnapshotMs = 0;
+  var _palmSnapshotMs = 0;
   Matrix4? _palmSnapshot;
 
   /// Palm touched down before the stylus: undo accidental scroll/zoom.
@@ -619,12 +637,21 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
         _stylusDownTimeMs = nowMs;
         _stylusMaxMoveDist = 0;
         _stylusDrawStarted = false;
-      } else {
+      } else if (_touchCount <= 1) {
+        _pointerDownId = event.pointer;
         _pointerDownPos = event.position;
         _pointerDownTimeMs = nowMs;
         _pointerExceededTapSlop = false;
+      } else {
+        // Multi-touch: cancel single-finger quick tap tracking
+        _pointerDownId = null;
+        _pointerDownPos = null;
+        _pointerExceededTapSlop = true;
       }
     } else if (event is PointerMoveEvent) {
+      if (isStylus) {
+        StylusPalmGuard.stylusMove();
+      }
       {
         final action = _fingerLassoDetector.onPointerMove(
           pointerId: event.pointer,
@@ -639,7 +666,9 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       if (isStylus && event.pointer == _stylusDownPointerId && _stylusDownPos != null) {
         final dist = (event.position - _stylusDownPos!).distance;
         if (dist > _stylusMaxMoveDist) _stylusMaxMoveDist = dist;
-      } else if (!isStylus && _pointerDownPos != null) {
+      } else if (!isStylus &&
+          event.pointer == _pointerDownId &&
+          _pointerDownPos != null) {
         if ((event.position - _pointerDownPos!).distance > 18.0) {
           _pointerExceededTapSlop = true;
         }
@@ -689,8 +718,11 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       StylusPalmGuard.stylusHover(false);
       widget.onHoveringEnd();
     } else {
+      final wasHovering = StylusPalmGuard.isHovering;
       StylusPalmGuard.stylusHover(true);
-      _rollbackPalmPan();
+      if (!wasHovering) {
+        _rollbackPalmPan();
+      }
       if (stows.evoruFingerTapDragLassoEnabled.value) {
         _fingerLassoDetector.setStylusHovering(true, nowMs);
       }
@@ -699,6 +731,16 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     }
 
     _detectStylusButton(event);
+  }
+
+  void _listenerPointerExitEvent(PointerExitEvent event) {
+    if (event.kind != .stylus && event.kind != .invertedStylus) return;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    if (stows.evoruFingerTapDragLassoEnabled.value) {
+      _fingerLassoDetector.setStylusHovering(false, nowMs);
+    }
+    StylusPalmGuard.stylusHover(false);
+    widget.onHoveringEnd();
   }
 
   void _detectStylusButton(PointerEvent event) {
@@ -761,6 +803,7 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       _stylusDownPos = null;
       _stylusDrawStarted = false;
     } else if (!isStylus &&
+        event.pointer == _pointerDownId &&
         !wasIgnoredTouch &&
         !wasFingerLassoActive &&
         _pointerDownPos != null &&
@@ -769,8 +812,10 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       if (elapsed < 400 && (event.position - _pointerDownPos!).distance <= 18) {
         widget.onQuickTap?.call(event.position);
       }
+      _pointerDownId = null;
       _pointerDownPos = null;
-    } else if (!isStylus) {
+    } else if (!isStylus && event.pointer == _pointerDownId) {
+      _pointerDownId = null;
       _pointerDownPos = null;
     }
 
@@ -819,8 +864,8 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       _stylusDownPos = null;
       _stylusDrawStarted = false;
     }
-    if (event.kind != PointerDeviceKind.stylus &&
-        event.kind != PointerDeviceKind.invertedStylus) {
+    if (event.pointer == _pointerDownId) {
+      _pointerDownId = null;
       _pointerDownPos = null;
     }
   }
@@ -832,13 +877,14 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
 
     return Stack(
       children: [
-        Listener(
-          onPointerDown: _listenerPointerEvent,
-          onPointerMove: _listenerPointerEvent,
-          onPointerUp: _listenerPointerUpEvent,
-          onPointerCancel: _listenerPointerCancelEvent,
-          onPointerHover: _listenerPointerHoverEvent,
-          child: GestureDetector(
+        MouseRegion(
+          onExit: _listenerPointerExitEvent,
+          child: Listener(
+            onPointerDown: _listenerPointerEvent,
+            onPointerMove: _listenerPointerEvent,
+            onPointerUp: _listenerPointerUpEvent,
+            onPointerCancel: _listenerPointerCancelEvent,
+            onPointerHover: _listenerPointerHoverEvent,
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints containerBounds) {
                 this.containerBounds = containerBounds;
@@ -915,12 +961,15 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
 
   @override
   void dispose() {
+    _snapZoomTimer?.cancel();
     CanvasTransformCache.add(
       widget.filePath,
       widget._transformationController.value,
     );
     widget._transformationController.removeListener(onTransformChanged);
-    widget._transformationController.dispose();
+    if (widget._ownsTransformationController) {
+      widget._transformationController.dispose();
+    }
     _removeKeybindings();
     super.dispose();
   }
@@ -1045,9 +1094,7 @@ base class CanvasTransformCacheItem
 
 double _inverseLerp(num value, {required num min, required num max}) {
   assert(max >= min, 'Max ($max) must be >= min ($min)');
-  assert(
-    value >= min && value <= max,
-    'Value ($value) must be between $min and $max',
-  );
-  return (value - min) / (max - min);
+  if (max == min) return 0.0;
+  final clamped = value.clamp(min, max);
+  return (clamped - min) / (max - min);
 }

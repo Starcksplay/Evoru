@@ -58,13 +58,55 @@ class Eraser extends Tool {
     double radius,
     List<Stroke> pageStrokes,
   ) {
+    if (!from.dx.isFinite ||
+        !from.dy.isFinite ||
+        !to.dx.isFinite ||
+        !to.dy.isFinite ||
+        !radius.isFinite ||
+        radius <= 0) {
+      return false;
+    }
     final segBounds = Rect.fromPoints(from, to).inflate(radius + 2.0);
     final maxSegStep = math.max(2.0, radius * 0.5);
     bool anyModified = false;
 
     final snapshot = List<Stroke>.from(pageStrokes);
     for (final stroke in snapshot) {
-      if (stroke is CircleStroke || stroke is RectangleStroke) continue;
+      if (stroke is CircleStroke || stroke is RectangleStroke) {
+        final effectiveRadius = radius + stroke.options.size * 0.35;
+        bool hitShape = false;
+        if (stroke is CircleStroke) {
+          final dFrom = (from - stroke.center).distance;
+          final dTo = (to - stroke.center).distance;
+          final dMin = _distPointToSegment(stroke.center, from, to);
+          final dMax = math.max(dFrom, dTo);
+          hitShape = dMin <= stroke.radius + effectiveRadius &&
+              dMax >= stroke.radius - effectiveRadius;
+        } else if (stroke is RectangleStroke) {
+          final poly = stroke.lowQualityPolygon;
+          for (int i = 0; i < poly.length; i++) {
+            if (_distSegmentToSegment(
+                  poly[i],
+                  poly[(i + 1) % poly.length],
+                  from,
+                  to,
+                ) <=
+                effectiveRadius) {
+              hitShape = true;
+              break;
+            }
+          }
+        }
+        if (hitShape) {
+          final insertIdx = pageStrokes.indexOf(stroke);
+          if (insertIdx != -1) {
+            pageStrokes.removeAt(insertIdx);
+            _preciseRemovedOriginals.add(stroke);
+            anyModified = true;
+          }
+        }
+        continue;
+      }
       if (stroke.points.isEmpty) continue;
 
       final halfStroke = stroke.options.size * 0.5;
@@ -127,12 +169,12 @@ class Eraser extends Tool {
           pressureEnabled: stroke.pressureEnabled,
           options: stroke.options.copyWith(
             isComplete: true,
-            simulatePressure: false,
           ),
           pageIndex: stroke.pageIndex,
           page: stroke.page,
           toolId: stroke.toolId,
         )
+          ..drawnCoordinateScale = stroke.drawnCoordinateScale
           ..points.addAll(run)
           ..markPolygonNeedsUpdating();
         pageStrokes.insert(insertIdx + offset, frag);
@@ -204,7 +246,7 @@ class Eraser extends Tool {
       final dy = b.y - a.y;
       final dist = math.sqrt(dx * dx + dy * dy);
       if (dist > maxStep) {
-        final steps = (dist / maxStep).ceil();
+        final steps = math.min(512, (dist / maxStep).ceil());
         for (int s = 1; s < steps; s++) {
           final t = s / steps;
           final pA = a.pressure;

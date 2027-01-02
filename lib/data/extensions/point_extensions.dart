@@ -17,7 +17,14 @@ extension PointExtensions on PointVector {
     required BsonBinary json,
     Offset offset = .zero,
   }) {
-    final point = json.byteList.buffer.asFloat32List();
+    final bytes = json.byteList;
+    final point = bytes.buffer.asFloat32List(
+      bytes.offsetInBytes,
+      bytes.lengthInBytes ~/ Float32List.bytesPerElement,
+    );
+    if (point.length < 2) {
+      return PointVector(offset.dx, offset.dy, null);
+    }
     return PointVector(
       point[0] + offset.dx,
       point[1] + offset.dy,

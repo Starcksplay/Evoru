@@ -3,32 +3,32 @@ import 'dart:ui';
 enum FingerLassoActionType { none, start, update, end, cancel }
 
 class FingerLassoAction {
-  const FingerLassoAction._(
+  const new _(
     this.type, {
     this.startPosition,
     this.currentPosition,
   });
 
-  static const FingerLassoAction none = FingerLassoAction._(
+  static const none = FingerLassoAction._(
     FingerLassoActionType.none,
   );
-  static const FingerLassoAction cancel = FingerLassoAction._(
+  static const cancel = FingerLassoAction._(
     FingerLassoActionType.cancel,
   );
 
-  factory FingerLassoAction.start(Offset startPos, Offset currentPos) =>
+  factory start(Offset startPos, Offset currentPos) =>
       FingerLassoAction._(
         FingerLassoActionType.start,
         startPosition: startPos,
         currentPosition: currentPos,
       );
 
-  factory FingerLassoAction.update(Offset currentPos) => FingerLassoAction._(
+  factory update(Offset currentPos) => FingerLassoAction._(
     FingerLassoActionType.update,
     currentPosition: currentPos,
   );
 
-  factory FingerLassoAction.end(Offset endPos) => FingerLassoAction._(
+  factory end(Offset endPos) => FingerLassoAction._(
     FingerLassoActionType.end,
     currentPosition: endPos,
   );
@@ -52,28 +52,28 @@ enum _FingerLassoState { idle, firstDown, secondDownWaitingForDrag, activeLasso 
 /// - Double-tap without dragging > [dragActivationThresholdPx] (10 px) does NOT activate lasso.
 /// - Adding a 2nd finger cancels immediately so 2-finger pinch-zoom works.
 class FingerTapDragLassoDetector {
-  static const double edgeDeadZonePx = 24.0;
-  static const int stylusCooldownMs = 400;
-  static const int firstTapMaxDurationMs = 280;
-  static const double firstTapMaxMovePx = 16.0;
-  static const int secondTapMaxDelayMs = 380;
-  static const double secondTapMaxDistancePx = 44.0;
-  static const double dragActivationThresholdPx = 10.0;
+  static const edgeDeadZonePx = 24.0;
+  static const stylusCooldownMs = 400;
+  static const firstTapMaxDurationMs = 280;
+  static const firstTapMaxMovePx = 16.0;
+  static const secondTapMaxDelayMs = 380;
+  static const secondTapMaxDistancePx = 44.0;
+  static const dragActivationThresholdPx = 10.0;
 
   _FingerLassoState _state = _FingerLassoState.idle;
-  final Set<int> _activeTouchPointers = <int>{};
+  final _activeTouchPointers = <int>{};
 
   int? _trackedPointerId;
   Offset? _firstDownPos;
-  int _firstDownMs = 0;
-  bool _firstExceededMove = false;
+  var _firstDownMs = 0;
+  var _firstExceededMove = false;
 
   Offset? _firstTapUpPos;
   int? _firstTapUpMs;
 
   Offset? _secondDownPos;
 
-  int _lastStylusActivityMs = -1000000;
+  var _lastStylusActivityMs = -1000000;
 
   bool get isLassoActive => _state == _FingerLassoState.activeLasso;
   bool get isAwaitingSecondDrag =>
@@ -221,11 +221,11 @@ class FingerTapDragLassoDetector {
     }
 
     if (!enabled || isTextEditing) {
-      if (_state == _FingerLassoState.activeLasso) {
+      final wasActive = _state == _FingerLassoState.activeLasso;
+      if (_state != _FingerLassoState.idle) {
         reset();
-        return FingerLassoAction.cancel;
       }
-      return FingerLassoAction.none;
+      return wasActive ? FingerLassoAction.cancel : FingerLassoAction.none;
     }
 
     if (kind != PointerDeviceKind.touch || pointerId != _trackedPointerId) {
@@ -285,11 +285,11 @@ class FingerTapDragLassoDetector {
     _activeTouchPointers.remove(pointerId);
 
     if (!enabled || isTextEditing) {
-      if (_state == _FingerLassoState.activeLasso) {
+      final wasActive = _state == _FingerLassoState.activeLasso;
+      if (_state != _FingerLassoState.idle) {
         reset();
-        return FingerLassoAction.cancel;
       }
-      return FingerLassoAction.none;
+      return wasActive ? FingerLassoAction.cancel : FingerLassoAction.none;
     }
 
     if (pointerId != _trackedPointerId) {

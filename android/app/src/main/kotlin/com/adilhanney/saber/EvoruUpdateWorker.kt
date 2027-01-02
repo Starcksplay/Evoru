@@ -41,23 +41,24 @@ class EvoruUpdateWorker(
         // follows the beta channel; a stable build only when the user
         // enabled "Recibir actualizaciones beta".
         val isBetaBuild = prefs.getBoolean(KEY_IS_BETA_BUILD, false) ||
-            installedVersionName.contains("-beta")
+            installedVersionName.lowercase().contains("-beta")
         val receiveBetaUpdates = prefs.getBoolean(KEY_RECEIVE_BETA_UPDATES, false)
         val useBetaChannel = isBetaBuild || receiveBetaUpdates
         val lastNotifiedTag = prefs.getString(KEY_LAST_NOTIFIED_TAG, "") ?: ""
 
         return try {
             val endpoint = if (useBetaChannel) ALL_RELEASES_URL else STABLE_RELEASE_URL
-            val payload = fetchJson(endpoint) ?: return Result.success()
+            val payload = fetchJson(endpoint) ?: return Result.retry()
             val candidate = selectBestRelease(payload, useBetaChannel) ?: return Result.success()
 
             if (candidate.version > installedSemVer && candidate.tagName != lastNotifiedTag) {
-                showUpdateNotification(candidate)
-                prefs.edit().putString(KEY_LAST_NOTIFIED_TAG, candidate.tagName).apply()
+                if (showUpdateNotification(candidate)) {
+                    prefs.edit().putString(KEY_LAST_NOTIFIED_TAG, candidate.tagName).apply()
+                }
             }
             Result.success()
         } catch (_: Exception) {
-            Result.success()
+            Result.retry()
         }
     }
 
@@ -78,13 +79,13 @@ class EvoruUpdateWorker(
         }
     }
 
-    private fun showUpdateNotification(release: ReleaseCandidate) {
+    private fun showUpdateNotification(release: ReleaseCandidate): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(
                 applicationContext,
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return
+            if (!granted) return false
         }
 
         ensureChannel(applicationContext)
@@ -116,11 +117,13 @@ class EvoruUpdateWorker(
             .setContentIntent(pendingIntent)
             .build()
 
-        try {
+        return try {
             NotificationManagerCompat.from(applicationContext)
                 .notify(NOTIFICATION_ID, notification)
+            true
         } catch (_: SecurityException) {
             // Permission revoked concurrently
+            false
         }
     }
 

@@ -7,7 +7,6 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
-import 'package:saber/data/file_manager/note_position_service.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/pages/editor/editor.dart';
 
@@ -20,7 +19,7 @@ class TrashedNote {
   final String? driveFileId;
   final List<String> assetSuffixes; // e.g. ['.p', '.0', '.1']
 
-  const TrashedNote({
+  const new({
     required this.id,
     required this.originalPath,
     required this.name,
@@ -61,7 +60,7 @@ class TrashedNote {
     'assetSuffixes': assetSuffixes,
   };
 
-  factory TrashedNote.fromJson(Map<String, dynamic> json) {
+  factory fromJson(Map<String, dynamic> json) {
     final rawSuffixes = json['assetSuffixes'];
     final suffixes = rawSuffixes is List
         ? rawSuffixes.map((e) => '$e').toList()
@@ -83,18 +82,18 @@ class TrashedNote {
 /// Manages Evoru's 30-day local trash folder (`.evoru_trash/`) and coordinates
 /// safe trash/untrash operations with Google Drive.
 class TrashService extends ChangeNotifier {
-  TrashService._();
-  static final TrashService instance = TrashService._();
+  new _();
+  static final instance = TrashService._();
 
   static final _log = Logger('TrashService');
 
-  static const String trashFolderName = '.evoru_trash';
-  static const String _indexFileName = 'trash_index.json';
-  static const int retentionDays = 30;
+  static const trashFolderName = '.evoru_trash';
+  static const _indexFileName = 'trash_index.json';
+  static const retentionDays = 30;
 
   final List<TrashedNote> _items = [];
-  bool _loaded = false;
-  int _idCounter = 0;
+  var _loaded = false;
+  var _idCounter = 0;
 
   List<TrashedNote> get items => List.unmodifiable(_items);
   int get count => _items.length;
@@ -113,24 +112,33 @@ class TrashService extends ChangeNotifier {
         norm.contains('/$trashFolderName/');
   }
 
+  Future<void>? _loadFuture;
+  var _saveChain = Future<void>.value();
+
   Future<void> ensureLoaded() async {
     if (_loaded) return;
-    await _loadIndex();
-    _loaded = true;
+    _loadFuture ??= _loadIndex().whenComplete(() {
+      _loaded = true;
+      _loadFuture = null;
+    });
+    await _loadFuture;
   }
 
   /// Reloads the trash index from disk and notifies listeners.
   Future<void> reload() async {
-    await _loadIndex();
-    _loaded = true;
+    final future = _loadIndex().whenComplete(() {
+      _loaded = true;
+      _loadFuture = null;
+    });
+    _loadFuture = future;
+    await future;
     notifyListeners();
   }
 
   /// Loads trash index and permanently removes notes older than 30 days.
   Future<void> initAndCleanup() async {
     try {
-      await _loadIndex();
-      _loaded = true;
+      await ensureLoaded();
       final expired = _items.where((item) => item.isExpired).toList();
       if (expired.isNotEmpty) {
         for (final item in expired) {
@@ -147,41 +155,45 @@ class TrashService extends ChangeNotifier {
   }
 
   Future<void> _loadIndex() async {
-    _items.clear();
+    final loaded = <TrashedNote>[];
     try {
       final file = _indexFile;
-      if (!file.existsSync()) return;
-      final raw = jsonDecode(await file.readAsString());
-      if (raw is List) {
-        for (final entry in raw) {
-          if (entry is Map) {
-            final note = TrashedNote.fromJson(
-              Map<String, dynamic>.from(entry),
-            );
-            if (note.id.isNotEmpty && note.originalPath.isNotEmpty) {
-              _items.add(note);
+      if (file.existsSync()) {
+        final raw = jsonDecode(await file.readAsString());
+        if (raw is List) {
+          for (final entry in raw) {
+            if (entry is Map) {
+              final note = TrashedNote.fromJson(
+                Map<String, dynamic>.from(entry),
+              );
+              if (note.id.isNotEmpty && note.originalPath.isNotEmpty) {
+                loaded.add(note);
+              }
             }
           }
+          loaded.sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
         }
-        _items.sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
       }
     } catch (e) {
       _log.warning('Failed to load trash_index.json: $e');
     }
+    _items
+      ..clear()
+      ..addAll(loaded);
   }
 
-  Future<void> _saveIndex() async {
-    try {
-      await _trashRootDir.create(recursive: true);
-      final tmp = File('${_indexFile.path}.tmp');
-      await tmp.writeAsString(
-        jsonEncode(_items.map((e) => e.toJson()).toList()),
-        flush: true,
-      );
-      await tmp.rename(_indexFile.path);
-    } catch (e) {
-      _log.warning('Failed to save trash_index.json: $e');
-    }
+  Future<void> _saveIndex() {
+    final snapshot = jsonEncode(_items.map((e) => e.toJson()).toList());
+    return _saveChain = _saveChain.catchError((_) {}).then((_) async {
+      try {
+        await _trashRootDir.create(recursive: true);
+        final tmp = File('${_indexFile.path}.tmp');
+        await tmp.writeAsString(snapshot, flush: true);
+        await tmp.rename(_indexFile.path);
+      } catch (e) {
+        _log.warning('Failed to save trash_index.json: $e');
+      }
+    });
   }
 
   Future<void> _moveFileSafe(File src, File dst) async {
@@ -244,16 +256,12 @@ class TrashService extends ChangeNotifier {
     final mainFile = FileManager.getFile(normalized);
     if (!mainFile.existsSync()) return null;
 
-    // Grab driveFileId from drive_sync_index.json before removing from active index
-    final driveFileId = await DriveBackupService.instance
-        .popDriveFileIdForPath(normalized);
-
     final id =
         '${DateTime.now().millisecondsSinceEpoch}_${++_idCounter}';
     final itemDir = Directory(p.join(_trashRootDir.path, id));
     await itemDir.create(recursive: true);
 
-    // Move main file
+    // Move main file first; only pop Drive sync index after local move succeeds.
     final ext = normalized.endsWith(Editor.extension)
         ? Editor.extension
         : (normalized.endsWith(Editor.extensionOldJson)
@@ -261,6 +269,9 @@ class TrashService extends ChangeNotifier {
               : p.extension(normalized));
     final mainStoredFile = File(p.join(itemDir.path, 'note$ext'));
     await _moveFileSafe(mainFile, mainStoredFile);
+
+    final driveFileId = await DriveBackupService.instance
+        .popDriveFileIdForPath(normalized);
 
     // Move associated files: .p, .0, .1, ..., .bak
     final assetSuffixes = <String>[];
@@ -287,20 +298,17 @@ class TrashService extends ChangeNotifier {
       }
     }
 
-    final bakFile = File('${mainFile.path}.bak');
-    if (bakFile.existsSync()) {
-      try {
-        await bakFile.delete();
-      } catch (_) {}
+    for (final sidecar in const ['.bak', '.corrupt']) {
+      final sidecarFile = File('${mainFile.path}$sidecar');
+      if (sidecarFile.existsSync()) {
+        try {
+          await sidecarFile.delete();
+        } catch (_) {}
+      }
     }
 
     // Update FileManager references and notify listeners
     FileManager.onNoteMovedToTrash(normalized);
-    unawaited(NotePositionService.instance.remove(normalized));
-    if (stows.lastOpenedNotePath.value ==
-        NotePositionService.normalizeNotePath(normalized)) {
-      stows.lastOpenedNotePath.value = '';
-    }
 
     final baseWithoutExt = normalized.endsWith(ext) && ext.isNotEmpty
         ? p.posix.basename(normalized.substring(0, normalized.length - ext.length))

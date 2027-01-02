@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/home/grid_folders.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
+import 'package:saber/data/file_manager/trash_service.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 
@@ -96,17 +97,22 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
   /// The new names of the files that needed to be renamed.
   late List<String> changedFileNames = [];
 
-  Future findChildrenOfCurrentFolder() async {
-    currentFolderChildren = await FileManager.getChildrenOfDirectory(
-      currentFolder,
-    );
+  var _loadGen = 0;
+  var _loadingFolder = true;
+  var _moving = false;
 
-    newFileNames = [];
-    changedFileNames = [];
+  Future findChildrenOfCurrentFolder() async {
+    final gen = ++_loadGen;
+    _loadingFolder = true;
+    final folder = currentFolder;
+    final children = await FileManager.getChildrenOfDirectory(folder);
+
+    final nextNewFileNames = <String>[];
+    final nextChangedFileNames = <String>[];
     for (int i = 0; i < widget.filesToMove.length; ++i) {
       final oldExtension = oldExtensions[i];
       final newFileName = await FileManager.suffixFilePathToMakeItUnique(
-        '$currentFolder${originalFileNames[i]}',
+        '$folder${originalFileNames[i]}',
         intendedExtension: oldExtension
             ? Editor.extensionOldJson
             : Editor.extension,
@@ -114,35 +120,42 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
             '${widget.filesToMove[i]}${oldExtension ? Editor.extensionOldJson : Editor.extension}',
       ).then((newPath) => newPath.substring(newPath.lastIndexOf('/') + 1));
 
-      newFileNames.add(newFileName);
+      nextNewFileNames.add(newFileName);
 
       if (newFileName != originalFileNames[i]) {
-        changedFileNames.add(newFileName);
+        nextChangedFileNames.add(newFileName);
       }
     }
 
-    if (!mounted) return;
-    setState(() {});
+    if (!mounted || gen != _loadGen) return;
+    setState(() {
+      currentFolderChildren = children;
+      newFileNames = nextNewFileNames;
+      changedFileNames = nextChangedFileNames;
+      _loadingFolder = false;
+    });
   }
 
   Future<void> createFolder(String folderName) async {
-    final folderPath = '$currentFolder/$folderName';
+    final folderPath = '$currentFolder$folderName';
     await FileManager.createFolder(folderPath);
     findChildrenOfCurrentFolder();
   }
 
   @override
   void initState() {
-    currentFolder = _findMostCommonParentFolder();
-    if (!currentFolder.startsWith('/')) {
-      currentFolder = '/$currentFolder';
+    var initial = _findMostCommonParentFolder();
+    if (!initial.startsWith('/')) {
+      initial = '/$initial';
     }
+    _currentFolder = initial;
     super.initState();
 
     findOldExtensions().then((_) => findChildrenOfCurrentFolder());
   }
 
   String _findMostCommonParentFolder() {
+    if (parentFolders.isEmpty) return '/';
     final parentFolderCounts = <String, int>{};
     for (final parentFolder in parentFolders) {
       parentFolderCounts[parentFolder] =
@@ -209,6 +222,9 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
                     },
                     deleteFolder: (String folderName) async {
                       final folderPath = '$currentFolder$folderName';
+                      await TrashService.instance.moveFolderNotesToTrash(
+                        folderPath,
+                      );
                       await FileManager.deleteDirectory(folderPath);
                       findChildrenOfCurrentFolder();
                     },
@@ -241,20 +257,29 @@ class _MoveNoteDialogState extends State<_MoveNoteDialog> {
           child: Text(t.common.cancel),
         ),
         CupertinoDialogAction(
-          onPressed: () async {
-            for (int i = 0; i < widget.filesToMove.length; ++i) {
-              final extension = oldExtensions[i]
-                  ? Editor.extensionOldJson
-                  : Editor.extension;
-              await FileManager.moveFile(
-                '${widget.filesToMove[i]}$extension',
-                '$currentFolder${newFileNames[i]}$extension',
-              );
-            }
-            widget.unselectNotes();
-            if (!context.mounted) return;
-            Navigator.of(context).pop();
-          },
+          onPressed: (_loadingFolder ||
+                  _moving ||
+                  newFileNames.length != widget.filesToMove.length)
+              ? null
+              : () async {
+                  setState(() => _moving = true);
+                  try {
+                    for (int i = 0; i < widget.filesToMove.length; ++i) {
+                      final extension = oldExtensions[i]
+                          ? Editor.extensionOldJson
+                          : Editor.extension;
+                      await FileManager.moveFile(
+                        '${widget.filesToMove[i]}$extension',
+                        '$currentFolder${newFileNames[i]}$extension',
+                      );
+                    }
+                    widget.unselectNotes();
+                    if (!context.mounted) return;
+                    Navigator.of(context).pop();
+                  } finally {
+                    if (mounted) setState(() => _moving = false);
+                  }
+                },
           child: Text(t.home.moveNote.move),
         ),
       ],

@@ -1,11 +1,9 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:archive/archive_io.dart';
 import 'package:bson/bson.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -202,8 +200,11 @@ class EditorCoreInfo {
         strokesJson: json['s'] as List?,
         imagesJson: json['i'] as List?,
         inlineAssets: inlineAssets,
-        fallbackPageSize: json['w'] != null && json['h'] != null
-            ? Size(json['w'] as double, json['h'] as double)
+        fallbackPageSize: json['w'] is num && json['h'] is num
+            ? Size(
+                (json['w'] as num).toDouble(),
+                (json['h'] as num).toDouble(),
+              )
             : null,
         onlyFirstPage: onlyFirstPage,
       )
@@ -247,8 +248,8 @@ class EditorCoreInfo {
           .take(onlyFirstPage ? 1 : pages.length)
           .map(
             (dynamic page) => EditorPage(
-              width: page[0] as double?,
-              height: page[1] as double?,
+              width: (page[0] as num?)?.toDouble(),
+              height: (page[1] as num?)?.toDouble(),
             ),
           )
           .toList();
@@ -304,6 +305,7 @@ class EditorCoreInfo {
       );
       for (final stroke in strokes) {
         if (onlyFirstPage) assert(stroke.pageIndex == 0);
+        if (stroke.pageIndex < 0 || stroke.pageIndex > 10000) continue;
         while (stroke.pageIndex >= pages.length) {
           pages.add(EditorPage(size: fallbackPageSize));
         }
@@ -322,6 +324,7 @@ class EditorCoreInfo {
       );
       for (final image in images) {
         if (onlyFirstPage) assert(image.pageIndex == 0);
+        if (image.pageIndex < 0 || image.pageIndex > 10000) continue;
         while (image.pageIndex >= pages.length) {
           pages.add(EditorPage(size: fallbackPageSize));
         }
@@ -397,8 +400,8 @@ class EditorCoreInfo {
         // overwrite the good .bak with corrupted bytes.
         try {
           final mainFile = FileManager.getFile(sbn2Path);
-          if (await mainFile.exists()) {
-            await mainFile.rename('$sbn2Path.corrupt');
+          if (mainFile.existsSync()) {
+            await mainFile.rename('${mainFile.path}.corrupt');
           }
         } catch (e) {
           log.warning('Could not quarantine corrupt file $sbn2Path: $e');

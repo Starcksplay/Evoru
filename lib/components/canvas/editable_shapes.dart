@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
-import 'shape_recognizer.dart';
+import 'package:saber/components/canvas/shape_recognizer.dart';
 
 /// Lightweight repaint signal for the editable-shapes layer only.
 ///
@@ -15,7 +15,7 @@ import 'shape_recognizer.dart';
 /// shaft and head have both been updated, so a
 /// listener always observes `shaft.end == head.tip`.
 class ShapesRepaintNotifier extends ChangeNotifier {
-  bool _disposed = false;
+  var _disposed = false;
 
   void notify() {
     if (_disposed) return;
@@ -150,7 +150,7 @@ enum SnapKind { none, vertex, edge, angle }
 class SnapResult {
   final Offset point;
   final SnapKind kind;
-  const SnapResult(this.point, this.kind);
+  const new(this.point, this.kind);
 }
 
 class ShapeEditDelta {
@@ -161,7 +161,7 @@ class ShapeEditDelta {
   /// Other shapes changed by the same gesture (table group: the
   /// rect plus its divider lines), so one Undo restores all.
   final List<ShapeEditDelta> extraEdits;
-  const ShapeEditDelta({
+  const new({
     required this.id,
     required this.beforeJson,
     required this.afterJson,
@@ -190,7 +190,7 @@ abstract class EditableShape {
   /// rect). Null = standalone shape.
   String? linkId;
 
-  EditableShape({
+  new({
     required this.id,
     required this.color,
     required this.strokeWidth,
@@ -508,7 +508,7 @@ abstract class EditableShape {
     return changed;
   }
 
-  static const double defaultMiterLimit = 4.0;
+  static const defaultMiterLimit = 4.0;
   static const double acuteJoinFallbackRad = 30.0 * math.pi / 180.0;
   static const double arrowWingAngleRad = 32.0 * math.pi / 180.0;
 
@@ -788,10 +788,10 @@ class ArrowGeometry {
   final Offset join; // where the shaft starts tapering into the head
   final double strokeWidth;
 
-  const ArrowGeometry._(this.tail, this.tip, this.unit, this.perp,
+  const new _(this.tail, this.tip, this.unit, this.perp,
       this.wing1, this.wing2, this.join, this.strokeWidth);
 
-  factory ArrowGeometry.from(Offset tail, Offset tip,
+  factory from(Offset tail, Offset tip,
       {required double strokeWidth,
       double? headLen,
       double? wingAngleRad,
@@ -888,7 +888,7 @@ class EditableLine extends EditableShape {
   Offset end;
   bool isArrow;
 
-  EditableLine({
+  new({
     required super.id,
     required this.start,
     required this.end,
@@ -1026,7 +1026,7 @@ class EditableRect extends EditableShape {
   Rect rect;
   double rotation = 0;
 
-  EditableRect({
+  new({
     required super.id,
     required this.rect,
     this.rotation = 0,
@@ -1056,9 +1056,21 @@ class EditableRect extends EditableShape {
 
   @override
   void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
-    final local = EditableShape.rotatePoint(newPos, rect.center, -rotation);
+    final oldCenter = rect.center;
+    final local = EditableShape.rotatePoint(newPos, oldCenter, -rotation);
     final corners = [rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft];
-    rect = Rect.fromPoints(corners[(handleIndex + 2) % 4], local);
+    final nextLocal = Rect.fromPoints(corners[(handleIndex + 2) % 4], local);
+    if (rotation == 0) {
+      rect = nextLocal;
+      return;
+    }
+    final worldCenter = oldCenter +
+        EditableShape.rotatePoint(nextLocal.center - oldCenter, Offset.zero, rotation);
+    rect = Rect.fromCenter(
+      center: worldCenter,
+      width: nextLocal.width,
+      height: nextLocal.height,
+    );
   }
 
   @override
@@ -1143,7 +1155,7 @@ class EditableOval extends EditableShape {
   Rect rect;
   double rotation = 0;
 
-  EditableOval({
+  new({
     required super.id,
     required this.rect,
     this.rotation = 0,
@@ -1170,22 +1182,31 @@ class EditableOval extends EditableShape {
 
   @override
   void moveHandle(int handleIndex, Offset newPos, {bool mirrorHandles = false}) {
-    newPos = EditableShape.rotatePoint(newPos, rect.center, -rotation);
+    final oldCenter = rect.center;
+    final local = EditableShape.rotatePoint(newPos, oldCenter, -rotation);
     const minSize = 16.0;
+    var nextLocal = rect;
     switch (handleIndex) {
       case 0:
-        rect = Rect.fromLTRB(rect.left, rect.top, math.max(rect.left + minSize, newPos.dx), rect.bottom);
-        break;
+        nextLocal = Rect.fromLTRB(rect.left, rect.top, math.max(rect.left + minSize, local.dx), rect.bottom);
       case 1:
-        rect = Rect.fromLTRB(math.min(rect.right - minSize, newPos.dx), rect.top, rect.right, rect.bottom);
-        break;
+        nextLocal = Rect.fromLTRB(math.min(rect.right - minSize, local.dx), rect.top, rect.right, rect.bottom);
       case 2:
-        rect = Rect.fromLTRB(rect.left, rect.top, rect.right, math.max(rect.top + minSize, newPos.dy));
-        break;
+        nextLocal = Rect.fromLTRB(rect.left, rect.top, rect.right, math.max(rect.top + minSize, local.dy));
       case 3:
-        rect = Rect.fromLTRB(rect.left, math.min(rect.bottom - minSize, newPos.dy), rect.right, rect.bottom);
-        break;
+        nextLocal = Rect.fromLTRB(rect.left, math.min(rect.bottom - minSize, local.dy), rect.right, rect.bottom);
     }
+    if (rotation == 0) {
+      rect = nextLocal;
+      return;
+    }
+    final worldCenter = oldCenter +
+        EditableShape.rotatePoint(nextLocal.center - oldCenter, Offset.zero, rotation);
+    rect = Rect.fromCenter(
+      center: worldCenter,
+      width: nextLocal.width,
+      height: nextLocal.height,
+    );
   }
 
   @override
@@ -1289,7 +1310,7 @@ class EditablePolygon extends EditableShape {
   final List<Offset> vertices;
   Path? _cachedPath;
 
-  EditablePolygon({
+  new({
     required super.id,
     required this.vertices,
     required super.color,
@@ -1410,7 +1431,7 @@ class EditableChevron extends EditableShape {
   Offset tip;
   Offset arm2;
 
-  EditableChevron({
+  new({
     required super.id,
     required this.arm1,
     required this.tip,
@@ -1532,7 +1553,7 @@ class EditableDelimiter extends EditableShape {
   Offset end;
   double depth;
 
-  EditableDelimiter({
+  new({
     required super.id,
     required this.kind,
     required this.start,
@@ -1705,7 +1726,7 @@ class EditableArrow extends EditableLine {
   double? wingAngle1Rad;
   double? wingAngle2Rad;
 
-  EditableArrow({
+  new({
     required super.id,
     required Offset tail,
     required Offset tip,
@@ -1776,7 +1797,9 @@ class EditableArrow extends EditableLine {
       final shaftLen = (end - start).distance;
       if (shaftLen <= 1e-6) return;
       final rel = newPos - end;
-      final newLen = rel.distance.clamp(6.0, shaftLen * 0.85);
+      final maxLen = math.max(6.0, shaftLen * 0.85);
+      final minLen = math.min(6.0, shaftLen * 0.85);
+      final newLen = rel.distance.clamp(minLen, maxLen);
       final u = (end - start) / shaftLen;
       final back = Offset(-u.dx, -u.dy);
       final cosA = ((rel.dx * back.dx + rel.dy * back.dy) /
@@ -1870,7 +1893,7 @@ abstract class EditableCurveShape extends EditableShape {
   double apexU;
   double apexV;
 
-  EditableCurveShape({
+  new({
     required super.id,
     required this.left,
     required this.apex,
@@ -2028,7 +2051,7 @@ abstract class EditableCurveShape extends EditableShape {
 }
 
 class EditableParabola extends EditableCurveShape {
-  EditableParabola({
+  new({
     required super.id,
     required super.left,
     required super.apex,
@@ -2038,7 +2061,7 @@ class EditableParabola extends EditableCurveShape {
     super.squareCaps,
   });
 
-  factory EditableParabola.fromPoints({
+  factory fromPoints({
     required String id,
     required List<Offset> points,
     required Color color,
@@ -2129,7 +2152,7 @@ class EditableSine extends EditableCurveShape {
   /// local minimum). Empty = classic 3-handle sine template.
   final List<Offset> extrema;
 
-  EditableSine({
+  new({
     required super.id,
     required super.left,
     required super.apex,
@@ -2144,7 +2167,7 @@ class EditableSine extends EditableCurveShape {
     this.extrema = const [],
   });
 
-  factory EditableSine.fromPoints({
+  factory fromPoints({
     required String id,
     required List<Offset> points,
     required Color color,
@@ -2309,17 +2332,24 @@ class EditableSine extends EditableCurveShape {
   List<Offset> samplePoints() {
     if (extrema.isNotEmpty) {
       final nodes = [left, ...extrema, right];
+      final chord = right - left;
+      final chordLen = chord.distance;
+      final u = chordLen > 1e-6 ? chord / chordLen : const Offset(1, 0);
+      Offset tangentAlongChord(Offset d) {
+        final proj = d.dx * u.dx + d.dy * u.dy;
+        return u * proj;
+      }
       final out = <Offset>[];
       for (int seg = 0; seg < nodes.length - 1; seg++) {
         final p0 = nodes[seg];
         final p1 = nodes[seg + 1];
-        // Horizontal tangent at extrema, chord tangent at endpoints.
+        // Chord-aligned tangent at extrema/endpoints (works in any orientation/rotation).
         final m0 = seg == 0
-            ? Offset(p1.dx - p0.dx, 0)
-            : Offset((p1.dx - nodes[seg - 1].dx) / 2, 0);
+            ? tangentAlongChord(p1 - p0)
+            : tangentAlongChord((p1 - nodes[seg - 1]) / 2);
         final m1 = seg == nodes.length - 2
-            ? Offset(p1.dx - p0.dx, 0)
-            : Offset((nodes[seg + 2].dx - p0.dx) / 2, 0);
+            ? tangentAlongChord(p1 - p0)
+            : tangentAlongChord((nodes[seg + 2] - p0) / 2);
         for (int i = 0; i <= 20; i++) {
           if (seg > 0 && i == 0) continue;
           final t = i / 20;
@@ -2410,20 +2440,20 @@ class EditableShapesController {
   /// (both pieces of a linked arrow included) and once on [onPointerUp].
   /// Callers must NOT also repaint the dry layer per move; they sync/save
   /// once when the pointer is released.
-  final ShapesRepaintNotifier repaint = ShapesRepaintNotifier();
+  final repaint = ShapesRepaintNotifier();
 
   void dispose() => repaint.dispose();
 
   /// Mirror/sync side handles (arrow wing tips, parabola sides).
   /// Driven by the `evoruMirrorShapeHandles` setting, OFF by default:
   /// each handle moves independently unless the user enables it.
-  bool mirrorHandles = false;
+  var mirrorHandles = false;
 
   /// Replace a connected '<' head with the standard symmetric mold
   /// (22% of the shaft, ±32°) instead of keeping the head exactly as
   /// drawn. Driven by the `evoruCanonicalArrowMold` setting, OFF by
   /// default: connecting shaft and '<' keeps its real size and angle.
-  bool canonicalArrowMold = false;
+  var canonicalArrowMold = false;
 
   /// A4 hard walls: when set (editor passes the full page rect, no
   /// inner margin), handle/body drags cannot leave it but can reach
@@ -2433,12 +2463,12 @@ class EditableShapesController {
   final List<Map<String, dynamic>> _unknownShapesJson = [];
   EditableShape? selectedShape;
   int? activeHandleIndex;
-  bool isDraggingBody = false;
+  var isDraggingBody = false;
   Offset? lastDragPos;
   SnapResult? lastSnap;
 
   Map<String, dynamic>? _beforeEditJson;
-  bool _didModifyInDrag = false;
+  var _didModifyInDrag = false;
 
   /// Before-json of every table-group shape, captured lazily on the
   /// first move of a drag (geometry still untouched then), so the
@@ -2456,9 +2486,9 @@ class EditableShapesController {
   String? _snapPreviewTargetId;
   Offset? get snapPreviewPoint => _snapPreviewPoint;
   String? get snapPreviewTargetId => _snapPreviewTargetId;
-  bool _draggingTableLineButton = false;
-  bool _buttonDragIsolated = false;
-  double _lastZoom = 1.0;
+  var _draggingTableLineButton = false;
+  var _buttonDragIsolated = false;
+  var _lastZoom = 1.0;
   final List<(EditableLine, int)> _buttonFollowers = [];
 
   void _clearSnapPreview() {
@@ -2507,11 +2537,11 @@ class EditableShapesController {
   /// right after a claimed pointer-down to fire haptics and mark the
   /// document dirty / schedule autosave; it is reset on every
   /// [onPointerDown] call.
-  bool didToggleArrowLinkOnLastPointerDown = false;
+  var didToggleArrowLinkOnLastPointerDown = false;
 
   /// True when the most recent [onPointerDown] detached a table
   /// line (kept for hosts: haptics + dirty/autosave).
-  bool didDetachTableLineOnLastPointerDown = false;
+  var didDetachTableLineOnLastPointerDown = false;
 
   bool get isInteracting => activeHandleIndex != null || isDraggingBody;
 
@@ -2620,7 +2650,13 @@ class EditableShapesController {
   /// for direct callers that have no scale handy.
   bool unlinkArrowPieces(EditableShape shape, {double zoom = 1.0}) {
     final partner = partnerOf(shape);
-    if (partner == null) return false;
+    if (partner == null) {
+      if (shape.linkId != null && !_isTableLink(shape.linkId)) {
+        shape.linkId = null;
+        return true;
+      }
+      return false;
+    }
     final shaft = shape is EditableLine
         ? shape
         : (partner is EditableLine ? partner : null);
@@ -2816,20 +2852,14 @@ class EditableShapesController {
             other.apex, other.right),
         (other.left, other.apex, (other.right + parabola.right) / 2,
             parabola.apex, parabola.left),
-        (parabola.left, parabola.apex, (parabola.right + other.right) / 2,
-            other.apex, other.left),
         (other.right, other.apex, (other.left + parabola.left) / 2,
             parabola.apex, parabola.right),
-        (parabola.right, parabola.apex, (parabola.left + other.left) / 2,
-            other.apex, other.right),
       ];
       final gaps = [
         (other.right - parabola.left).distance,
         (parabola.right - other.left).distance,
         (other.right - parabola.right).distance,
-        (parabola.right - other.right).distance,
         (other.left - parabola.left).distance,
-        (parabola.left - other.left).distance,
       ];
       var best = -1;
       var bestGap = tolerance;
@@ -3005,7 +3035,7 @@ class EditableShapesController {
   /// Snaps a freshly drawn near-horizontal/vertical [line] inside an
   /// existing axis-aligned [EditableRect] into a table divider:
   /// stretched exactly wall to wall and linked with the rect's
-  /// table linkId (assigning 'table_<rect.id>' when the rect has
+  /// table linkId (assigning `'table_<rect.id>'` when the rect has
   /// none yet). Qualifies when the line crosses at least ~65% of
   /// the interior width/height, or its ends land near opposite
   /// walls. Returns true when snapped.
@@ -3162,7 +3192,7 @@ class EditableShapesController {
   /// Only the new [line] is straightened to exactly 0/90 degrees
   /// and pegged/aligned; lines already in the table keep their
   /// exact start/end (only their linkId may merge). Everything
-  /// that joins shares one 'table_<id>' linkId; touching two
+  /// that joins shares one `'table_<id>'` linkId; touching two
   /// existing lines-only groups merges them into one. An endpoint
   /// forming a T (or a corner) is pegged exactly onto the
   /// perpendicular, and the new line's endpoints align with the
@@ -3440,7 +3470,7 @@ class EditableShapesController {
     final lines = <EditableLine>[
       for (final l in _tableLines(link))
         if (l.id != extra?.id) l,
-      if (extra != null) extra,
+      ?extra,
     ];
     final hs = <EditableLine>[];
     final vs = <EditableLine>[];
@@ -3852,6 +3882,13 @@ class EditableShapesController {
       shapes.removeWhere(
           (s) => s.id == id || (link != null && s.linkId == link));
     }
+    if (selectedShape != null && !shapes.contains(selectedShape)) {
+      deselect();
+    }
+    if (_isolatedTableLineId != null &&
+        !shapes.any((s) => s.id == _isolatedTableLineId)) {
+      _isolatedTableLineId = null;
+    }
     return shapes.length != before;
   }
 
@@ -3881,11 +3918,11 @@ class EditableShapesController {
   /// lines of a lines-only table down to one clears that last
   /// line's link the same way.
   void _clearOrphanTableLinks(List<EditableShape> removed) {
-    final links = <String>{
+    final tableLinks = <String>{
       for (final s in removed)
         if (_isTableLink(s.linkId)) s.linkId!,
     };
-    for (final link in links) {
+    for (final link in tableLinks) {
       final rectErased =
           removed.any((s) => s is EditableRect && s.linkId == link);
       if (rectErased) {
@@ -3895,6 +3932,23 @@ class EditableShapesController {
       } else {
         _clearSoloLineTableLink(link);
       }
+    }
+    // Also clear orphaned non-table (arrow) links so the surviving piece can
+    // still relink or join tables instead of staying stuck with a dead linkId.
+    final arrowLinks = <String>{
+      for (final s in removed)
+        if (s.linkId != null && !_isTableLink(s.linkId)) s.linkId!,
+    };
+    for (final link in arrowLinks) {
+      for (final s in shapes) {
+        if (s.linkId == link) {
+          s.linkId = null;
+        }
+      }
+    }
+    if (_isolatedTableLineId != null &&
+        !shapes.any((s) => s.id == _isolatedTableLineId)) {
+      _isolatedTableLineId = null;
     }
   }
 
@@ -4101,17 +4155,25 @@ class EditableShapesController {
           // Select the '<' head (not whichever piece came first in
           // the list): the tail handle disappears and the head's 3
           // handles show, confirming the release visually, and the
-          // head is ready to drag away on its own. The history
-          // before-json must be the selected piece's own.
+          // head is ready to drag away on its own. Snapshot BOTH
+          // pieces so Undo restores the shaft link & retraction too.
           final head = linkedPiece is EditableChevron
               ? linkedPiece
               : (partner is EditableChevron ? partner : linkedPiece);
           _beforeEditJson = head.toJson();
+          _beforeGroupJson = {
+            linkedPiece.id: linkedPiece.toJson(),
+            if (partner != null) partner.id: partner.toJson(),
+          };
           unlinkArrowPieces(linkedPiece, zoom: zoom);
           selectedShape = head;
         } else {
           final (shaft, head) = relinkPair!;
           _beforeEditJson = head.toJson();
+          _beforeGroupJson = {
+            shaft.id: shaft.toJson(),
+            head.id: head.toJson(),
+          };
           // Keeps the natural '<' exactly as drawn (no mold).
           applyRelinkArrowPieces(shaft, head);
           selectedShape = head;
@@ -4378,7 +4440,7 @@ class EditableShapesController {
       // Stylus grabs handles only (drawing over a shape body still
       // writes). Check selected shape first, then any shape's handles.
       final ordered = <EditableShape>[
-        if (selectedShape != null) selectedShape!,
+        ?selectedShape,
         ...shapes.reversed.where((s) => s != selectedShape),
       ];
       final candidates = <(EditableShape, int, Offset)>[
@@ -4465,13 +4527,11 @@ class EditableShapesController {
     _lastZoom = zoom;
     final shape = selectedShape;
     if (shape == null) return false;
-    // Table group snapshot before the first modification of this
-    // drag, so the whole block (rect + dividers, or every line of
-    // a lines-only table) undoes as one edit via extraEdits. A
-    // divider sliding inside its rect is a group of one here and
-    // needs no snapshot beyond its own before-json.
+    // Snapshot full linked group (table block OR 2-piece arrow partner)
+    // before the first modification of this drag, so Undo/Redo restores
+    // every mutated piece atomically via extraEdits.
     if (_beforeGroupJson == null) {
-      final group = _tableGroupOf(shape);
+      final group = dragGroupOf(shape);
       if (group.length > 1) {
         _beforeGroupJson = {
           for (final g in group) g.id: g.toJson(),
@@ -4511,11 +4571,21 @@ class EditableShapesController {
       if (dividerRect != null && shape is EditableLine) {
         final r = dividerRect.rect;
         final dragged = activeHandleIndex == 0 ? shape.start : shape.end;
-        target = dividerHorizontal
-            ? Offset(dragged.dx,
-                target.dy.clamp(r.top + 2, r.bottom - 2).toDouble())
-            : Offset(target.dx.clamp(r.left + 2, r.right - 2).toDouble(),
-                dragged.dy);
+        if (dividerHorizontal) {
+          final lo = r.top + 2;
+          final hi = r.bottom - 2;
+          final clampedY = lo < hi
+              ? target.dy.clamp(lo, hi).toDouble()
+              : (r.top + r.bottom) * 0.5;
+          target = Offset(dragged.dx, clampedY);
+        } else {
+          final lo = r.left + 2;
+          final hi = r.right - 2;
+          final clampedX = lo < hi
+              ? target.dx.clamp(lo, hi).toDouble()
+              : (r.left + r.right) * 0.5;
+          target = Offset(clampedX, dragged.dy);
+        }
       }
       // Lines-only table handle: the endpoint only lengthens /
       // shortens its line along its own axis, never tilts it and
@@ -4744,7 +4814,10 @@ class EditableShapesController {
           final cur = horizontal ? shape.start.dy : shape.start.dx;
           final lo = (horizontal ? r.top : r.left) + 2;
           final hi = (horizontal ? r.bottom : r.right) - 2;
-          cross = (cur + cross).clamp(lo, hi).toDouble() - cur;
+          final next = lo < hi
+              ? (cur + cross).clamp(lo, hi).toDouble()
+              : (lo + hi) * 0.5;
+          cross = next - cur;
         }
         var d = horizontal ? Offset(0, cross) : Offset(cross, 0);
         if (wall != null) {
@@ -4940,12 +5013,15 @@ class EditableShapesController {
           _beforeGroupJson!.putIfAbsent(g.id, () => g.toJson());
         }
       }
-      // Halo preview: peg the dragged endpoint exactly on contact.
+      // Halo preview: peg the dragged endpoint exactly on contact (avoid zero-length collapse).
       if (_snapPreviewPoint != null && activeHandleIndex != null) {
-        if (activeHandleIndex == 0) {
-          upShape.start = _snapPreviewPoint!;
-        } else {
-          upShape.end = _snapPreviewPoint!;
+        final otherEnd = activeHandleIndex == 0 ? upShape.end : upShape.start;
+        if ((_snapPreviewPoint! - otherEnd).distance >= 8.0) {
+          if (activeHandleIndex == 0) {
+            upShape.start = _snapPreviewPoint!;
+          } else {
+            upShape.end = _snapPreviewPoint!;
+          }
         }
       }
       if (_strictReattachLine(upShape, _lastZoom)) {
@@ -5268,7 +5344,14 @@ class EditableShapesController {
         if (g is EditableLine) {
           canvas.drawLine(g.start, g.end, targetPaint);
         } else if (g is EditableRect) {
+          canvas.save();
+          if (g.rotation != 0) {
+            canvas.translate(g.rect.center.dx, g.rect.center.dy);
+            canvas.rotate(g.rotation);
+            canvas.translate(-g.rect.center.dx, -g.rect.center.dy);
+          }
           canvas.drawRect(g.rect, targetPaint);
+          canvas.restore();
         }
       }
     }

@@ -8,7 +8,7 @@ import 'package:saber/data/file_manager/trash_service.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 class TrashPage extends StatefulWidget {
-  const TrashPage({super.key});
+  const new({super.key});
 
   @override
   State<TrashPage> createState() => _TrashPageState();

@@ -2,18 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:collapsible/collapsible.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:saber/components/canvas/interactive_canvas.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
-import 'package:saber/components/canvas/interactive_canvas.dart';
 import 'package:flutter/gestures.dart';
-import 'package:saber/components/canvas/interactive_canvas.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:saber/components/canvas/interactive_canvas.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart' as flutter_quill;
 import 'package:keybinder/keybinder.dart';
@@ -30,8 +25,9 @@ import 'package:saber/components/canvas/canvas.dart';
 import 'package:saber/components/canvas/canvas_gesture_detector.dart';
 import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/editable_shapes.dart';
-import 'package:saber/components/canvas/image/editor_image.dart';
 import 'package:saber/components/canvas/gesture_eraser.dart';
+import 'package:saber/components/canvas/image/editor_image.dart';
+import 'package:saber/components/canvas/interactive_canvas.dart';
 import 'package:saber/components/canvas/save_indicator.dart';
 import 'package:saber/components/canvas/shape_recognizer.dart';
 import 'package:saber/components/editor/read_only_banner.dart';
@@ -129,15 +125,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     final transformation = _transformationController.value;
     final scale = transformation.approxScale;
     final translation = transformation.getTranslation();
-    final gestureDetector = _canvasGestureDetectorKey.currentState;
-
-    if (gestureDetector == null) {
-      log.warning('scrollY: Could not find CanvasGestureDetectorState');
-      return translation.y / scale;
-    } else {
-      final middle = gestureDetector.containerBounds.maxHeight / 2;
-      return (translation.y - middle) / scale + middle;
-    }
+    if (!scale.isFinite || scale <= 0) return translation.y;
+    return translation.y / scale;
   }
 
   var history = EditorHistory();
@@ -145,7 +134,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   /// While true, Quill change events are not recorded in [history].
   /// Set when clearing/restoring the A4 whiteboard's text wholesale,
   /// which is already a single [HistoricClearBoard] entry.
-  bool _suppressQuillHistory = false;
+  var _suppressQuillHistory = false;
 
   late bool needsNaming = widget.needsNaming && stows.editorPromptRename.value;
 
@@ -200,8 +189,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   ValueNotifier<SavingState> savingState = ValueNotifier(SavingState.saved);
   Timer? _delayedSaveTimer;
   Timer? _drivePeriodicBackupTimer;
-  DateTime _lastStylusActivityTime = DateTime.fromMillisecondsSinceEpoch(0);
-  bool _hasUnsyncedDriveChanges = false;
+  var _lastStylusActivityTime = DateTime.fromMillisecondsSinceEpoch(0);
+  var _hasUnsyncedDriveChanges = false;
 
   // used to prevent accidentally drawing when pinch zooming
   var lastSeenPointerCount = 0;
@@ -223,7 +212,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
   // Lenovo Tab Pen Plus Bluetooth button controller (keyCodes 600-604)
   LenovoStylusButtonController? _lenovoStylusController;
-  bool _isDrawingStroke = false;
+  var _isDrawingStroke = false;
 
   // Temporary 1-finger tap + drag Lasso state
   Tool? _toolBeforeFingerLasso;
@@ -244,14 +233,16 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           }
         },
       );
+      final controller = _lenovoStylusController!;
       unawaited(
-        StylusButtonService.instance.attach(
-          _lenovoStylusController!.handleKeyEvent,
-        ),
+        StylusButtonService.instance.attach(controller.handleKeyEvent),
       );
     } else {
-      unawaited(StylusButtonService.instance.detach());
-      _lenovoStylusController?.dispose();
+      final prev = _lenovoStylusController;
+      if (prev != null) {
+        unawaited(StylusButtonService.instance.detach(prev.handleKeyEvent));
+      }
+      prev?.dispose();
       _lenovoStylusController = null;
     }
   }
@@ -393,6 +384,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         page.strokes,
         page.images,
         page.editableShapesController,
+        _transformationController.value.approxScale,
       );
       page.redrawStrokes();
     } catch (e, st) {
@@ -429,13 +421,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
   // Interactive line endpoint stretching & shape corner resizing in Select tool
   Stroke? _stretchingLine;
-  int _stretchingEndIndex = -1; // 0 = start, 1 = end
+  var _stretchingEndIndex = -1; // 0 = start, 1 = end
   Offset? _stretchAnchorEnd;
   Offset? _stretchOrigStart;
   Offset? _stretchOrigEnd;
 
-  bool _resizingSelection = false;
-  bool _rotatingSelection = false;
+  var _resizingSelection = false;
+  var _rotatingSelection = false;
   Offset? _rotatePivot;
   double _rotateStartAngle = 0;
   double _rotateAppliedAngle = 0;
@@ -459,18 +451,18 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       (Offset.zero & pageSize).deflate(3.5);
 
   // Parametric editable shapes + Hold-to-Snap (deliberate 700ms still pause)
-  bool _editingEditableShape = false;
+  var _editingEditableShape = false;
   int? _editableShapePageIndex;
   Timer? _holdToSnapTimer;
   Offset? _holdAnchorPos;
   static const _holdToSnapDuration = Duration(milliseconds: 550);
   static const _holdMoveThresholdPx = 16.0; // screen px; 4 world units reset on hand tremor, timer never fired
-  static int _nextEditableShapeId = 0;
+  static var _nextEditableShapeId = 0;
   final List<EditableShape> _erasedEditableShapes = [];
-  double _dynamicEraserRadius = 10.0;
+  var _dynamicEraserRadius = 10.0;
   final Set<EditorPage> _dirtyPagesForFrame = {};
-  bool _frameRedrawScheduled = false;
-  int _lastEvictedCenterPage = -1;
+  var _frameRedrawScheduled = false;
+  var _lastEvictedCenterPage = -1;
   double? _initialScrollY;
 
   void _onViewportTransformChanged() {
@@ -559,7 +551,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   final Set<EditorPage> _dirtyLivePagesForFrame = {};
-  bool _liveFrameRedrawScheduled = false;
+  var _liveFrameRedrawScheduled = false;
 
   /// Coalesced per-frame repaint of ONLY the live-stroke layer.
   /// Committed strokes, selection and shapes are not repainted.
@@ -837,6 +829,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   void _initAsync() async {
     try {
       final filePath = await widget.initialPath;
+      if (!mounted) return;
       filenameTextEditingController.text = p.basename(filePath);
 
       if (needsNaming) {
@@ -847,6 +840,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       }
 
       await _loadCoreInfo(filePath);
+      if (!mounted) return;
 
       if (widget.pdfPath != null) {
         await importPdfFromFilePath(widget.pdfPath!);
@@ -862,8 +856,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     // Load the saved scroll position in parallel with the note itself
     // instead of serially before it; it is only needed afterwards.
     final positionLoaded = NotePositionService.instance.ensureLoaded();
-    coreInfo = await EditorCoreInfo.loadFromFilePath(filePath);
+    final loadedInfo = await EditorCoreInfo.loadFromFilePath(filePath);
     await positionLoaded;
+    if (!mounted) {
+      loadedInfo.dispose();
+      return;
+    }
+    coreInfo = loadedInfo;
     if (coreInfo.readOnly) {
       log.info('Loaded file as read-only: ${coreInfo.readOnlyReason}');
     }
@@ -1141,12 +1140,27 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         }
         final select = Select.currentSelect;
         if (select.doneSelecting) {
-          select.selectResult.path = select.selectResult.path.shift(
-            Offset(-historic.offset.left, -historic.offset.top),
-          );
-          if (historic.pageIndex != historic.prevPageIndex) {
-            select.selectResult.pageIndexStart = historic.prevPageIndex;
-            select.selectResult.pageIndex = historic.prevPageIndex;
+          final matchesActiveSelection =
+              (historic.strokes.isNotEmpty &&
+                  historic.strokes.every(
+                    select.selectResult.strokes.contains,
+                  )) ||
+              (historic.images.isNotEmpty &&
+                  historic.images.every(
+                    select.selectResult.images.contains,
+                  )) ||
+              (historic.shapes.isNotEmpty &&
+                  historic.shapes.every(
+                    select.selectResult.shapes.contains,
+                  ));
+          if (matchesActiveSelection) {
+            select.selectResult.path = select.selectResult.path.shift(
+              Offset(-historic.offset.left, -historic.offset.top),
+            );
+            if (historic.pageIndex != historic.prevPageIndex) {
+              select.selectResult.pageIndexStart = historic.prevPageIndex;
+              select.selectResult.pageIndex = historic.prevPageIndex;
+            }
           }
         }
         for (final image in historic.images) {
@@ -1381,7 +1395,6 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     _lastSeenPointerCountTimer?.cancel();
     if (lastSeenPointerCount >= 2) {
       // was a zoom gesture, ignore
-      lastSeenPointerCount = lastSeenPointerCount;
       return false;
     } else if (details.pointerCount >= 2) {
       // is a zoom gesture, remove accidental stroke
@@ -2068,18 +2081,23 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           final appliedDx = offset.dx;
           offset = Offset(appliedDx, position.dy - previousPosition.dy);
           selectionOffsetPage(select, pageOffset);
-          dragPageIndex = onWhichPageIsFocalPoint(details.focalPoint);
-
-          if (dragPageIndex == null) {
+          final destPageIndex = select.selectResult.pageIndex;
+          if (destPageIndex < 0 || destPageIndex >= coreInfo.pages.length) {
             return;
           }
-          final pageNew = coreInfo.pages[dragPageIndex!];
-          // Recalculate position according new drag page
-          position = pageNew.renderBox!.globalToLocal(details.focalPoint);
+          dragPageIndex = destPageIndex;
+          final pageNew = coreInfo.pages[destPageIndex];
+          final newRenderBox = pageNew.renderBox;
+          if (newRenderBox != null) {
+            // Recalculate position according to the new drag page
+            position = newRenderBox.globalToLocal(details.focalPoint);
+          }
+          final refHeight =
+              pageOffset < 0 ? pageNew.size.height : page.size.height;
           // Recalculate the offset as if the selection were always moving to one page. Important for undo/redo
           offset = Offset(
             offset.dx,
-            offset.dy - pageOffset * (page.size.height + changePageThreshold),
+            offset.dy - pageOffset * (refHeight + changePageThreshold),
           );
           pageNew.redrawStrokes();
         }
@@ -2249,7 +2267,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         ),
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || coreInfo.pages.isEmpty) return;
 
     final pIdx = currentPageIndex.clamp(0, coreInfo.pages.length - 1);
     final page = coreInfo.pages[pIdx];
@@ -2265,9 +2283,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
     final marginX = page.size.width * 0.1;
     final tableW = page.size.width * 0.8;
-    final rowH = 65.0;
+    final availableH = math.max(40.0, page.size.height - 160.0);
+    final rowH = math.min(65.0, availableH / rows);
     final tableH = rows * rowH;
-    final startY = (page.size.height * 0.25).clamp(80.0, page.size.height - tableH - 80.0);
+    final minStartY = math.min(80.0, math.max(0.0, page.size.height - tableH));
+    final maxStartY = math.max(minStartY, page.size.height - tableH - 80.0);
+    final startY = (page.size.height * 0.25).clamp(minStartY, maxStartY);
 
     final added = <Stroke>[];
     // Horizontal lines
@@ -2394,9 +2415,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             scratchRawPoints: rawPts,
             existingStrokePolylines: [
               for (final s in page.strokes)
-                (s is CircleStroke || s is RectangleStroke)
-                    ? s.lowQualityPolygon
-                    : s.rawCenterPoints,
+                if (s is CircleStroke || s is RectangleStroke)
+                  s.lowQualityPolygon
+                else
+                  s.rawCenterPoints,
             ],
             existingStrokeBounds: [
               for (final s in page.strokes) s.fastBounds,
@@ -2509,6 +2531,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               final consume = shapeMatch.consumedStrokeCount - 1;
               final removedShapes =
                   recentShapes.sublist(recentShapes.length - consume);
+              final removedSnapshots = [
+                for (final s in removedShapes) s.clone(),
+              ];
               for (final s in removedShapes) {
                 ctrl.removeById(s.id);
               }
@@ -2523,6 +2548,14 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                 clampToPageRect: Offset.zero & page.size,
               );
               page.redrawStrokes();
+              if (removedSnapshots.isNotEmpty) {
+                history.recordChange(
+                  HistoricShapeDelete(
+                    pageIndex: dragPageIndex!,
+                    shapes: removedSnapshots,
+                  ),
+                );
+              }
               history.recordChange(
                 HistoricAdd(
                   strokes: [],
@@ -2692,10 +2725,18 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           );
           page.redrawStrokes();
         }
-        if (erased.isNotEmpty) {
+        if (erased.isNotEmpty && erasedShapes.isNotEmpty) {
+          history.recordChange(
+            HistoricDelete(
+              strokes: erased,
+              images: [],
+              shapes: erasedShapes,
+              shapesPageIndex: dragPageIndex,
+            ),
+          );
+        } else if (erased.isNotEmpty) {
           history.recordChange(HistoricDelete(strokes: erased, images: []));
-        }
-        if (erasedShapes.isNotEmpty) {
+        } else if (erasedShapes.isNotEmpty) {
           history.recordChange(
             HistoricShapeDelete(
               pageIndex: dragPageIndex!,
@@ -2930,19 +2971,22 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   void listenToQuillChanges(QuillStruct quill, int pageIndex) {
     quill.changeSubscription?.cancel();
     quill.changeSubscription = quill.controller.changes.listen((event) {
-      if (_suppressQuillHistory) return;
+      if (_suppressQuillHistory || !mounted) return;
+      final currentIdx = coreInfo.pages.indexWhere((p) => p.quill == quill);
+      if (currentIdx < 0) return;
       final undoRedoButtonsNeedUpdating = !history.canUndo || history.canRedo;
       _addQuillChangeToHistory(
         quill: quill,
-        pageIndex: pageIndex,
+        pageIndex: currentIdx,
         event: event,
       );
-      createPage(pageIndex); // create empty last page
+      createPage(currentIdx); // create empty last page
       if (undoRedoButtonsNeedUpdating) {
         setState(() {});
       }
       autosaveAfterDelay();
     });
+    quill.focusNode.removeListener(_onQuillFocusChange);
     quill.focusNode.addListener(_onQuillFocusChange);
   }
 
@@ -3008,7 +3052,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     startTimer();
   }
 
-  bool _hasUnsavedNonHistoryChanges = false;
+  var _hasUnsavedNonHistoryChanges = false;
 
   void _markNonHistoryChangeAndAutosave() {
     _hasUnsavedNonHistoryChanges = true;
@@ -3022,8 +3066,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     _hasUnsavedNonHistoryChanges = false;
   }
 
+  Future<void>? _activeSaveFuture;
+  var _disposed = false;
+
   Future<void> saveToFile() async {
-    if (coreInfo.readOnly) return;
+    if (coreInfo.readOnly || _disposed) return;
 
     switch (savingState.value) {
       case .saved:
@@ -3042,6 +3089,18 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       return cancelAutosaveAndMarkSaved();
     }
 
+    final future = _saveToFileImpl();
+    _activeSaveFuture = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_activeSaveFuture, future)) {
+        _activeSaveFuture = null;
+      }
+    }
+  }
+
+  Future<void> _saveToFileImpl() async {
     await _renameFileNow();
 
     final filePath = coreInfo.filePath + Editor.extension;
@@ -3076,36 +3135,51 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       if (writingNonHistory) _hasUnsavedNonHistoryChanges = false;
       final stillDirty =
           !history.isCurrentStateSaved || _hasUnsavedNonHistoryChanges;
-      savingState.value = stillDirty ? .waitingToSave : .saved;
+      if (!_disposed) {
+        savingState.value = stillDirty ? .waitingToSave : .saved;
+      }
       _hasUnsyncedDriveChanges = true;
-      if (stillDirty) autosaveAfterDelay();
+      if (stillDirty && mounted) autosaveAfterDelay();
     } catch (e, st) {
       log.severe('Failed to save file: $e', e, st);
-      savingState.value = .waitingToSave;
+      if (!_disposed) {
+        savingState.value = .waitingToSave;
+      }
       if (kDebugMode) rethrow;
       return;
     }
 
-    if (!mounted) return;
-    final page = coreInfo.pages.first;
-    final previewHeight = page.previewHeight(lineHeight: coreInfo.lineHeight);
-    final thumbnailSize = Size(720, 720 * previewHeight / page.size.width);
-    final thumbnail = await EditorExporter.screenshotPage(
-      coreInfo: coreInfo,
-      pageIndex: 0,
-      rasterizeAllStrokes: true,
-      targetSize: thumbnailSize,
-      cropHeight: previewHeight,
-      pixelRatio: 1,
-    );
-    final thumbnailPng = await thumbnail.toByteData(format: .png);
-    thumbnail.dispose();
-    await FileManager.writeFile(
-      // Note that this ends with .sbn2.p
-      '$filePath.p',
-      thumbnailPng!.buffer.asUint8List(),
-      awaitWrite: true,
-    );
+    if (!mounted || coreInfo.pages.isEmpty) return;
+    try {
+      final page = coreInfo.pages.first;
+      if (page.size.width <= 0) return;
+      final previewHeight = page.previewHeight(lineHeight: coreInfo.lineHeight);
+      final thumbnailSize = Size(720, 720 * previewHeight / page.size.width);
+      final thumbnail = await EditorExporter.screenshotPage(
+        coreInfo: coreInfo,
+        pageIndex: 0,
+        rasterizeAllStrokes: true,
+        targetSize: thumbnailSize,
+        cropHeight: previewHeight,
+        pixelRatio: 1,
+      );
+      ByteData? thumbnailPng;
+      try {
+        thumbnailPng = await thumbnail.toByteData(format: .png);
+      } finally {
+        thumbnail.dispose();
+      }
+      if (thumbnailPng != null) {
+        await FileManager.writeFile(
+          // Note that this ends with .sbn2.p
+          '$filePath.p',
+          thumbnailPng.buffer.asUint8List(),
+          awaitWrite: true,
+        );
+      }
+    } catch (e, st) {
+      log.warning('Failed to generate preview thumbnail: $e', e, st);
+    }
   }
 
   late final _filenameFormKey = GlobalKey<FormState>();
@@ -3212,7 +3286,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     final currentPageIndex = this.currentPageIndex;
 
     photoInfos ??= await _pickPhotosWithFilePicker();
-    if (photoInfos.isEmpty) return 0;
+    if (!mounted || photoInfos.isEmpty || coreInfo.pages.isEmpty) return 0;
+
+    final safePageIndex = currentPageIndex.clamp(0, coreInfo.pages.length - 1);
 
     /// Some Android platforms allow selecting a pdf here.
     /// Tell user to use the Import PDF function instead.
@@ -3229,12 +3305,14 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             id: coreInfo.nextImageId++,
             svgString: utf8.decode(photoInfo.bytes),
             svgFile: null,
-            pageIndex: currentPageIndex,
-            pageSize: coreInfo.pages[currentPageIndex].size,
+            pageIndex: safePageIndex,
+            pageSize: coreInfo.pages[safePageIndex].size,
             onMoveImage: onMoveImage,
             onDeleteImage: onDeleteImage,
             onMiscChange: _markNonHistoryChangeAndAutosave,
-            onLoad: () => setState(() {}),
+            onLoad: () {
+              if (mounted) setState(() {});
+            },
             assetCache: coreInfo.assetCache,
           ),
         );
@@ -3244,12 +3322,14 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             id: coreInfo.nextImageId++,
             extension: photoInfo.extension,
             imageProvider: MemoryImage(photoInfo.bytes),
-            pageIndex: currentPageIndex,
-            pageSize: coreInfo.pages[currentPageIndex].size,
+            pageIndex: safePageIndex,
+            pageSize: coreInfo.pages[safePageIndex].size,
             onMoveImage: onMoveImage,
             onDeleteImage: onDeleteImage,
             onMiscChange: _markNonHistoryChangeAndAutosave,
-            onLoad: () => setState(() {}),
+            onLoad: () {
+              if (mounted) setState(() {});
+            },
             assetCache: coreInfo.assetCache,
           ),
         );
@@ -3261,8 +3341,8 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       currentTool = Select.currentSelect;
 
       history.recordChange(HistoricAdd(strokes: const [], images: images));
-      createPage(currentPageIndex);
-      coreInfo.pages[currentPageIndex].images.addAll(images);
+      createPage(safePageIndex);
+      coreInfo.pages[safePageIndex].images.addAll(images);
       autosaveAfterDelay();
     }
 
@@ -3330,15 +3410,19 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       type: FileType.custom,
       allowedExtensions: ['pdf'],
     );
-    if (file == null) return false;
+    if (!mounted || file == null || file.path == null) return false;
 
     return importPdfFromFilePath(file.path!);
   }
 
   Future<bool> importPdfFromFilePath(String path) async {
     final pdfDocument = await coreInfo.assetCache.pdfDocumentCache.load(path);
-    if (pdfDocument.pages.isEmpty) {
+    if (!mounted || pdfDocument.pages.isEmpty) {
       return false;
+    }
+
+    if (coreInfo.pages.isEmpty) {
+      createPage(-1);
     }
 
     // insert before the empty page
@@ -3368,13 +3452,19 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           onMoveImage: onMoveImage,
           onDeleteImage: onDeleteImage,
           onMiscChange: _markNonHistoryChangeAndAutosave,
-          onLoad: () => setState(() {}),
+          onLoad: () {
+            if (mounted) setState(() {});
+          },
           assetCache: coreInfo.assetCache,
         ),
       );
       coreInfo.pages.insert(pageIndex, page);
       listenToQuillChanges(page.quill, pageIndex);
       newPages.add(page);
+    }
+
+    for (var i = startPageIndex; i < coreInfo.pages.length; ++i) {
+      coreInfo.pages[i].updatePageIndex(i);
     }
 
     history.recordChange(
@@ -3604,14 +3694,20 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           !stows.editorFingerDrawing.value &&
           currentTool is! Eraser &&
           currentTool is! RecolorPen,
-      // Finger on a shape body/handle/filled table button: no
-      // lasso steal. Empty cell interior: lasso still selects text.
+      // Finger on a shape body/handle/filled table button, or inside
+      // an active lasso selection: no tap+drag lasso steal.
       fingerLassoBlockedAt: (globalPos) {
         final pIdx = onWhichPageIsFocalPoint(globalPos);
         if (pIdx == null) return false;
         final page = coreInfo.pages[pIdx];
         if (page.renderBox == null) return false;
         final localPos = page.renderBox!.globalToLocal(globalPos);
+        if (currentTool is Select &&
+            Select.currentSelect.doneSelecting &&
+            Select.currentSelect.selectResult.pageIndex == pIdx &&
+            Select.currentSelect.selectResult.path.contains(localPos)) {
+          return true;
+        }
         final scale = _transformationController.value.approxScale;
         return page.editableShapesController
             .hitTestShapeForFingerLasso(localPos, scale);
@@ -3803,7 +3899,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               final duplicatedImages = images.map((image) {
                 return image.copy()
                   ..id = coreInfo.nextImageId++
-                  ..dstRect.shift(duplicationFeedbackOffset);
+                  ..dstRect = image.dstRect.shift(duplicationFeedbackOffset);
               }).toList();
 
               final duplicatedShapes = <EditableShape>[];
@@ -4352,6 +4448,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           backgroundImage: page.backgroundImage?.copy()?..pageIndex += 1,
         );
         coreInfo.pages.insert(pageIndex + 1, newPage);
+        for (var i = pageIndex + 1; i < coreInfo.pages.length; ++i) {
+          coreInfo.pages[i].updatePageIndex(i);
+        }
         listenToQuillChanges(newPage.quill, pageIndex + 1);
         history.recordChange(
           HistoricPageInsert(pageIndex: pageIndex + 1, page: newPage),
@@ -4363,6 +4462,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         if (coreInfo.readOnly) return;
         final page = coreInfo.pages.removeAt(pageIndex);
         createPage(pageIndex - 1);
+        for (var i = pageIndex; i < coreInfo.pages.length; ++i) {
+          coreInfo.pages[i].updatePageIndex(i);
+        }
         history.recordChange(
           HistoricPageDelete(pageIndex: pageIndex, page: page),
         );
@@ -4376,6 +4478,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     if (coreInfo.readOnly) return;
     final page = EditorPage();
     coreInfo.pages.insert(pageIndex + 1, page);
+    for (var i = pageIndex + 1; i < coreInfo.pages.length; ++i) {
+      coreInfo.pages[i].updatePageIndex(i);
+    }
     listenToQuillChanges(page.quill, pageIndex + 1);
     history.recordChange(
       HistoricPageInsert(pageIndex: pageIndex + 1, page: page),
@@ -4386,7 +4491,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   /// Returns true if any page has drawn ink, editable shapes, images, or text.
   bool get hasWhiteboardContent {
     for (final page in coreInfo.pages) {
-      if (!page.isEmpty || page.editableShapesController.shapes.isNotEmpty) {
+      if (page.isNotEmpty || page.editableShapesController.shapes.isNotEmpty) {
         return true;
       }
     }
@@ -4491,11 +4596,22 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     setState(() {
       final removedStrokes = page.strokes.toList();
       final removedImages = page.images.toList();
+      final removedShapes = [
+        for (final s in page.editableShapesController.shapes) s.clone(),
+      ];
       page.strokes.clear();
       page.images.clear();
+      page.editableShapesController.shapes.clear();
+      page.editableShapesController.deselect();
+      page.redrawStrokes();
       removeExcessPages();
       history.recordChange(
-        HistoricDelete(strokes: removedStrokes, images: removedImages),
+        HistoricDelete(
+          strokes: removedStrokes,
+          images: removedImages,
+          shapes: removedShapes,
+          shapesPageIndex: removedShapes.isNotEmpty ? pageIndex : null,
+        ),
       );
       autosaveAfterDelay();
     });
@@ -4506,16 +4622,33 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     setState(() {
       final removedStrokes = <Stroke>[];
       final removedImages = <EditorImage>[];
-      for (final page in coreInfo.pages) {
+      final removedShapesByPage = <int, List<EditableShape>>{};
+      for (int i = 0; i < coreInfo.pages.length; i++) {
+        final page = coreInfo.pages[i];
         removedStrokes.addAll(page.strokes);
         removedImages.addAll(page.images);
+        if (page.editableShapesController.shapes.isNotEmpty) {
+          removedShapesByPage[i] = [
+            for (final s in page.editableShapesController.shapes) s.clone(),
+          ];
+          page.editableShapesController.shapes.clear();
+          page.editableShapesController.deselect();
+        }
         page.strokes.clear();
         page.images.clear();
+        page.redrawStrokes();
       }
       removeExcessPages();
-      history.recordChange(
-        HistoricDelete(strokes: removedStrokes, images: removedImages),
-      );
+      if (removedStrokes.isNotEmpty || removedImages.isNotEmpty) {
+        history.recordChange(
+          HistoricDelete(strokes: removedStrokes, images: removedImages),
+        );
+      }
+      for (final entry in removedShapesByPage.entries) {
+        history.recordChange(
+          HistoricShapeDelete(pageIndex: entry.key, shapes: entry.value),
+        );
+      }
     });
     autosaveAfterDelay();
   }
@@ -4679,9 +4812,23 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     if (!mounted) return _lastCurrentPageIndex;
 
     final screenWidth = MediaQuery.sizeOf(context).width;
+    final transformation = _transformationController.value;
+    final scale = transformation.approxScale;
+    final translation = transformation.getTranslation();
+    final gestureDetector = _canvasGestureDetectorKey.currentState;
+    final double centerY;
+    if (gestureDetector != null &&
+        gestureDetector.containerBounds.hasBoundedHeight &&
+        scale.isFinite &&
+        scale > 0) {
+      final middle = gestureDetector.containerBounds.maxHeight / 2;
+      centerY = (middle - translation.y) / scale;
+    } else {
+      centerY = -scrollY;
+    }
 
     return _lastCurrentPageIndex = getPageIndexFromScrollPosition(
-      scrollY: -scrollY,
+      scrollY: centerY,
       screenWidth: screenWidth,
       pages: coreInfo.pages,
     );
@@ -4693,6 +4840,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     required double screenWidth,
     required List<EditorPage> pages,
   }) {
+    if (pages.isEmpty) return 0;
     for (int pageIndex = 0; pageIndex < pages.length; pageIndex++) {
       final bottomOfPage = CanvasGestureDetector.getTopOfPage(
         pageIndex: pageIndex + 1, // top of next page
@@ -4736,8 +4884,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     stows.evoruLenovoStylusButtonEnabled.removeListener(
       _syncLenovoStylusButtonListener,
     );
-    unawaited(StylusButtonService.instance.detach());
-    _lenovoStylusController?.dispose();
+    final stylusController = _lenovoStylusController;
+    if (stylusController != null) {
+      unawaited(
+        StylusButtonService.instance.detach(stylusController.handleKeyEvent),
+      );
+      stylusController.dispose();
+    }
     _lenovoStylusController = null;
 
     // manually save pen properties since the listeners don't fire if a property is changed
@@ -4752,10 +4905,15 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
   Future<void> _cleanUpAsync() async {
     try {
+      // Wait for any in-flight save before running the final rename/save and
+      // disposing coreInfo so we never dispose pages mid-serialization.
+      final pendingSave = _activeSaveFuture;
+      if (pendingSave != null) {
+        await pendingSave;
+      }
       if (_renameTimer?.isActive ?? false) {
         _renameTimer!.cancel();
         await _renameFileNow();
-        filenameTextEditingController.dispose();
       }
       await saveToFile();
       if (!coreInfo.readOnly && coreInfo.filePath.isNotEmpty) {
@@ -4764,6 +4922,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         );
       }
     } finally {
+      _disposed = true;
+      filenameTextEditingController.dispose();
+      savingState.dispose();
+      quillFocus.dispose();
+      _transformationController.dispose();
       for (final page in coreInfo.pages) {
         page.releaseDerivedCaches();
       }

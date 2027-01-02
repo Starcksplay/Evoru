@@ -364,7 +364,7 @@ class Pen extends Tool {
   /// Whether the last [onDragUpdate] added a new point (false when
   /// deduped at high zoom), so the editor can skip no-op redraws.
   /// A field, not a return value: ShapePen overrides onDragUpdate.
-  bool lastPointAdded = true;
+  var lastPointAdded = true;
 
   void onDragUpdate(
     Offset position,

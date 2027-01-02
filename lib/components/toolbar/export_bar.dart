@@ -35,12 +35,18 @@ class _ExportBarState extends State<ExportBar> {
   ) {
     if (_currentlyExporting != null) return null;
     if (exportFunction == null) return null;
-    return () {
+    return () async {
       setState(() => _currentlyExporting = exportFunction);
-      exportFunction(context).then((_) {
-        widget.toggleExportBar();
-        setState(() => _currentlyExporting = null);
-      });
+      try {
+        await exportFunction(context);
+        if (mounted) {
+          widget.toggleExportBar();
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _currentlyExporting = null);
+        }
+      }
     };
   }
 

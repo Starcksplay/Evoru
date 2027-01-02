@@ -7,7 +7,7 @@ import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 class GoogleDriveBackupCard extends StatelessWidget {
-  const GoogleDriveBackupCard({super.key});
+  const new({super.key});
 
   String _formatLastBackup(String iso) {
     if (iso.isEmpty) return t.evoru.drive.lastBackupNever;

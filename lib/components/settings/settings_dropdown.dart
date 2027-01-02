@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/theming/adaptive_toggle_buttons.dart';
 import 'package:saber/components/theming/uni_icon.dart';
@@ -48,19 +47,28 @@ class _SettingsDropdownState<T> extends State<SettingsDropdown<T>> {
     super.initState();
   }
 
+  @override
+  void didUpdateWidget(SettingsDropdown<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pref != widget.pref) {
+      oldWidget.pref.removeListener(onChanged);
+      widget.pref.addListener(onChanged);
+    }
+  }
+
   void onChanged() {
     widget.afterChange?.call(widget.pref.value);
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     if (widget.indexOf(widget.pref.value) == null) {
-      if (kDebugMode)
-        throw Exception(
-          'SettingsDropdown (${widget.pref.key}): Value ${widget.pref.value} is not in the list of values, set it to ${widget.options.first.value}?',
-        );
-      widget.pref.value = widget.options.first.value;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.indexOf(widget.pref.value) == null) {
+          widget.pref.value = widget.options.first.value;
+        }
+      });
     }
 
     var icon = widget.icon;

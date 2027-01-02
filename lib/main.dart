@@ -48,9 +48,14 @@ Future<void> appRunner(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final parser = ArgParser()..addFlag('verbose', abbr: 'v', negatable: false);
-  final parsedArgs = parser.parse(args);
+  bool verbose = false;
+  try {
+    verbose = parser.parse(args).flag('verbose');
+  } on ArgParserException {
+    verbose = false;
+  }
 
-  Logger.root.level = (kDebugMode || parsedArgs.flag('verbose'))
+  Logger.root.level = (kDebugMode || verbose)
       ? Level.INFO
       : Level.WARNING;
   Logger.root.onRecord.listen((record) {
@@ -74,7 +79,7 @@ Future<void> appRunner(List<String> args) async {
       FlutterError.presentError(details);
     };
     PlatformDispatcher.instance.onError = (error, stackTrace) {
-      errorLogger.severe(error, stackTrace);
+      errorLogger.severe(error.toString(), error, stackTrace);
       // Returns false in debug mode so the error is printed to stderr
       return !kDebugMode;
     };
@@ -94,11 +99,18 @@ Future<void> appRunner(List<String> args) async {
     if (DynamicMaterialApp.useYaruTitlebar)
       YaruWindowTitleBar.ensureInitialized(),
     stows.locale.waitUntilRead(),
-    PencilShader.init(),
+    PencilShader.init().catchError((Object e) {
+      Logger('main').warning('PencilShader.init failed: $e');
+    }),
     Printing.info().then((info) {
       Editor.canRasterPdf = info.canRaster;
+    }).catchError((Object e) {
+      Logger('main').warning('Printing.info failed: $e');
     }),
-    OnyxSdkPenArea.init(),
+    OnyxSdkPenArea.init().catchError((Object e) {
+      Logger('main').warning('OnyxSdkPenArea.init failed: $e');
+      return false;
+    }),
   ]);
 
   setLocale();
@@ -135,7 +147,7 @@ void setLocale() {
 
 class const App({super.key}) extends StatefulWidget {
   static final log = Logger('App');
-  static bool openedFromExternalIntent = false;
+  static var openedFromExternalIntent = false;
 
   static String initialLocation = pathToFunction(RoutePaths.home)({
     'subpage': HomePage.recentSubpage,
@@ -177,7 +189,7 @@ class const App({super.key}) extends StatefulWidget {
     openedFromExternalIntent = true;
     log.info('Opening file: (${file.type}) $filePath');
 
-    var extension = p.extension(filePath);
+    var extension = p.extension(filePath).toLowerCase();
     if (extension.isEmpty) {
       extension = '.sbn2';
     }

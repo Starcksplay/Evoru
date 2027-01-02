@@ -31,18 +31,19 @@ enum ShapeKind {
 }
 
 class ShapePen extends Pen {
-  static ShapePen currentShapePen = ShapePen();
+  static var currentShapePen = ShapePen();
 
   /// Unused legacy field kept for compatibility with CanvasPainter.
   static RecognizedUnistroke? detectedShape;
-  static Duration debounceDuration = const Duration(hours: 1);
+  static var debounceDuration = const Duration(hours: 1);
   static Duration getDebounceFromPref() => const Duration(hours: 1);
 
   ShapeKind selectedShape = ShapeKind.line;
 
   Offset? _startPos;
+  Offset? _lastDragPos;
   EditorPage? _page;
-  int _pageIndex = 0;
+  var _pageIndex = 0;
 
   new()
     : super(
@@ -69,7 +70,7 @@ class ShapePen extends Pen {
   }) {
     _page = page;
     _pageIndex = pageIndex;
-    if (options.size < 1.5) {
+    if (options.size <= 0) {
       options.size = 5.0;
     }
     // Magnetic snap start point for lines/arrows!
@@ -77,6 +78,7 @@ class ShapePen extends Pen {
         (selectedShape == ShapeKind.line || selectedShape == ShapeKind.arrow)
         ? snapPointToExistingLines(position, page.strokes)
         : position;
+    _lastDragPos = _startPos;
     // Start with a tiny 1px offset so currentStroke is never empty during initial frame
     Pen.currentStroke = _buildShapeStroke(
       _startPos!,
@@ -94,6 +96,7 @@ class ShapePen extends Pen {
     final start = _startPos;
     final page = _page;
     if (start == null || page == null) return;
+    _lastDragPos = position;
     var end = position;
     if ((end - start).distance < 2.0) {
       end = start + const Offset(2, 2);
@@ -136,13 +139,15 @@ class ShapePen extends Pen {
   Stroke? onDragEnd() {
     final stroke = Pen.currentStroke;
     final start = _startPos;
+    final end = _lastDragPos;
     Pen.currentStroke = null;
     _startPos = null;
+    _lastDragPos = null;
     _page = null;
     if (stroke == null || stroke.isEmpty) return null;
     if (start != null) {
-      final bounds = stroke.fastBounds;
-      if (bounds.width < 5 && bounds.height < 5) return null;
+      final dragDist = end != null ? (end - start).distance : 0.0;
+      if (dragDist < 5.0) return null;
     }
     return stroke
       ..options.isComplete = true

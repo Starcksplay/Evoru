@@ -1,15 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/i18n/strings.g.dart';
 
-final RegExp _invalidFileNameChars = RegExp(r'[/\\:*?"<>|]');
+final _invalidFileNameChars = RegExp(r'[/\\:*?"<>|\x00-\x1F]');
 
-/// Sanitizes an export file name by removing invalid path characters
-/// (`/ \ : * ? " < > |`) and trimming leading/trailing whitespace.
+/// Sanitizes an export file name by removing invalid path/control characters
+/// (`/ \ : * ? " < > |`, control chars), trimming whitespace and trailing dots,
+/// and rejecting dot-only names (`.` / `..`).
 /// Falls back to [fallback] (also sanitized), or `'Evoru'` if both are empty.
 String sanitizeExportFileName(String raw, String fallback) {
-  final cleaned = raw.replaceAll(_invalidFileNameChars, '').trim();
+  String clean(String input) {
+    final stripped = input
+        .replaceAll(_invalidFileNameChars, '')
+        .trim()
+        .replaceAll(RegExp(r'\.+$'), '')
+        .trim();
+    if (stripped.isEmpty || stripped == '.' || stripped == '..') return '';
+    return stripped;
+  }
+
+  final cleaned = clean(raw);
   if (cleaned.isNotEmpty) return cleaned;
-  final cleanFallback = fallback.replaceAll(_invalidFileNameChars, '').trim();
+  final cleanFallback = clean(fallback);
   return cleanFallback.isNotEmpty ? cleanFallback : 'Evoru';
 }
 
@@ -33,7 +44,7 @@ String buildExportFileName({
 }
 
 class ExportPagesSelection {
-  const ExportPagesSelection({
+  const new({
     required this.mergeAll,
     required this.selectedIndices,
     required this.fileName,
@@ -82,7 +93,7 @@ Future<ExportPagesSelection?> showExportPagesDialog({
 
 @visibleForTesting
 class ExportPagesDialog extends StatefulWidget {
-  const ExportPagesDialog({
+  const new({
     super.key,
     required this.totalPages,
     required this.isPdfMode,
@@ -99,8 +110,8 @@ class ExportPagesDialog extends StatefulWidget {
 
 class _ExportPagesDialogState extends State<ExportPagesDialog> {
   late bool _mergeAll;
-  bool _mergeSelectedInOnePdf = false;
-  final Set<int> _selectedPages = <int>{};
+  var _mergeSelectedInOnePdf = false;
+  final _selectedPages = <int>{};
   late final TextEditingController _fileNameController;
 
   @override
@@ -259,7 +270,7 @@ class _ExportPagesDialogState extends State<ExportPagesDialog> {
 }
 
 class _PageNumberCircle extends StatelessWidget {
-  const _PageNumberCircle({
+  const new({
     required this.pageNumber,
     required this.selected,
     required this.onTap,

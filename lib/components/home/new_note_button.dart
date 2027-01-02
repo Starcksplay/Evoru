@@ -23,6 +23,12 @@ class _NewNoteButtonState extends State<NewNoteButton> {
   final ValueNotifier<bool> isDialOpen = ValueNotifier(false);
 
   @override
+  void dispose() {
+    isDialOpen.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     const materialBorderRadius = BorderRadius.all(.circular(16));
     return SpeedDial(
@@ -137,10 +143,10 @@ class _NewNoteButtonState extends State<NewNoteButton> {
               if (!Editor.canRasterPdf) return;
               if (!mounted) return;
 
-              final fileNameWithoutExtension = fileName.substring(
-                0,
-                fileName.length - '.pdf'.length,
-              );
+              final fileNameWithoutExtension =
+                  fileName.toLowerCase().endsWith('.pdf')
+                  ? fileName.substring(0, fileName.length - '.pdf'.length)
+                  : fileName;
               final sbnFilePath =
                   await FileManager.suffixFilePathToMakeItUnique(
                     '${widget.path ?? ''}/$fileNameWithoutExtension',
@@ -154,7 +160,7 @@ class _NewNoteButtonState extends State<NewNoteButton> {
                   context,
                 ).showSnackBar(SnackBar(content: Text(t.home.invalidFormat)));
               }
-              throw 'Invalid file type';
+              return;
             }
           },
         ),

@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/pen.dart';
 import 'package:saber/i18n/strings.g.dart';
+import 'package:sbn/tool_id.dart';
 
 class SizePicker extends StatefulWidget {
   const new({super.key, required this.axis, required this.pen});
@@ -79,6 +81,23 @@ class _SizeSlider extends StatelessWidget {
     setState(() {
       pen.options.size = newSize;
     });
+    switch (pen.toolId) {
+      case ToolId.fountainPen:
+        stows.lastFountainPenOptions.notifyListeners();
+      case ToolId.ballpointPen:
+        stows.lastBallpointPenOptions.notifyListeners();
+      case ToolId.highlighter:
+        stows.lastHighlighterOptions.notifyListeners();
+      case ToolId.pencil:
+        stows.lastPencilOptions.notifyListeners();
+      case ToolId.shapePen:
+        stows.lastShapePenOptions.notifyListeners();
+      case ToolId.textEditing:
+      case ToolId.eraser:
+      case ToolId.select:
+      case ToolId.laserPointer:
+        break;
+    }
   }
 
   @override
@@ -159,8 +178,11 @@ class _SizeSliderPainter extends CustomPainter {
     );
 
     // thumb
-    final ratio = (currentSize - minSize) / (maxSize - minSize);
-    final thumbHeight = size.height * ratio;
+    final span = maxSize - minSize;
+    final ratio = span > 0
+        ? ((currentSize - minSize) / span).clamp(0.0, 1.0)
+        : 0.0;
+    final thumbHeight = leftHeight + (size.height - leftHeight) * ratio;
     final thumbRight = size.width * ratio;
     final thumbTop = (size.height - thumbHeight) / 2;
     canvas.drawPath(

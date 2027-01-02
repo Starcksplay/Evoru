@@ -2,13 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
-import 'package:collection/collection.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart' show DateFormat;
-import 'package:flutter/services.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -46,9 +45,18 @@ class FileManager {
   static late String documentsDirectory;
 
   static final fileWriteStream = StreamController<FileOperation>.broadcast();
+  static StreamSubscription<FileSystemEvent>? _rootWatchSub;
+  static final Map<String, Future<void>> _writeQueues = {};
 
-  // TODO(adil192): Implement or remove this
-  static String _sanitisePath(String path) => File(path).path;
+  static String _sanitisePath(String path) {
+    final normalized = path.replaceAll('\\', '/');
+    if (shouldUseRawFilePath) return File(path).path;
+    final clean = p.posix.normalize(normalized);
+    if (clean == '..' || clean.startsWith('../')) {
+      throw ArgumentError.value(path, 'path', 'Path escapes documents root');
+    }
+    return clean;
+  }
 
   /// A regex that matches the file names/paths of asset files,
   /// including previews, e.g. `mynote.sbn2.1`.
@@ -112,13 +120,14 @@ class FileManager {
       return;
     }
 
-    documentsDirectory = newDir.path;
     if (oldDirEmpty) {
       log.fine('Old data directory is empty or missing, nothing to migrate');
     } else {
       await moveDirContents(oldDir: oldDir, newDir: newDir);
       await oldDir.delete(recursive: true);
     }
+    documentsDirectory = newDir.path;
+    await watchRootDirectory();
   }
 
   static Future<void> moveDirContents({
@@ -138,8 +147,8 @@ class FileManager {
       }
 
       if (entity is File) {
-        // Ensure parent exists
-        await entity.parent.create(recursive: true);
+        // Ensure TARGET parent exists before rename/copy
+        await File(targetPath).parent.create(recursive: true);
 
         try {
           await entity.rename(targetPath);
@@ -159,35 +168,47 @@ class FileManager {
 
   @visibleForTesting
   static Future<void> watchRootDirectory() async {
+    await _rootWatchSub?.cancel();
+    _rootWatchSub = null;
     final rootDir = Directory(documentsDirectory);
     await rootDir.create(recursive: true);
     if (Platform.isIOS) return;
-    rootDir.watch(recursive: true).listen((event) {
-      final FileOperationType type = switch (event.type) {
-        FileSystemEvent.delete => .delete,
-        FileSystemEvent.create => .write,
-        FileSystemEvent.modify => .write,
-        FileSystemEvent.move => .write,
-        _ =>
-          kDebugMode
-              ? throw UnimplementedError(
-                  'Unhandled FileSystemEvent type: ${event.type}',
-                )
-              : .write,
-      };
-      final String path = event.path
-          .replaceAll('\\', '/')
-          // The path may or may not be relative,
-          // so remove the root directory path to make sure it's relative.
-          .replaceFirst(documentsDirectory, '');
-      broadcastFileWrite(type, path);
-    });
+    final normalizedRoot = documentsDirectory.replaceAll('\\', '/');
+    _rootWatchSub = rootDir.watch(recursive: true).listen(
+      (event) {
+        final FileOperationType type = switch (event.type) {
+          FileSystemEvent.delete => .delete,
+          FileSystemEvent.create => .write,
+          FileSystemEvent.modify => .write,
+          FileSystemEvent.move => .write,
+          _ =>
+            kDebugMode
+                ? throw UnimplementedError(
+                    'Unhandled FileSystemEvent type: ${event.type}',
+                  )
+                : .write,
+        };
+        final String path = event.path
+            .replaceAll('\\', '/')
+            // The path may or may not be relative,
+            // so remove the root directory path to make sure it's relative.
+            .replaceFirst(normalizedRoot, '');
+        broadcastFileWrite(type, path);
+      },
+      onError: (Object error) {
+        log.warning('watchRootDirectory error: $error');
+      },
+    );
   }
 
   @visibleForTesting
-  static void broadcastFileWrite(FileOperationType type, String path) async {
+  static void broadcastFileWrite(FileOperationType type, String path) {
     if (!fileWriteStream.hasListener) return;
-    if (path.endsWith('.tmp') || path.endsWith('.bak')) return;
+    if (path.endsWith('.tmp') ||
+        path.endsWith('.bak') ||
+        path.endsWith('.corrupt')) {
+      return;
+    }
     if (_isInsideTrash(path)) return;
 
     // remove extension
@@ -207,8 +228,12 @@ class FileManager {
     Uint8List? result;
     final file = getFile(filePath);
     if (file.existsSync()) {
-      result = await file.readAsBytes();
-      if (result.isEmpty) result = null;
+      try {
+        result = await file.readAsBytes();
+        if (result.isEmpty) result = null;
+      } on PathNotFoundException {
+        return null;
+      }
     } else {
       retries = 0; // don't retry if the file doesn't exist
     }
@@ -262,44 +287,51 @@ class FileManager {
 
     final file = getFile(filePath);
     await _createFileDirectory(filePath);
-    Future<void> writeTarget() async {
+
+    // Serialize concurrent writes to the same filePath so overlapping saves
+    // never collide on `${file.path}.tmp` or `${file.path}.bak`.
+    final prevWrite = _writeQueues[filePath] ?? Future<void>.value();
+    Future<void> runWrite() async {
+      await prevWrite.catchError((_) {});
       if (filePath.endsWith(Editor.extension)) {
         // Atomic write for .sbn2: write .tmp with flush -> backup valid existing file to .bak -> rename .tmp to final
         final tmpFile = File('${file.path}.tmp');
         final bakFile = File('${file.path}.bak');
         await tmpFile.writeAsBytes(toWrite, flush: true);
         if (lastModified != null) await tmpFile.setLastModified(lastModified);
-        if (await file.exists()) {
-          final existingLen = await file.length();
+        if (file.existsSync()) {
+          final existingLen = file.lengthSync();
           if (existingLen > 0) {
             // Only overwrite .bak when the existing primary file looks valid
             // (non-empty and not flagged corrupted by a .corrupt quarantine).
             final corruptMarker = File('${file.path}.corrupt');
-            if (!await bakFile.exists() || !await corruptMarker.exists()) {
-              await file.copy(bakFile.path);
+            if (!bakFile.existsSync() || !corruptMarker.existsSync()) {
+              final bakTmp = File('${bakFile.path}.tmp');
+              await file.copy(bakTmp.path);
+              await bakTmp.rename(bakFile.path);
             }
           }
         }
         await tmpFile.rename(file.path);
-      } else {
-        await file.writeAsBytes(toWrite, flush: true);
-        if (lastModified != null) await file.setLastModified(lastModified);
-      }
-    }
-
-    Future writeFuture = Future.wait([
-      writeTarget(),
-      // if we're using a new format, also delete the old file
-      if (filePath.endsWith(Editor.extension))
-        getFile(
+        // Delete legacy .sbn if present
+        final oldJsonFile = getFile(
           '${filePath.substring(0, filePath.length - Editor.extension.length)}'
           '${Editor.extensionOldJson}',
-        ).delete()
-        // ignore if the file doesn't exist
-        .catchError((_) => File(''), test: (e) => e is PathNotFoundException),
-    ]);
+        );
+        if (oldJsonFile.existsSync()) {
+          try {
+            await oldJsonFile.delete();
+          } on PathNotFoundException {
+            // already deleted
+          }
+        }
+      } else {
+        final tmpFile = File('${file.path}.tmp');
+        await tmpFile.writeAsBytes(toWrite, flush: true);
+        if (lastModified != null) await tmpFile.setLastModified(lastModified);
+        await tmpFile.rename(file.path);
+      }
 
-    void afterWrite() {
       broadcastFileWrite(FileOperationType.write, filePath);
       if (filePath.endsWith(Editor.extension)) {
         _removeReferences(
@@ -309,7 +341,19 @@ class FileManager {
       }
     }
 
-    writeFuture = writeFuture.then((_) => afterWrite());
+    final writeFuture = runWrite();
+    _writeQueues[filePath] = writeFuture;
+    unawaited(
+      writeFuture.whenComplete(() {
+        if (identical(_writeQueues[filePath], writeFuture)) {
+          _writeQueues.remove(filePath);
+        }
+      }).catchError((Object e, StackTrace st) {
+        if (!awaitWrite) {
+          log.warning('Async writeFile failed for $filePath: $e', e, st);
+        }
+      }),
+    );
     if (awaitWrite) await writeFuture;
   }
 
@@ -471,6 +515,44 @@ class FileManager {
       log.warning('Tried to move non-existent file from $fromPath to $toPath');
     }
 
+    // Move or clean up sidecars (.bak, .corrupt, notebook covers) so old
+    // backups never resurrect a moved/renamed note.
+    for (final sidecar in const ['.bak', '.corrupt']) {
+      final srcSidecar = File('${fromFile.path}$sidecar');
+      if (srcSidecar.existsSync()) {
+        try {
+          await srcSidecar.rename('${toFile.path}$sidecar');
+        } catch (_) {
+          try {
+            await srcSidecar.delete();
+          } catch (_) {}
+        }
+      }
+    }
+    if (fromPath.endsWith(Editor.extension) ||
+        fromPath.endsWith(Editor.extensionOldJson)) {
+      final fromBase = fromPath.endsWith(Editor.extension)
+          ? fromPath.substring(0, fromPath.length - Editor.extension.length)
+          : fromPath.substring(
+              0,
+              fromPath.length - Editor.extensionOldJson.length,
+            );
+      final toBase = toPath.endsWith(Editor.extension)
+          ? toPath.substring(0, toPath.length - Editor.extension.length)
+          : toPath.substring(
+              0,
+              toPath.length - Editor.extensionOldJson.length,
+            );
+      for (final coverExt in const ['.cover.txt', '.cover.img']) {
+        final srcCover = getFile('$fromBase$coverExt');
+        if (srcCover.existsSync()) {
+          try {
+            await srcCover.rename(getFile('$toBase$coverExt').path);
+          } catch (_) {}
+        }
+      }
+    }
+
     _renameReferences(fromPath, toPath);
     broadcastFileWrite(FileOperationType.delete, fromPath);
     broadcastFileWrite(FileOperationType.write, toPath);
@@ -548,6 +630,31 @@ class FileManager {
     final file = getFile(filePath);
     if (!file.existsSync()) return;
     await file.delete();
+    for (final sidecar in const ['.bak', '.corrupt']) {
+      final sidecarFile = File('${file.path}$sidecar');
+      if (sidecarFile.existsSync()) {
+        try {
+          await sidecarFile.delete();
+        } catch (_) {}
+      }
+    }
+    if (filePath.endsWith(Editor.extension) ||
+        filePath.endsWith(Editor.extensionOldJson)) {
+      final base = filePath.endsWith(Editor.extension)
+          ? filePath.substring(0, filePath.length - Editor.extension.length)
+          : filePath.substring(
+              0,
+              filePath.length - Editor.extensionOldJson.length,
+            );
+      for (final coverExt in const ['.cover.txt', '.cover.img']) {
+        final coverFile = getFile('$base$coverExt');
+        if (coverFile.existsSync()) {
+          try {
+            await coverFile.delete();
+          } catch (_) {}
+        }
+      }
+    }
 
     _removeReferences(filePath);
     broadcastFileWrite(FileOperationType.delete, filePath);
@@ -600,21 +707,26 @@ class FileManager {
 
   static Future renameDirectory(String directoryPath, String newName) async {
     directoryPath = _sanitisePath(directoryPath);
+    while (directoryPath.length > 1 && directoryPath.endsWith('/')) {
+      directoryPath = directoryPath.substring(0, directoryPath.length - 1);
+    }
 
     final directory = Directory(documentsDirectory + directoryPath);
     if (!directory.existsSync()) return;
 
     /// recursively find children of [directory] for [_renameReferences]
     final List<String> children = [];
+    final dirNormLen = directory.path.length;
     await for (final entity in directory.list(recursive: true)) {
       if (entity is File) {
-        children.add(entity.path.substring(directory.path.length));
+        children.add(entity.path.substring(dirNormLen).replaceAll('\\', '/'));
       }
     }
 
     final String newPath =
         directoryPath.substring(0, directoryPath.lastIndexOf('/') + 1) +
         newName;
+    if (Directory(documentsDirectory + newPath).existsSync()) return;
     await directory.rename(documentsDirectory + newPath);
 
     if (!_isInsideTrash(directoryPath) && !_isInsideTrash(newPath)) {
@@ -651,7 +763,10 @@ class FileManager {
       // call [deleteFile] on all files that are descendants of the directory
       await for (final entity in directory.list(recursive: true)) {
         if (entity is File) {
-          await deleteFile(entity.path.substring(documentsDirectory.length));
+          final rel = entity.path
+              .substring(documentsDirectory.length)
+              .replaceAll('\\', '/');
+          await deleteFile(rel);
         }
       }
     }
@@ -745,6 +860,18 @@ class FileManager {
       }
     }
 
+    DateTime resolveModified(String child) {
+      final path = directory + child;
+      if (includeExtensions) return lastModified(path);
+      if (doesFileExist(path + Editor.extension)) {
+        return lastModified(path + Editor.extension);
+      }
+      if (doesFileExist(path + Editor.extensionOldJson)) {
+        return lastModified(path + Editor.extensionOldJson);
+      }
+      return lastModified(path + Editor.extension);
+    }
+
     switch (sortMetric) {
       case .nameAToZ:
         directories.sort();
@@ -754,15 +881,12 @@ class FileManager {
         files.sort((child, other) => -child.compareTo(other));
       case .lastModifiedNewToOld:
         directories.sort();
-        files.sortByCompare(
-          (child) => lastModified(directory + child + Editor.extension),
-          (date, other) => -date.compareTo(other),
-        );
+        final mtimes = {for (final f in files) f: resolveModified(f)};
+        files.sort((a, b) => -mtimes[a]!.compareTo(mtimes[b]!));
       case .lastModifiedOldToNew:
         directories.sort();
-        files.sortBy(
-          (child) => lastModified(directory + child + Editor.extension),
-        );
+        final mtimes = {for (final f in files) f: resolveModified(f)};
+        files.sort((a, b) => mtimes[a]!.compareTo(mtimes[b]!));
     }
 
     return DirectoryChildren(directories, files);
@@ -935,66 +1059,78 @@ class FileManager {
 
     /// The file name without its extension
     String fileName = path.split(RegExp(r'[\\/]')).last;
-    fileName = fileName.substring(0, fileName.lastIndexOf('.'));
+    final lastDot = fileName.lastIndexOf('.');
+    if (lastDot > 0) {
+      fileName = fileName.substring(0, lastDot);
+    }
+    fileName = fileName.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_').trim();
+    if (fileName.isEmpty || fileName == '.' || fileName == '..') {
+      fileName = t.editor.untitled;
+    }
     final String importedPath;
 
     final writeFutures = <Future>[];
 
     if (extension.toLowerCase() == '.sba') {
       final inputStream = InputFileStream(path);
-      final archive = ZipDecoder().decodeStream(inputStream);
+      try {
+        final archive = ZipDecoder().decodeStream(inputStream);
 
-      final mainFile = archive.files.cast<ArchiveFile?>().firstWhere(
-        (file) =>
-            file!.name.toLowerCase().endsWith('sbn') ||
-            file.name.toLowerCase().endsWith('sbn2'),
-        orElse: () => null,
-      );
-      if (mainFile == null) {
-        log.severe('Failed to find main note in sba: $path');
-        return null;
-      }
-      final mainFileExtension = '.${mainFile.name.split('.').last}'
-          .toLowerCase();
-      importedPath = await suffixFilePathToMakeItUnique(
-        '${parentDir ?? '/'}$fileName',
-        intendedExtension: mainFileExtension,
-      );
-      final mainFileContents = () {
-        final output = OutputMemoryStream();
-        mainFile.writeContent(output);
-        return output.getBytes();
-      }();
-      writeFutures.add(
-        writeFile(
-          importedPath + mainFileExtension,
-          mainFileContents,
-          awaitWrite: awaitWrite,
-        ),
-      );
-
-      // now import assets
-      for (final file in archive.files) {
-        if (!file.isFile) continue;
-        if (file == mainFile) continue;
-
-        final extension = file.name.split('.').last;
-        final assetNumber = int.tryParse(extension);
-        if (assetNumber == null) continue;
-        if (assetNumber < 0) continue;
-
-        final assetBytes = () {
+        final mainFile = archive.files.cast<ArchiveFile?>().firstWhere(
+          (file) {
+            final lower = file!.name.toLowerCase();
+            return lower.endsWith('.sbn') || lower.endsWith('.sbn2');
+          },
+          orElse: () => null,
+        );
+        if (mainFile == null) {
+          log.severe('Failed to find main note in sba: $path');
+          return null;
+        }
+        final mainFileExtension = '.${mainFile.name.split('.').last}'
+            .toLowerCase();
+        importedPath = await suffixFilePathToMakeItUnique(
+          '${parentDir ?? '/'}$fileName',
+          intendedExtension: mainFileExtension,
+        );
+        final mainFileContents = () {
           final output = OutputMemoryStream();
-          file.writeContent(output);
+          mainFile.writeContent(output);
           return output.getBytes();
         }();
         writeFutures.add(
           writeFile(
-            '$importedPath$mainFileExtension.$assetNumber',
-            assetBytes,
+            importedPath + mainFileExtension,
+            mainFileContents,
             awaitWrite: awaitWrite,
           ),
         );
+
+        // now import assets
+        for (final file in archive.files) {
+          if (!file.isFile) continue;
+          if (file == mainFile) continue;
+
+          final extension = file.name.split('.').last;
+          final assetNumber = int.tryParse(extension);
+          if (assetNumber == null) continue;
+          if (assetNumber < 0) continue;
+
+          final assetBytes = () {
+            final output = OutputMemoryStream();
+            file.writeContent(output);
+            return output.getBytes();
+          }();
+          writeFutures.add(
+            writeFile(
+              '$importedPath$mainFileExtension.$assetNumber',
+              assetBytes,
+              awaitWrite: awaitWrite,
+            ),
+          );
+        }
+      } finally {
+        await inputStream.close();
       }
     } else {
       // import sbn or sbn2
@@ -1027,15 +1163,19 @@ class FileManager {
   }
 
   static Future _renameReferences(String fromPath, String toPath) async {
-    // rename file in recently accessed
+    // rename file in recently accessed (deduping any existing toPath)
     bool replaced = false;
-    for (int i = 0; i < stows.recentFiles.value.length; i++) {
-      if (stows.recentFiles.value[i] != fromPath) continue;
-      if (!replaced) {
-        stows.recentFiles.value[i] = toPath;
-        replaced = true;
-      } else {
+    for (int i = stows.recentFiles.value.length - 1; i >= 0; i--) {
+      final entry = stows.recentFiles.value[i];
+      if (entry == toPath) {
         stows.recentFiles.value.removeAt(i);
+      } else if (entry == fromPath) {
+        if (!replaced) {
+          stows.recentFiles.value[i] = toPath;
+          replaced = true;
+        } else {
+          stows.recentFiles.value.removeAt(i);
+        }
       }
     }
     stows.recentFiles.notifyListeners();
@@ -1043,10 +1183,7 @@ class FileManager {
 
   static Future _removeReferences(String filePath) async {
     // remove file from recently accessed
-    for (int i = 0; i < stows.recentFiles.value.length; i++) {
-      if (stows.recentFiles.value[i] != filePath) continue;
-      stows.recentFiles.value.removeAt(i);
-    }
+    stows.recentFiles.value.removeWhere((entry) => entry == filePath);
     stows.recentFiles.notifyListeners();
   }
 

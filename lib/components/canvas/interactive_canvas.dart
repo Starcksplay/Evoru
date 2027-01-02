@@ -753,6 +753,11 @@ class _InteractiveCanvasViewerState extends State<InteractiveCanvasViewer>
   // Handle an update to an ongoing gesture. All of pan, scale, and rotate are
   // handled with GestureDetector's scale gesture.
   void _onScaleUpdate(ScaleUpdateDetails details) {
+    if (isCurrentGestureADrawGesture) {
+      widget.onDrawUpdate?.call(details);
+      return;
+    }
+
     final double scale = _transformer.value.getMaxScaleOnAxis();
     _scaleAnimationFocalPoint = details.localFocalPoint;
     final Offset focalPointScene = _transformer.toScene(
@@ -768,7 +773,9 @@ class _InteractiveCanvasViewerState extends State<InteractiveCanvasViewer>
     } else {
       _gestureType ??= _getGestureType(details);
     }
-    if (!_gestureIsSupported(_gestureType) && !isCurrentGestureADrawGesture) {
+    final isTwoFingerPan =
+        _gestureType == _GestureType.pan && details.pointerCount >= 2;
+    if (!_gestureIsSupported(_gestureType) && !isTwoFingerPan) {
       return;
     }
 
@@ -1150,7 +1157,7 @@ class _InteractiveCanvasViewerState extends State<InteractiveCanvasViewer>
 /// Shared stylus/touch state used for palm rejection in the notebook
 /// editor. Backed by the same [PalmRejection] engine as the whiteboard.
 class StylusPalmGuard {
-  StylusPalmGuard._();
+  new _();
 
   static const int cooldownMs = PalmRejection.hardCooldownMs;
   static const int palmFirstWindowMs = PalmRejection.palmFirstWindowMs;
@@ -1238,6 +1245,12 @@ class StylusPalmGuard {
     _arrived();
   }
 
+  static void stylusMove() {
+    final now = _now;
+    _lastActivityMs = now;
+    _engine.stylusMovedAt(now);
+  }
+
   static void stylusUp([int? pointerId]) {
     final now = _now;
     if (pointerId != null) _activeStylusPointers.remove(pointerId);
@@ -1246,6 +1259,7 @@ class StylusPalmGuard {
   }
 
   static bool _wasHovering = false;
+  static bool get isHovering => _wasHovering;
   static void stylusHover(bool hovering) {
     final now = _now;
     _engine.stylusHoverAt(hovering, now);
@@ -1259,7 +1273,7 @@ class StylusPalmGuard {
 /// while keeping the default touch slop for finger pan/zoom gestures.
 /// Also rejects palm touches during stylus down/hover/cooldown.
 class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
-  _StylusAwareScaleGestureRecognizer({super.debugOwner}) {
+  new({super.debugOwner}) {
     StylusPalmGuard.addArrivalListener(_onStylusArrived);
   }
 
@@ -1278,12 +1292,15 @@ class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
     // Demote every qualifying touch, not just a lone one that has not
     // moved: a palm cluster (2+ contacts) or a palm that already drifted
     // past the deadzone used to keep panning/pinching while writing.
+    // Capture initial count before mutating _touchDownTimes so all contacts
+    // in a multi-touch palm cluster see the same acceptedTouchCount.
+    final initialTouchCount = _touchDownTimes.length;
     for (final id in _touchDownTimes.keys.toList()) {
       if (StylusPalmGuard.shouldDemoteTouch(
         touchDownMs: _touchDownTimes[id]!,
         movedPx: _touchMovedPx[id] ?? 0,
         palmScoreOfTouch: _touchPalmScores[id] ?? 0,
-        acceptedTouchCount: _touchDownTimes.length,
+        acceptedTouchCount: initialTouchCount,
       )) {
         _ignoredTouches.add(id);
         rejectGesture(id);
@@ -1308,7 +1325,6 @@ class _StylusAwareScaleGestureRecognizer extends ScaleGestureRecognizer {
         event,
         acceptedTouches: _touchDownPositions.values.toList(),
       )) {
-        _ignoredTouches.add(event.pointer);
         return;
       }
       if (_touchDownPositions.isNotEmpty) {

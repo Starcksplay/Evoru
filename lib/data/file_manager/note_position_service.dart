@@ -12,7 +12,7 @@ class NotePosition {
   final double scrollY;
   final int updatedAtMs;
 
-  const NotePosition({
+  const new({
     required this.pageIndex,
     required this.scrollY,
     required this.updatedAtMs,
@@ -24,7 +24,7 @@ class NotePosition {
     'updatedAtMs': updatedAtMs,
   };
 
-  factory NotePosition.fromJson(Map<String, dynamic> json) {
+  factory fromJson(Map<String, dynamic> json) {
     return NotePosition(
       pageIndex: (json['pageIndex'] as num?)?.toInt() ?? 0,
       scrollY: (json['scrollY'] as num?)?.toDouble() ?? 0.0,
@@ -36,15 +36,15 @@ class NotePosition {
 /// Lightweight per-notebook scroll & page position memory (`last_positions.json`).
 /// Capped at 100 most recently used notebooks and debounced to avoid disk churn.
 class NotePositionService {
-  NotePositionService._();
-  static final NotePositionService instance = NotePositionService._();
+  new _();
+  static final instance = NotePositionService._();
 
   static final _log = Logger('NotePositionService');
   static const _fileName = 'last_positions.json';
   static const _maxEntries = 100;
 
   final Map<String, NotePosition> _positions = {};
-  bool _loaded = false;
+  var _loaded = false;
   Timer? _saveDebounce;
 
   static String normalizeNotePath(String rawPath) {
@@ -63,9 +63,19 @@ class NotePositionService {
     return File(p.join(supportDir.path, _fileName));
   }
 
+  Future<void>? _loadFuture;
+  var _persistChain = Future<void>.value();
+
   Future<void> ensureLoaded() async {
     if (_loaded) return;
-    _loaded = true;
+    _loadFuture ??= _loadFromDisk().whenComplete(() {
+      _loaded = true;
+      _loadFuture = null;
+    });
+    await _loadFuture;
+  }
+
+  Future<void> _loadFromDisk() async {
     try {
       final file = await _getFile();
       if (!file.existsSync()) return;
@@ -73,8 +83,11 @@ class NotePositionService {
       if (raw is Map) {
         raw.forEach((key, value) {
           if (key is String && value is Map) {
-            _positions[normalizeNotePath(key)] = NotePosition.fromJson(
-              Map<String, dynamic>.from(value),
+            final normKey = normalizeNotePath(key);
+            // Keep any fresher in-memory entry recorded before load finished.
+            _positions.putIfAbsent(
+              normKey,
+              () => NotePosition.fromJson(Map<String, dynamic>.from(value)),
             );
           }
         });
@@ -174,17 +187,21 @@ class NotePositionService {
       ..addEntries(sorted.take(_maxEntries));
   }
 
-  Future<void> _persistToDisk() async {
-    try {
-      final file = await _getFile();
-      final tmp = File('${file.path}.tmp');
-      final encoded = jsonEncode({
-        for (final entry in _positions.entries) entry.key: entry.value.toJson(),
-      });
-      await tmp.writeAsString(encoded, flush: true);
-      await tmp.rename(file.path);
-    } catch (e) {
-      _log.warning('Failed to persist $_fileName: $e');
-    }
+  Future<void> _persistToDisk() {
+    return _persistChain = _persistChain.catchError((_) {}).then((_) async {
+      try {
+        await ensureLoaded();
+        _trimToLimit();
+        final file = await _getFile();
+        final tmp = File('${file.path}.tmp');
+        final encoded = jsonEncode({
+          for (final entry in _positions.entries) entry.key: entry.value.toJson(),
+        });
+        await tmp.writeAsString(encoded, flush: true);
+        await tmp.rename(file.path);
+      } catch (e) {
+        _log.warning('Failed to persist $_fileName: $e');
+      }
+    });
   }
 }

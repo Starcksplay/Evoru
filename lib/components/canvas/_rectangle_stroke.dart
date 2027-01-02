@@ -54,11 +54,11 @@ class RectangleStroke extends Stroke {
       page: page,
       toolId: .parsePenType(json['ty'], fallback: .shapePen),
       rotation: (json['rot'] as num?)?.toDouble() ?? 0,
-        rect: .fromLTWH(
-        json['rl'] ?? 0,
-        json['rt'] ?? 0,
-        json['rw'] ?? 0,
-        json['rh'] ?? 0,
+      rect: .fromLTWH(
+        (json['rl'] as num?)?.toDouble() ?? 0.0,
+        (json['rt'] as num?)?.toDouble() ?? 0.0,
+        (json['rw'] as num?)?.toDouble() ?? 0.0,
+        (json['rh'] as num?)?.toDouble() ?? 0.0,
       ),
     );
   }
@@ -158,7 +158,12 @@ class RectangleStroke extends Stroke {
 
   @override
   double get maxY {
-    return rect.bottom;
+    if (rotation == 0) return rect.bottom;
+    double best = double.negativeInfinity;
+    for (final c in _rotatedCorners()) {
+      if (c.dy > best) best = c.dy;
+    }
+    return best;
   }
 
   @override
@@ -190,7 +195,16 @@ class RectangleStroke extends Stroke {
 
   @override
   void resizeBounds(Rect oldBounds, Rect newBounds) {
-    rect = Rect.fromPoints(newBounds.topLeft, newBounds.bottomRight);
+    final sx = oldBounds.width.abs() < 1.0 ? 1.0 : newBounds.width / oldBounds.width;
+    final sy = oldBounds.height.abs() < 1.0 ? 1.0 : newBounds.height / oldBounds.height;
+    final relCenter = rect.center - oldBounds.topLeft;
+    final nextCenter = Offset(
+      newBounds.left + relCenter.dx * sx,
+      newBounds.top + relCenter.dy * sy,
+    );
+    final nextW = max(4.0, rect.width * sx.abs());
+    final nextH = max(4.0, rect.height * sy.abs());
+    rect = Rect.fromCenter(center: nextCenter, width: nextW, height: nextH);
     markPolygonNeedsUpdating();
   }
 

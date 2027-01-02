@@ -57,18 +57,18 @@ class EditorPage extends ChangeNotifier implements HasSize {
 
   final List<Stroke> strokes;
   final List<LaserStroke> laserStrokes;
-  final ValueNotifier<Offset?> eraserCursorPos = ValueNotifier<Offset?>(null);
+  final eraserCursorPos = ValueNotifier<Offset?>(null);
 
   /// Repaint signal for ONLY the live (in-progress) stroke layer.
   /// Separate from [redrawStrokes] so a stylus move never repaints
   /// committed ink, selection or shapes.
-  final ValueNotifier<int> liveStrokeRepaint = ValueNotifier<int>(0);
+  final liveStrokeRepaint = ValueNotifier<int>(0);
 
   void redrawLiveStroke() {
     liveStrokeRepaint.value++;
   }
-  double eraserCursorRadius = 10.0;
-  final EditableShapesController editableShapesController =
+  var eraserCursorRadius = 10.0;
+  final editableShapesController =
       EditableShapesController();
   final List<EditorImage> images;
   final QuillStruct quill;
@@ -97,10 +97,14 @@ class EditorPage extends ChangeNotifier implements HasSize {
       return size.height;
     }
 
-    /// The maximum y value of any stroke, image, or text.
+    /// The maximum y value of any stroke, shape, image, or text.
     double maxY = 0;
     for (final stroke in strokes) {
       maxY = max(maxY, stroke.maxY);
+    }
+    for (final shape in editableShapesController.shapes) {
+      final b = shape.bounds.bottom;
+      if (b.isFinite) maxY = max(maxY, b);
     }
     for (final image in images) {
       maxY = max(maxY, image.dstRect.bottom);
@@ -156,7 +160,10 @@ class EditorPage extends ChangeNotifier implements HasSize {
     required String sbnPath,
     required AssetCache assetCache,
   }) {
-    final size = Size(json['w'] ?? defaultWidth, json['h'] ?? defaultHeight);
+    final size = Size(
+      (json['w'] as num?)?.toDouble() ?? defaultWidth,
+      (json['h'] as num?)?.toDouble() ?? defaultHeight,
+    );
     final page = EditorPage(
       size: size,
       strokes: parseStrokesJson(
@@ -268,7 +275,8 @@ class EditorPage extends ChangeNotifier implements HasSize {
       images
           ?.cast<Map<String, dynamic>>()
           .map((Map<String, dynamic> image) {
-            if (onlyFirstPage && image['i'] > 0) return null;
+            final pageIdx = (image['i'] as num?)?.toInt() ?? 0;
+            if (onlyFirstPage && pageIdx > 0) return null;
             return parseImageJson(
               image,
               inlineAssets: inlineAssets,
@@ -386,6 +394,10 @@ class EditorPage extends ChangeNotifier implements HasSize {
       strokes: rasterizeAllStrokes
           ? strokes
           : strokes.where(EditorExporter.shouldRasterizeStroke).toList(),
+      // When rasterizeAllStrokes is false (PDF background rasterization),
+      // editable shapes are drawn as crisp vectors in foregroundPainter,
+      // so omit them from the raster clone to avoid double-drawing.
+      editableShapes: rasterizeAllStrokes ? null : const [],
       quill: quill.cloneForScreenshot(),
     );
   }

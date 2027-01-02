@@ -71,7 +71,7 @@ class Select extends Tool {
   /// bounds, so the blue circles floated inside the dashed box and
   /// the ↻ circle (26/scale from the content edge) landed right on
   /// the dashed line (24/scale from the content edge).
-  static const double selectionBoxPadding = 24.0;
+  static const selectionBoxPadding = 24.0;
 
   /// The one selection box: axis-aligned content bounds inflated by
   /// [selectionBoxPadding] screen px at [scale]. Empty selections
@@ -163,7 +163,7 @@ class Select extends Tool {
       ..strokeCap = StrokeCap.round;
     final arcRect = Rect.fromCircle(center: pos, radius: r * 0.55);
     canvas.drawArc(arcRect, -math.pi * 0.35, math.pi * 1.45, false, arcPaint);
-    final tipAngle = -math.pi * 0.35 + math.pi * 1.45;
+    const tipAngle = -math.pi * 0.35 + math.pi * 1.45;
     final tip = pos +
         Offset(math.cos(tipAngle), math.sin(tipAngle)) * (r * 0.55);
     final tangent = Offset(-math.sin(tipAngle), math.cos(tipAngle));
@@ -213,6 +213,8 @@ class Select extends Tool {
     doneSelecting = false;
     isResizeMode = false;
     isRotatingSelection = false;
+    _rectDragStart = null;
+    _rectDragCurrent = null;
     _dragPoints.clear();
     selectResult = SelectResult(
       pageIndex: -1,
@@ -305,16 +307,20 @@ class Select extends Tool {
       return ((pt - s.center).distance - s.radius).abs();
     } else if (s is RectangleStroke) {
       final r = s.rect;
-      final dTop = distanceToSegment(pt, r.topLeft, r.topRight);
-      final dRight = distanceToSegment(pt, r.topRight, r.bottomRight);
-      final dBottom = distanceToSegment(pt, r.bottomLeft, r.bottomRight);
-      final dLeft = distanceToSegment(pt, r.topLeft, r.bottomLeft);
-      var best = dTop;
-      if (dRight < best) best = dRight;
-      if (dBottom < best) best = dBottom;
-      if (dLeft < best) best = dLeft;
+      final rawCorners = [r.topLeft, r.topRight, r.bottomRight, r.bottomLeft];
+      final corners = s.rotation == 0
+          ? rawCorners
+          : [
+              for (final c in rawCorners)
+                rotatePoint(c, r.center, s.rotation),
+            ];
+      double best = double.infinity;
+      for (int i = 0; i < 4; i++) {
+        final d = distanceToSegment(pt, corners[i], corners[(i + 1) % 4]);
+        if (d < best) best = d;
+      }
       return best;
-    } else if (s.isStraightLineShape) {
+    } else if (s.isStraightLineShape && s.points.isNotEmpty) {
       return distanceToSegment(
         pt,
         Offset(s.points.first.x, s.points.first.y),
@@ -427,6 +433,7 @@ class Select extends Tool {
     }
     doneSelecting = true;
     isResizeMode = false;
+    isRotatingSelection = false;
     final box = computeStrokesBounds([best]).inflate(selectionBoxPadding);
     selectResult = SelectResult(
       pageIndex: pageIndex,
@@ -439,26 +446,8 @@ class Select extends Tool {
     return true;
   }
 
-  /// Structural/large stroke threshold (px) for Pass 2 anti-drag guard.
-  static const double _structuralMaxExtent = 160.0;
-  static const int _maxExpansionHops = 2;
-  static const double _fractionMaxHorizontalWidth = 180.0;
-  static const double _fractionMaxDiagonalLength = 120.0;
-  static const double _fractionNeighborTolerance = 8.0;
-  static const double _fractionBetweenMargin = 28.0;
-  static const double _fractionDirectVerticalDist = 14.0;
-
-  /// Adds any [strokes], [images], and editable shapes that intersect or
-  /// have at least one point inside the lasso selection polygon.
-  ///
-  /// Uses two passes:
-  /// - Pass 1 (Direct selection, NO restrictions): every stroke with a point
-  ///   inside the lasso polygon or a segment crossing the lasso border enters
-  ///   the selection, including long lines (>160 px), table borders, and shapePen.
-  /// - Pass 2 (Local expansion, up to 2 transitive hops): pulls in touching or
-  ///   near-touching writing strokes (e.g. both parts of "T", "H", "A", "+")
-  ///   while ignoring shapePen and large structural strokes (>160 px), plus a
-  ///   targeted exception for isolated short fraction bars ("1/2" vertical or "/").
+  /// Adds any [strokes], [images], and editable shapes that fall inside the
+  /// lasso or rectangle selection.
   void onDragEnd(
     List<Stroke> strokes,
     List<EditorImage> images, [
@@ -476,7 +465,8 @@ class Select extends Tool {
         }
       }
       for (final image in images) {
-        if (boundsTouchOrOverlap(image.dstRect, rect)) {
+        final imageBounds = _imageAxisBounds(image);
+        if (boundsTouchOrOverlap(imageBounds, rect)) {
           selectResult.images.add(image);
         }
       }
@@ -492,7 +482,7 @@ class Select extends Tool {
               EditableLine line => [line.start, line.end],
               _ => shape.handles,
             };
-            if (anchors.every(rect.contains)) {
+            if (anchors.isNotEmpty && anchors.every(rect.contains)) {
               selectResult.shapes.add(shape);
             }
           } else if (boundsTouchOrOverlap(shape.bounds, rect)) {
@@ -519,16 +509,9 @@ class Select extends Tool {
 
     final lassoBounds = selectResult.path.getBounds();
     final lassoPolygon = List<Offset>.unmodifiable(_dragPoints);
-
-    // Precompute fast bounds once per stroke for O(1) pre-filtering.
-    final strokeBounds = List<Rect>.generate(
-      strokes.length,
-      (i) => _strokeBounds(strokes[i]),
-      growable: false,
-    );
     final selectedIndices = <int>{};
 
-    // Pass 1 — Direct selection (NO restrictions)
+    // Direct selection
     for (int i = 0; i < strokes.length; i++) {
       final stroke = strokes[i];
       if (strokeIntersectsLasso(
@@ -544,7 +527,7 @@ class Select extends Tool {
     for (int i = 0; i < images.length; i++) {
       final image = images[i];
       if (rectIntersectsLasso(
-        image.dstRect,
+        _imageAxisBounds(image),
         selectResult.path,
         lassoPolygon,
         lassoBounds,
@@ -580,274 +563,17 @@ class Select extends Tool {
     }
   }
 
-  static bool _isLargeStroke(Rect bounds) {
-    return bounds.width > _structuralMaxExtent ||
-        bounds.height > _structuralMaxExtent;
-  }
-
-  static bool _isStructuralOrShape(Stroke stroke, Rect bounds) {
-    if (stroke.toolId == ToolId.shapePen) return true;
-    if (stroke is CircleStroke || stroke is RectangleStroke) return true;
-    return _isLargeStroke(bounds);
-  }
-
-  static _FractionBarKind _classifyFractionBarCandidate(
-    Stroke stroke,
-    Rect bounds,
-  ) {
-    if (stroke is CircleStroke || stroke is RectangleStroke) {
-      return _FractionBarKind.none;
+  static Rect _imageAxisBounds(EditorImage image) {
+    final r = image.dstRect;
+    if (image.rotation == 0) return r;
+    Rect? rotated;
+    for (final corner in [r.topLeft, r.topRight, r.bottomRight, r.bottomLeft]) {
+      final p = rotatePoint(corner, r.center, image.rotation);
+      final pointRect = Rect.fromPoints(p, p);
+      rotated =
+          rotated == null ? pointRect : rotated.expandToInclude(pointRect);
     }
-    final pts = stroke.rawCenterPoints;
-    if (pts.length < 2) return _FractionBarKind.none;
-
-    double minX = double.infinity, minY = double.infinity;
-    double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
-    for (final p in pts) {
-      if (p.dx < minX) minX = p.dx;
-      if (p.dy < minY) minY = p.dy;
-      if (p.dx > maxX) maxX = p.dx;
-      if (p.dy > maxY) maxY = p.dy;
-    }
-    final w = maxX - minX;
-    final h = maxY - minY;
-
-    // 1. Short horizontal / nearly-horizontal bar
-    if (w >= 8.0 &&
-        w <= _fractionMaxHorizontalWidth &&
-        h <= math.max(14.0, w * 0.25)) {
-      return _FractionBarKind.horizontal;
-    }
-
-    // 2. Short diagonal "/" bar (length <= 120 px)
-    final diagLen = math.sqrt(w * w + h * h);
-    if (diagLen >= 8.0 &&
-        diagLen <= _fractionMaxDiagonalLength &&
-        w >= 4.0 &&
-        h >= 4.0) {
-      final a = pts.first;
-      final b = pts.last;
-      final chord = (b - a).distance;
-      if (chord >= 8.0 && chord <= _fractionMaxDiagonalLength) {
-        final maxDev = math.max(10.0, chord * 0.22);
-        bool roughlyStraight = true;
-        for (int i = 1; i < pts.length - 1; i++) {
-          if (distanceToSegment(pts[i], a, b) > maxDev) {
-            roughlyStraight = false;
-            break;
-          }
-        }
-        if (roughlyStraight) {
-          return _FractionBarKind.diagonal;
-        }
-      }
-    }
-
-    return _FractionBarKind.none;
-  }
-
-  static bool _touchesStructuralOrShape(
-    int candidateIdx,
-    List<Stroke> strokes,
-    List<Rect> strokeBounds,
-    double tolerance,
-  ) {
-    final candidate = strokes[candidateIdx];
-    final inflated = strokeBounds[candidateIdx].inflate(tolerance);
-    for (int i = 0; i < strokes.length; i++) {
-      if (i == candidateIdx) continue;
-      final other = strokes[i];
-      final otherBounds = strokeBounds[i];
-      if (other.toolId != ToolId.shapePen &&
-          other is! CircleStroke &&
-          other is! RectangleStroke &&
-          !_isLargeStroke(otherBounds)) {
-        continue;
-      }
-      if (!boundsTouchOrOverlap(inflated, otherBounds)) continue;
-      if (_strokeToStrokeDistance(candidate, other) <= tolerance) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  static bool _shouldIncludeFractionBar(
-    Stroke bar,
-    Rect barBounds,
-    _FractionBarKind kind,
-    List<int> writingSelected,
-    List<Stroke> strokes,
-    List<Rect> strokeBounds,
-  ) {
-    if (kind == _FractionBarKind.horizontal) {
-      bool hasAbove = false;
-      bool hasBelow = false;
-      final barCenterY = barBounds.center.dy;
-      final searchBounds = Rect.fromLTRB(
-        barBounds.left,
-        barBounds.top - _fractionBetweenMargin,
-        barBounds.right,
-        barBounds.bottom + _fractionBetweenMargin,
-      );
-
-      for (final idx in writingSelected) {
-        final sb = strokeBounds[idx];
-        if (!boundsTouchOrOverlap(searchBounds, sb)) continue;
-        // Horizontal overlap check
-        if (sb.right < barBounds.left || sb.left > barBounds.right) continue;
-
-        final vGap = _verticalGap(barBounds, sb);
-        // Direct proximity rule (<= 14 px vertical distance with horizontal overlap)
-        if (vGap <= _fractionDirectVerticalDist) {
-          return true;
-        }
-        // "In-between" rule (up to ~28 px above and below)
-        if (vGap <= _fractionBetweenMargin) {
-          if (sb.center.dy < barCenterY) {
-            hasAbove = true;
-          } else if (sb.center.dy > barCenterY) {
-            hasBelow = true;
-          }
-          if (hasAbove && hasBelow) return true;
-        }
-      }
-      return false;
-    }
-
-    // Diagonal "/" bar
-    bool hasLeft = false;
-    bool hasRight = false;
-    final barCenterX = barBounds.center.dx;
-    final expanded = barBounds.inflate(_fractionBetweenMargin);
-
-    for (final idx in writingSelected) {
-      final sel = strokes[idx];
-      final sb = strokeBounds[idx];
-      if (!boundsTouchOrOverlap(expanded, sb)) continue;
-
-      final directThreshold =
-          math.max(bar.options.size, sel.options.size) * 0.9 + 6.0;
-      if (boundsTouchOrOverlap(barBounds.inflate(directThreshold), sb) &&
-          _strokeToStrokeDistance(bar, sel) <= directThreshold) {
-        return true;
-      }
-
-      // "In-between" rule on both sides of diagonal "/"
-      final vGap = _verticalGap(barBounds, sb);
-      final hGap = _horizontalGap(barBounds, sb);
-      if (vGap <= _fractionBetweenMargin && hGap <= _fractionBetweenMargin) {
-        if (sb.center.dx < barCenterX) {
-          hasLeft = true;
-        } else if (sb.center.dx > barCenterX) {
-          hasRight = true;
-        }
-        if (hasLeft && hasRight) return true;
-      }
-    }
-    return false;
-  }
-
-  static double _verticalGap(Rect a, Rect b) {
-    if (b.bottom < a.top) return a.top - b.bottom;
-    if (b.top > a.bottom) return b.top - a.bottom;
-    return 0.0;
-  }
-
-  static double _horizontalGap(Rect a, Rect b) {
-    if (b.right < a.left) return a.left - b.right;
-    if (b.left > a.right) return b.left - a.right;
-    return 0.0;
-  }
-
-  static List<Offset> _strokePolyline(Stroke s) {
-    if (s is CircleStroke || s is RectangleStroke) {
-      return s.lowQualityPolygon;
-    }
-    final raw = s.rawCenterPoints;
-    if (raw.isNotEmpty) return raw;
-    return s.lowQualityPolygon;
-  }
-
-  static double _segmentToSegmentDistance(
-    Offset a1,
-    Offset a2,
-    Offset b1,
-    Offset b2,
-  ) {
-    if (segmentsIntersect(a1, a2, b1, b2)) return 0.0;
-    final d1 = distanceToSegment(a1, b1, b2);
-    final d2 = distanceToSegment(a2, b1, b2);
-    final d3 = distanceToSegment(b1, a1, a2);
-    final d4 = distanceToSegment(b2, a1, a2);
-    return math.min(math.min(d1, d2), math.min(d3, d4));
-  }
-
-  static double _strokeToStrokeDistance(Stroke a, Stroke b) {
-    final polyA = _strokePolyline(a);
-    final polyB = _strokePolyline(b);
-    if (polyA.isEmpty || polyB.isEmpty) return double.infinity;
-
-    final closedA = a is CircleStroke || a is RectangleStroke;
-    final closedB = b is CircleStroke || b is RectangleStroke;
-
-    if (polyA.length == 1 && polyB.length == 1) {
-      return double.infinity;
-    }
-    if (polyA.length == 1) {
-      final p = polyA.first;
-      double best = double.infinity;
-      final segB = closedB ? polyB.length : polyB.length - 1;
-      for (int j = 0; j < segB; j++) {
-        final d = distanceToSegment(p, polyB[j], polyB[(j + 1) % polyB.length]);
-        if (d < best) best = d;
-      }
-      return best;
-    }
-    if (polyB.length == 1) {
-      final p = polyB.first;
-      double best = double.infinity;
-      final segA = closedA ? polyA.length : polyA.length - 1;
-      for (int i = 0; i < segA; i++) {
-        final d = distanceToSegment(p, polyA[i], polyA[(i + 1) % polyA.length]);
-        if (d < best) best = d;
-      }
-      return best;
-    }
-
-    double best = double.infinity;
-    final segA = closedA ? polyA.length : polyA.length - 1;
-    final segB = closedB ? polyB.length : polyB.length - 1;
-
-    for (int i = 0; i < segA; i++) {
-      final a1 = polyA[i];
-      final a2 = polyA[(i + 1) % polyA.length];
-      final aMinX = math.min(a1.dx, a2.dx);
-      final aMaxX = math.max(a1.dx, a2.dx);
-      final aMinY = math.min(a1.dy, a2.dy);
-      final aMaxY = math.max(a1.dy, a2.dy);
-
-      for (int j = 0; j < segB; j++) {
-        final b1 = polyB[j];
-        final b2 = polyB[(j + 1) % polyB.length];
-        if (best.isFinite) {
-          final bMinX = math.min(b1.dx, b2.dx);
-          final bMaxX = math.max(b1.dx, b2.dx);
-          final bMinY = math.min(b1.dy, b2.dy);
-          final bMaxY = math.max(b1.dy, b2.dy);
-          if (aMaxX + best < bMinX ||
-              bMaxX + best < aMinX ||
-              aMaxY + best < bMinY ||
-              bMaxY + best < aMinY) {
-            continue;
-          }
-        }
-        final d = _segmentToSegmentDistance(a1, a2, b1, b2);
-        if (d == 0.0) return 0.0;
-        if (d < best) best = d;
-      }
-    }
-    return best;
+    return rotated ?? r;
   }
 
   /// Inclusive bounding-box overlap test (handles zero-width/height lines).
@@ -1007,6 +733,7 @@ class Select extends Tool {
   }
 
   static double polygonPercentInside(Path selection, List<Offset> polygon) {
+    if (polygon.isEmpty) return 0.0;
     int pointsInside = 0;
     for (final point in polygon) {
       if (selection.contains(point)) {
@@ -1016,8 +743,6 @@ class Select extends Tool {
     return pointsInside / polygon.length;
   }
 }
-
-enum _FractionBarKind { none, horizontal, diagonal }
 
 class SelectResult {
   int pageIndex;

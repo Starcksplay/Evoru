@@ -38,7 +38,7 @@ class CanvasBackgroundPreview extends StatelessWidget {
     final colorScheme = ColorScheme.of(context);
     final previewSize = Size(
       fixedWidth,
-      pageSize.height / pageSize.width * fixedWidth,
+      pageSize.width > 0 ? pageSize.height / pageSize.width * fixedWidth : fixedWidth,
     );
 
     final invertColorScheme =

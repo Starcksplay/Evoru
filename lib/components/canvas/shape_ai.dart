@@ -8,25 +8,25 @@ class ShapePrediction {
   final ShapeKind kind;
   final double confidence;
   final List<double> probs;
-  const ShapePrediction(this.kind, this.confidence, this.probs);
+  const new(this.kind, this.confidence, this.probs);
 }
 
 /// Micro-IA MLP (14 -> 24 -> 16 -> 6) en Dart puro (<0.1 ms, 0 MB RAM extra).
 /// Generada automáticamente por train_shape_ai.py.
 class ShapeAI {
-  static const int _nPts = 48;
+  static const _nPts = 48;
 
-  static final Float32List _mean = Float32List.fromList([
+  static final _mean = Float32List.fromList([
     0.340685, 0.473138, 0.476348, 0.461276, 0.678619, 0.437533, 0.215406, 0.240984,
     0.673248, 0.318858, 0.638884, 0.422224, 0.874620, 0.677040,
   ]);
 
-  static final Float32List _std = Float32List.fromList([
+  static final _std = Float32List.fromList([
     0.354419, 0.415942, 0.133387, 0.285073, 0.252987, 0.312005, 0.124047, 0.122562,
     0.283967, 0.261585, 0.248035, 0.324274, 0.157941, 0.422514,
   ]);
 
-  static final Float32List _w1 = Float32List.fromList([
+  static final _w1 = Float32List.fromList([
     -0.075734, -0.085521, 0.290388, -0.041352, 0.035434, 0.638879, -1.328221, -0.269886,
     0.217151, 0.329605, 0.193503, 0.055972, -0.021390, -0.053270, 0.310271, -0.312310,
     -0.090971, -0.629158, -0.016935, -0.084245, 0.260301, 0.324053, -0.444275, -0.390016,
@@ -71,13 +71,13 @@ class ShapeAI {
     0.070450, 0.232662, 0.719329, 0.235138, -0.634897, -0.102728, 0.270798, -0.188020,
   ]);
 
-  static final Float32List _b1 = Float32List.fromList([
+  static final _b1 = Float32List.fromList([
     -0.824350, -0.720349, 0.100748, 0.800209, -0.558228, 0.897482, 0.189396, 0.324186,
     0.025909, -0.868075, 0.465787, 0.312164, -0.597028, -0.513448, 0.160901, 0.305434,
     0.900417, -0.684341, -0.519346, 0.401329, 0.429638, -0.196127, -0.362110, 0.089852,
   ]);
 
-  static final Float32List _w2 = Float32List.fromList([
+  static final _w2 = Float32List.fromList([
     0.679604, -0.031777, 0.046779, -0.194587, 0.377865, 0.175459, -0.152254, 0.014849,
     0.131009, 0.887169, 0.025876, -0.147588, 0.532803, 0.003230, 0.040057, -0.051576,
     0.376133, -0.020871, 0.224867, 0.077151, -0.105374, -0.095278, 0.256623, -0.050994,
@@ -128,12 +128,12 @@ class ShapeAI {
     -0.053457, -0.163860, -0.508745, -0.022574, -0.173786, 0.002246, 0.344244, -0.038554,
   ]);
 
-  static final Float32List _b2 = Float32List.fromList([
+  static final _b2 = Float32List.fromList([
     -0.648170, 0.632631, -0.367715, 0.803445, 0.263924, 0.540516, 0.355548, 0.153772,
     1.220285, -0.165102, 0.147892, -0.549069, -0.204243, 0.440920, 0.766292, 0.481361,
   ]);
 
-  static final Float32List _w3 = Float32List.fromList([
+  static final _w3 = Float32List.fromList([
     -0.281376, 0.806530, -0.442722, 0.823210, 0.631731, 0.813414, -0.621147, -0.261334,
     1.005352, -0.768239, -0.423599, -0.404834, 0.028530, -0.144595, -0.139922, -0.321624,
     -0.034291, -0.280248, 0.496682, -0.575696, 0.066413, 0.053981, 0.544586, 0.190966,
@@ -148,7 +148,7 @@ class ShapeAI {
     -0.116047, -0.321530, 0.337990, -0.199989, -0.197190, -0.492172, 1.032876, -0.334132,
   ]);
 
-  static final Float32List _b3 = Float32List.fromList([
+  static final _b3 = Float32List.fromList([
     0.216786, -0.460557, 0.041745, -0.105193, -0.002514, 0.436473,
   ]);
 

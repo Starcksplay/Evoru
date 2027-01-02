@@ -57,6 +57,7 @@ class _OnyxSdkPenAreaState extends State<OnyxSdkPenArea>
     if (_isOnyxDevice != null) return _isOnyxDevice!;
 
     _findIsOnyxDevice().then((isOnyxDevice) {
+      if (!mounted) return;
       if (isOnyxDevice != _isOnyxDevice) {
         setState(() {
           _isOnyxDevice = isOnyxDevice;
@@ -88,7 +89,9 @@ class _OnyxSdkPenAreaState extends State<OnyxSdkPenArea>
     creationParams['strokeStyle'] = widget.strokeStyle.value;
     creationParams['strokeColor'] = widget.strokeColor.toARGB32();
     creationParams['strokeWidth'] = widget.strokeWidth;
-    channel.invokeMethod('updateStroke', creationParams).catchError((e) {});
+    if (isOnyxDevice) {
+      channel.invokeMethod('updateStroke', creationParams).catchError((e) {});
+    }
   }
 
   @override
@@ -98,7 +101,14 @@ class _OnyxSdkPenAreaState extends State<OnyxSdkPenArea>
   }
 
   @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) async {
+    if (!isOnyxDevice) return;
     switch (state) {
       case AppLifecycleState.resumed:
         channel.invokeMethod('setDraw', true).catchError((e) {});

@@ -111,7 +111,7 @@ class Stroke {
   /// True while the stylus/finger is still down on this stroke (prevents
   /// `getPolygon` from mutating `options.simulatePressure` or `optimisePoints()`
   /// mid-drag while still rendering with `isComplete: true`).
-  bool isActivelyDrawing = false;
+  var isActivelyDrawing = false;
 
   /// Zoom (screen px per page unit) at which this stroke was drawn.
   /// Detail thresholds below are in page units; at 400-800% zoom the
@@ -119,7 +119,7 @@ class Stroke {
   /// so they scale down with zoom instead of cutting corners on pen-up
   /// (live stroke would differ from the final one). Strokes loaded from
   /// disk keep 1.0: their stored detail is already final.
-  double drawnCoordinateScale = 1.0;
+  var drawnCoordinateScale = 1.0;
 
   double get _detailScale => drawnCoordinateScale.clamp(1.0, 8.0);
 
@@ -637,7 +637,10 @@ class Stroke {
         );
     }
 
-    final offset = Offset(json['ox'] ?? 0, json['oy'] ?? 0);
+    final offset = Offset(
+      (json['ox'] as num?)?.toDouble() ?? 0.0,
+      (json['oy'] as num?)?.toDouble() ?? 0.0,
+    );
     final pointsJson = json['p'] as List<dynamic>;
     final Iterable<PointVector> points;
     if (fileVersion >= 13) {
@@ -762,8 +765,11 @@ class Stroke {
 
     final minDistance = options.size * thresholdMultiplier / _detailScale;
 
-    // Remove points with null pressure because they were duplicates
-    points.removeWhere((point) => point.pressure == null);
+    // Remove points with null pressure only when other points carry real/simulated
+    // pressure; never wipe pressureless strokes where every point has null pressure.
+    if (pressureEnabled && points.any((point) => point.pressure != null)) {
+      points.removeWhere((point) => point.pressure == null);
+    }
 
     for (int i = 1; i < points.length - 1; i++) {
       final point = points[i];
@@ -812,18 +818,7 @@ class Stroke {
       options.simulatePressure = false;
     }
 
-    // Check if hardware pressure actually varies; if the stylus/finger reports
-    // constant or narrow pressure (< 0.08 spread) while pressure thinning is enabled,
-    // fall back to velocity-based simulated pressure so the Pressure slider is visibly responsive.
-    var effectiveSimulatePressure = options.simulatePressure;
-    // Velocity-simulated pressure fallback removed: it caused snake/worm widths.
-    if (false && pressureEnabled && options.thinning > 0.01 && !effectiveSimulatePressure && points.length >= 4) {
-      final stats = _stats;
-      if (!stats.minPressure.isFinite ||
-          (stats.maxPressure - stats.minPressure) < 0.08) {
-        effectiveSimulatePressure = true;
-      }
-    }
+    final effectiveSimulatePressure = options.simulatePressure;
 
     // Dynamically cap customTaper to 30% of stroke arc length so short accents/dots
     // never vanish even when Taper is set to 100% (42px).
@@ -866,8 +861,24 @@ class Stroke {
       effectiveOptions = effectiveOptions.copyWith(thinning: 0.35);
     }
 
+    // When remembering simulated pressure, perfect_freehand writes pressures
+    // in-place into the passed list. Dedupe trailing points in-place on `points`
+    // so simulated pressures land directly on `this.points` instead of a temp copy.
+    final List<PointVector> inputPoints;
+    if (rememberSimulatedPressure) {
+      final minSq = 0.04 / (_detailScale * _detailScale);
+      while (points.length > 2 &&
+          points[points.length - 1].distanceSquaredTo(points[points.length - 2]) <
+              minSq) {
+        points.removeAt(points.length - 2);
+      }
+      inputPoints = points;
+    } else {
+      inputPoints = _dedupeTrailing(skipPoints(points, quality.N));
+    }
+
     final polygon = getStroke(
-      _dedupeTrailing(skipPoints(points, quality.N)),
+      inputPoints,
       options: quality.isLowQuality
           ? effectiveOptions.copyWith(
               simulatePressure: false,
@@ -972,7 +983,7 @@ class Stroke {
   /// Minimum chord length in page units for automatic line straightening so
   /// normal handwriting strokes (`l`, `1`, `t`, `I`, `/`, `-`, etc.) are never
   /// straightened on pen-up even when `autoStraightenLines` is enabled.
-  static const double minAutoStraightenLength = 120.0;
+  static const minAutoStraightenLength = 120.0;
 
   /// Pure geometric straightness check shared by [isStraightLine] and unit tests.
   /// Requires a genuinely long (`>= minLengthPx`), virtually straight stroke

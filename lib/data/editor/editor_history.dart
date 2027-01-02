@@ -31,6 +31,11 @@ class EditorHistory {
   /// reject strokes (i.e. accidental strokes when zooming).
   var _isRedoPossible = false;
 
+  /// True if redo was possible right before the most recent single-stroke
+  /// [HistoricAdd] (so [removeAccidentalStroke] can restore redo without
+  /// resurrecting a stale dead branch after real edits).
+  var _redoPreservedForAccidentalStroke = false;
+
   /// Removes an element from the [_past] stack,
   /// adds it to the [_future] stack, and returns it.
   ///
@@ -40,6 +45,8 @@ class EditorHistory {
     if (_past.isEmpty) throw Exception('Nothing to undo');
     final item = _past.removeLast();
     _future.add(item);
+    if (_future.length > maxHistoryLength) _future.removeAt(0);
+    _redoPreservedForAccidentalStroke = false;
     return item;
   }
 
@@ -52,6 +59,7 @@ class EditorHistory {
     if (_future.isEmpty) throw Exception('Nothing to redo');
     final item = _future.removeLast();
     _past.add(item);
+    _redoPreservedForAccidentalStroke = false;
     return item;
   }
 
@@ -82,6 +90,19 @@ class EditorHistory {
       'HistoricQuillReverseChange is just a hack to make undoing quill changes easier. It should just be recorded as a quill change.',
     );
 
+    final isSingleStrokeAdd =
+        item is HistoricAdd &&
+        item.strokes.length == 1 &&
+        item.images.isEmpty &&
+        item.shapes.isEmpty;
+    if (_isRedoPossible && isSingleStrokeAdd) {
+      // Keep _future only for one immediate accidental-stroke rejection.
+      _redoPreservedForAccidentalStroke = true;
+    } else {
+      _future.clear();
+      _redoPreservedForAccidentalStroke = false;
+    }
+
     _past.add(item);
     if (_past.length > maxHistoryLength) _past.removeAt(0);
     _isRedoPossible = false;
@@ -91,11 +112,18 @@ class EditorHistory {
   /// written during an async save).
   Historic? get lastChange => _past.lastOrNull;
 
+  static const _unspecifiedSavedSnapshot = Object();
+
   /// Marks the last change as saved to disk.
-  /// When [item] is provided, marks that exact snapshot as saved so a newer
-  /// edit arriving during an async disk write is never falsely marked saved.
-  void markLastChangeAsSaved([Historic? item]) {
-    _lastSaved = item ?? _past.lastOrNull;
+  /// When [item] is provided (including explicit `null` when saving an empty
+  /// history state), marks that exact snapshot as saved so a newer edit
+  /// arriving during an async disk write is never falsely marked saved.
+  void markLastChangeAsSaved([Object? item = _unspecifiedSavedSnapshot]) {
+    if (identical(item, _unspecifiedSavedSnapshot)) {
+      _lastSaved = _past.lastOrNull;
+    } else {
+      _lastSaved = item as Historic?;
+    }
   }
 
   /// Whether the current state is saved to disk.
@@ -110,20 +138,18 @@ class EditorHistory {
   /// Removes the last history item due to a rejected stroke.
   /// This does essentially the opposite of [recordChange].
   Historic? removeAccidentalStroke() {
-    _isRedoPossible = true;
     if (_past.isEmpty) return null;
-    assert(
-      _past.last is HistoricAdd,
-      'No accidental stroke, found ${_past.last}',
-    );
-    assert(
-      (_past.last as HistoricAdd).strokes.length == 1,
-      'Accidental strokes should be single-stroke',
-    );
-    assert(
-      (_past.last as HistoricAdd).images.isEmpty,
-      'Accidental strokes should not contain images',
-    );
+    final last = _past.last;
+    if (last is! HistoricAdd ||
+        last.strokes.length != 1 ||
+        last.images.isNotEmpty ||
+        last.shapes.isNotEmpty) {
+      return null;
+    }
+    if (_redoPreservedForAccidentalStroke) {
+      _isRedoPossible = true;
+      _redoPreservedForAccidentalStroke = false;
+    }
     return _past.removeLast();
   }
 

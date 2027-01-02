@@ -27,7 +27,9 @@ class const _FileTreeDir({required final String? path}) extends HookWidget {
     );
     final refreshFuture = useMemoized(() async {
       final children = await FileManager.getChildrenOfDirectory(path ?? '/');
-      if (children != null) areChildrenVisible.value |= children.onlyOneChild();
+      if (children != null && context.mounted) {
+        areChildrenVisible.value |= children.onlyOneChild();
+      }
       return children;
     }, [streamSnapshot.data]);
     final children = useFuture(refreshFuture, preserveState: true).data;

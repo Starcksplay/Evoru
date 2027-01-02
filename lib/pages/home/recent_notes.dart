@@ -39,8 +39,11 @@ class _RecentPageState extends State<RecentPage> {
   ///
   /// See https://github.com/saber-notes/saber/issues/996
   /// and https://github.com/saber-notes/saber/pull/977.
-  void moveIncorrectlyImportedFiles() async {
-    for (final filePath in stows.recentFiles.value) {
+  Future<void> moveIncorrectlyImportedFiles() async {
+    if (!stows.recentFiles.loaded) {
+      await stows.recentFiles.waitUntilRead();
+    }
+    for (final filePath in List<String>.of(stows.recentFiles.value)) {
       if (filePath.startsWith('/')) continue;
 
       final String newFilePath;
@@ -76,6 +79,7 @@ class _RecentPageState extends State<RecentPage> {
   @override
   void dispose() {
     selectedFiles.removeListener(_setState);
+    selectedFiles.dispose();
     fileWriteSubscription?.cancel();
     super.dispose();
   }

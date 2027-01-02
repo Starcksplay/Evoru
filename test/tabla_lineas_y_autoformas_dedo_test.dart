@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saber/components/canvas/editable_shapes.dart';
 import 'package:saber/components/canvas/shape_recognizer.dart';

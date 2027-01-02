@@ -10,7 +10,7 @@ import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 
 class Whiteboard extends StatefulWidget {
-  const Whiteboard({super.key});
+  const new({super.key});
 
   static const filePath = '/_whiteboard';
 
@@ -40,7 +40,7 @@ class _WhiteboardState extends State<Whiteboard> {
   final _infiniteKey = GlobalKey<InfiniteWhiteboardState>(
     debugLabel: 'infinite_whiteboard',
   );
-  final ValueNotifier<double> _zoomNotifier = ValueNotifier<double>(1.0);
+  final _zoomNotifier = ValueNotifier<double>(1.0);
 
   @override
   void initState() {
@@ -72,19 +72,30 @@ class _WhiteboardState extends State<Whiteboard> {
     super.dispose();
   }
 
+  var _switchingMode = false;
+
   Future<void> _switchMode(String nextMode) async {
-    if (stows.evoruWhiteboardMode.value == nextMode) return;
-    // Flush current mode's state before switching so neither mode loses content
-    if (stows.evoruWhiteboardMode.value == 'infinite') {
-      await _infiniteKey.currentState?.flushSave();
-    } else {
-      final editorState = Whiteboard._whiteboardKey.currentState;
-      if (editorState != null &&
-          editorState.savingState.value == .waitingToSave) {
-        await editorState.saveToFile();
+    if (_switchingMode) return;
+    final currentIsInfinite = stows.evoruWhiteboardMode.value != 'a4';
+    final nextIsInfinite = nextMode != 'a4';
+    if (currentIsInfinite == nextIsInfinite) return;
+    _switchingMode = true;
+    try {
+      // Flush current mode's state before switching so neither mode loses content
+      if (currentIsInfinite) {
+        await _infiniteKey.currentState?.flushSave();
+      } else {
+        final editorState = Whiteboard._whiteboardKey.currentState;
+        if (editorState != null &&
+            editorState.savingState.value == .waitingToSave) {
+          await editorState.saveToFile();
+        }
       }
+      if (!mounted) return;
+      stows.evoruWhiteboardMode.value = nextMode;
+    } finally {
+      _switchingMode = false;
     }
-    stows.evoruWhiteboardMode.value = nextMode;
   }
 
   /// Shared clear-board confirmation dialog. [confirmText] differs per
@@ -187,18 +198,31 @@ class _WhiteboardState extends State<Whiteboard> {
     );
 
     final rawName = controller.text;
-    controller.dispose();
+    // Defer disposal until after the dialog's exit animation finishes.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future<void>.delayed(
+        const Duration(milliseconds: 300),
+        controller.dispose,
+      );
+    });
 
     if (confirmed != true || !mounted) return;
+    final liveEditorState = Whiteboard._whiteboardKey.currentState;
+    if (liveEditorState == null || !liveEditorState.mounted) return;
 
     final sanitized = WhiteboardNoteNaming.sanitizeNoteName(
       rawName,
       prefix: prefix,
     );
-    final savedPath = await editorState.saveCopyAsNote(
-      sanitized,
-      clearAfterSave: clearAfterSave,
-    );
+    String? savedPath;
+    try {
+      savedPath = await liveEditorState.saveCopyAsNote(
+        sanitized,
+        clearAfterSave: clearAfterSave,
+      );
+    } catch (_) {
+      return;
+    }
     if (!mounted) return;
 
     if (savedPath != null) {
@@ -249,7 +273,7 @@ class _WhiteboardState extends State<Whiteboard> {
                     label: Text(t.evoru.whiteboard.modeA4),
                   ),
                 ],
-                selected: {isInfinite ? 'infinite' : 'a4'},
+                selected: {if (isInfinite) 'infinite' else 'a4'},
                 showSelectedIcon: false,
                 style: ButtonStyle(
                   visualDensity: const VisualDensity(

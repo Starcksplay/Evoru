@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/drive/drive_backup_service.dart';
 import 'package:saber/data/evoru_tutorial_logic.dart';
 import 'package:saber/data/prefs.dart';
@@ -16,7 +16,7 @@ import 'package:saber/i18n/strings.g.dart';
 /// Layout uses directional padding/alignment and [Wrap] so it mirrors
 /// correctly in RTL locales (he, ar, fa).
 class EvoruTutorialPage extends StatefulWidget {
-  const EvoruTutorialPage({super.key});
+  const new({super.key});
 
   @override
   State<EvoruTutorialPage> createState() => _EvoruTutorialPageState();
@@ -24,7 +24,7 @@ class EvoruTutorialPage extends StatefulWidget {
 
 class _EvoruTutorialPageState extends State<EvoruTutorialPage> {
   final _pageController = PageController();
-  int _page = 0;
+  var _page = 0;
   static const _pageCount = 4;
 
   @override
@@ -33,7 +33,11 @@ class _EvoruTutorialPageState extends State<EvoruTutorialPage> {
     super.dispose();
   }
 
+  var _didMarkSeen = false;
+
   void _markSeen(EvoruTutorialExit exit) {
+    if (_didMarkSeen) return;
+    _didMarkSeen = true;
     stows.evoruOnboardingVersionSeen.value =
         evoruTutorialSeenValueAfter(exit);
   }
@@ -220,7 +224,7 @@ class _EvoruTutorialPageState extends State<EvoruTutorialPage> {
 enum _TutorialArt { gestures, shapes, customize, sync }
 
 class _TutorialItem {
-  const _TutorialItem({
+  const new({
     required this.icon,
     this.iconWidget,
     required this.title,
@@ -241,7 +245,7 @@ class _TutorialItem {
 /// with a small sparkle badge at the top-end corner, NOT the generic
 /// three-sparkles `Icons.auto_awesome_rounded`.
 class _AutoShapeButtonReplica extends StatelessWidget {
-  const _AutoShapeButtonReplica();
+  const new();
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +272,7 @@ class _AutoShapeButtonReplica extends StatelessWidget {
 }
 
 class _TutorialStep {
-  const _TutorialStep({
+  const new({
     required this.art,
     required this.title,
     required this.items,
@@ -280,7 +284,7 @@ class _TutorialStep {
 }
 
 class _TutorialStepView extends StatelessWidget {
-  const _TutorialStepView({required this.step});
+  const new({required this.step});
 
   final _TutorialStep step;
 
@@ -385,7 +389,7 @@ class _TutorialStepView extends StatelessWidget {
 /// needs no image assets. The drawing itself is symmetric, so it reads
 /// the same in RTL locales.
 class _TutorialIllustration extends StatelessWidget {
-  const _TutorialIllustration({required this.art});
+  const new({required this.art});
 
   final _TutorialArt art;
 
@@ -449,7 +453,7 @@ class _TutorialIllustration extends StatelessWidget {
 /// The [AnimationController] is created here and disposed with the
 /// widget, so leaving the tutorial never leaks a ticker.
 class _AnimatedTutorialArt extends StatefulWidget {
-  const _AnimatedTutorialArt({required this.art});
+  const new({required this.art});
 
   final _TutorialArt art;
 
@@ -459,12 +463,24 @@ class _AnimatedTutorialArt extends StatefulWidget {
 
 class _AnimatedTutorialArtState extends State<_AnimatedTutorialArt>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
+  late final _controller = AnimationController(
     vsync: this,
     duration: widget.art == _TutorialArt.gestures
         ? const Duration(milliseconds: 5600)
         : const Duration(milliseconds: 4600),
-  )..repeat();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (disableAnimations) {
+      if (_controller.isAnimating) _controller.stop();
+      _controller.value = 1.0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -489,7 +505,7 @@ class _AnimatedTutorialArtState extends State<_AnimatedTutorialArt>
 }
 
 class _TutorialArtPainter extends CustomPainter {
-  const _TutorialArtPainter({
+  const new({
     required this.art,
     required this.colorScheme,
     this.progress = 1,
@@ -518,10 +534,13 @@ class _TutorialArtPainter extends CustomPainter {
   /// Endpoint of the first [fraction] of [path] (the moving fingertip /
   /// pen tip).
   Offset _tipAt(Path path, double fraction) {
-    final metric = path.computeMetrics().first;
-    return metric
-        .getTangentForOffset(metric.length * fraction.clamp(0.0, 1.0))!
-        .position;
+    final metrics = path.computeMetrics().iterator;
+    if (!metrics.moveNext()) return Offset.zero;
+    final metric = metrics.current;
+    final tangent = metric.getTangentForOffset(
+      metric.length * fraction.clamp(0.0, 1.0),
+    );
+    return tangent?.position ?? Offset.zero;
   }
 
   void _dashed(Canvas canvas, Path path, Paint paint) {
@@ -681,7 +700,7 @@ class _TutorialArtPainter extends CustomPainter {
         final radiusY = size.height * 0.32;
         Path wobblyCircle(double fraction) {
           final path = Path();
-          final steps = 48;
+          const steps = 48;
           for (var i = 0; i <= steps; i++) {
             final angle = -math.pi / 2 + i / steps * 2 * math.pi;
             final wobble = 1 + 0.11 * math.sin(angle * 3 + 0.7);

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
@@ -74,21 +72,34 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
   }
 
   bool doesFileExist(String noteName) {
-    final file = File(parentFolder + noteName);
-    return file.existsSync();
+    return FileManager.doesFileExist('$parentFolder$noteName${Editor.extension}') ||
+        FileManager.doesFileExist('$parentFolder$noteName${Editor.extensionOldJson}');
   }
 
   Future renameNote(String newName) async {
+    final ext = FileManager.doesFileExist(
+            widget.existingPath + Editor.extensionOldJson) &&
+        !FileManager.doesFileExist(widget.existingPath + Editor.extension)
+        ? Editor.extensionOldJson
+        : Editor.extension;
     await FileManager.moveFile(
-      widget.existingPath + Editor.extension,
-      newName + Editor.extension,
+      widget.existingPath + ext,
+      newName + ext,
     );
   }
+
+  var _busy = false;
 
   @override
   void initState() {
     super.initState();
     _controller.text = oldName;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -116,15 +127,22 @@ class _RenameNoteDialogState extends State<_RenameNoteDialog> {
           child: Text(t.common.cancel),
         ),
         CupertinoDialogAction(
-          onPressed: () async {
-            if (!_formKey.currentState!.validate()) return;
-            if (_controller.text != oldName) {
-              await renameNote(_controller.text);
-            }
-            if (!context.mounted) return;
-            Navigator.of(context).pop();
-            widget.unselectNotes();
-          },
+          onPressed: _busy
+              ? null
+              : () async {
+                  if (!_formKey.currentState!.validate()) return;
+                  setState(() => _busy = true);
+                  try {
+                    if (_controller.text != oldName) {
+                      await renameNote(_controller.text);
+                    }
+                    if (!context.mounted) return;
+                    Navigator.of(context).pop();
+                    widget.unselectNotes();
+                  } finally {
+                    if (mounted) setState(() => _busy = false);
+                  }
+                },
           child: Text(t.home.renameNote.rename),
         ),
       ],

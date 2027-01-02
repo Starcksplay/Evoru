@@ -77,6 +77,12 @@ class _RenameFolderDialogState extends State<_RenameFolderDialog> {
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AdaptiveAlertDialog(
       title: Text(t.home.renameFolder.renameFolder),

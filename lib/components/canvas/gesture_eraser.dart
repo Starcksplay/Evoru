@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:saber/components/canvas/editable_shapes.dart';
 
 /// Log compacto por trazo (`EVORU_SCRIBBLE ...`) para calibración opcional por ADB.
-const bool kDebugLogScribble = false;
+const kDebugLogScribble = false;
 
 class GestureEraseResult {
   final bool isScratch;
@@ -20,7 +20,7 @@ class GestureEraseResult {
   final double purity;
   final int crossEvents;
 
-  const GestureEraseResult({
+  const new({
     required this.isScratch,
     required this.reason,
     required this.hitStrokeIndices,
@@ -45,7 +45,7 @@ class GestureEraseResult {
 /// Detector geométrico puro de tachado automático (Scratch-out ONLY, sin strikethrough,
 /// sin IA/MLP y sin OCR). Opera en coordenadas de página independientes del zoom (< 1 ms).
 class GestureEraser {
-  static const int _resampleCount = 56;
+  static const _resampleCount = 56;
   static const List<double> _projectionAnglesRad = [
     0.0,
     math.pi / 6.0, // 30°
@@ -358,27 +358,35 @@ class GestureEraser {
       if (segs.isNotEmpty) {
         for (int i = 0; i < n - 1; i++) {
           final a = sampled[i], bPt = sampled[i + 1];
+          bool touchedThisSeg = false;
           for (final (c, dPt) in segs) {
             if (_segsIntersect(a, bPt, c, dPt)) {
               shapeExactHits++;
-              shapeTouchHits++;
-              inPhysicalContact[i] = true;
+              touchedThisSeg = true;
               exactCrossSeg[i] = true;
               break;
             }
             if (_distSegToSeg(a, bPt, c, dPt) <= shapeTol) {
-              shapeTouchHits++;
-              inPhysicalContact[i] = true;
+              touchedThisSeg = true;
             }
+          }
+          if (touchedThisSeg) {
+            shapeTouchHits++;
+            inPhysicalContact[i] = true;
           }
         }
       } else {
-        for (int i = 0; i < n - 1; i++) {
+        for (int i = 0; i < n; i++) {
           if (shape.hitTestBody(sampled[i], shapeTol)) {
             shapeExactHits++;
             shapeTouchHits++;
-            inPhysicalContact[i] = true;
-            exactCrossSeg[i] = true;
+            if (i < n - 1) {
+              inPhysicalContact[i] = true;
+              exactCrossSeg[i] = true;
+            } else if (n >= 2) {
+              inPhysicalContact[n - 2] = true;
+              exactCrossSeg[n - 2] = true;
+            }
           }
         }
       }

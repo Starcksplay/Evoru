@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
@@ -44,9 +43,9 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  static bool _hasCheckedAutoOpen = false;
-  static bool _hasCheckedAutoUpdate = false;
-  static bool _updateDialogOpen = false;
+  static var _hasCheckedAutoOpen = false;
+  static var _hasCheckedAutoUpdate = false;
+  static var _updateDialogOpen = false;
 
   @override
   void initState() {
@@ -215,7 +214,9 @@ class _HomePageState extends State<HomePage> {
         widget.subpage != HomePage.whiteboardSubpage &&
         DynamicMaterialApp.isFullscreen) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (DynamicMaterialApp.isFullscreen) {
+        if (mounted &&
+            widget.subpage != HomePage.whiteboardSubpage &&
+            DynamicMaterialApp.isFullscreen) {
           DynamicMaterialApp.setFullscreen(false, updateSystem: true);
         }
       });
@@ -258,6 +259,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    EvoruUpdater.setNotificationTapHandler(null);
     DynamicMaterialApp.removeFullscreenListener(_setState);
 
     super.dispose();

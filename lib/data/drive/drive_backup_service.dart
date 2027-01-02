@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -24,7 +23,7 @@ class DriveBackupSummary {
   final int failed;
   final String message;
 
-  const DriveBackupSummary({
+  const new({
     this.uploaded = 0,
     this.skipped = 0,
     this.downloaded = 0,
@@ -38,19 +37,25 @@ class _DriveRemoteItem {
   final String name;
   final String mimeType;
   final String? md5Checksum;
+  final DateTime? modifiedTime;
 
-  const _DriveRemoteItem({
+  const new({
     required this.id,
     required this.name,
     required this.mimeType,
     this.md5Checksum,
+    this.modifiedTime,
   });
 
   bool get isFolder => mimeType == 'application/vnd.google-apps.folder';
 }
 
 class _UnauthorizedDriveException implements Exception {
-  const _UnauthorizedDriveException();
+  const new();
+}
+
+class _NotFoundDriveException implements Exception {
+  const new();
 }
 
 /// Lightweight incremental Google Drive backup service (REST v3 + MD5).
@@ -59,8 +64,8 @@ class _UnauthorizedDriveException implements Exception {
 /// - Preserves subfolder hierarchy inside Evoru_Backup.
 /// - Uses FileManager.writeFile (atomic .tmp + .bak) when restoring.
 class DriveBackupService extends ChangeNotifier {
-  DriveBackupService._();
-  static final DriveBackupService instance = DriveBackupService._();
+  new _();
+  static final instance = DriveBackupService._();
 
   static final _log = Logger('DriveBackupService');
 
@@ -74,11 +79,16 @@ class DriveBackupService extends ChangeNotifier {
   static const _driveUploadUrl =
       'https://www.googleapis.com/upload/drive/v3/files';
   static const _driveAboutUrl = 'https://www.googleapis.com/drive/v3/about';
+  static const _metaTimeout = Duration(seconds: 30);
+  static const _transferTimeout = Duration(seconds: 60);
 
-  bool _initialized = false;
-  bool _isBusy = false;
-  bool _sessionExpired = false;
-  bool _lastSyncFailed = false;
+  final _httpClient = http.Client();
+  Future<void>? _initFuture;
+  var _initialized = false;
+  var _isBusy = false;
+  var _singleNoteBackupInFlight = false;
+  var _sessionExpired = false;
+  var _lastSyncFailed = false;
   String? _statusMessage;
   double? _progress;
   Map<String, Map<String, String>>? _syncIndexCache;
@@ -110,23 +120,30 @@ class DriveBackupService extends ChangeNotifier {
 
   Future<void> ensureInitialized() async {
     if (_initialized || !isSupportedPlatform) return;
-    _initialized = true;
-    try {
-      await GoogleSignIn.instance.initialize();
-    } catch (e) {
-      _log.warning('GoogleSignIn init failed: $e');
-    }
+    _initFuture ??= () async {
+      try {
+        await GoogleSignIn.instance.initialize();
+        _initialized = true;
+      } catch (e) {
+        _log.warning('GoogleSignIn init failed: $e');
+      } finally {
+        _initFuture = null;
+      }
+    }();
+    await _initFuture;
   }
 
   Future<({String? email, String? name, String? photoUrl})>
   _fetchConnectedProfile(Map<String, String> headers) async {
     try {
-      final resp = await http.get(
-        Uri.parse(
-          '$_driveAboutUrl?fields=user(emailAddress,displayName,photoLink)',
-        ),
-        headers: headers,
-      );
+      final resp = await _httpClient
+          .get(
+            Uri.parse(
+              '$_driveAboutUrl?fields=user(emailAddress,displayName,photoLink)',
+            ),
+            headers: headers,
+          )
+          .timeout(_metaTimeout);
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body) as Map<String, dynamic>;
         final user = data['user'] as Map<String, dynamic>?;
@@ -199,9 +216,25 @@ class DriveBackupService extends ChangeNotifier {
     } finally {
       _sessionExpired = false;
       _lastSyncFailed = false;
+      _syncIndexCache = null;
       stows.driveBackupUserEmail.value = '';
       stows.driveBackupUserName.value = '';
       stows.driveBackupUserPhotoUrl.value = '';
+      // Clear local sync index & pending queues so signing into another
+      // Google account never skips uploads or replays the old account's IDs.
+      try {
+        final supportDir = await getApplicationSupportDirectory();
+        for (final name in const [
+          _indexFileName,
+          _pendingTrashFileName,
+          _pendingMovesFileName,
+        ]) {
+          final f = File(p.join(supportDir.path, name));
+          if (f.existsSync()) await f.delete();
+        }
+      } catch (e) {
+        _log.warning('Failed to clear Drive sync state on sign-out: $e');
+      }
       _setStatus(t.evoru.drive.msgSignedOut);
       _setBusy(false);
     }
@@ -373,14 +406,16 @@ class DriveBackupService extends ChangeNotifier {
     }
 
     try {
-      final resp = await http.patch(
-        Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed'),
-        headers: {
-          ...headers,
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode({'trashed': true}),
-      );
+      final resp = await _httpClient
+          .patch(
+            Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed'),
+            headers: {
+              ...headers,
+              'Content-Type': 'application/json; charset=UTF-8',
+            },
+            body: jsonEncode({'trashed': true}),
+          )
+          .timeout(_metaTimeout);
       _checkAuthStatus(resp);
       if (resp.statusCode == 200 || resp.statusCode == 404) {
         await _removePendingDriveTrash(fileId);
@@ -412,19 +447,25 @@ class DriveBackupService extends ChangeNotifier {
     if (headers == null) return;
 
     try {
-      final resp = await http.patch(
-        Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed,md5Checksum'),
-        headers: {
-          ...headers,
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode({'trashed': false}),
-      );
+      final relPath = _normalizeRelPath(restoredPathWithExt);
+      final restoredFileName = p.posix.basename(relPath);
+      final resp = await _httpClient
+          .patch(
+            Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed,md5Checksum'),
+            headers: {
+              ...headers,
+              'Content-Type': 'application/json; charset=UTF-8',
+            },
+            body: jsonEncode({
+              'trashed': false,
+              if (restoredFileName.isNotEmpty) 'name': restoredFileName,
+            }),
+          )
+          .timeout(_metaTimeout);
       _checkAuthStatus(resp);
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body) as Map<String, dynamic>;
         final md5Checksum = data['md5Checksum'] as String? ?? '';
-        final relPath = _normalizeRelPath(restoredPathWithExt);
         final index = await _loadSyncIndex();
         index[relPath] = {'fileId': fileId, 'md5': md5Checksum};
         await _saveSyncIndex(index);
@@ -443,14 +484,16 @@ class DriveBackupService extends ChangeNotifier {
     final remaining = Set<String>.from(pending);
     for (final fileId in pending) {
       try {
-        final resp = await http.patch(
-          Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed'),
-          headers: {
-            ...headers,
-            'Content-Type': 'application/json; charset=UTF-8',
-          },
-          body: jsonEncode({'trashed': true}),
-        );
+        final resp = await _httpClient
+            .patch(
+              Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed'),
+              headers: {
+                ...headers,
+                'Content-Type': 'application/json; charset=UTF-8',
+              },
+              body: jsonEncode({'trashed': true}),
+            )
+            .timeout(_metaTimeout);
         _checkAuthStatus(resp);
         if (resp.statusCode == 200 || resp.statusCode == 404) {
           remaining.remove(fileId);
@@ -558,10 +601,12 @@ class DriveBackupService extends ChangeNotifier {
       folderCache,
     );
 
-    final metaResp = await http.get(
-      Uri.parse('$_driveFilesUrl/$fileId?fields=parents,name'),
-      headers: headers,
-    );
+    final metaResp = await _httpClient
+        .get(
+          Uri.parse('$_driveFilesUrl/$fileId?fields=parents,name'),
+          headers: headers,
+        )
+        .timeout(_metaTimeout);
     _checkAuthStatus(metaResp);
     if (metaResp.statusCode == 404) {
       return false;
@@ -589,14 +634,16 @@ class DriveBackupService extends ChangeNotifier {
     final patchUri = Uri.parse(
       '$_driveFilesUrl/$fileId',
     ).replace(queryParameters: queryParams);
-    final patchResp = await http.patch(
-      patchUri,
-      headers: {
-        ...headers,
-        'Content-Type': 'application/json; charset=UTF-8',
-      },
-      body: jsonEncode({'name': newFileName}),
-    );
+    final patchResp = await _httpClient
+        .patch(
+          patchUri,
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          body: jsonEncode({'name': newFileName}),
+        )
+        .timeout(_metaTimeout);
     _checkAuthStatus(patchResp);
     if (patchResp.statusCode == 200) {
       return true;
@@ -764,10 +811,12 @@ class DriveBackupService extends ChangeNotifier {
           headers,
           folderCache,
         );
-        final metaResp = await http.get(
-          Uri.parse('$_driveFilesUrl/$oldDirId?fields=parents'),
-          headers: headers,
-        );
+        final metaResp = await _httpClient
+            .get(
+              Uri.parse('$_driveFilesUrl/$oldDirId?fields=parents'),
+              headers: headers,
+            )
+            .timeout(_metaTimeout);
         _checkAuthStatus(metaResp);
         final currentParents = metaResp.statusCode == 200
             ? (((jsonDecode(metaResp.body) as Map<String, dynamic>)['parents']
@@ -786,16 +835,18 @@ class DriveBackupService extends ChangeNotifier {
             queryParams['removeParents'] = currentParents.join(',');
           }
         }
-        final patchResp = await http.patch(
-          Uri.parse('$_driveFilesUrl/$oldDirId').replace(
-            queryParameters: queryParams,
-          ),
-          headers: {
-            ...headers,
-            'Content-Type': 'application/json; charset=UTF-8',
-          },
-          body: jsonEncode({'name': newFolderName}),
-        );
+        final patchResp = await _httpClient
+            .patch(
+              Uri.parse('$_driveFilesUrl/$oldDirId').replace(
+                queryParameters: queryParams,
+              ),
+              headers: {
+                ...headers,
+                'Content-Type': 'application/json; charset=UTF-8',
+              },
+              body: jsonEncode({'name': newFolderName}),
+            )
+            .timeout(_metaTimeout);
         _checkAuthStatus(patchResp);
         if (patchResp.statusCode == 200) {
           final pending = await _loadPendingDriveMoves();
@@ -909,7 +960,9 @@ class DriveBackupService extends ChangeNotifier {
         'pageSize': '10',
       },
     );
-    final listResp = await http.get(listUri, headers: headers);
+    final listResp = await _httpClient
+        .get(listUri, headers: headers)
+        .timeout(_metaTimeout);
     _checkAuthStatus(listResp);
     if (listResp.statusCode == 200) {
       final data = jsonDecode(listResp.body) as Map<String, dynamic>;
@@ -925,7 +978,7 @@ class DriveBackupService extends ChangeNotifier {
     Map<String, String> headers,
     Map<String, String> folderCache,
   ) async {
-    final cacheKey = 'root/$rootFolderName';
+    const cacheKey = 'root/$rootFolderName';
     final cached = folderCache[cacheKey];
     if (cached != null) return cached;
 
@@ -942,26 +995,26 @@ class DriveBackupService extends ChangeNotifier {
       headers,
     );
     if (legacyId != null) {
-      final patchResp = await http.patch(
-        Uri.parse('$_driveFilesUrl/$legacyId?fields=id,name'),
-        headers: {
-          ...headers,
-          'Content-Type': 'application/json; charset=UTF-8',
-        },
-        body: jsonEncode({'name': rootFolderName}),
-      );
+      final patchResp = await _httpClient
+          .patch(
+            Uri.parse('$_driveFilesUrl/$legacyId?fields=id,name'),
+            headers: {
+              ...headers,
+              'Content-Type': 'application/json; charset=UTF-8',
+            },
+            body: jsonEncode({'name': rootFolderName}),
+          )
+          .timeout(_metaTimeout);
       _checkAuthStatus(patchResp);
       if (patchResp.statusCode == 200) {
         _log.info('Renamed legacy Drive folder $legacyRootFolderName -> $rootFolderName ($legacyId)');
-        folderCache[cacheKey] = legacyId;
-        return legacyId;
       } else {
         _log.warning(
           'Failed to rename legacy Drive folder $legacyRootFolderName: ${patchResp.statusCode}',
         );
-        folderCache[cacheKey] = legacyId;
-        return legacyId;
       }
+      folderCache[cacheKey] = legacyId;
+      return legacyId;
     }
 
     return _ensureDriveFolder(rootFolderName, null, headers, folderCache);
@@ -988,11 +1041,16 @@ class DriveBackupService extends ChangeNotifier {
       'mimeType': 'application/vnd.google-apps.folder',
       if (parentId != null) 'parents': [parentId],
     };
-    final createResp = await http.post(
-      Uri.parse('$_driveFilesUrl?fields=id'),
-      headers: {...headers, 'Content-Type': 'application/json; charset=UTF-8'},
-      body: jsonEncode(createBody),
-    );
+    final createResp = await _httpClient
+        .post(
+          Uri.parse('$_driveFilesUrl?fields=id'),
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          body: jsonEncode(createBody),
+        )
+        .timeout(_metaTimeout);
     _checkAuthStatus(createResp);
     if (createResp.statusCode != 200 && createResp.statusCode != 201) {
       throw Exception(
@@ -1037,10 +1095,12 @@ class DriveBackupService extends ChangeNotifier {
               'nextPageToken,files(id,name,mimeType,md5Checksum,modifiedTime,size)',
           'spaces': 'drive',
           'pageSize': '1000',
-          if (pageToken != null) 'pageToken': pageToken,
+          'pageToken': ?pageToken,
         },
       );
-      final resp = await http.get(uri, headers: headers);
+      final resp = await _httpClient
+          .get(uri, headers: headers)
+          .timeout(_metaTimeout);
       _checkAuthStatus(resp);
       if (resp.statusCode != 200) {
         throw Exception('Drive list failed: ${resp.statusCode}');
@@ -1049,12 +1109,14 @@ class DriveBackupService extends ChangeNotifier {
       final rawFiles = (data['files'] as List?) ?? const [];
       for (final item in rawFiles) {
         if (item is Map) {
+          final modStr = item['modifiedTime'] as String?;
           items.add(
             _DriveRemoteItem(
               id: '${item['id']}',
               name: '${item['name']}',
               mimeType: '${item['mimeType'] ?? ''}',
               md5Checksum: item['md5Checksum'] as String?,
+              modifiedTime: modStr != null ? DateTime.tryParse(modStr) : null,
             ),
           );
         }
@@ -1062,6 +1124,15 @@ class DriveBackupService extends ChangeNotifier {
       pageToken = data['nextPageToken'] as String?;
     } while (pageToken != null && pageToken.isNotEmpty);
     return items;
+  }
+
+  static bool _isSafeRemoteSegment(String name) {
+    if (name.isEmpty || name == '.' || name == '..') return false;
+    if (name.contains('/') || name.contains('\\') || name.contains('\x00')) {
+      return false;
+    }
+    if (name == FileManager.trashFolderName) return false;
+    return true;
   }
 
   /// Recursively builds a map of relativePath -> _DriveRemoteItem for all files under [folderId].
@@ -1073,6 +1144,10 @@ class DriveBackupService extends ChangeNotifier {
     final result = <String, _DriveRemoteItem>{};
     final children = await _listFolderChildren(folderId, headers);
     for (final item in children) {
+      if (!_isSafeRemoteSegment(item.name)) {
+        _log.warning('Skipping unsafe remote Drive entry name: ${item.name}');
+        continue;
+      }
       final rel = prefix.isEmpty ? item.name : '$prefix/${item.name}';
       if (item.isFolder) {
         final sub = await _listRemoteTree(item.id, rel, headers);
@@ -1092,12 +1167,17 @@ class DriveBackupService extends ChangeNotifier {
     final uri = Uri.parse(
       '$_driveUploadUrl/$fileId?uploadType=media&fields=id,md5Checksum',
     );
-    final resp = await http.patch(
-      uri,
-      headers: {...headers, 'Content-Type': 'application/octet-stream'},
-      body: bytes,
-    );
+    final resp = await _httpClient
+        .patch(
+          uri,
+          headers: {...headers, 'Content-Type': 'application/octet-stream'},
+          body: bytes,
+        )
+        .timeout(_transferTimeout);
     _checkAuthStatus(resp);
+    if (resp.statusCode == 404) {
+      throw const _NotFoundDriveException();
+    }
     if (resp.statusCode != 200) {
       throw Exception('Drive PATCH failed ($fileId): ${resp.statusCode}');
     }
@@ -1129,14 +1209,16 @@ class DriveBackupService extends ChangeNotifier {
     final uri = Uri.parse(
       '$_driveUploadUrl?uploadType=multipart&fields=id,md5Checksum',
     );
-    final resp = await http.post(
-      uri,
-      headers: {
-        ...headers,
-        'Content-Type': 'multipart/related; boundary=$boundary',
-      },
-      body: bodyBuilder.takeBytes(),
-    );
+    final resp = await _httpClient
+        .post(
+          uri,
+          headers: {
+            ...headers,
+            'Content-Type': 'multipart/related; boundary=$boundary',
+          },
+          body: bodyBuilder.takeBytes(),
+        )
+        .timeout(_transferTimeout);
     _checkAuthStatus(resp);
     if (resp.statusCode != 200 && resp.statusCode != 201) {
       throw Exception('Drive POST multipart failed: ${resp.statusCode}');
@@ -1150,7 +1232,9 @@ class DriveBackupService extends ChangeNotifier {
     Map<String, String> headers,
   ) async {
     final uri = Uri.parse('$_driveFilesUrl/$fileId?alt=media');
-    final resp = await http.get(uri, headers: headers);
+    final resp = await _httpClient
+        .get(uri, headers: headers)
+        .timeout(_transferTimeout);
     _checkAuthStatus(resp);
     if (resp.statusCode != 200) {
       throw Exception('Drive download failed ($fileId): ${resp.statusCode}');
@@ -1280,7 +1364,7 @@ class DriveBackupService extends ChangeNotifier {
             uploaded++;
           } else if (indexed != null &&
               (indexed['fileId']?.isNotEmpty ?? false)) {
-            // Try PATCH on indexed fileId; if deleted remotely (404), create once
+            // Try PATCH on indexed fileId; ONLY fall back to POST if deleted remotely (404).
             try {
               final (id, serverMd5) = await _patchFileMedia(
                 indexed['fileId']!,
@@ -1289,7 +1373,7 @@ class DriveBackupService extends ChangeNotifier {
               );
               index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
               uploaded++;
-            } catch (_) {
+            } on _NotFoundDriveException {
               final dirPath = p.posix.dirname(relPath);
               final fileName = p.posix.basename(relPath);
               final parentId = await _ensureSubfolderPath(
@@ -1379,9 +1463,11 @@ class DriveBackupService extends ChangeNotifier {
       }
 
       await _saveSyncIndex(index);
-      stows.driveBackupLastSuccessIso.value = DateTime.now().toIso8601String();
-      stows.driveBackupLastStartupCheckMs.value =
-          DateTime.now().millisecondsSinceEpoch;
+      if (failed == 0 || uploaded > 0) {
+        stows.driveBackupLastSuccessIso.value = DateTime.now().toIso8601String();
+        stows.driveBackupLastStartupCheckMs.value =
+            DateTime.now().millisecondsSinceEpoch;
+      }
 
       final msg = failed > 0
           ? t.evoru.drive.msgBackupSummaryErrors(
@@ -1421,9 +1507,12 @@ class DriveBackupService extends ChangeNotifier {
   /// Lightweight incremental backup of a single .sbn2 note (used on note exit,
   /// AppLifecycleState.paused, or 15-minute long-session timer).
   Future<void> backupSingleNote(String notePathWithoutExt) async {
-    if (!isSupportedPlatform || !isSignedIn || _isBusy) return;
+    if (!isSupportedPlatform || !isSignedIn || _isBusy || _singleNoteBackupInFlight) {
+      return;
+    }
     if (notePathWithoutExt.isEmpty) return;
 
+    _singleNoteBackupInFlight = true;
     try {
       if (!await _canUseNetwork(checkWifiSetting: true)) return;
 
@@ -1487,7 +1576,7 @@ class DriveBackupService extends ChangeNotifier {
             headers,
           );
           index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
-        } catch (_) {
+        } on _NotFoundDriveException {
           final (id, serverMd5) = await _createFileMultipart(
             fileName,
             parentId,
@@ -1514,6 +1603,8 @@ class DriveBackupService extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       _log.fine('Background single-note backup skipped/failed: $e');
+    } finally {
+      _singleNoteBackupInFlight = false;
     }
   }
 
@@ -1570,13 +1661,23 @@ class DriveBackupService extends ChangeNotifier {
         try {
           final targetPath = '/$relPath';
           final localFile = FileManager.getFile(targetPath);
-          if (localFile.existsSync() && remote.md5Checksum != null) {
+          if (localFile.existsSync()) {
             final localBytes = await localFile.readAsBytes();
             final localMd5 = md5.convert(localBytes).toString();
-            if (localMd5 == remote.md5Checksum) {
+            if (remote.md5Checksum != null && localMd5 == remote.md5Checksum) {
               index[relPath] = {'fileId': remote.id, 'md5': localMd5};
               skipped++;
               continue;
+            }
+            // Do not silently overwrite a strictly newer local note.
+            if (remote.modifiedTime != null) {
+              final localModified = localFile.lastModifiedSync().toUtc();
+              if (localModified.isAfter(
+                remote.modifiedTime!.toUtc().add(const Duration(seconds: 5)),
+              )) {
+                skipped++;
+                continue;
+              }
             }
           }
 

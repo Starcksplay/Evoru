@@ -8,7 +8,6 @@ import 'package:perfect_freehand/perfect_freehand.dart';
 import 'package:saber/components/home/home_layout_button.dart';
 import 'package:saber/components/home/sort_button.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
-import 'package:saber/data/evoru_build_config.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/sentry/sentry_consent.dart';
 import 'package:saber/data/tools/eraser.dart';
@@ -29,10 +28,24 @@ class Stows {
   new() {
     recentColorsLength.addListener(() {
       // truncate if needed
-      while (recentColorsLength.value < recentColorsPositioned.value.length) {
+      final targetLen = recentColorsLength.value < 0 ? 0 : recentColorsLength.value;
+      var changed = false;
+      while (targetLen < recentColorsPositioned.value.length) {
         // remove oldest color
-        final removed = recentColorsChronological.value.removeAt(0);
-        recentColorsPositioned.value.remove(removed);
+        if (recentColorsChronological.value.isNotEmpty) {
+          final removed = recentColorsChronological.value.removeAt(0);
+          if (!recentColorsPositioned.value.remove(removed) &&
+              recentColorsPositioned.value.isNotEmpty) {
+            recentColorsPositioned.value.removeLast();
+          }
+        } else {
+          recentColorsPositioned.value.removeLast();
+        }
+        changed = true;
+      }
+      if (changed) {
+        recentColorsChronological.notifyListeners();
+        recentColorsPositioned.notifyListeners();
       }
     });
   }

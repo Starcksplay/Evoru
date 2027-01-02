@@ -56,9 +56,12 @@ class LaserPointer extends Tool {
 
   void onDragUpdate(Offset position, {@visibleForTesting Duration? elapsed}) {
     isDrawing = true;
-    Pen.currentStroke?.addPoint(position);
-    strokePointDelays.add(elapsed ?? _stopwatch.elapsed);
-    _stopwatch.reset();
+    final stroke = Pen.currentStroke;
+    if (stroke == null) return;
+    if (stroke.addPoint(position)) {
+      strokePointDelays.add(elapsed ?? _stopwatch.elapsed);
+      _stopwatch.reset();
+    }
   }
 
   LaserStroke? onDragEnd(
@@ -66,15 +69,19 @@ class LaserPointer extends Tool {
     void Function(Stroke) deleteStroke,
   ) {
     isDrawing = false;
+    _stopwatch.stop();
 
     final stroke = Pen.currentStroke;
     Pen.currentStroke = null;
     if (stroke is! LaserStroke) return null;
 
+    final delaysSnapshot = List<Duration>.of(strokePointDelays);
+    strokePointDelays = [];
+
     unawaited(
       fadeOutStroke(
         stroke: stroke,
-        strokePointDelays: strokePointDelays,
+        strokePointDelays: delaysSnapshot,
         redrawPage: redrawPage,
         deleteStroke: deleteStroke,
       ),
@@ -109,12 +116,21 @@ class LaserPointer extends Tool {
       if (stroke.length <= 1) break;
 
       stroke.popFirstPoint();
-      redrawPage();
+      try {
+        redrawPage();
+      } catch (_) {
+        // EditorPage was disposed while fading out.
+        return;
+      }
 
       if (isDrawing) {
-        // if the user starts drawing again, wait until they stop
+        // if the user starts drawing again, wait until they stop (bounded
+        // so a dropped pointer-up can never spin forever).
         const waitTime = Duration(milliseconds: 100);
-        while (isDrawing) await wait(waitTime);
+        int maxWaitSteps = 300; // 30 seconds max
+        while (isDrawing && maxWaitSteps-- > 0) {
+          await wait(waitTime);
+        }
         // now wait the normal delay before continuing
         await wait(
           initialDelay > waitTime ? initialDelay - waitTime : Duration.zero,
@@ -122,8 +138,12 @@ class LaserPointer extends Tool {
       }
     }
 
-    deleteStroke(stroke);
-    redrawPage();
+    try {
+      deleteStroke(stroke);
+      redrawPage();
+    } catch (_) {
+      // EditorPage was disposed while fading out.
+    }
   }
 }
 
@@ -141,9 +161,7 @@ class LaserStroke extends Stroke {
     : super(
         color: stroke.color,
         pressureEnabled: stroke.pressureEnabled,
-        options: stroke.options
-          ..streamline = 0.7
-          ..smoothing = 0.7,
+        options: stroke.options.copyWith(streamline: 0.7, smoothing: 0.7),
         pageIndex: stroke.pageIndex,
         page: stroke.page,
         toolId: stroke.toolId,
@@ -177,7 +195,7 @@ class LaserStroke extends Stroke {
   @override
   void shift(Offset offset) {
     _innerPolygon?.shift(offset);
-    _innerPath?.shift(offset);
+    _innerPath = _innerPath?.shift(offset);
     super.shift(offset);
   }
 

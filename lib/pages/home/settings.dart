@@ -493,9 +493,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: FontAwesomeIcons.eraser,
                   pref: stows.disableEraserAfterUse,
                 ),
-                ValueListenableBuilder(
-                  valueListenable: stows.hideFingerDrawingToggle,
-                  builder: (context, _, _) {
+                ListenableBuilder(
+                  listenable: Listenable.merge([
+                    stows.hideFingerDrawingToggle,
+                    stows.editorFingerDrawing,
+                  ]),
+                  builder: (context, _) {
                     return SettingsSwitch(
                       title: t.settings.prefLabels.hideFingerDrawingToggle,
                       subtitle: () {
@@ -567,11 +570,17 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.format_line_spacing_rounded,
                   pref: stows.lastLineHeight,
                   options: const [
+                    ToggleButtonsOption(20, Text('20')),
                     ToggleButtonsOption(25, Text('25')),
+                    ToggleButtonsOption(30, Text('30')),
                     ToggleButtonsOption(32, Text('32')),
                     ToggleButtonsOption(40, Text('40')),
                     ToggleButtonsOption(50, Text('50')),
                     ToggleButtonsOption(60, Text('60')),
+                    ToggleButtonsOption(70, Text('70')),
+                    ToggleButtonsOption(80, Text('80')),
+                    ToggleButtonsOption(90, Text('90')),
+                    ToggleButtonsOption(100, Text('100')),
                   ],
                 ),
                 SettingsSelection(
@@ -788,7 +797,7 @@ class _SettingsPageState extends State<SettingsPage> {
 }
 
 class _EvoruQuickAccentRow extends StatelessWidget {
-  const _EvoruQuickAccentRow();
+  const new();
 
   @override
   Widget build(BuildContext context) {
@@ -831,7 +840,7 @@ class _EvoruQuickAccentRow extends StatelessWidget {
 }
 
 class _DefaultPaperColorRow extends StatelessWidget {
-  const _DefaultPaperColorRow();
+  const new();
 
   @override
   Widget build(BuildContext context) {
@@ -911,7 +920,7 @@ class _DefaultPaperColorRow extends StatelessWidget {
 }
 
 class _ToolbarCustomizationTile extends StatelessWidget {
-  const _ToolbarCustomizationTile();
+  const new();
 
   @override
   Widget build(BuildContext context) {

@@ -58,6 +58,14 @@ class InnerCanvas extends StatefulWidget {
 }
 
 class _InnerCanvasState extends State<InnerCanvas> {
+  final _quillScrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _quillScrollController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -75,7 +83,9 @@ class _InnerCanvasState extends State<InnerCanvas> {
       invertColorScheme,
     );
 
-    if (widget.coreInfo.pages.isEmpty) {
+    if (widget.coreInfo.pages.isEmpty ||
+        widget.pageIndex < 0 ||
+        widget.pageIndex >= widget.coreInfo.pages.length) {
       return SizedBox(width: widget.width, height: widget.height);
     }
 
@@ -114,7 +124,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
               ),
               showCodeBlockLineNumbers: false,
             ),
-            scrollController: ScrollController(),
+            scrollController: _quillScrollController,
             focusNode: widget.coreInfo.pages[widget.pageIndex].quill.focusNode,
           )
         : null;

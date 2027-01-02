@@ -856,8 +856,8 @@ void main() {
               screenConstantInk: adaptiveInk,
             );
             // Build a sine-wave curved / zig-zag stroke whose screen span is ~120px
-            final screenSpan = 120.0;
-            final screenAmp = 24.0;
+            const screenSpan = 120.0;
+            const screenAmp = 24.0;
             final worldSpan = screenSpan / zoom;
             final worldAmp = screenAmp / zoom;
             final rawPts = <Offset>[

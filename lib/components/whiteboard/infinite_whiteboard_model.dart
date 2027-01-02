@@ -15,13 +15,13 @@ import 'package:sbn/tool_id.dart';
 /// Camera model for the infinite whiteboard supporting arbitrary positive and
 /// negative world coordinates (`X`, `Y`) and smooth pinch-zoom (`0.10x`–`10.0x`).
 class InfiniteCamera {
-  const InfiniteCamera({
+  const new({
     this.offset = Offset.zero,
     this.scale = 1.0,
   });
 
-  static const double minScale = 0.10;
-  static const double maxScale = 10.0;
+  static const minScale = 0.10;
+  static const maxScale = 10.0;
 
   /// Screen position of world origin `(0, 0)`.
   final Offset offset;
@@ -29,14 +29,20 @@ class InfiniteCamera {
   /// Zoom factor (`0.10` to `10.0`, i.e. 10% to 1000%).
   final double scale;
 
+  double get _safeScale =>
+      (scale.isFinite && scale > 0) ? scale.clamp(minScale, maxScale) : 1.0;
+
+  static double _clampScale(double value) =>
+      value.isFinite ? value.clamp(minScale, maxScale) : 1.0;
+
   Offset worldToScreen(Offset world) => Offset(
-    world.dx * scale + offset.dx,
-    world.dy * scale + offset.dy,
+    world.dx * _safeScale + offset.dx,
+    world.dy * _safeScale + offset.dy,
   );
 
   Offset screenToWorld(Offset screen) => Offset(
-    (screen.dx - offset.dx) / scale,
-    (screen.dy - offset.dy) / scale,
+    (screen.dx - offset.dx) / _safeScale,
+    (screen.dy - offset.dy) / _safeScale,
   );
 
   /// Visible world-space point at the center of [viewportSize].
@@ -45,12 +51,12 @@ class InfiniteCamera {
   );
 
   /// Constructs a camera centered on [worldCenter] at [scale] for [viewportSize].
-  static InfiniteCamera fromWorldCenter({
+  factory fromWorldCenter({
     required Offset worldCenter,
     required double scale,
     required Size viewportSize,
   }) {
-    final clampedScale = scale.clamp(minScale, maxScale);
+    final clampedScale = _clampScale(scale);
     return InfiniteCamera(
       offset: Offset(
         viewportSize.width * 0.5 - worldCenter.dx * clampedScale,
@@ -92,7 +98,7 @@ class InfiniteCamera {
     if (zoomLocked) {
       return panBy(panDelta);
     }
-    final clampedScale = nextScale.clamp(minScale, maxScale);
+    final clampedScale = _clampScale(nextScale);
     final focalWorld = screenToWorld(focalScreen);
     final nextOffset = Offset(
       focalScreen.dx + panDelta.dx - focalWorld.dx * clampedScale,
@@ -111,7 +117,7 @@ class InfiniteCamera {
   ///
   /// When [lockedScale] is provided, pans to content / `(0, 0)` while keeping
   /// the locked scale unchanged.
-  static InfiniteCamera fitBoundsOrCenter(
+  factory fitBoundsOrCenter(
     Rect? contentBounds,
     Size viewportSize, {
     double padding = 48.0,
@@ -323,7 +329,7 @@ abstract final class InfiniteAdaptiveInk {
 /// `1024x1024` spatial hash grid with single owner cell per stroke and a small
 /// overflow list for strokes spanning more than one cell.
 class InfiniteSpatialGrid {
-  static const double cellSize = 1024.0;
+  static const cellSize = 1024.0;
 
   final Map<(int, int), List<Stroke>> cells = {};
   final List<Stroke> overflowStrokes = [];
@@ -515,8 +521,12 @@ abstract final class InfiniteEraserHitTest {
     }
 
     if (stroke is CircleStroke) {
-      final dCenter = _distPointToSegment(stroke.center, from, to);
-      return (dCenter - stroke.radius).abs() <= effectiveRadius;
+      final dFrom = (from - stroke.center).distance;
+      final dTo = (to - stroke.center).distance;
+      final dMin = _distPointToSegment(stroke.center, from, to);
+      final dMax = math.max(dFrom, dTo);
+      return dMin <= stroke.radius + effectiveRadius &&
+          dMax >= stroke.radius - effectiveRadius;
     }
 
     if (stroke is RectangleStroke) {
@@ -612,27 +622,27 @@ abstract final class InfiniteEraserHitTest {
 
 /// Lightweight delta operations for op-based Undo/Redo (no full-board copies).
 sealed class WhiteboardOp {
-  const WhiteboardOp();
+  const new();
 }
 
 class AddStrokesOp extends WhiteboardOp {
-  const AddStrokesOp(this.strokes);
+  const new(this.strokes);
   final List<Stroke> strokes;
 }
 
 class RemoveStrokesOp extends WhiteboardOp {
-  const RemoveStrokesOp(this.strokes);
+  const new(this.strokes);
   final List<Stroke> strokes;
 }
 
 class ReplaceStrokesOp extends WhiteboardOp {
-  const ReplaceStrokesOp({required this.removed, required this.added});
+  const new({required this.removed, required this.added});
   final List<Stroke> removed;
   final List<Stroke> added;
 }
 
 class MoveItemsOp extends WhiteboardOp {
-  const MoveItemsOp({
+  const new({
     required this.strokes,
     required this.shapes,
     required this.delta,
@@ -643,7 +653,7 @@ class MoveItemsOp extends WhiteboardOp {
 }
 
 class RotateItemsOp extends WhiteboardOp {
-  const RotateItemsOp({
+  const new({
     required this.strokes,
     required this.shapes,
     required this.pivot,
@@ -656,7 +666,7 @@ class RotateItemsOp extends WhiteboardOp {
 }
 
 class RecolorItemsOp extends WhiteboardOp {
-  const RecolorItemsOp({
+  const new({
     this.strokeChanges = const [],
     this.shapeChanges = const [],
   });
@@ -666,17 +676,17 @@ class RecolorItemsOp extends WhiteboardOp {
 }
 
 class AddShapeOp extends WhiteboardOp {
-  const AddShapeOp(this.shape);
+  const new(this.shape);
   final EditableShape shape;
 }
 
 class RemoveShapesOp extends WhiteboardOp {
-  const RemoveShapesOp(this.shapes);
+  const new(this.shapes);
   final List<EditableShape> shapes;
 }
 
 class ModifyShapeOp extends WhiteboardOp {
-  const ModifyShapeOp({
+  const new({
     required this.shapeId,
     required this.beforeJson,
     required this.afterJson,
@@ -687,19 +697,19 @@ class ModifyShapeOp extends WhiteboardOp {
 }
 
 class ClearBoardOp extends WhiteboardOp {
-  const ClearBoardOp({required this.strokes, required this.shapes});
+  const new({required this.strokes, required this.shapes});
   final List<Stroke> strokes;
   final List<EditableShape> shapes;
 }
 
 class CompositeOp extends WhiteboardOp {
-  const CompositeOp(this.ops);
+  const new(this.ops);
   final List<WhiteboardOp> ops;
 }
 
 /// Op-based Undo/Redo stack returning affected spatial-grid cells to invalidate.
 class WhiteboardHistory {
-  WhiteboardHistory({this.maxHistory = 60});
+  new({this.maxHistory = 60});
 
   final int maxHistory;
   final List<WhiteboardOp> _undoStack = [];
@@ -867,10 +877,10 @@ class WhiteboardHistory {
             shapesController.selectedShape = restored;
           }
         }
-      case ClearBoardOp(:final strokes, :final shapes):
+      case ClearBoardOp(strokes: final savedStrokes, shapes: final savedShapes):
         if (reverse) {
-          addStrokeList(strokes);
-          for (final sh in shapes) {
+          addStrokeList(savedStrokes);
+          for (final sh in savedShapes) {
             shapesController.addShape(sh);
           }
         } else {
@@ -953,7 +963,7 @@ abstract final class InfiniteWhiteboardCulling {
 /// Persists the camera as visible world center `(cx, cy)` + `scale` (with
 /// backwards-compatible fallback for legacy `ox`/`oy` files).
 class InfiniteWhiteboardDocument {
-  InfiniteWhiteboardDocument({
+  new({
     List<Stroke>? strokes,
     List<EditableShape>? shapes,
     this.camera = const InfiniteCamera(),
@@ -961,9 +971,9 @@ class InfiniteWhiteboardDocument {
   }) : strokes = strokes ?? [],
        shapes = shapes ?? [];
 
-  static const int currentVersion = 2;
-  static const String fileName = '_evoru_infinite_whiteboard.json';
-  static const HasSize virtualPage = HasSize(Size(100000, 100000));
+  static const currentVersion = 2;
+  static const fileName = '_evoru_infinite_whiteboard.json';
+  static const virtualPage = HasSize(Size(100000, 100000));
 
   final List<Stroke> strokes;
   final List<EditableShape> shapes;
@@ -1004,7 +1014,7 @@ class InfiniteWhiteboardDocument {
         return Map<String, dynamic>.from(decoded);
       });
 
-  factory InfiniteWhiteboardDocument.fromJsonString(String raw) {
+  factory fromJsonString(String raw) {
     final decoded = jsonDecode(raw);
     if (decoded is! Map) return InfiniteWhiteboardDocument();
     return InfiniteWhiteboardDocument.fromJson(
@@ -1012,7 +1022,7 @@ class InfiniteWhiteboardDocument {
     );
   }
 
-  factory InfiniteWhiteboardDocument.fromJson(Map<String, dynamic> json) {
+  factory fromJson(Map<String, dynamic> json) {
     final camRaw = json['camera'];
     InfiniteCamera camera = const InfiniteCamera();
     Offset? worldCenter;
@@ -1064,27 +1074,38 @@ class InfiniteWhiteboardDocument {
   }
 
   static Map<String, dynamic> _strokeToJson(Stroke s) {
+    final safeSize =
+        s.options.size.isFinite && s.options.size > 0 ? s.options.size : 5.0;
     final base = <String, dynamic>{
       'toolId': s.toolId.id,
       'color': s.color.toARGB32(),
-      'size': s.options.size,
+      'size': safeSize,
       'pressureEnabled': s.pressureEnabled,
-      'thinning': s.options.thinning,
-      'smoothing': s.options.smoothing,
-      'streamline': s.options.streamline,
+      'thinning': s.options.thinning.isFinite ? s.options.thinning : 0.5,
+      'smoothing': s.options.smoothing.isFinite ? s.options.smoothing : 0.5,
+      'streamline': s.options.streamline.isFinite ? s.options.streamline : 0.5,
       'squareCaps': s.hasSquareCaps,
+      if (s.options.start.taperEnabled) 'startTaper': true,
+      if (s.options.start.customTaper != null &&
+          s.options.start.customTaper!.isFinite)
+        'startCustomTaper': s.options.start.customTaper,
+      if (s.options.end.taperEnabled) 'endTaper': true,
+      if (s.options.end.customTaper != null &&
+          s.options.end.customTaper!.isFinite)
+        'endCustomTaper': s.options.end.customTaper,
     };
     if (s is CircleStroke) {
       base['shape'] = 'circle';
-      base['cx'] = s.center.dx;
-      base['cy'] = s.center.dy;
-      base['r'] = s.radius;
+      base['cx'] = s.center.dx.isFinite ? s.center.dx : 0.0;
+      base['cy'] = s.center.dy.isFinite ? s.center.dy : 0.0;
+      base['r'] = s.radius.isFinite && s.radius > 0 ? s.radius : 4.0;
     } else if (s is RectangleStroke) {
       base['shape'] = 'rect';
-      base['l'] = s.rect.left;
-      base['t'] = s.rect.top;
-      base['r'] = s.rect.right;
-      base['b'] = s.rect.bottom;
+      base['l'] = s.rect.left.isFinite ? s.rect.left : 0.0;
+      base['t'] = s.rect.top.isFinite ? s.rect.top : 0.0;
+      base['r'] = s.rect.right.isFinite ? s.rect.right : 0.0;
+      base['b'] = s.rect.bottom.isFinite ? s.rect.bottom : 0.0;
+      if (s.rotation != 0 && s.rotation.isFinite) base['rot'] = s.rotation;
     } else {
       base['points'] = [
         for (final p in s.points)
@@ -1100,12 +1121,20 @@ class InfiniteWhiteboardDocument {
       fallback: ToolId.fountainPen,
     );
     final color = Color((json['color'] as num?)?.toInt() ?? 0xFF000000);
-    final size = (json['size'] as num?)?.toDouble() ?? 5.0;
+    final rawSize = (json['size'] as num?)?.toDouble() ?? 5.0;
+    final size = rawSize.isFinite && rawSize > 0 ? rawSize : 5.0;
     final pressureEnabled = json['pressureEnabled'] != false;
-    final thinning = (json['thinning'] as num?)?.toDouble() ?? 0.5;
-    final smoothing = (json['smoothing'] as num?)?.toDouble() ?? 0.5;
-    final streamline = (json['streamline'] as num?)?.toDouble() ?? 0.5;
+    final rawThinning = (json['thinning'] as num?)?.toDouble() ?? 0.5;
+    final thinning = rawThinning.isFinite ? rawThinning : 0.5;
+    final rawSmoothing = (json['smoothing'] as num?)?.toDouble() ?? 0.5;
+    final smoothing = rawSmoothing.isFinite ? rawSmoothing : 0.5;
+    final rawStreamline = (json['streamline'] as num?)?.toDouble() ?? 0.5;
+    final streamline = rawStreamline.isFinite ? rawStreamline : 0.5;
     final squareCaps = json['squareCaps'] == true;
+    final startTaper = json['startTaper'] == true;
+    final startCustomTaper = (json['startCustomTaper'] as num?)?.toDouble();
+    final endTaper = json['endTaper'] == true;
+    final endCustomTaper = (json['endCustomTaper'] as num?)?.toDouble();
 
     final options = StrokeOptions(
       size: size,
@@ -1114,8 +1143,20 @@ class InfiniteWhiteboardDocument {
       streamline: streamline,
       isComplete: true,
       simulatePressure: false,
-      start: StrokeEndOptions.start(cap: !squareCaps, taperEnabled: false),
-      end: StrokeEndOptions.end(cap: !squareCaps, taperEnabled: false),
+      start: StrokeEndOptions.start(
+        cap: !squareCaps,
+        taperEnabled: startTaper,
+        customTaper: startTaper && (startCustomTaper?.isFinite ?? false)
+            ? startCustomTaper
+            : null,
+      ),
+      end: StrokeEndOptions.end(
+        cap: !squareCaps,
+        taperEnabled: endTaper,
+        customTaper: endTaper && (endCustomTaper?.isFinite ?? false)
+            ? endCustomTaper
+            : null,
+      ),
     );
 
     final shapeType = json['shape'] as String?;
@@ -1123,6 +1164,7 @@ class InfiniteWhiteboardDocument {
       final cx = (json['cx'] as num?)?.toDouble() ?? 0.0;
       final cy = (json['cy'] as num?)?.toDouble() ?? 0.0;
       final r = (json['r'] as num?)?.toDouble() ?? 4.0;
+      if (!cx.isFinite || !cy.isFinite || !r.isFinite || r <= 0) return null;
       return CircleStroke(
         color: color,
         pressureEnabled: false,
@@ -1139,6 +1181,8 @@ class InfiniteWhiteboardDocument {
       final t = (json['t'] as num?)?.toDouble() ?? 0.0;
       final r = (json['r'] as num?)?.toDouble() ?? 0.0;
       final b = (json['b'] as num?)?.toDouble() ?? 0.0;
+      final rot = (json['rot'] as num?)?.toDouble() ?? 0.0;
+      if (!l.isFinite || !t.isFinite || !r.isFinite || !b.isFinite) return null;
       return RectangleStroke(
         color: color,
         pressureEnabled: false,
@@ -1147,6 +1191,7 @@ class InfiniteWhiteboardDocument {
         page: virtualPage,
         toolId: toolId,
         rect: Rect.fromLTRB(l, t, r, b),
+        rotation: rot.isFinite ? rot : 0.0,
       );
     }
 
@@ -1161,10 +1206,14 @@ class InfiniteWhiteboardDocument {
       toolId: toolId,
     );
     for (final pt in rawPts) {
-      if (pt is List && pt.length >= 2) {
+      if (pt is List && pt.length >= 2 && pt[0] is num && pt[1] is num) {
         final x = (pt[0] as num).toDouble();
         final y = (pt[1] as num).toDouble();
-        final p = pt.length >= 3 ? (pt[2] as num?)?.toDouble() : 0.5;
+        if (!x.isFinite || !y.isFinite) continue;
+        final rawP = pt.length >= 3 && pt[2] is num
+            ? (pt[2] as num).toDouble()
+            : 0.5;
+        final p = rawP.isFinite ? rawP : 0.5;
         stroke.points.add(PointVector(x, y, pressureEnabled ? p : null));
       }
     }
@@ -1175,8 +1224,8 @@ class InfiniteWhiteboardDocument {
 
 /// Filename helpers for "Save as note" from the A4 Whiteboard.
 abstract final class WhiteboardNoteNaming {
-  static final RegExp _invalidChars = RegExp(r'[/\\:*?"<>|]');
-  static final RegExp _multiSpace = RegExp(r'\s+');
+  static final _invalidChars = RegExp(r'[/\\:*?"<>|]');
+  static final _multiSpace = RegExp(r'\s+');
 
   /// Default timestamped note name: `<prefix> YYYY-MM-DD HH-mm`.
   static String defaultNoteName({DateTime? now, String prefix = 'Pizarra'}) {

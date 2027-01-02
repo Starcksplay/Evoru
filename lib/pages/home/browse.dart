@@ -57,16 +57,35 @@ class _BrowsePageState extends State<BrowsePage> {
     super.initState();
   }
 
+  var _loadGeneration = 0;
+
+  @override
+  void didUpdateWidget(BrowsePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialPath != widget.initialPath &&
+        widget.initialPath != path) {
+      selectedFiles.value = [];
+      path = widget.initialPath;
+      findChildrenOfPath();
+    }
+  }
+
   @override
   void dispose() {
     selectedFiles.removeListener(_setState);
+    selectedFiles.dispose();
     fileWriteSubscription?.cancel();
     super.dispose();
   }
 
   StreamSubscription? fileWriteSubscription;
   void fileWriteListener(FileOperation event) {
-    if (!event.filePath.startsWith(path ?? '/')) return;
+    final current = path ?? '/';
+    if (current != '/' &&
+        event.filePath != current &&
+        !event.filePath.startsWith('$current/')) {
+      return;
+    }
     findChildrenOfPath(fromFileListener: true);
   }
 
@@ -81,14 +100,17 @@ class _BrowsePageState extends State<BrowsePage> {
       if (!location.startsWith(RoutePaths.prefixOfHome)) return;
     }
 
-    children =
+    final gen = ++_loadGeneration;
+    final loaded =
         BrowsePage.overrideChildren ??
         await FileManager.getChildrenOfDirectory(
           path ?? '/',
           sortMetric: stows.browseSortMetric.value,
         );
 
-    if (mounted) setState(() {});
+    if (mounted && gen == _loadGeneration) {
+      setState(() => children = loaded);
+    }
   }
 
   void onDirectoryTap(String folder) {

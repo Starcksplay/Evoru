@@ -64,57 +64,57 @@ class _CanvasImageDialogState extends State<CanvasImageDialog> {
       ),
       _CanvasImageDialogItem(
         onTap: () async {
-          final filePathSanitized = widget.filePath.replaceAll(
-            RegExp(r'[^a-zA-Z\d]'),
-            '_',
-          );
-          final imageFileName =
-              'image$filePathSanitized${widget.image.id}${widget.image.extension}';
-          final Uint8List bytes;
-          switch (widget.image) {
-            case final PdfEditorImage image:
-              bytes =
-                  image.pdfBytes ??
-                  await image.pdfFile?.readAsBytes() ??
-                  (throw ArgumentError.value(
-                    image,
-                    'image',
-                    'PDF image has no bytes or file',
-                  ));
-            case final SvgEditorImage image:
-              bytes = switch (image.svgLoader) {
-                (final SvgStringLoader loader) => utf8.encode(
-                  loader.provideSvg(null),
-                ),
-                (final SvgFileLoader loader) => await loader.file.readAsBytes(),
-                (_) => throw ArgumentError.value(
-                  image.svgLoader,
-                  'svgLoader',
-                  'Unknown SVG loader type',
-                ),
-              };
-            case final PngEditorImage image:
-              if (image.imageProvider is MemoryImage) {
-                bytes = (image.imageProvider as MemoryImage).bytes;
-              } else if (image.imageProvider is FileImage) {
-                bytes = await (image.imageProvider as FileImage).file
-                    .readAsBytes();
-              } else {
-                throw ArgumentError.value(
-                  image.imageProvider,
-                  'imageProvider',
-                  'Unknown image provider type',
-                );
-              }
+          try {
+            final filePathSanitized = widget.filePath.replaceAll(
+              RegExp(r'[^a-zA-Z\d]'),
+              '_',
+            );
+            final imageFileName =
+                'image$filePathSanitized${widget.image.id}${widget.image.extension}';
+            final Uint8List bytes;
+            switch (widget.image) {
+              case final PdfEditorImage image:
+                final data = image.pdfBytes ?? await image.pdfFile?.readAsBytes();
+                if (data == null) return;
+                bytes = data;
+              case final SvgEditorImage image:
+                bytes = switch (image.svgLoader) {
+                  (final SvgStringLoader loader) => utf8.encode(
+                    loader.provideSvg(null),
+                  ),
+                  (final SvgFileLoader loader) => await loader.file.readAsBytes(),
+                  (_) => throw ArgumentError.value(
+                    image.svgLoader,
+                    'svgLoader',
+                    'Unknown SVG loader type',
+                  ),
+                };
+              case final PngEditorImage image:
+                if (image.imageProvider is MemoryImage) {
+                  bytes = (image.imageProvider as MemoryImage).bytes;
+                } else if (image.imageProvider is FileImage) {
+                  bytes = await (image.imageProvider as FileImage).file
+                      .readAsBytes();
+                } else {
+                  throw ArgumentError.value(
+                    image.imageProvider,
+                    'imageProvider',
+                    'Unknown image provider type',
+                  );
+                }
+            }
+            if (!context.mounted) return;
+            await FileManager.exportFile(
+              imageFileName,
+              bytes,
+              isImage: true,
+              context: context,
+            );
+            if (!context.mounted) return;
+            Navigator.of(context).pop();
+          } catch (_) {
+            if (context.mounted) Navigator.of(context).pop();
           }
-          if (!context.mounted) return;
-          FileManager.exportFile(
-            imageFileName,
-            bytes,
-            isImage: true,
-            context: context,
-          );
-          Navigator.of(context).pop();
         },
         title: t.editor.imageOptions.download,
         child: const AdaptiveIcon(
@@ -122,19 +122,20 @@ class _CanvasImageDialogState extends State<CanvasImageDialog> {
           cupertinoIcon: CupertinoIcons.arrow_down_circle_fill,
         ),
       ),
-      _CanvasImageDialogItem(
-        onTap: () {
-          widget.toggleAsBackground?.call();
-          Navigator.of(context).pop();
-        },
-        title: widget.isBackground
-            ? t.editor.imageOptions.removeAsBackground
-            : t.editor.imageOptions.setAsBackground,
-        child: const AdaptiveIcon(
-          icon: Icons.wallpaper,
-          cupertinoIcon: CupertinoIcons.photo_fill_on_rectangle_fill,
+      if (widget.toggleAsBackground != null)
+        _CanvasImageDialogItem(
+          onTap: () {
+            widget.toggleAsBackground?.call();
+            Navigator.of(context).pop();
+          },
+          title: widget.isBackground
+              ? t.editor.imageOptions.removeAsBackground
+              : t.editor.imageOptions.setAsBackground,
+          child: const AdaptiveIcon(
+            icon: Icons.wallpaper,
+            cupertinoIcon: CupertinoIcons.photo_fill_on_rectangle_fill,
+          ),
         ),
-      ),
       _CanvasImageDialogItem(
         onTap: () {
           widget.image.onDeleteImage?.call(widget.image);

@@ -35,17 +35,17 @@ abstract class EditorExporter {
     List<int>? selectedPageIndices,
   }) async {
     if (selectedPageIndices != null && selectedPageIndices.isNotEmpty) {
-      final filtered = <dynamic>[];
+      final filtered = <EditorPage>[];
       for (final idx in selectedPageIndices) {
         if (idx >= 0 && idx < coreInfo.pages.length) {
           filtered.add(coreInfo.pages[idx]);
         }
       }
       if (filtered.isNotEmpty) {
-        coreInfo = coreInfo.copyWith(pages: filtered.cast());
+        coreInfo = coreInfo.copyWith(pages: filtered);
       }
-    } else if (coreInfo.pages.isNotEmpty && coreInfo.pages.last.isEmpty) {
-      // don't export the empty last page
+    } else if (coreInfo.pages.length > 1 && coreInfo.pages.last.isEmpty) {
+      // don't export the empty last page (keep at least 1 page for blank notes)
       coreInfo = coreInfo.copyWith(
         pages: coreInfo.pages.toList()..removeLast(),
       );
@@ -53,11 +53,28 @@ abstract class EditorExporter {
 
     final pdf = pw.Document();
 
+    bool isPdfSafeRaster(PngEditorImage img) {
+      final ext = img.extension.toLowerCase();
+      final supportedExt = ext == '.png' || ext == '.jpg' || ext == '.jpeg';
+      final isCropped =
+          img.naturalSize.width > 0 &&
+          img.naturalSize.height > 0 &&
+          img.srcRect.width > 0 &&
+          img.srcRect.height > 0 &&
+          (img.srcRect.left.abs() > 1 ||
+              img.srcRect.top.abs() > 1 ||
+              (img.srcRect.width - img.naturalSize.width).abs() > 1 ||
+              (img.srcRect.height - img.naturalSize.height).abs() > 1);
+      return supportedExt && !isCropped && img.rotation == 0;
+    }
+
     bool pageNeedsRaster(EditorPage page) {
       return page.backgroundImage != null ||
           !page.quill.controller.document.isEmpty() ||
           page.strokes.any(shouldRasterizeStroke) ||
-          page.images.any((img) => img is! PngEditorImage);
+          page.images.any(
+            (img) => img is! PngEditorImage || !isPdfSafeRaster(img),
+          );
     }
 
     Future<Uint8List?> readPngImageBytes(PngEditorImage img) async {
@@ -98,6 +115,7 @@ abstract class EditorExporter {
               width: uiImage.width,
               height: uiImage.height,
               bytes: byteData.buffer,
+              bytesOffset: byteData.offsetInBytes,
               order: im.ChannelOrder.rgba,
             );
             rasterBg = pw.MemoryImage(im.encodeJpg(imImage, quality: 88));
@@ -530,13 +548,19 @@ abstract class EditorExporter {
                           ? PdfLineJoin.miter
                           : PdfLineJoin.round);
                       final pts = shape.samplePoints();
-                      pdfGraphics.moveTo(
-                          pts.first.dx, pageSize.height - pts.first.dy);
-                      for (int i = 1; i < pts.length; i++) {
-                        pdfGraphics.lineTo(
-                            pts[i].dx, pageSize.height - pts[i].dy);
+                      if (pts.length >= 2) {
+                        pdfGraphics.moveTo(
+                          pts.first.dx,
+                          pageSize.height - pts.first.dy,
+                        );
+                        for (int i = 1; i < pts.length; i++) {
+                          pdfGraphics.lineTo(
+                            pts[i].dx,
+                            pageSize.height - pts[i].dy,
+                          );
+                        }
+                        pdfGraphics.strokePath();
                       }
-                      pdfGraphics.strokePath();
                     } else if (shape is EditablePolygon &&
                         shape.vertices.length >= 2) {
                       pdfGraphics.moveTo(
@@ -589,10 +613,11 @@ abstract class EditorExporter {
       ?page.backgroundImage,
       ...page.images,
     ].where((image) => !image.loadedIn).toList(growable: false);
-    await Future.wait(imagesToLoad.map((image) => image.loadIn()))
-        .timeout(const Duration(seconds: 10), onTimeout: () => const []);
 
     try {
+      await Future.wait(imagesToLoad.map((image) => image.loadIn()))
+          .timeout(const Duration(seconds: 10), onTimeout: () => const []);
+
       targetSize ??= page.size;
       coreInfo = coreInfo.copyWith(
         pages: [for (var i = 0; i < coreInfo.pages.length; ++i) page],

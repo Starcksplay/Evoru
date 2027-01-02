@@ -11,7 +11,7 @@ import 'package:saber/data/tools/pen.dart';
 import 'package:saber/data/tools/select.dart';
 
 class StylusKeyEvent {
-  const StylusKeyEvent({
+  const new({
     required this.keyCode,
     required this.action,
     this.repeatCount = 0,
@@ -29,10 +29,10 @@ class StylusKeyEvent {
 
 /// Platform bridge for Lenovo Tab Pen Plus Bluetooth key events (keyCodes 600–604).
 class StylusButtonService {
-  StylusButtonService._();
+  new _();
 
-  static final StylusButtonService instance = StylusButtonService._();
-  static const MethodChannel _channel = MethodChannel(
+  static final instance = StylusButtonService._();
+  static const _channel = MethodChannel(
     'com.starcksplay.evoru/stylus_button',
   );
 
@@ -50,7 +50,10 @@ class StylusButtonService {
     }
   }
 
-  Future<void> detach() async {
+  Future<void> detach([void Function(StylusKeyEvent event)? listener]) async {
+    // If a specific listener is passed, ignore stale detaches from a previous
+    // route whose dispose() ran after a new route already attached.
+    if (listener != null && _listener != listener) return;
     _listener = null;
     if (!kIsWeb && Platform.isAndroid) {
       _channel.setMethodCallHandler(null);
@@ -92,7 +95,7 @@ class StylusButtonService {
 /// - `601` (double click): toggles Lasso ([Select]) and restores previous pen/tool.
 /// - `600` (single click): no-op by default to avoid accidental triggers.
 class LenovoStylusButtonController {
-  LenovoStylusButtonController({
+  new({
     required this.getCurrentTool,
     required this.setCurrentTool,
     required this.isActivelyDrawing,
@@ -118,9 +121,9 @@ class LenovoStylusButtonController {
 
   Tool? _toolBeforeStylusEraser;
   Tool? _toolBeforeLassoToggle;
-  final Set<int> _heldEraserKeyCodes = <int>{};
-  bool _pendingRestoreAfterStroke = false;
-  bool _seenDown601 = false;
+  final _heldEraserKeyCodes = <int>{};
+  var _pendingRestoreAfterStroke = false;
+  var _seenDown601 = false;
   Timer? _upOnlyRestoreTimer;
 
   @visibleForTesting
@@ -168,6 +171,7 @@ class LenovoStylusButtonController {
   }
 
   void _toggleLasso() {
+    final savedBeforeEraser = _toolBeforeStylusEraser;
     _cancelTempEraserState();
     final current = getCurrentTool();
     if (current is Select) {
@@ -175,7 +179,8 @@ class LenovoStylusButtonController {
       _toolBeforeLassoToggle = null;
       setCurrentTool(prev);
     } else {
-      _toolBeforeLassoToggle = current is Eraser ? _getFallbackPen() : current;
+      _toolBeforeLassoToggle =
+          current is Eraser ? (savedBeforeEraser ?? _getFallbackPen()) : current;
       setCurrentTool(_getLassoTool());
     }
   }

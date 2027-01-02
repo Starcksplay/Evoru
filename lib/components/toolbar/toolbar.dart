@@ -167,12 +167,22 @@ class _ToolbarState extends State<Toolbar> {
       KeyCode.from(LogicalKeyboardKey.keyV),
     ], inclusive: true);
 
-    Keybinder.bind(_ctrlF!, widget.toggleFingerDrawing);
-    Keybinder.bind(_ctrlE!, toggleEraser);
-    Keybinder.bind(_ctrlC!, toggleColorOptions);
+    Keybinder.bind(_ctrlF!, () {
+      if (!widget.readOnly) widget.toggleFingerDrawing();
+    });
+    Keybinder.bind(_ctrlE!, () {
+      if (!widget.readOnly) toggleEraser();
+    });
+    Keybinder.bind(_ctrlC!, () {
+      if (!widget.readOnly) toggleColorOptions();
+    });
     Keybinder.bind(_ctrlShiftS!, toggleExportBar);
     Keybinder.bind(_f11!, toggleFullscreen);
-    if (widget.showPaste) Keybinder.bind(_ctrlV!, widget.paste);
+    if (widget.showPaste) {
+      Keybinder.bind(_ctrlV!, () {
+        if (!widget.readOnly) widget.paste();
+      });
+    }
   }
 
   void _removeKeybindings() {
@@ -181,7 +191,7 @@ class _ToolbarState extends State<Toolbar> {
     if (_ctrlC != null) Keybinder.remove(_ctrlC!);
     if (_ctrlShiftS != null) Keybinder.remove(_ctrlShiftS!);
     if (_f11 != null) Keybinder.remove(_f11!);
-    if (_ctrlV != null) Keybinder.remove(_ctrlV!);
+    if (_ctrlV != null && widget.showPaste) Keybinder.remove(_ctrlV!);
   }
 
   void toggleEraser() {
@@ -196,11 +206,30 @@ class _ToolbarState extends State<Toolbar> {
   @override
   void didUpdateWidget(covariant Toolbar oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.readOnly != widget.readOnly && widget.readOnly) {
+      _closeSelectModeMenu();
+    }
+    if (oldWidget.showPaste != widget.showPaste && _ctrlV != null) {
+      if (widget.showPaste) {
+        Keybinder.bind(_ctrlV!, () {
+          if (!widget.readOnly) widget.paste();
+        });
+      } else {
+        Keybinder.remove(_ctrlV!);
+      }
+    }
     if (oldWidget.currentTool is RecolorPen &&
         widget.currentTool is! RecolorPen) {
       showColorOptions.value = false;
     }
-    if (toolOptionsType.value != .hide) {
+    if (widget.currentTool == Select.currentSelect) {
+      final target = Select.currentSelect.doneSelecting
+          ? ToolOptions.select
+          : ToolOptions.hide;
+      if (toolOptionsType.value != target) {
+        toolOptionsType.value = target;
+      }
+    } else if (toolOptionsType.value != .hide) {
       final keepOpen = switch (toolOptionsType.value) {
         .pen => widget.currentTool == Pen.currentPen,
         .highlighter => widget.currentTool == Highlighter.currentHighlighter,
@@ -235,6 +264,7 @@ class _ToolbarState extends State<Toolbar> {
 
   void _closeSelectModeMenu() {
     _selectModeMenuEntry?.remove();
+    _selectModeMenuEntry?.dispose();
     _selectModeMenuEntry = null;
   }
 
@@ -435,10 +465,18 @@ class _ToolbarState extends State<Toolbar> {
     };
 
     if (widget.currentTool == Select.currentSelect) {
-      // Enable selection bar only when selection is done
-      toolOptionsType.value = Select.currentSelect.doneSelecting
-          ? .select
-          : .hide;
+      final target = Select.currentSelect.doneSelecting
+          ? ToolOptions.select
+          : ToolOptions.hide;
+      if (toolOptionsType.value != target) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && widget.currentTool == Select.currentSelect) {
+            toolOptionsType.value = Select.currentSelect.doneSelecting
+                ? ToolOptions.select
+                : ToolOptions.hide;
+          }
+        });
+      }
     }
 
     final bars = <Widget>[
@@ -1033,6 +1071,9 @@ class _ToolbarState extends State<Toolbar> {
     }
 
     _removeKeybindings();
+    showExportOptions.dispose();
+    showColorOptions.dispose();
+    toolOptionsType.dispose();
     super.dispose();
   }
 }
@@ -1040,7 +1081,7 @@ class _ToolbarState extends State<Toolbar> {
 enum ToolOptions { hide, pen, highlighter, pencil, shape, select, eraser }
 
 class RecolorPenToolbarIcon extends StatelessWidget {
-  const RecolorPenToolbarIcon({super.key, required this.color});
+  const new({super.key, required this.color});
 
   final Color color;
 
@@ -1066,7 +1107,7 @@ class RecolorPenToolbarIcon extends StatelessWidget {
 }
 
 class _RecolorPenIconPainter extends CustomPainter {
-  const _RecolorPenIconPainter({
+  const new({
     required this.penColor,
     required this.inkColor,
     required this.toolbarBgColor,
@@ -1165,7 +1206,7 @@ class _RecolorPenIconPainter extends CustomPainter {
 }
 
 class _AutoShapeToolbarIcon extends StatelessWidget {
-  const _AutoShapeToolbarIcon({required this.selected});
+  const new({required this.selected});
 
   final bool selected;
 
@@ -1199,7 +1240,7 @@ class _AutoShapeToolbarIcon extends StatelessWidget {
 /// drawn with a [CustomPainter] in the ambient [IconTheme] color so it
 /// matches the lasso icon in selected/unselected states.
 class _DashedRectangleIcon extends StatelessWidget {
-  const _DashedRectangleIcon({required this.size, this.color});
+  const new({required this.size, this.color});
 
   final double size;
 
@@ -1221,7 +1262,7 @@ class _DashedRectangleIcon extends StatelessWidget {
 }
 
 class _DashedRectanglePainter extends CustomPainter {
-  const _DashedRectanglePainter({required this.color});
+  const new({required this.color});
 
   final Color color;
 

@@ -54,8 +54,11 @@ class CircleStroke extends Stroke {
       pageIndex: pageIndex,
       page: page,
       toolId: .parsePenType(json['ty'], fallback: .shapePen),
-      center: Offset(json['cx'] ?? 0, json['cy'] ?? 0),
-      radius: json['r'] ?? 0,
+      center: Offset(
+        (json['cx'] as num?)?.toDouble() ?? 0.0,
+        (json['cy'] as num?)?.toDouble() ?? 0.0,
+      ),
+      radius: (json['r'] as num?)?.toDouble() ?? 0.0,
     );
   }
   @override
@@ -139,8 +142,15 @@ class CircleStroke extends Stroke {
 
   @override
   void resizeBounds(Rect oldBounds, Rect newBounds) {
-    center = newBounds.center;
-    radius = max(4.0, min(newBounds.width.abs(), newBounds.height.abs()) / 2);
+    final sx = oldBounds.width.abs() < 1.0 ? 1.0 : newBounds.width / oldBounds.width;
+    final sy = oldBounds.height.abs() < 1.0 ? 1.0 : newBounds.height / oldBounds.height;
+    final rel = center - oldBounds.topLeft;
+    center = Offset(
+      newBounds.left + rel.dx * sx,
+      newBounds.top + rel.dy * sy,
+    );
+    final avgScale = (sx.abs() + sy.abs()) * 0.5;
+    radius = max(4.0, radius * avgScale);
     markPolygonNeedsUpdating();
   }
 

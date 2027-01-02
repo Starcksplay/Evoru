@@ -7,8 +7,8 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
-import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/drive/drive_backup_service.dart';
+import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:sbn/font_fallbacks.dart';
@@ -27,11 +27,17 @@ class SettingsDirectorySelector extends StatelessWidget {
   final ValueChanged<Color?>? afterChange;
   final bool isUnsupported;
 
+  bool _isDirEmptySafe(Directory dir) {
+    try {
+      return dir.existsSync() ? dir.listSync().isEmpty : true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   void onPressed(BuildContext context) async {
     final oldDir = Directory(FileManager.documentsDirectory);
-    final oldDirIsEmpty = oldDir.existsSync()
-        ? oldDir.listSync().isEmpty
-        : true;
+    final oldDirIsEmpty = _isDirEmptySafe(oldDir);
     await showAdaptiveDialog(
       context: context,
       builder: (context) => DirectorySelector(
@@ -44,27 +50,26 @@ class SettingsDirectorySelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => onPressed(context),
-      child: ListTile(
-        contentPadding: const .symmetric(vertical: 4, horizontal: 16),
-        leading: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 100),
-          child: Icon(icon, key: ValueKey(icon)),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontSize: 18,
-            fontStyle:
-                stows.customDataDir.value != stows.customDataDir.defaultValue
-                ? FontStyle.italic
-                : null,
+    return ValueListenableBuilder(
+      valueListenable: stows.customDataDir,
+      builder: (context, customDir, _) => InkWell(
+        onTap: () => onPressed(context),
+        child: ListTile(
+          contentPadding: const .symmetric(vertical: 4, horizontal: 16),
+          leading: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 100),
+            child: Icon(icon, key: ValueKey(icon)),
           ),
-        ),
-        subtitle: ValueListenableBuilder(
-          valueListenable: stows.customDataDir,
-          builder: (context, _, _) => Text(
+          title: Text(
+            title,
+            style: TextStyle(
+              fontSize: 18,
+              fontStyle: customDir != stows.customDataDir.defaultValue
+                  ? FontStyle.italic
+                  : null,
+            ),
+          ),
+          subtitle: Text(
             FileManager.documentsDirectory,
             style: const TextStyle(fontSize: 13),
           ),
@@ -94,7 +99,16 @@ class DirectorySelector extends StatefulWidget {
 
 class _DirectorySelectorState extends State<DirectorySelector> {
   late String _directory = widget.initialDirectory;
+  var _isDefaultSelected = false;
   late var _isEmpty = true;
+
+  bool _safeIsEmpty(Directory dir) {
+    try {
+      return dir.existsSync() ? dir.listSync().isEmpty : true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<void> _pickDir() async {
     // ignore: deprecated_member_use - TODO(adil192): We need to migrate FileManager to use URIs to use the replacement `FilePicker.pickDirectory`
@@ -117,7 +131,8 @@ class _DirectorySelectorState extends State<DirectorySelector> {
 
     final dir = Directory(directory);
     _directory = directory;
-    _isEmpty = dir.existsSync() ? dir.listSync().isEmpty : true;
+    _isDefaultSelected = false;
+    _isEmpty = _safeIsEmpty(dir);
 
     if (!mounted) return;
 
@@ -129,14 +144,15 @@ class _DirectorySelectorState extends State<DirectorySelector> {
 
     final dir = Directory(directory);
     _directory = directory;
-    _isEmpty = dir.existsSync() ? dir.listSync().isEmpty : true;
+    _isDefaultSelected = true;
+    _isEmpty = _safeIsEmpty(dir);
 
     if (!mounted) return;
     setState(() {});
   }
 
   void _onConfirm() {
-    stows.customDataDir.value = _directory;
+    stows.customDataDir.value = _isDefaultSelected ? null : _directory;
     context.pop();
   }
 

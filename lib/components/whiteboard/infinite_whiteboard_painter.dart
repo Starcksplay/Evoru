@@ -18,10 +18,13 @@ import 'package:saber/data/tools/select.dart';
 /// by cell origin in double precision on draw, avoiding float32 jitter up to
 /// 1000% zoom.
 class InfiniteCellPictureCache {
+  static const maxCachedCells = 64;
+
   final Map<(int, int), ui.Picture> _pictures = {};
+  final Map<(int, int), double> _cellScales = {};
   bool? _lastIsDark;
   int _lodTier = InfiniteAdaptiveInk.lodTierForScale(1.0);
-  double _recordScale = 1.0;
+  var _recordScale = 1.0;
 
   int get cachedCount => _pictures.length;
   int get lodTier => _lodTier;
@@ -30,11 +33,13 @@ class InfiniteCellPictureCache {
 
   void invalidateCell((int, int) key) {
     _pictures.remove(key)?.dispose();
+    _cellScales.remove(key);
   }
 
   void invalidateCells(Iterable<(int, int)> keys) {
     for (final k in keys) {
       _pictures.remove(k)?.dispose();
+      _cellScales.remove(k);
     }
   }
 
@@ -43,11 +48,13 @@ class InfiniteCellPictureCache {
       pic.dispose();
     }
     _pictures.clear();
+    _cellScales.clear();
   }
 
   /// Called ONLY on pinch/zoom END (never mid-pinch). Invalidates cached
   /// cell Pictures when [scale] crosses a LOD tier or changes by >18% from
-  /// the last recorded scale so stroke LOD (`shouldUseHighQualityPath`) stays exact.
+  /// the last recorded scale (including cells recorded mid-pinch at a
+  /// transient scale).
   bool maybeInvalidateOnZoomEnd(double scale) {
     final nextTier = InfiniteAdaptiveInk.lodTierForScale(scale);
     final ratio = _recordScale > 0
@@ -57,6 +64,22 @@ class InfiniteCellPictureCache {
       _lodTier = nextTier;
       _recordScale = scale;
       invalidateAll();
+      return true;
+    }
+    // Also evict any individual cell recorded mid-pinch at a mismatched scale.
+    final staleKeys = <(int, int)>[];
+    for (final entry in _cellScales.entries) {
+      final cellScale = entry.value;
+      final cellTier = InfiniteAdaptiveInk.lodTierForScale(cellScale);
+      final cellRatio = cellScale > 0
+          ? (scale > cellScale ? scale / cellScale : cellScale / scale)
+          : 2.0;
+      if (cellTier != nextTier || cellRatio >= 1.18) {
+        staleKeys.add(entry.key);
+      }
+    }
+    if (staleKeys.isNotEmpty) {
+      invalidateCells(staleKeys);
       return true;
     }
     return false;
@@ -72,8 +95,12 @@ class InfiniteCellPictureCache {
       _lastIsDark = isDark;
       invalidateAll();
     }
-    final existing = _pictures[key];
-    if (existing != null) return existing;
+    final existing = _pictures.remove(key);
+    if (existing != null) {
+      // Touch for LRU ordering
+      _pictures[key] = existing;
+      return existing;
+    }
 
     final scaleForRecord = currentScale > 0
         ? currentScale
@@ -94,6 +121,12 @@ class InfiniteCellPictureCache {
 
     final pic = recorder.endRecording();
     _pictures[key] = pic;
+    _cellScales[key] = scaleForRecord;
+    while (_pictures.length > maxCachedCells) {
+      final oldestKey = _pictures.keys.first;
+      _pictures.remove(oldestKey)?.dispose();
+      _cellScales.remove(oldestKey);
+    }
     return pic;
   }
 
@@ -339,7 +372,7 @@ bool _isDotStroke(Stroke stroke, double scale) {
 /// The dry layer repaints once when the drag starts (to drop those two
 /// shapes) and once when it ends/cancels (to take them back).
 class InfiniteWhiteboardDryPainter extends CustomPainter {
-  InfiniteWhiteboardDryPainter({
+  new({
     required this.getCamera,
     required this.grid,
     required this.pictureCache,
@@ -403,18 +436,17 @@ class InfiniteWhiteboardDryPainter extends CustomPainter {
     // 4. Overflow strokes (>1 cell span) & editable shapes.
     // While a shape is being dragged, the selected shape and its linked
     // partner live in the live layer only (see class doc): skip them here
-    // so this layer does not need a repaint per pointer-move.
+    // so this layer does not need a repaint per pointer-move and selected
+    // shapes are never double-painted between dry and live layers.
     final visibleOverflow = grid.queryOverflowVisible(visibleWorld);
-    final editing = isEditingShape?.call() ?? false;
-    final draggedShape =
-        editing ? editableShapesController.selectedShape : null;
-    final draggedGroup = draggedShape == null
+    final selectedShape = editableShapesController.selectedShape;
+    final liveGroup = selectedShape == null
         ? const <EditableShape>[]
-        : editableShapesController.dragGroupOf(draggedShape);
+        : editableShapesController.dragGroupOf(selectedShape);
     final visibleShapes = InfiniteWhiteboardCulling.cullShapes(
       editableShapesController.shapes,
       visibleWorld,
-    ).where((s) => !draggedGroup.contains(s)).toList();
+    ).where((s) => !liveGroup.contains(s)).toList();
 
     if (visibleOverflow.isNotEmpty || visibleShapes.isNotEmpty) {
       canvas.save();
@@ -433,7 +465,17 @@ class InfiniteWhiteboardDryPainter extends CustomPainter {
       if (visibleShapes.isNotEmpty) {
         final shapePaint = Paint()..style = PaintingStyle.stroke;
         for (final shape in visibleShapes) {
-          shape.paint(canvas, shapePaint);
+          if (isDark) {
+            final orig = shape.color;
+            shape.color = orig.withInversion(true);
+            try {
+              shape.paint(canvas, shapePaint);
+            } finally {
+              shape.color = orig;
+            }
+          } else {
+            shape.paint(canvas, shapePaint);
+          }
         }
       }
 
@@ -502,7 +544,7 @@ class InfiniteWhiteboardDryPainter extends CustomPainter {
 /// eraser cursor. Triggered on every pointer move without repainting the
 /// dry layer.
 class InfiniteWhiteboardLivePainter extends CustomPainter {
-  InfiniteWhiteboardLivePainter({
+  new({
     required this.getCamera,
     required this.getCurrentStroke,
     this.getLaserStrokes,
@@ -633,11 +675,33 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
     // per pointer-move was the drag jank. While dragging, the dry layer
     // skips these two, so they are painted exactly once, here.
     if (hasSelectedShape) {
-      editableShapesController.paintOverlay(
-        canvas,
-        camera.scale,
-        onlySelectedAndPartner: true,
-      );
+      if (isDark) {
+        final sel = editableShapesController.selectedShape!;
+        final group = editableShapesController.dragGroupOf(sel);
+        final originals = <EditableShape, Color>{
+          for (final g in group) g: g.color,
+        };
+        for (final g in group) {
+          g.color = g.color.withInversion(true);
+        }
+        try {
+          editableShapesController.paintOverlay(
+            canvas,
+            camera.scale,
+            onlySelectedAndPartner: true,
+          );
+        } finally {
+          for (final entry in originals.entries) {
+            entry.key.color = entry.value;
+          }
+        }
+      } else {
+        editableShapesController.paintOverlay(
+          canvas,
+          camera.scale,
+          onlySelectedAndPartner: true,
+        );
+      }
     }
 
     canvas.restore();

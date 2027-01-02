@@ -7,7 +7,7 @@ import 'package:saber/data/prefs.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 
 class CanvasBackgroundPainter extends CustomPainter {
-  const new({
+  new({
     required this.invert,
     required this.backgroundColor,
     this.backgroundPattern = .none,
@@ -47,34 +47,38 @@ class CanvasBackgroundPainter extends CustomPainter {
       canvas.clipRect(canvasRect);
     }
 
-    final baseAlpha = preview
-        ? 0.5
-        : stows.paperPatternOpacity.value.clamp(0.08, 0.6);
+    try {
+      final baseAlpha = preview
+          ? 0.5
+          : stows.paperPatternOpacity.value.clamp(0.08, 0.6);
 
-    for (final element in getPatternElements(
-      pattern: backgroundPattern,
-      size: size,
-      lineHeight: lineHeight,
-    )) {
-      if (element.secondaryColor) {
-        paint.color = secondaryColor.withValues(
-          alpha: (baseAlpha * 1.25).clamp(0.1, 0.75),
-        );
-      } else {
-        paint.color = primaryColor.withValues(alpha: baseAlpha);
+      for (final element in getPatternElements(
+        pattern: backgroundPattern,
+        size: size,
+        lineHeight: lineHeight,
+      )) {
+        if (element.secondaryColor) {
+          paint.color = secondaryColor.withValues(
+            alpha: (baseAlpha * 1.25).clamp(0.1, 0.75),
+          );
+        } else {
+          paint.color = primaryColor.withValues(alpha: baseAlpha);
+        }
+
+        if (element.isLine) {
+          canvas.drawLine(element.start, element.end, paint);
+        } else {
+          canvas.drawCircle(element.start, paint.strokeWidth * 4 / 3, paint);
+        }
       }
-
-      if (element.isLine) {
-        canvas.drawLine(element.start, element.end, paint);
-      } else {
-        canvas.drawCircle(element.start, paint.strokeWidth * 4 / 3, paint);
+    } finally {
+      if (backgroundPattern.requiresClipping) {
+        canvas.restore();
       }
-    }
-
-    if (backgroundPattern.requiresClipping) {
-      canvas.restore();
     }
   }
+
+  final double _patternOpacity = stows.paperPatternOpacity.value;
 
   @override
   bool shouldRepaint(CanvasBackgroundPainter oldDelegate) =>
@@ -86,13 +90,15 @@ class CanvasBackgroundPainter extends CustomPainter {
       oldDelegate.lineThickness != lineThickness ||
       oldDelegate.primaryColor != primaryColor ||
       oldDelegate.secondaryColor != secondaryColor ||
-      oldDelegate.preview != preview;
+      oldDelegate.preview != preview ||
+      oldDelegate._patternOpacity != _patternOpacity;
 
   static Iterable<PatternElement> getPatternElements({
     required CanvasBackgroundPattern pattern,
     required Size size,
     required int lineHeight,
   }) sync* {
+    if (lineHeight <= 0 || size.width <= 0 || size.height <= 0) return;
     switch (pattern) {
       case .none:
         return;
@@ -303,6 +309,7 @@ class CanvasBackgroundPainter extends CustomPainter {
         );
         final gridTop = headerBottom + pad * 0.5;
         final gridBottom = size.height - pad;
+        if (gridBottom <= gridTop) return;
         final gridHeight = gridBottom - gridTop;
         final midX = size.width / 2;
         // Outer box

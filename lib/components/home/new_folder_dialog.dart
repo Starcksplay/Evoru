@@ -40,6 +40,12 @@ class _NewFolderDialogState extends State<NewFolderDialog> {
   String reformatFolderName(String folderName) => folderName.trim();
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AdaptiveAlertDialog(
       title: Text(t.home.newFolder.newFolder),

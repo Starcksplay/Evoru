@@ -58,7 +58,7 @@ class _EditorPageManagerState extends State<EditorPageManager> {
               pageIndex == widget.coreInfo.pages.length - 1 &&
               widget.coreInfo.pages[pageIndex].isEmpty;
           return InkWell(
-            key: ValueKey(pageIndex),
+            key: ValueKey(widget.coreInfo.pages[pageIndex]),
             onTap: () => scrollToPage(pageIndex),
             child: Padding(
               padding: const .all(8),
@@ -143,7 +143,14 @@ class _EditorPageManagerState extends State<EditorPageManager> {
                             ? null
                             : () => setState(() {
                                 widget.deletePage(pageIndex);
-                                scrollToPage(pageIndex);
+                                if (widget.coreInfo.pages.isNotEmpty) {
+                                  scrollToPage(
+                                    pageIndex.clamp(
+                                      0,
+                                      widget.coreInfo.pages.length - 1,
+                                    ),
+                                  );
+                                }
                               }),
                       ),
                     ],
@@ -154,17 +161,20 @@ class _EditorPageManagerState extends State<EditorPageManager> {
           );
         },
         onReorderItem: (oldIndex, newIndex) {
+          if (widget.coreInfo.readOnly) return;
           if (oldIndex == newIndex) return;
-          widget.coreInfo.pages.insert(
-            newIndex,
-            widget.coreInfo.pages.removeAt(oldIndex),
-          );
+          setState(() {
+            widget.coreInfo.pages.insert(
+              newIndex,
+              widget.coreInfo.pages.removeAt(oldIndex),
+            );
 
-          // reassign pageIndex of pages' strokes and images
-          for (int i = 0; i < widget.coreInfo.pages.length; i++) {
-            final page = widget.coreInfo.pages[i];
-            page.updatePageIndex(i);
-          }
+            // reassign pageIndex of pages' strokes and images
+            for (int i = 0; i < widget.coreInfo.pages.length; i++) {
+              final page = widget.coreInfo.pages[i];
+              page.updatePageIndex(i);
+            }
+          });
 
           widget.redrawAndSave();
         },

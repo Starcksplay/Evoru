@@ -15,13 +15,13 @@ import 'package:sbn/tool_id.dart';
 /// and groups all strokes recolored during a single drag into one Undo/Redo
 /// [HistoricColorChange] entry without modifying the `.sbn2` format.
 class RecolorPen extends Tool {
-  RecolorPen._();
+  new _();
 
-  static final RecolorPen currentRecolorPen = RecolorPen._();
+  static final currentRecolorPen = RecolorPen._();
 
   /// Fixed default hit-test radius in logical canvas pixels, calibrated for
   /// letter-by-letter precision without a size slider in the UI.
-  static const double defaultRadius = 9.0;
+  static const defaultRadius = 9.0;
 
   /// Target color applied to strokes touched by the brush tip.
   Color color = Colors.red;
@@ -258,25 +258,37 @@ class RecolorPen extends Tool {
     double radius,
   ) {
     if (stroke is CircleStroke) {
-      final dFrom = ((from - stroke.center).distance - stroke.radius).abs();
-      if (dFrom <= radius) return true;
-      final dTo = ((to - stroke.center).distance - stroke.radius).abs();
-      if (dTo <= radius) return true;
-      // Check closest point on segment to circle center
-      final distCenter = _distPointToSegment(stroke.center, from, to);
-      return (distCenter - stroke.radius).abs() <= radius;
+      final dFrom = (from - stroke.center).distance;
+      final dTo = (to - stroke.center).distance;
+      final dMin = _distPointToSegment(stroke.center, from, to);
+      final dMax = dFrom > dTo ? dFrom : dTo;
+      return dMin <= stroke.radius + radius && dMax >= stroke.radius - radius;
     }
 
     if (stroke is RectangleStroke) {
       final r = stroke.rect;
-      final edges = [
-        (r.topLeft, r.topRight),
-        (r.topRight, r.bottomRight),
-        (r.bottomRight, r.bottomLeft),
-        (r.bottomLeft, r.topLeft),
+      final rawCorners = [
+        r.topLeft,
+        r.topRight,
+        r.bottomRight,
+        r.bottomLeft,
       ];
-      for (final (a, b) in edges) {
-        if (_distSegmentToSegment(a, b, from, to) <= radius) return true;
+      final corners = stroke.rotation == 0
+          ? rawCorners
+          : [
+              for (final q in rawCorners)
+                EditableShape.rotatePoint(q, r.center, stroke.rotation),
+            ];
+      for (int i = 0; i < 4; i++) {
+        if (_distSegmentToSegment(
+              corners[i],
+              corners[(i + 1) % 4],
+              from,
+              to,
+            ) <=
+            radius) {
+          return true;
+        }
       }
       return false;
     }

@@ -82,7 +82,7 @@ class CanvasPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(CanvasPainter oldDelegate) {
-    return false ||
+    return
         // Current stroke is being drawn, so always repaint if present
         (currentStroke != null || oldDelegate.currentStroke != null) ||
         // Laser strokes are always fading out, so always repaint if present
@@ -108,33 +108,35 @@ class CanvasPainter extends CustomPainter {
 
     final strokePaint = Paint();
     Color? lastColor;
-    for (final stroke in strokes) {
-      if (stroke.toolId != .highlighter) continue;
+    try {
+      for (final stroke in strokes) {
+        if (stroke.toolId != .highlighter) continue;
 
-      final color = stroke.color.withValues(alpha: 1).withInversion(invert);
+        final color = stroke.color.withValues(alpha: 1).withInversion(invert);
 
-      if (color != lastColor) {
-        // new layer for each color
-        if (needToRestoreCanvasLayer) canvas.restore();
-        canvas.saveLayer(canvasRect, layerPaint);
+        if (color != lastColor) {
+          // new layer for each color
+          if (needToRestoreCanvasLayer) canvas.restore();
+          canvas.saveLayer(canvasRect, layerPaint);
 
-        needToRestoreCanvasLayer = true;
-        lastColor = color;
+          needToRestoreCanvasLayer = true;
+          lastColor = color;
+        }
+
+        strokePaint
+          ..color = color
+          ..style = PaintingStyle.fill;
+        if (_isDotStroke(stroke)) {
+          final first = stroke.points.first;
+          final radius = stroke.options.size * 0.5;
+          canvas.drawCircle(Offset(first.x, first.y), radius, strokePaint);
+        } else {
+          canvas.drawPath(_selectPath(stroke), strokePaint);
+        }
       }
-
-      strokePaint
-        ..color = color
-        ..style = PaintingStyle.fill;
-      if (_isDotStroke(stroke)) {
-        final first = stroke.points.first;
-        final radius = stroke.options.size * 0.5;
-        canvas.drawCircle(Offset(first.x, first.y), radius, strokePaint);
-      } else {
-        canvas.drawPath(_selectPath(stroke), strokePaint);
-      }
+    } finally {
+      if (needToRestoreCanvasLayer) canvas.restore();
     }
-
-    if (needToRestoreCanvasLayer) canvas.restore();
   }
 
   void _drawNonHighlighterStrokes(Canvas canvas) {
@@ -175,10 +177,11 @@ class CanvasPainter extends CustomPainter {
           paint.color = Color.lerp(background, color, 0.6)!;
         }
       }
+      final shapeColor = paint.shader != null ? color : paint.color;
 
       if (stroke is CircleStroke) {
         shapePaint
-          ..color = paint.color
+          ..color = shapeColor
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
           ..strokeWidth = max(stroke.options.size, 1.5);
@@ -187,7 +190,7 @@ class CanvasPainter extends CustomPainter {
         final strokeSize = max(stroke.options.size, 1.5);
         final isSquare = stroke.hasSquareCaps;
         shapePaint
-          ..color = paint.color
+          ..color = shapeColor
           ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
           ..strokeJoin = isSquare ? StrokeJoin.miter : StrokeJoin.round
           ..strokeWidth = strokeSize;
@@ -212,7 +215,7 @@ class CanvasPainter extends CustomPainter {
         }
         final isSquare = stroke.hasSquareCaps;
         shapePaint
-          ..color = paint.color
+          ..color = shapeColor
           ..strokeMiterLimit = 4.0
           ..strokeCap = isSquare ? StrokeCap.square : StrokeCap.round
           ..strokeJoin = stroke.vectorPolylineJoin
@@ -446,7 +449,7 @@ class CanvasPainter extends CustomPainter {
       final rScreen = radius * safeScale;
       return Paint()
         ..color = Colors.white
-        ..strokeWidth = (2.8 / currentScale.clamp(0.5, 1.5))
+        ..strokeWidth = (2.8 / safeScale.clamp(0.5, 1.5))
                 .clamp(2.0, 5.0) *
             (rScreen / 11.0).clamp(0.4, 1.0)
         ..style = .stroke;
@@ -468,7 +471,9 @@ class CanvasPainter extends CustomPainter {
     // If a single straight line is selected, draw crisp blue draggable endpoint handles!
     if (selection.strokes.length == 1 &&
         selection.shapes.isEmpty &&
-        selection.strokes.first.isStraightLineShape) {
+        selection.images.isEmpty &&
+        selection.strokes.first.isStraightLineShape &&
+        selection.strokes.first.points.isNotEmpty) {
       final line = selection.strokes.first;
       final a = Offset(line.points.first.x, line.points.first.y);
       final b = Offset(line.points.last.x, line.points.last.y);
@@ -516,7 +521,9 @@ class CanvasPainter extends CustomPainter {
     if (pos == null) return;
 
     final radius = page.eraserCursorRadius;
-    final strokeWidth = (1.5 / currentScale).clamp(0.6, 3.0);
+    final safeScale =
+        currentScale.isFinite && currentScale > 0 ? currentScale : 1.0;
+    final strokeWidth = (1.5 / safeScale).clamp(0.6, 3.0);
 
     // Outer dark semi-opaque ring (visible on light pages)
     canvas.drawCircle(
@@ -562,19 +569,23 @@ class CanvasPainter extends CustomPainter {
       ..addText('${pageIndex + 1} / $totalPages');
 
     final paragraph = builder.build();
-    paragraph.layout(
-      ui.ParagraphConstraints(
-        width: pageSize.width - 2 * _pageIndicatorPadding,
-      ),
-    );
+    try {
+      paragraph.layout(
+        ui.ParagraphConstraints(
+          width: max(0.0, pageSize.width - 2 * _pageIndicatorPadding),
+        ),
+      );
 
-    canvas.drawParagraph(
-      paragraph,
-      Offset(
-        _pageIndicatorPadding,
-        pageSize.height - _pageIndicatorPadding - _pageIndicatorFontSize * 1.2,
-      ),
-    );
+      canvas.drawParagraph(
+        paragraph,
+        Offset(
+          _pageIndicatorPadding,
+          pageSize.height - _pageIndicatorPadding - _pageIndicatorFontSize * 1.2,
+        ),
+      );
+    } finally {
+      paragraph.dispose();
+    }
   }
 
   static bool _isDotStroke(Stroke stroke) {

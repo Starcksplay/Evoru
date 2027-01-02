@@ -36,7 +36,11 @@ class CanvasGestureLockBtn extends StatelessWidget {
               child ??
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
-                child: Icon(icon, color: colorScheme.onSurface),
+                child: Icon(
+                  icon,
+                  key: ValueKey(icon),
+                  color: colorScheme.onSurface,
+                ),
               ),
         ),
       ),

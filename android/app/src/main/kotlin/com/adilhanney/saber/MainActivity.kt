@@ -237,19 +237,22 @@ class MainActivity: FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         captureUpdateNotificationIntent(intent)
-        if (pendingOpenUpdateDialog) {
+        val channel = updaterMethodChannel
+        if (pendingOpenUpdateDialog && channel != null) {
             pendingOpenUpdateDialog = false
-            updaterMethodChannel?.invokeMethod("onOpenUpdateFromNotification", null)
+            channel.invokeMethod("onOpenUpdateFromNotification", null)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        captureUpdateNotificationIntent(intent)
         if (intent.getIntExtra("org.chromium.chrome.extra.TASK_ID", -1) == this.taskId) {
             this.finish()
             intent.addFlags(FLAG_ACTIVITY_NEW_TASK)
             startActivity(intent)
+            super.onCreate(savedInstanceState)
+            return
         }
+        captureUpdateNotificationIntent(intent)
         super.onCreate(savedInstanceState)
 
         WindowCompat.setDecorFitsSystemWindows(window, false)

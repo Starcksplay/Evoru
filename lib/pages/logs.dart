@@ -23,10 +23,12 @@ class _LogsHistory extends ChangeNotifier {
 
   void freeze() {
     _frozenHistory = List.unmodifiable(_history);
+    notifyListeners();
   }
 
   void unfreeze() {
     _frozenHistory = null;
+    notifyListeners();
   }
 
   void add(LogRecord record) {

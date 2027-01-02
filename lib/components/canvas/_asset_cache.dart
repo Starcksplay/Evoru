@@ -43,7 +43,8 @@ class AssetCache {
 
   /// Returns null if [file] is not found.
   T? get<T extends Object>(File file) {
-    return _cache[file.path] as T?;
+    final value = _cache[file.path];
+    return value is T ? value : null;
   }
 
   /// Marks [image] as no longer visible.
@@ -57,18 +58,19 @@ class AssetCache {
   bool removeImage(EditorImage image) {
     if (!allowRemovingAssets) return false;
 
-    for (final filePath in _images.keys) {
+    var removed = false;
+    for (final filePath in _images.keys.toList()) {
       final imagesUsingFile = _images[filePath]!;
-      imagesUsingFile.remove(image);
-
-      if (imagesUsingFile.isEmpty) {
-        _images.remove(filePath);
-        _cache.remove(filePath);
-        return true;
+      if (imagesUsingFile.remove(image)) {
+        removed = true;
+        if (imagesUsingFile.isEmpty) {
+          _images.remove(filePath);
+          _cache.remove(filePath);
+        }
       }
     }
 
-    return false;
+    return removed;
   }
 
   void dispose() {

@@ -36,7 +36,7 @@ class PreviewCard extends StatefulWidget {
 class _PreviewCardState extends State<PreviewCard> {
   final expanded = ValueNotifier(false);
   final thumbnail = _ThumbnailState();
-  int _coverVersion = 0;
+  var _coverVersion = 0;
 
   File get _coverColorFile => FileManager.getFile('${widget.filePath}.cover.txt');
   File get _coverImageFile => FileManager.getFile('${widget.filePath}.cover.img');
@@ -72,10 +72,12 @@ class _PreviewCardState extends State<PreviewCard> {
                 for (final c in palette)
                   GestureDetector(
                     onTap: () {
-                      _coverColorFile.parent.createSync(recursive: true);
-                      _coverColorFile.writeAsStringSync(c.toARGB32().toString());
-                      if (_coverImageFile.existsSync()) _coverImageFile.deleteSync();
-                      setState(() => _coverVersion++);
+                      try {
+                        _coverColorFile.parent.createSync(recursive: true);
+                        _coverColorFile.writeAsStringSync(c.toARGB32().toString());
+                        if (_coverImageFile.existsSync()) _coverImageFile.deleteSync();
+                      } catch (_) {}
+                      if (mounted) setState(() => _coverVersion++);
                       Navigator.of(ctx).pop();
                     },
                     child: Container(
@@ -99,14 +101,17 @@ class _PreviewCardState extends State<PreviewCard> {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: () async {
-                      final picked = await FilePicker.pickFile(type: FileType.image);
-                      final pickedPath = picked?.path;
-                      if (pickedPath != null) {
-                        _coverImageFile.parent.createSync(recursive: true);
-                        await File(pickedPath).copy(_coverImageFile.path);
-                        await FileImage(_coverImageFile).evict();
-                        if (mounted) setState(() => _coverVersion++);
-                      }
+                      try {
+                        final picked = await FilePicker.pickFile(type: FileType.image);
+                        final pickedPath = picked?.path;
+                        if (pickedPath != null) {
+                          _coverImageFile.parent.createSync(recursive: true);
+                          await File(pickedPath).copy(_coverImageFile.path);
+                          await FileImage(_coverImageFile).evict();
+                          await ResizeImage(FileImage(_coverImageFile), width: 1024).evict();
+                          if (mounted) setState(() => _coverVersion++);
+                        }
+                      } catch (_) {}
                       if (ctx.mounted) Navigator.of(ctx).pop();
                     },
                     icon: const Icon(Icons.photo),
@@ -116,10 +121,14 @@ class _PreviewCardState extends State<PreviewCard> {
                 if (_coverImageFile.existsSync()) ...[
                   const SizedBox(width: 8),
                   TextButton(
-                    onPressed: () {
-                      if (_coverImageFile.existsSync()) _coverImageFile.deleteSync();
-                      setState(() => _coverVersion++);
-                      Navigator.of(ctx).pop();
+                    onPressed: () async {
+                      try {
+                        if (_coverImageFile.existsSync()) _coverImageFile.deleteSync();
+                        await FileImage(_coverImageFile).evict();
+                        await ResizeImage(FileImage(_coverImageFile), width: 1024).evict();
+                      } catch (_) {}
+                      if (mounted) setState(() => _coverVersion++);
+                      if (ctx.mounted) Navigator.of(ctx).pop();
                     },
                     child: Text(t.evoru.cover.removePhoto),
                   ),
@@ -138,6 +147,8 @@ class _PreviewCardState extends State<PreviewCard> {
     );
   }
 
+  String? _loadedThumbnailPath;
+
   @override
   void initState() {
     fileWriteSubscription = FileManager.fileWriteStream.stream.listen(
@@ -149,9 +160,21 @@ class _PreviewCardState extends State<PreviewCard> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+  void didUpdateWidget(PreviewCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected &&
+        expanded.value != widget.selected) {
+      expanded.value = widget.selected;
+    }
+    if (oldWidget.filePath != widget.filePath) {
+      _loadedThumbnailPath = null;
+      _loadThumbnailImage();
+    }
+  }
 
+  void _loadThumbnailImage() {
+    if (_loadedThumbnailPath == widget.filePath) return;
+    _loadedThumbnailPath = widget.filePath;
     final imageFile = FileManager.getFile(
       '${widget.filePath}${Editor.extension}.p',
     );
@@ -166,6 +189,12 @@ class _PreviewCardState extends State<PreviewCard> {
       // decodes are the main RAM cost there.
       thumbnail.image = ResizeImage(FileImage(imageFile), width: 512);
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadThumbnailImage();
   }
 
   StreamSubscription? fileWriteSubscription;
@@ -239,7 +268,7 @@ class _PreviewCardState extends State<PreviewCard> {
         child: isNotebook
             ? AspectRatio(
                 aspectRatio: 0.72,
-                child: Container(
+                child: DecoratedBox(
                   key: ValueKey('nb_cover_${widget.filePath}_$_coverVersion'),
                   decoration: BoxDecoration(
                     color: nbColor,
@@ -519,6 +548,8 @@ class _PreviewCardState extends State<PreviewCard> {
   void dispose() {
     _refreshThumbnailTimer?.cancel();
     fileWriteSubscription?.cancel();
+    expanded.dispose();
+    thumbnail.dispose();
     super.dispose();
   }
 }

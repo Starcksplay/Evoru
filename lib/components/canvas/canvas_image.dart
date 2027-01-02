@@ -76,17 +76,26 @@ class _CanvasImageState extends State<CanvasImage> {
 
   @override
   void initState() {
+    super.initState();
     widget.image.loadIn();
 
     if (widget.image.newImage) {
       // if the image is new, make it [active]
-      active = true;
+      _active = true;
       widget.image.newImage = false;
+      CanvasImage.activeListener.notifyListenersPlease();
     }
 
     CanvasImage.activeListener.addListener(disableActive);
+  }
 
-    super.initState();
+  @override
+  void didUpdateWidget(CanvasImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.image != widget.image) {
+      oldWidget.image.loadOut();
+      widget.image.loadIn();
+    }
   }
 
   void disableActive() {
@@ -98,15 +107,13 @@ class _CanvasImageState extends State<CanvasImage> {
     final colorScheme = ColorScheme.of(context);
 
     useListenable(widget.image);
-    if (widget.readOnly) active = false;
+    if (widget.readOnly) _active = false;
 
-    final currentBrightness = widget.image.invertible
+    final currentBrightness =
+        widget.image.invertible && stows.editorAutoInvert.value
         ? Theme.brightnessOf(context)
         : Brightness.light;
-
-    if (stows.editorAutoInvert.value && currentBrightness != imageBrightness) {
-      imageBrightness = currentBrightness;
-    }
+    imageBrightness = currentBrightness;
 
     final Widget unpositioned = IgnorePointer(
       ignoring: widget.readOnly,
@@ -134,14 +141,23 @@ class _CanvasImageState extends State<CanvasImage> {
                           widget.pageSize.width * 0.05,
                           widget.pageSize.height * 0.05,
                         );
+                        final angle = widget.image.rotation;
+                        final dx = angle == 0
+                            ? details.delta.dx
+                            : details.delta.dx * cos(angle) -
+                                  details.delta.dy * sin(angle);
+                        final dy = angle == 0
+                            ? details.delta.dy
+                            : details.delta.dx * sin(angle) +
+                                  details.delta.dy * cos(angle);
                         widget.image.dstRect = .fromLTWH(
-                          (widget.image.dstRect.left + details.delta.dx)
+                          (widget.image.dstRect.left + dx)
                               .clamp(
                                 fivePercent - widget.image.dstRect.width,
                                 widget.pageSize.width - fivePercent,
                               )
                               .toDouble(),
-                          (widget.image.dstRect.top + details.delta.dy)
+                          (widget.image.dstRect.top + dy)
                               .clamp(
                                 fivePercent - widget.image.dstRect.height,
                                 widget.pageSize.height - fivePercent,
@@ -155,16 +171,34 @@ class _CanvasImageState extends State<CanvasImage> {
                   : null,
               onPanEnd: active
                   ? (details) {
-                      if (panStartRect == widget.image.dstRect) return;
-                      widget.image.onMoveImage?.call(
-                        widget.image,
-                        .fromLTRB(
-                          widget.image.dstRect.left - panStartRect.left,
-                          widget.image.dstRect.top - panStartRect.top,
-                          widget.image.dstRect.right - panStartRect.right,
-                          widget.image.dstRect.bottom - panStartRect.bottom,
-                        ),
-                      );
+                      if (panStartRect != widget.image.dstRect) {
+                        widget.image.onMoveImage?.call(
+                          widget.image,
+                          .fromLTRB(
+                            widget.image.dstRect.left - panStartRect.left,
+                            widget.image.dstRect.top - panStartRect.top,
+                            widget.image.dstRect.right - panStartRect.right,
+                            widget.image.dstRect.bottom - panStartRect.bottom,
+                          ),
+                        );
+                      }
+                      panStartRect = .zero;
+                    }
+                  : null,
+              onPanCancel: active
+                  ? () {
+                      if (panStartRect != .zero &&
+                          panStartRect != widget.image.dstRect) {
+                        widget.image.onMoveImage?.call(
+                          widget.image,
+                          .fromLTRB(
+                            widget.image.dstRect.left - panStartRect.left,
+                            widget.image.dstRect.top - panStartRect.top,
+                            widget.image.dstRect.right - panStartRect.right,
+                            widget.image.dstRect.bottom - panStartRect.bottom,
+                          ),
+                        );
+                      }
                       panStartRect = .zero;
                     }
                   : null,
@@ -266,7 +300,9 @@ class _CanvasImageState extends State<CanvasImage> {
           content: CanvasImageDialog(
             filePath: widget.filePath,
             image: widget.image,
-            redrawImage: () => setState(() {}),
+            redrawImage: () {
+              if (mounted) setState(() {});
+            },
             isBackground: false,
             toggleAsBackground: () {
               widget.setAsBackground?.call(widget.image);
@@ -360,10 +396,12 @@ class _CanvasImageResizeHandle extends StatelessWidget {
                     if (newWidth <= 0 || newHeight <= 0) return;
 
                     // preserve aspect ratio if diagonal
-                    if (position.dx != 0 && position.dy != 0) {
+                    if (position.dx != 0 &&
+                        position.dy != 0 &&
+                        parent.panStartRect.height > 0) {
                       // if diagonal
                       final aspectRatio =
-                          image.dstRect.width / image.dstRect.height;
+                          parent.panStartRect.width / parent.panStartRect.height;
                       if (newWidth / newHeight > aspectRatio) {
                         newHeight = newWidth / aspectRatio;
                       } else {
@@ -386,16 +424,34 @@ class _CanvasImageResizeHandle extends StatelessWidget {
                 : null,
             onPanEnd: active
                 ? (details) {
-                    if (parent.panStartRect == image.dstRect) return;
-                    image.onMoveImage?.call(
-                      image,
-                      .fromLTRB(
-                        image.dstRect.left - parent.panStartRect.left,
-                        image.dstRect.top - parent.panStartRect.top,
-                        image.dstRect.right - parent.panStartRect.right,
-                        image.dstRect.bottom - parent.panStartRect.bottom,
-                      ),
-                    );
+                    if (parent.panStartRect != image.dstRect) {
+                      image.onMoveImage?.call(
+                        image,
+                        .fromLTRB(
+                          image.dstRect.left - parent.panStartRect.left,
+                          image.dstRect.top - parent.panStartRect.top,
+                          image.dstRect.right - parent.panStartRect.right,
+                          image.dstRect.bottom - parent.panStartRect.bottom,
+                        ),
+                      );
+                    }
+                    parent.panStartRect = .zero;
+                  }
+                : null,
+            onPanCancel: active
+                ? () {
+                    if (parent.panStartRect != .zero &&
+                        parent.panStartRect != image.dstRect) {
+                      image.onMoveImage?.call(
+                        image,
+                        .fromLTRB(
+                          image.dstRect.left - parent.panStartRect.left,
+                          image.dstRect.top - parent.panStartRect.top,
+                          image.dstRect.right - parent.panStartRect.right,
+                          image.dstRect.bottom - parent.panStartRect.bottom,
+                        ),
+                      );
+                    }
                     parent.panStartRect = .zero;
                   }
                 : null,

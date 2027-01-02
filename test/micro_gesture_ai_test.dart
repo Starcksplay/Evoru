@@ -609,7 +609,7 @@ void main() {
   });
 
   group('GestureEraser realistic 1000px-page regression suite', () {
-    List<Offset> _genLetterZ({double cx = 400, double cy = 300, double scale = 26}) {
+    List<Offset> genLetterZ({double cx = 400, double cy = 300, double scale = 26}) {
       const ctrl = [
         Offset(-0.6, -0.6),
         Offset(0.6, -0.6),
@@ -630,7 +630,7 @@ void main() {
       return pts;
     }
 
-    List<Offset> _genShortSignature({double cx = 400, double cy = 500}) {
+    List<Offset> genShortSignature({double cx = 400, double cy = 500}) {
       // Realistic cursive signature with flowing loops and horizontal tail (no tight scrubbing)
       return [
         for (int i = 0; i <= 60; i++)
@@ -688,14 +688,14 @@ void main() {
       final negatives = <String, List<Offset>>{
         'cursive_m_beside_word': _genLetterM(cx: 460, cy: 275, scale: 26),
         'cursive_w_beside_word': _genLetterW(cx: 460, cy: 275, scale: 26),
-        'cursive_z_over_ink': _genLetterZ(cx: 380, cy: 275, scale: 26),
+        'cursive_z_over_ink': genLetterZ(cx: 380, cy: 275, scale: 26),
         'cursive_e_over_ink': _genE(cx: 380, cy: 275, scale: 26),
         'cursive_s_over_ink': _genLetterS(cx: 380, cy: 275, scale: 18),
         'underline_below_word': [
           for (int i = 0; i <= 24; i++) Offset(320.0 + i * 6.0, 298.0),
         ],
         'closed_1_5_turn_spiral_over_ink': _genO(cx: 380, cy: 275, rx: 32, ry: 28, turns: 1.5),
-        'short_signature_in_blank': _genShortSignature(cx: 400, cy: 500),
+        'short_signature_in_blank': genShortSignature(cx: 400, cy: 500),
         'long_straight_line_across_word': [
           for (int i = 0; i <= 30; i++) Offset(260.0 + i * 10.0, 275.0),
         ],

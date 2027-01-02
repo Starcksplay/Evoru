@@ -11,7 +11,7 @@ import 'package:saber/data/evoru_build_config.dart';
 import 'package:saber/data/version.dart' as app_version;
 
 class EvoruUpdaterException implements Exception {
-  const EvoruUpdaterException(this.message);
+  const new(this.message);
   final String message;
 
   @override
@@ -19,19 +19,33 @@ class EvoruUpdaterException implements Exception {
 }
 
 class EvoruDownloadCancelledException implements Exception {
-  const EvoruDownloadCancelledException();
+  const new();
 }
 
 class EvoruDownloadCancelToken {
-  bool _cancelled = false;
+  var _cancelled = false;
+  VoidCallback? _onCancel;
+
   bool get isCancelled => _cancelled;
+
+  void _attachOnCancel(VoidCallback? callback) {
+    _onCancel = callback;
+    if (_cancelled) {
+      callback?.call();
+    }
+  }
+
   void cancel() {
+    if (_cancelled) return;
     _cancelled = true;
+    final cb = _onCancel;
+    _onCancel = null;
+    cb?.call();
   }
 }
 
 class EvoruSemVer implements Comparable<EvoruSemVer> {
-  const EvoruSemVer({
+  const new({
     required this.major,
     required this.minor,
     required this.patch,
@@ -117,7 +131,12 @@ class EvoruSemVer implements Comparable<EvoruSemVer> {
       other is EvoruSemVer && compareTo(other) == 0;
 
   @override
-  int get hashCode => Object.hash(major, minor, patch, Object.hashAll(preRelease));
+  int get hashCode => Object.hash(
+    major,
+    minor,
+    patch,
+    Object.hashAll(preRelease.map((id) => int.tryParse(id) ?? id)),
+  );
 
   String get normalized =>
       '$major.$minor.$patch${preRelease.isEmpty ? '' : '-${preRelease.join('.')}'}';
@@ -127,7 +146,7 @@ class EvoruSemVer implements Comparable<EvoruSemVer> {
 }
 
 class EvoruReleaseAsset {
-  const EvoruReleaseAsset({
+  const new({
     required this.name,
     required this.downloadUrl,
     required this.size,
@@ -141,7 +160,7 @@ class EvoruReleaseAsset {
 }
 
 class EvoruReleaseInfo {
-  const EvoruReleaseInfo({
+  const new({
     required this.tagName,
     required this.version,
     required this.name,
@@ -269,7 +288,7 @@ class EvoruReleaseInfo {
 }
 
 class EvoruUpdateCheckResult {
-  const EvoruUpdateCheckResult({
+  const new({
     required this.installedVersion,
     required this.latestRelease,
     required this.updateAvailable,
@@ -297,11 +316,11 @@ class EvoruUpdater {
 
   static const _channel = MethodChannel('com.starcksplay.evoru/updater');
 
-  static const Duration silentCheckInterval = Duration(hours: 6);
+  static const silentCheckInterval = Duration(hours: 6);
 
   /// Holds the latest available update detected silently or manually so the
   /// Settings tab can display a subtle badge without blocking startup.
-  static final ValueNotifier<EvoruReleaseInfo?> pendingUpdate =
+  static final pendingUpdate =
       ValueNotifier<EvoruReleaseInfo?>(null);
 
   static String get installedVersionName => app_version.buildName;
@@ -317,7 +336,7 @@ class EvoruUpdater {
     String? versionName,
   }) =>
       isBetaBuild ||
-      (versionName ?? installedVersionName).contains('-beta');
+      (versionName ?? installedVersionName).toLowerCase().contains('-beta');
 
   /// The beta channel is used when this is a beta build OR the user
   /// opted in via "Recibir actualizaciones beta". Stable builds with
@@ -493,8 +512,14 @@ class EvoruUpdater {
 
     final httpClient = client ?? http.Client();
     final ownsClient = client == null;
+    if (ownsClient) {
+      cancelToken?._attachOnCancel(httpClient.close);
+    }
     IOSink? sink;
     try {
+      if (cancelToken?.isCancelled == true) {
+        throw const EvoruDownloadCancelledException();
+      }
       final request = http.Request('GET', Uri.parse(asset.downloadUrl))
         ..headers['User-Agent'] = 'Evoru-Updater'
         ..headers['Accept'] = 'application/octet-stream';
@@ -516,7 +541,9 @@ class EvoruUpdater {
       sink = activeSink;
       int received = 0;
 
-      await for (final chunk in response.stream) {
+      await for (final chunk in response.stream.timeout(
+        const Duration(seconds: 30),
+      )) {
         if (cancelToken?.isCancelled == true) {
           await activeSink.close();
           sink = null;
@@ -535,10 +562,10 @@ class EvoruUpdater {
       sink = null;
 
       final actualSize = await targetFile.length();
-      if (asset.size > 0 && actualSize != asset.size) {
+      if (expectedTotal > 0 && actualSize != expectedTotal) {
         await targetFile.delete();
         throw EvoruUpdaterException(
-          'APK size mismatch: expected ${asset.size} bytes, got $actualSize bytes',
+          'APK size mismatch: expected $expectedTotal bytes, got $actualSize bytes',
         );
       }
 
@@ -549,13 +576,17 @@ class EvoruUpdater {
           await sink.close();
         } catch (_) {}
       }
-      if (e is! EvoruDownloadCancelledException && targetFile.existsSync()) {
+      if (targetFile.existsSync()) {
         try {
           await targetFile.delete();
         } catch (_) {}
       }
+      if (cancelToken?.isCancelled == true) {
+        throw const EvoruDownloadCancelledException();
+      }
       rethrow;
     } finally {
+      cancelToken?._attachOnCancel(null);
       if (ownsClient) {
         httpClient.close();
       }

@@ -50,28 +50,27 @@ sealed class EditorImage extends ChangeNotifier {
   Rect srcRect = .zero;
   double rotation = 0;
 
-  late var _dstRect = Rect.fromLTWH(
-    0,
-    0,
-    CanvasImage.minImageSize,
-    CanvasImage.minImageSize,
-  );
+  Rect _dstRect;
   Rect get dstRect => _dstRect;
   set dstRect(Rect dstRect) {
-    _dstRect = dstRect;
-    if (_dstRect.width < CanvasImage.minImageSize ||
-        _dstRect.height < CanvasImage.minImageSize) {
+    final safeLeft = dstRect.left.isFinite ? dstRect.left : 0.0;
+    final safeTop = dstRect.top.isFinite ? dstRect.top : 0.0;
+    var w = dstRect.width.isFinite ? dstRect.width.abs() : CanvasImage.minImageSize;
+    var h = dstRect.height.isFinite ? dstRect.height.abs() : CanvasImage.minImageSize;
+    if (w == 0 && h == 0) {
+      w = CanvasImage.minImageSize;
+      h = CanvasImage.minImageSize;
+    } else if (w < CanvasImage.minImageSize || h < CanvasImage.minImageSize) {
+      if (w == 0) w = CanvasImage.minImageSize;
+      if (h == 0) h = CanvasImage.minImageSize;
       final scale = max(
-        CanvasImage.minImageSize / _dstRect.width,
-        CanvasImage.minImageSize / _dstRect.height,
+        CanvasImage.minImageSize / w,
+        CanvasImage.minImageSize / h,
       );
-      _dstRect = .fromLTWH(
-        _dstRect.left,
-        _dstRect.top,
-        _dstRect.width * scale,
-        _dstRect.height * scale,
-      );
+      w *= scale;
+      h *= scale;
     }
+    _dstRect = Rect.fromLTWH(safeLeft, safeTop, w, h);
     notifyListeners();
   }
 
@@ -178,8 +177,9 @@ sealed class EditorImage extends ChangeNotifier {
   @visibleForTesting
   static var shouldLoadOutImmediately = false;
 
-  Completer? _firstLoadCompleter;
+  Completer<void>? _firstLoadCompleter;
   Completer<bool>? _shouldLoadOut;
+  var _loadOutGeneration = 0;
   var _loadedIn = false;
   bool get loadedIn => _loadedIn;
 
@@ -198,14 +198,23 @@ sealed class EditorImage extends ChangeNotifier {
   @mustBeOverridden
   @mustCallSuper
   Future<void> loadIn() async {
+    _loadOutGeneration++;
     if (_shouldLoadOut?.isCompleted == false) _shouldLoadOut?.complete(false);
 
     if (_firstLoadCompleter == null) {
-      _firstLoadCompleter = Completer();
-      firstLoad().then(
-        _firstLoadCompleter!.complete,
-        onError: _firstLoadCompleter!.completeError,
-      );
+      final completer = Completer<void>();
+      _firstLoadCompleter = completer;
+      try {
+        await firstLoad();
+        completer.complete();
+        onLoad?.call();
+      } catch (e, st) {
+        if (identical(_firstLoadCompleter, completer)) {
+          _firstLoadCompleter = null;
+        }
+        completer.completeError(e, st);
+        rethrow;
+      }
     } else if (!_firstLoadCompleter!.isCompleted) {
       await _firstLoadCompleter!.future;
     }
@@ -222,21 +231,27 @@ sealed class EditorImage extends ChangeNotifier {
   @mustCallSuper
   Future<bool> loadOut() async {
     if (_shouldLoadOut == null) {
-      _shouldLoadOut = Completer();
+      final completer = Completer<bool>();
+      _shouldLoadOut = completer;
+      final gen = ++_loadOutGeneration;
       if (shouldLoadOutImmediately) {
-        _shouldLoadOut!.complete(true);
+        completer.complete(true);
       } else {
         Future.delayed(const Duration(seconds: 5)).then((_) {
           // load out if [loadIn] isn't called again in 5 seconds
-          if (_shouldLoadOut == null) return;
-          if (_shouldLoadOut!.isCompleted) return;
-          _shouldLoadOut!.complete(true);
+          if (gen != _loadOutGeneration) return;
+          if (!identical(_shouldLoadOut, completer)) return;
+          if (completer.isCompleted) return;
+          completer.complete(true);
         });
       }
     }
 
-    final shouldLoadOut = await _shouldLoadOut!.future;
-    _shouldLoadOut = null;
+    final completer = _shouldLoadOut!;
+    final shouldLoadOut = await completer.future;
+    if (identical(_shouldLoadOut, completer)) {
+      _shouldLoadOut = null;
+    }
     if (shouldLoadOut) {
       _loadedIn = false;
     }
@@ -260,6 +275,12 @@ sealed class EditorImage extends ChangeNotifier {
   /// The image is allowed to be 1px over [max] for rounding tolerance.
   @visibleForTesting
   static Size resize(Size before, Size max) {
+    if (before.width <= 0 ||
+        before.height <= 0 ||
+        !before.width.isFinite ||
+        !before.height.isFinite) {
+      return Size.zero;
+    }
     double width = before.width,
         height = before.height,
         aspectRatio = width / height;

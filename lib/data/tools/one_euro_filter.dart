@@ -9,16 +9,16 @@ import 'dart:math' as math;
 /// - Total bypass: when `stabilization <= 0.0`, returns the raw `(x, y)` untouched.
 class OneEuroFilter2D {
   static const double _minDt = 1.0 / 240.0;
-  static const double _maxDt = 0.1;
+  static const _maxDt = 0.1;
   static const double _defaultDt = 1.0 / 120.0;
-  static const double _dCutoff = 1.0;
+  static const _dCutoff = 1.0;
 
-  bool _hasPrev = false;
-  double _lastTimeSec = 0.0;
-  double _prevX = 0.0;
-  double _prevY = 0.0;
-  double _prevDx = 0.0;
-  double _prevDy = 0.0;
+  var _hasPrev = false;
+  var _lastTimeSec = 0.0;
+  var _prevX = 0.0;
+  var _prevY = 0.0;
+  var _prevDx = 0.0;
+  var _prevDy = 0.0;
 
   void reset() {
     _hasPrev = false;
@@ -34,10 +34,13 @@ class OneEuroFilter2D {
   /// - `0.30`: paper-like anti-jitter (`minCutoff ~ 1.6 Hz, beta ~ 0.0038`)
   /// - `0.70`: strong silky smoothing (`minCutoff ~ 0.41 Hz, beta ~ 0.00060`)
   /// - `1.00`: maximum short-rope curve stabilization (`minCutoff ~ 0.15 Hz, beta ~ 0.00015`)
+  static double _clampUnit(double value) =>
+      value.isFinite ? value.clamp(0.0, 1.0) : 0.0;
+
   static ({double minCutoff, double beta}) paramsForStabilization(
     double stabilization,
   ) {
-    final s = stabilization.clamp(0.0, 1.0);
+    final s = _clampUnit(stabilization);
     final minCutoff = 4.5 * math.pow(0.033, s).toDouble();
     final beta = 0.015 * math.pow(0.01, s).toDouble();
     return (minCutoff: minCutoff, beta: beta);
@@ -60,10 +63,10 @@ class OneEuroFilter2D {
       return _hasPrev ? (_prevX, _prevY) : (0.0, 0.0);
     }
 
-    final s = stabilization.clamp(0.0, 1.0);
+    final s = _clampUnit(stabilization);
     if (s <= 0.0) {
       _hasPrev = true;
-      _lastTimeSec = timestampSec;
+      if (timestampSec.isFinite) _lastTimeSec = timestampSec;
       _prevX = x;
       _prevY = y;
       _prevDx = 0.0;
@@ -73,7 +76,7 @@ class OneEuroFilter2D {
 
     if (!_hasPrev) {
       _hasPrev = true;
-      _lastTimeSec = timestampSec;
+      _lastTimeSec = timestampSec.isFinite ? timestampSec : 0.0;
       _prevX = x;
       _prevY = y;
       _prevDx = 0.0;
@@ -81,11 +84,15 @@ class OneEuroFilter2D {
       return (x, y);
     }
 
-    final rawDt = timestampSec - _lastTimeSec;
+    final rawDt = timestampSec.isFinite ? timestampSec - _lastTimeSec : _defaultDt;
     final dt = (!rawDt.isFinite || rawDt <= 0.0)
         ? _defaultDt
         : rawDt.clamp(_minDt, _maxDt);
-    _lastTimeSec = timestampSec;
+    if (timestampSec.isFinite && timestampSec > _lastTimeSec) {
+      _lastTimeSec = timestampSec;
+    } else {
+      _lastTimeSec += dt;
+    }
 
     final aD = _alpha(_dCutoff, dt);
     final dx = (x - _prevX) / dt;
@@ -117,7 +124,7 @@ class PenStrokeTuning {
   final double pressureSensitivity;
   final double taper;
 
-  const PenStrokeTuning({
+  const new({
     required this.stabilization,
     required this.pressureSensitivity,
     required this.taper,
@@ -141,28 +148,30 @@ class PenStrokeTuning {
     taper: 0.15,
   );
 
+  static double _unit(double v) => v.isFinite ? v.clamp(0.0, 1.0) : 0.0;
+
   /// Low, bounded `streamline` (`0.04 - 0.22`) so real-time stabilization is
   /// handled by [OneEuroFilter2D] without late curve-shifting on pen-up.
-  double get streamline => (0.04 + stabilization.clamp(0.0, 1.0) * 0.18);
+  double get streamline => (0.04 + _unit(stabilization) * 0.18);
 
   /// Bounded `smoothing` (`0.05 - 0.30`) for crisp edges without distorting corners.
-  double get smoothing => (0.05 + stabilization.clamp(0.0, 1.0) * 0.25);
+  double get smoothing => (0.05 + _unit(stabilization) * 0.25);
 
   /// `thinning` in `[0.0, 0.85]` so 0% is uniform ballpoint and 100% has clear,
   /// expressive pressure variation.
-  double get thinning => (pressureSensitivity.clamp(0.0, 1.0) * 0.85);
+  double get thinning => (_unit(pressureSensitivity) * 0.85);
 
   /// Whether stylus/velocity pressure should affect stroke width.
-  bool get pressureEnabled => pressureSensitivity.clamp(0.0, 1.0) > 0.01;
+  bool get pressureEnabled => _unit(pressureSensitivity) > 0.01;
 
   /// Whether start/end tapering is enabled.
-  bool get taperEnabled => taper.clamp(0.0, 1.0) > 0.01;
+  bool get taperEnabled => _unit(taper) > 0.01;
 
   /// Desired `customTaper` length in page units (`4.0 - 42.0`).
   /// Dynamically capped to `30%` of stroke length inside `Stroke.getPolygon`
   /// so short accents/dots never vanish while longer strokes show crisp tapered tips.
   double? get customTaper =>
-      taperEnabled ? (4.0 + taper.clamp(0.0, 1.0) * 38.0) : null;
+      taperEnabled ? (4.0 + _unit(taper) * 38.0) : null;
 
   /// Resolves the effective stroke parameters for [kind].
   ///
@@ -241,7 +250,7 @@ class ResolvedPenParams {
   final bool taperEnabled;
   final double? customTaper;
 
-  const ResolvedPenParams({
+  const new({
     required this.stabilization,
     required this.pressureEnabled,
     required this.thinning,

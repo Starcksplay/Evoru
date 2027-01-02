@@ -127,7 +127,7 @@ void main() {
     });
 
     testWidgets('Toolbar opens ColorBar automatically when pref is true, stays closed when false, and updating RecolorPen color does not alter Pen color', (tester) async {
-      final initialPenColor = Colors.indigo;
+      const initialPenColor = Colors.indigo;
       Pen.currentPen.color = initialPenColor;
       RecolorPen.currentRecolorPen.color = Colors.red;
 

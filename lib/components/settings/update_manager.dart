@@ -7,10 +7,8 @@ import 'package:http/http.dart' as http;
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_file/open_file.dart';
-import 'package:saber/components/settings/update_dialog.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/saber_version.dart';
-import 'package:saber/data/version.dart' as version;
 
 abstract class UpdateManager {
   static final log = Logger('UpdateManager');
@@ -26,26 +24,12 @@ abstract class UpdateManager {
   static final ValueNotifier<UpdateStatus> status = ValueNotifier(.upToDate);
   static int? newestVersion;
 
-  static var _hasShownUpdateDialog = false;
   static Future<void> showUpdateDialog(
     BuildContext context, {
     bool userTriggered = false,
   }) async {
     // Update checker disabled in Evoru.
     return;
-  }
-
-  static Future<UpdateStatus> _checkForUpdate() async {
-    const int currentVersion = version.buildNumber;
-
-    try {
-      newestVersion = await getNewestVersion();
-    } catch (e, st) {
-      log.severe('Failed to check for update: $e', e, st);
-      return .upToDate;
-    }
-
-    return getUpdateStatus(currentVersion, newestVersion ?? 0);
   }
 
   /// Returns the version number hosted on GitHub (at [versionUrl]).

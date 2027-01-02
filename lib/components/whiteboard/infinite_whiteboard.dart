@@ -43,7 +43,7 @@ class _CanvasRepaintNotifier extends ChangeNotifier {
 /// (cached `1024x1024` spatial-grid dry layer + lightweight live layer),
 /// adaptive ink (Mode B), op-based Undo/Redo, and isolate JSON autosave.
 class InfiniteWhiteboard extends StatefulWidget {
-  const InfiniteWhiteboard({
+  const new({
     super.key,
     required this.zoomNotifier,
   });
@@ -57,23 +57,23 @@ class InfiniteWhiteboard extends StatefulWidget {
 class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     with WidgetsBindingObserver {
   static final _log = Logger('InfiniteWhiteboard');
-  static const Duration autosaveDebounce = Duration(milliseconds: 2000);
+  static const autosaveDebounce = Duration(milliseconds: 2000);
   static const int palmRejectionCooldownMs = PalmRejection.hardCooldownMs;
-  static const double maxSingleFramePanPx = 220.0;
-  static const double minPinchSpanPx = 12.0;
-  static const double maxSingleFrameScaleRatio = 2.0;
+  static const maxSingleFramePanPx = 220.0;
+  static const minPinchSpanPx = 12.0;
+  static const maxSingleFrameScaleRatio = 2.0;
 
   final List<Stroke> _strokes = [];
-  final InfiniteSpatialGrid _spatialGrid = InfiniteSpatialGrid();
-  final InfiniteCellPictureCache _pictureCache = InfiniteCellPictureCache();
-  final EditableShapesController _shapesController = EditableShapesController();
-  final EditorPage _virtualPage = EditorPage(
+  final _spatialGrid = InfiniteSpatialGrid();
+  final _pictureCache = InfiniteCellPictureCache();
+  final _shapesController = EditableShapesController();
+  final _virtualPage = EditorPage(
     size: InfiniteWhiteboardDocument.virtualPage.size,
   );
-  final WhiteboardHistory _history = WhiteboardHistory(maxHistory: 60);
+  final _history = WhiteboardHistory(maxHistory: 60);
 
-  InfiniteCamera _camera = const InfiniteCamera();
-  bool _hasInitializedViewport = false;
+  var _camera = const InfiniteCamera();
+  var _hasInitializedViewport = false;
   Size _lastViewportSize = Size.zero;
   Offset? _pendingWorldCenter;
   double? _pendingCameraScale;
@@ -85,73 +85,96 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   /// Ephemeral laser strokes: painted over the canvas, fade out, and
   /// are NEVER added to _strokes, history, or the saved document.
   final List<LaserStroke> _laserStrokes = [];
-  final _CanvasRepaintNotifier _dryRepaint = _CanvasRepaintNotifier();
-  final _CanvasRepaintNotifier _liveRepaint = _CanvasRepaintNotifier();
+  final _dryRepaint = _CanvasRepaintNotifier();
+  final _liveRepaint = _CanvasRepaintNotifier();
   final ValueNotifier<QuillStruct?> _dummyQuillFocus = ValueNotifier(null);
 
   // Multi-touch pinch zoom / pan & palm-rejection state
   final Map<int, Offset> _activePointers = {};
   final Map<int, PointerDeviceKind> _pointerKinds = {};
   final Set<int> _ignoredTouchPointerIds = {};
-  final PalmRejection _palm = PalmRejection();
+  final _palm = PalmRejection();
   final Map<int, int> _touchDownMs = {};
   final Map<int, Offset> _touchDownPos = {};
   // Camera snapshot taken when a first touch lands, so a palm that
   // arrived just before the stylus can have its accidental pan undone.
   InfiniteCamera? _cameraBeforeFirstTouch;
-  int _firstTouchDownMs = 0;
-  int _lastStylusActivityMs = -1000000;
-  bool _isTwoFingerGesture = false;
+  var _firstTouchDownMs = 0;
+  var _lastStylusActivityMs = -1000000;
+  var _isTwoFingerGesture = false;
   Offset? _lastTwoFingerFocal;
   double? _lastTwoFingerSpan;
 
   // Single-pointer interaction state
   int? _activeDrawPointer;
-  bool _isPanningWithFinger = false;
+  var _isPanningWithFinger = false;
   Offset? _lastPanPos;
-  bool _isMovingSelection = false;
-  bool _isRotatingSelection = false;
+  var _isMovingSelection = false;
+  var _isRotatingSelection = false;
   Offset? _rotatePivot;
   double _rotateStartAngle = 0;
   double _rotateAppliedAngle = 0;
   Offset? _lastSelectionDragLocal;
   Offset _selectionMoveTotalDelta = Offset.zero;
-  bool _editingEditableShape = false;
+  var _editingEditableShape = false;
   String? _editingShapeId;
   Map<String, dynamic>? _editingShapeBeforeJson;
   Offset? _lastEraserWorld;
   Offset? _lastRecolorWorld;
   Offset? _eraserCursorWorld;
   Offset? _lastCapturedWorldPos;
-  bool _modifiedDuringGesture = false;
-  bool _isDrawingStroke = false;
+  var _modifiedDuringGesture = false;
+  var _isDrawingStroke = false;
+  var _usingInvertedStylusEraser = false;
+
+  void _commitCancelledEraserIfNeeded() {
+    if (_currentTool is! Eraser) return;
+    final eraser = _currentTool as Eraser;
+    eraser.onDragEnd();
+    final (preciseRemoved, preciseAdded) = eraser.onPreciseDragEnd();
+    final ops = <WhiteboardOp>[
+      if (_gestureErasedStrokes.isNotEmpty)
+        RemoveStrokesOp(List<Stroke>.from(_gestureErasedStrokes)),
+      if (preciseRemoved.isNotEmpty || preciseAdded.isNotEmpty)
+        ReplaceStrokesOp(removed: preciseRemoved, added: preciseAdded),
+      if (_gestureErasedShapes.isNotEmpty)
+        RemoveShapesOp(List<EditableShape>.from(_gestureErasedShapes)),
+    ];
+    _gestureErasedStrokes.clear();
+    _gestureErasedShapes.clear();
+    if (ops.isNotEmpty) {
+      _history.record(ops.length == 1 ? ops.first : CompositeOp(ops));
+      _dirty = true;
+      _scheduleAutosave();
+    }
+  }
 
   // Grouped eraser undo accumulators for a single drag
   final List<Stroke> _gestureErasedStrokes = [];
   final List<EditableShape> _gestureErasedShapes = [];
 
   // Finger Tap+Drag temporary lasso state
-  final FingerTapDragLassoDetector _fingerLassoDetector =
+  final _fingerLassoDetector =
       FingerTapDragLassoDetector();
   InfiniteCamera? _cameraBeforeFingerLasso;
   Tool? _toolBeforeFingerLasso;
-  bool _isTempFingerLassoActive = false;
+  var _isTempFingerLassoActive = false;
 
   // Hold-to-Snap state
   Timer? _holdToSnapTimer;
   Offset? _holdAnchorWorld;
-  int _nextShapeId = 0;
+  var _nextShapeId = 0;
 
   // Lenovo Stylus Bluetooth button (600–604)
   LenovoStylusButtonController? _lenovoStylusController;
 
   // Isolated debounced autosave
   Timer? _autosaveTimer;
-  bool _dirty = false;
-  bool _isLoaded = false;
-  bool _saveInFlight = false;
-  bool _saveRequestedWhileInFlight = false;
-  bool _toolbarCollapsed = false;
+  var _dirty = false;
+  var _isLoaded = false;
+  var _saveInFlight = false;
+  var _saveRequestedWhileInFlight = false;
+  var _toolbarCollapsed = false;
 
   @visibleForTesting
   bool get isLoaded => _isLoaded;
@@ -238,7 +261,15 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _selectionMoveTotalDelta = Offset.zero;
     final wasEditingShape = _editingEditableShape;
     if (_editingEditableShape) {
-      _shapesController.onPointerUp();
+      final delta = _shapesController.onPointerUp();
+      if (delta != null) {
+        _shapesController.replaceFromJson(delta.beforeJson);
+        for (final e in delta.extraEdits) {
+          _shapesController.replaceFromJson(e.beforeJson);
+        }
+      } else if (_editingShapeBeforeJson != null) {
+        _shapesController.replaceFromJson(_editingShapeBeforeJson!);
+      }
       _editingEditableShape = false;
       _editingShapeId = null;
       _editingShapeBeforeJson = null;
@@ -249,20 +280,28 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _lastCapturedWorldPos = null;
     _modifiedDuringGesture = false;
     _isDrawingStroke = false;
-    _gestureErasedStrokes.clear();
-    _gestureErasedShapes.clear();
     _fingerLassoDetector.reset();
     _cameraBeforeFingerLasso = null;
     _currentStroke = null;
     Pen.currentStroke = null;
     LaserPointer.isDrawing = false;
     if (_currentTool is RecolorPen) {
-      (_currentTool as RecolorPen).cancelDrag();
+      final recolor = _currentTool as RecolorPen;
+      if (recolor.hasPendingChanges) {
+        recolor.cancelDrag();
+        _pictureCache.invalidateAll();
+        _repaintDry();
+      }
     }
     if (_currentTool is Eraser) {
-      final eraser = _currentTool as Eraser;
-      eraser.onDragEnd();
-      eraser.onPreciseDragEnd();
+      _commitCancelledEraserIfNeeded();
+    } else {
+      _gestureErasedStrokes.clear();
+      _gestureErasedShapes.clear();
+    }
+    if (_usingInvertedStylusEraser) {
+      _usingInvertedStylusEraser = false;
+      _currentTool = _lastNonEraserTool;
     }
     if (_isTempFingerLassoActive) {
       Select.currentSelect.unselect();
@@ -300,10 +339,12 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         _repaintLive();
       },
     );
-    StylusButtonService.instance.attach((event) {
-      if (!stows.evoruLenovoStylusButtonEnabled.value) return;
-      _lenovoStylusController?.handleKeyEvent(event);
-    });
+    StylusButtonService.instance.attach(_onStylusKeyEvent);
+  }
+
+  void _onStylusKeyEvent(StylusKeyEvent event) {
+    if (!stows.evoruLenovoStylusButtonEnabled.value) return;
+    _lenovoStylusController?.handleKeyEvent(event);
   }
 
   Future<File> _getStorageFile() async {
@@ -314,7 +355,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   Future<void> _loadFromDisk() async {
     try {
       final file = await _getStorageFile();
-      if (await file.exists()) {
+      if (file.existsSync()) {
         final raw = await file.readAsString();
         final decodedMap = await InfiniteWhiteboardDocument.decodeInIsolate(raw);
         if (!mounted) return;
@@ -367,7 +408,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       _log.warning('Failed to load infinite whiteboard: $e', e, st);
       try {
         final file = await _getStorageFile();
-        if (await file.exists()) {
+        if (file.existsSync()) {
           final ts = DateTime.now().millisecondsSinceEpoch;
           await file.rename('${file.path}.corrupt-$ts');
         }
@@ -414,9 +455,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       final tmp = File('${file.path}.tmp');
       final bak = File('${file.path}.bak');
       await tmp.writeAsString(encoded, flush: true);
-      if (await file.exists()) {
+      if (file.existsSync()) {
         try {
-          if (await file.length() > 0) {
+          if (file.lengthSync() > 0) {
             await file.copy(bak.path);
           }
         } catch (e) {
@@ -472,6 +513,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       _shapesController.selectedShape = null;
       if (_currentTool is Select) {
         (_currentTool as Select).unselect();
+        _restoreToolAfterTempFingerLasso();
       }
     });
     _repaintAll();
@@ -509,6 +551,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _pictureCache.invalidateCells(dirtyCells);
     if (_currentTool is Select && !_keepSelectionAfterRotateHistory(op)) {
       (_currentTool as Select).unselect();
+      _restoreToolAfterTempFingerLasso();
     }
     setState(() {});
     _repaintAll();
@@ -522,6 +565,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _pictureCache.invalidateCells(dirtyCells);
     if (_currentTool is Select && !_keepSelectionAfterRotateHistory(op)) {
       (_currentTool as Select).unselect();
+      _restoreToolAfterTempFingerLasso();
     }
     setState(() {});
     _repaintAll();
@@ -568,6 +612,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   }
 
   void _triggerHoldToSnap() {
+    if (!mounted) return;
     final stroke = _currentStroke;
     if (stroke == null || stroke.points.length < 2) return;
     try {
@@ -713,9 +758,6 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       (_activeDrawPointer != null &&
           _activePointers.containsKey(_activeDrawPointer!) &&
           _isStylus(_pointerKinds[_activeDrawPointer!]));
-
-  bool _isStylusInPalmGuard(int nowMs) =>
-      _isStylusActivelyDown || _palm.stylusPresent(nowMs);
 
   static bool isLikelyPalmContact(PointerEvent event) =>
       PalmRejection.isLikelyPalm(event);
@@ -866,6 +908,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           _acceptedTouchCount > 0) {
         _camera = _cameraBeforeFirstTouch!;
         widget.zoomNotifier.value = _camera.scale;
+        _repaintDry();
       }
       _cameraBeforeFirstTouch = null;
       // A finger-drawn stroke in progress is the palm's, not the user's:
@@ -1091,6 +1134,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         _currentTool is! Eraser) {
       _lastNonEraserTool = _currentTool;
       _currentTool = Eraser();
+      _usingInvertedStylusEraser = true;
     }
     _startToolPointerDown(
       worldPos,
@@ -1641,30 +1685,36 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           delta != null) {
         final id = delta?.id ?? shapeId!;
         final bJson = delta?.beforeJson ?? beforeJson!;
-        final currentShape = _shapesController.shapes.firstWhere(
-          (s) => s.id == id,
-          orElse: () => _shapesController.selectedShape!,
-        );
-        final mainOp = ModifyShapeOp(
-          shapeId: id,
-          beforeJson: bJson,
-          afterJson: delta?.afterJson ?? currentShape.toJson(),
-        );
-        _history.record(
-          (delta?.extraEdits.isEmpty ?? true)
-              ? mainOp
-              : CompositeOp([
-                  mainOp,
-                  for (final e in delta!.extraEdits)
-                    ModifyShapeOp(
-                      shapeId: e.id,
-                      beforeJson: e.beforeJson,
-                      afterJson: e.afterJson,
-                    ),
-                ]),
-        );
-        _dirty = true;
-        _scheduleAutosave();
+        EditableShape? currentShape;
+        for (final s in _shapesController.shapes) {
+          if (s.id == id) {
+            currentShape = s;
+            break;
+          }
+        }
+        final afterJson = delta?.afterJson ?? currentShape?.toJson();
+        if (afterJson != null) {
+          final mainOp = ModifyShapeOp(
+            shapeId: id,
+            beforeJson: bJson,
+            afterJson: afterJson,
+          );
+          _history.record(
+            (delta?.extraEdits.isEmpty ?? true)
+                ? mainOp
+                : CompositeOp([
+                    mainOp,
+                    for (final e in delta!.extraEdits)
+                      ModifyShapeOp(
+                        shapeId: e.id,
+                        beforeJson: e.beforeJson,
+                        afterJson: e.afterJson,
+                      ),
+                  ]),
+          );
+          _dirty = true;
+          _scheduleAutosave();
+        }
       }
       _repaintAll();
       setState(() {});
@@ -1776,7 +1826,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       }
 
       _lenovoStylusController?.onStrokeEnded();
-      if (stows.disableEraserAfterUse.value && _currentTool is Eraser) {
+      if ((_usingInvertedStylusEraser || stows.disableEraserAfterUse.value) &&
+          _currentTool is Eraser) {
+        _usingInvertedStylusEraser = false;
         _currentTool = _lastNonEraserTool;
       }
       _repaintAll();
@@ -2152,13 +2204,18 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     final erasedStrokes = <Stroke>[
       for (final idx in res.hitStrokeIndices) candidateStrokes[idx],
     ];
-    final erasedShapes = <EditableShape>[];
+    final shapesBefore = List<EditableShape>.of(_shapesController.shapes);
     for (final hitScaled in res.hitShapes) {
       final orig = scaledToOriginalShape[hitScaled.id];
-      if (orig != null && _shapesController.removeById(orig.id)) {
-        erasedShapes.add(orig);
+      if (orig != null) {
+        _shapesController.removeById(orig.id);
       }
     }
+    final remainingIds = {for (final s in _shapesController.shapes) s.id};
+    final erasedShapes = <EditableShape>[
+      for (final s in shapesBefore)
+        if (!remainingIds.contains(s.id)) s,
+    ];
 
     if (erasedStrokes.isEmpty && erasedShapes.isEmpty) return false;
 
@@ -2244,7 +2301,11 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       }
     }
 
-    final erasedShapes = _shapesController.eraseAt(toWorld, worldRadius);
+    final midWorld = Offset.lerp(fromWorld, toWorld, 0.5)!;
+    final erasedShapes = _shapesController.eraseAlongPoints(
+      [fromWorld, midWorld, toWorld],
+      worldRadius,
+    );
     if (erasedShapes.isNotEmpty) {
       _gestureErasedShapes.addAll(erasedShapes);
       dryChanged = true;
@@ -2357,22 +2418,38 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _selectionMoveTotalDelta = Offset.zero;
     _lastRecolorWorld = null;
     if (_currentTool is RecolorPen) {
-      (_currentTool as RecolorPen).cancelDrag();
+      final recolor = _currentTool as RecolorPen;
+      if (recolor.hasPendingChanges) {
+        recolor.cancelDrag();
+        _pictureCache.invalidateAll();
+        _repaintDry();
+      }
     }
     if (_currentTool is Eraser) {
-      final eraser = _currentTool as Eraser;
-      eraser.onDragEnd();
-      eraser.onPreciseDragEnd();
+      _commitCancelledEraserIfNeeded();
+    } else {
+      _gestureErasedStrokes.clear();
+      _gestureErasedShapes.clear();
     }
-    _gestureErasedStrokes.clear();
-    _gestureErasedShapes.clear();
+    if (_usingInvertedStylusEraser) {
+      _usingInvertedStylusEraser = false;
+      _currentTool = _lastNonEraserTool;
+    }
     _modifiedDuringGesture = false;
     LaserPointer.isDrawing = false;
     final wasEditingShape = _editingEditableShape;
     if (_editingEditableShape) {
-      // Clear the controller's drag state too (handle/body/snap), so a
-      // canceled drag cannot leak into the next gesture.
-      _shapesController.onPointerUp();
+      // Clear the controller's drag state and revert in-place edits so a
+      // canceled drag cannot leak half-mutated geometry or skip undo history.
+      final delta = _shapesController.onPointerUp();
+      if (delta != null) {
+        _shapesController.replaceFromJson(delta.beforeJson);
+        for (final e in delta.extraEdits) {
+          _shapesController.replaceFromJson(e.beforeJson);
+        }
+      } else if (_editingShapeBeforeJson != null) {
+        _shapesController.replaceFromJson(_editingShapeBeforeJson!);
+      }
       _editingEditableShape = false;
       _editingShapeId = null;
       _editingShapeBeforeJson = null;
@@ -2436,14 +2513,30 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     final select = _currentTool as Select;
     if (!select.doneSelecting || select.selectResult.isEmpty) return;
 
-    const offset = Offset(24, -24);
+    final safeScale = _camera.scale.clamp(
+      InfiniteCamera.minScale,
+      InfiniteCamera.maxScale,
+    );
+    final offset = Offset(24.0 / safeScale, -24.0 / safeScale);
     final dupStrokes = [
       for (final s in select.selectResult.strokes) s.copy()..shift(offset),
     ];
     final dupShapes = <EditableShape>[];
+    final linkIdMap = <String, String>{};
+    final nowMicros = DateTime.now().microsecondsSinceEpoch;
     for (int i = 0; i < select.selectResult.shapes.length; i++) {
       final json = select.selectResult.shapes[i].toJson();
-      json['id'] = 'dup_${DateTime.now().microsecondsSinceEpoch}_$i';
+      json['id'] = 'dup_${nowMicros}_$i';
+      final oldLink = json['link'] as String?;
+      if (oldLink != null) {
+        final isTable = oldLink.startsWith('table_');
+        json['link'] = linkIdMap.putIfAbsent(
+          oldLink,
+          () => isTable
+              ? 'table_dup_${nowMicros}_${linkIdMap.length}'
+              : 'link_dup_${nowMicros}_${linkIdMap.length}',
+        );
+      }
       final copy = EditableShape.fromJson(json);
       if (copy != null) {
         copy.translate(offset);
@@ -2481,16 +2574,21 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     if (!select.doneSelecting || select.selectResult.isEmpty) return;
 
     final removedStrokes = List<Stroke>.from(select.selectResult.strokes);
-    final removedShapes = List<EditableShape>.from(select.selectResult.shapes);
+    final shapesBefore = List<EditableShape>.of(_shapesController.shapes);
 
     for (final s in removedStrokes) {
       _strokes.remove(s);
       final cell = _spatialGrid.remove(s);
       if (cell != null) _pictureCache.invalidateCell(cell);
     }
-    for (final sh in removedShapes) {
+    for (final sh in select.selectResult.shapes) {
       _shapesController.removeById(sh.id);
     }
+    final remainingIds = {for (final s in _shapesController.shapes) s.id};
+    final removedShapes = <EditableShape>[
+      for (final s in shapesBefore)
+        if (!remainingIds.contains(s.id)) s,
+    ];
 
     final ops = <WhiteboardOp>[
       if (removedStrokes.isNotEmpty) RemoveStrokesOp(removedStrokes),
@@ -2557,7 +2655,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     _cancelHoldToSnap();
     _laserStrokes.clear();
     _lenovoStylusController?.dispose();
-    StylusButtonService.instance.detach();
+    StylusButtonService.instance.detach(_onStylusKeyEvent);
     flushSave();
     _pictureCache.dispose();
     _shapesController.dispose();
@@ -2659,7 +2757,12 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
               _pendingWorldCenter = null;
               _pendingCameraScale = null;
               _hasInitializedViewport = true;
-              widget.zoomNotifier.value = _camera.scale;
+              final nextScale = _camera.scale;
+              if (widget.zoomNotifier.value != nextScale) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) widget.zoomNotifier.value = nextScale;
+                });
+              }
             } else if (!_hasInitializedViewport) {
               _hasInitializedViewport = true;
               _camera = InfiniteCamera(

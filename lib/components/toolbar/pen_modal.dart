@@ -105,7 +105,7 @@ class _PenModalState<T extends Pen> extends State<PenModal<T>> {
 }
 
 class _PenTuningDialog extends StatefulWidget {
-  const _PenTuningDialog({required this.pen});
+  const new({required this.pen});
 
   final Pen pen;
 
@@ -122,9 +122,13 @@ class _PenTuningDialogState extends State<_PenTuningDialog> {
   void initState() {
     super.initState();
     final tuning = widget.pen.currentTuning;
-    _stabilization = tuning.stabilization;
-    _pressure = tuning.pressureSensitivity;
-    _taper = tuning.taper;
+    _stabilization = tuning.stabilization.isFinite
+        ? tuning.stabilization.clamp(0.0, 1.0)
+        : 0.0;
+    _pressure = tuning.pressureSensitivity.isFinite
+        ? tuning.pressureSensitivity.clamp(0.0, 1.0)
+        : 0.0;
+    _taper = tuning.taper.isFinite ? tuning.taper.clamp(0.0, 1.0) : 0.0;
   }
 
   void _apply() {
@@ -277,7 +281,7 @@ class _PenTuningDialogState extends State<_PenTuningDialog> {
 }
 
 class _StrokePreviewPainter extends CustomPainter {
-  const _StrokePreviewPainter({
+  const new({
     required this.color,
     required this.size,
     required this.tuning,
@@ -291,7 +295,7 @@ class _StrokePreviewPainter extends CustomPainter {
   void paint(Canvas canvas, Size canvasSize) {
     const n = 44;
     final pts = <PointVector>[];
-    final padX = 20.0;
+    const padX = 20.0;
     final w = canvasSize.width - padX * 2;
     final cy = canvasSize.height * 0.5;
     final amp = canvasSize.height * 0.24;

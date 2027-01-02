@@ -1,52 +1,52 @@
 import 'dart:math' as math;
 import 'dart:ui';
-import 'shape_ai.dart';
+import 'package:saber/components/canvas/shape_ai.dart';
 
-sealed class DetectedShape {}
+sealed class DetectedShape;
 
 class DetectedLine extends DetectedShape {
   final Offset start;
   final Offset end;
-  DetectedLine(this.start, this.end);
+  new(this.start, this.end);
 }
 
 class DetectedArrow extends DetectedShape {
   final Offset start;
   final Offset end;
-  DetectedArrow(this.start, this.end);
+  new(this.start, this.end);
 }
 
 class DetectedChevron extends DetectedShape {
   final Offset arm1;
   final Offset tip;
   final Offset arm2;
-  DetectedChevron(this.arm1, this.tip, this.arm2);
+  new(this.arm1, this.tip, this.arm2);
 }
 
 /// Sirve tanto para círculos perfectos (width == height) como para óvalos estirados.
 class DetectedOval extends DetectedShape {
   final Rect rect;
-  DetectedOval(this.rect);
+  new(this.rect);
 }
 
 class DetectedRect extends DetectedShape {
   final Rect rect;
-  DetectedRect(this.rect);
+  new(this.rect);
 }
 
 class DetectedPolygon extends DetectedShape {
   final List<Offset> vertices;
-  DetectedPolygon(this.vertices);
+  new(this.vertices);
 }
 
 class DetectedParabola extends DetectedShape {
   final List<Offset> points;
-  DetectedParabola(this.points);
+  new(this.points);
 }
 
 class DetectedSine extends DetectedShape {
   final List<Offset> points;
-  DetectedSine(this.points);
+  new(this.points);
 }
 
 enum DelimiterKind { brace, bracket, paren }
@@ -62,7 +62,7 @@ class DetectedDelimiter extends DetectedShape {
   final Offset start;
   final Offset end;
   final double depth;
-  DetectedDelimiter(this.kind, this.start, this.end, this.depth);
+  new(this.kind, this.start, this.end, this.depth);
 }
 
 class MultiStrokeArrowMatch {
@@ -81,7 +81,7 @@ class MultiStrokeArrowMatch {
   final Offset arm2;
   final int consumedStrokeCount;
 
-  const MultiStrokeArrowMatch({
+  const new({
     required this.tail,
     required this.tip,
     required this.arm1,
@@ -94,11 +94,11 @@ class MultiStrokeArrowMatch {
 class ShapeRecognizer {
   static double _hypot(double x, double y) => math.sqrt(x * x + y * y);
 
-  static const double minShapeSpanPx = 60.0;
-  static const double holdToSnapMinLineLenPx = 18.0;
-  static const double liftMinTapIgnorePx = 18.0;
-  static const double liftMinLineLenPx = 18.0;
-  static const double liftMinArrowShaftLenPx = 24.0;
+  static const minShapeSpanPx = 60.0;
+  static const holdToSnapMinLineLenPx = 18.0;
+  static const liftMinTapIgnorePx = 18.0;
+  static const liftMinLineLenPx = 18.0;
+  static const liftMinArrowShaftLenPx = 24.0;
 
   /// Shape recognition executed on pen-up ONLY when the user enabled
   /// the "Auto-shapes on lift" toolbar toggle (`evoruAutoShapeOnLift == true`,
@@ -338,17 +338,14 @@ class ShapeRecognizer {
         final oval = _tryFitOvalOrCircle(rawPoints, bounds,
             scale: safeScale, toleranceFactor: toleranceFactor);
         if (oval != null) return oval;
-        break;
       case ShapeKind.rect:
         final rect = _fitRect(rawPoints, bounds, diag, pathLen, safeScale,
             toleranceFactor: toleranceFactor);
         if (rect != null) return rect;
-        break;
       case ShapeKind.triangle:
         final tri = _tryFitStrictTriangle(rawPoints, diag,
             scale: safeScale, toleranceFactor: toleranceFactor);
         if (tri != null) return tri;
-        break;
       case ShapeKind.line:
       case ShapeKind.arrow:
       case ShapeKind.none:
@@ -499,7 +496,7 @@ class ShapeRecognizer {
   /// Maximum time between the first and last stroke of a multi-stroke
   /// arrow. A line drawn next to an old '<' must NOT become an arrow:
   /// shaft and head have to be drawn as one gesture, within 5 seconds.
-  static const Duration arrowStrokeWindow = Duration(seconds: 5);
+  static const arrowStrokeWindow = Duration(seconds: 5);
 
   static bool _withinArrowWindow(List<DateTime?>? times, int count) {
     if (times == null) return true; // legacy callers/tests without times
@@ -523,72 +520,74 @@ class ShapeRecognizer {
     if (recentStrokes.length < 2) return null;
     final safeScale = scale.clamp(0.10, 10.0);
     final minShaftLen = 20.0 / safeScale;
-    // A delimiter drawn next to a shaft must stay a delimiter: the
-    // peak of a '{' would otherwise be extracted as a V-head vertex
-    // and its tips as wings. A real '<' never fits a delimiter.
-    for (final stroke in recentStrokes) {
-      if (tryFitDelimiter(stroke, scale: safeScale, shapesMode: true) !=
-          null) {
-        return null;
-      }
-    }
     final minWingLen = 6.0 / safeScale;
+    bool hasDelimiter(List<List<Offset>> strokes) {
+      for (final stroke in strokes) {
+        if (tryFitDelimiter(stroke, scale: safeScale, shapesMode: true) !=
+            null) {
+          return true;
+        }
+      }
+      return false;
+    }
 
     // 1. Check 3-stroke arrow: [shaft, wing1, wing2]
     if (recentStrokes.length >= 3 && _withinArrowWindow(strokeTimes, 3)) {
       final s0 = recentStrokes[recentStrokes.length - 3];
       final s1 = recentStrokes[recentStrokes.length - 2];
       final s2 = recentStrokes[recentStrokes.length - 1];
-      final shaft = _tryFitStraightSegment(s0, minLen: minShaftLen, scale: safeScale);
-      final w1 = _tryFitStraightSegment(s1, minLen: minWingLen, scale: safeScale);
-      final w2 = _tryFitStraightSegment(s2, minLen: minWingLen, scale: safeScale);
-      if (shaft != null && w1 != null && w2 != null) {
-        final (pA, pB) = shaft;
-        final shaftLen = (pB - pA).distance;
-        final w1Len = (w1.$2 - w1.$1).distance;
-        final w2Len = (w2.$2 - w2.$1).distance;
-        if (w1Len <= shaftLen * 0.95 && w2Len <= shaftLen * 0.95) {
-          final tipTol = math.max(36.0 / safeScale, shaftLen * 0.22);
-          for (final (tail, tip) in [(pA, pB), (pB, pA)]) {
-            final u = _normalize(tip - tail);
-            final back = Offset(-u.dx, -u.dy);
-            final d1a = (w1.$1 - tip).distance;
-            final d1b = (w1.$2 - tip).distance;
-            final near1Dist = math.min(d1a, d1b);
-            final near1 = d1a <= d1b ? w1.$1 : w1.$2;
-            final far1 = d1a <= d1b ? w1.$2 : w1.$1;
+      if (!hasDelimiter([s0, s1, s2])) {
+        final shaft = _tryFitStraightSegment(s0, minLen: minShaftLen, scale: safeScale);
+        final w1 = _tryFitStraightSegment(s1, minLen: minWingLen, scale: safeScale);
+        final w2 = _tryFitStraightSegment(s2, minLen: minWingLen, scale: safeScale);
+        if (shaft != null && w1 != null && w2 != null) {
+          final (pA, pB) = shaft;
+          final shaftLen = (pB - pA).distance;
+          final w1Len = (w1.$2 - w1.$1).distance;
+          final w2Len = (w2.$2 - w2.$1).distance;
+          if (w1Len <= shaftLen * 0.95 && w2Len <= shaftLen * 0.95) {
+            final tipTol = math.max(36.0 / safeScale, shaftLen * 0.22);
+            for (final (tail, tip) in [(pA, pB), (pB, pA)]) {
+              final u = _normalize(tip - tail);
+              final back = Offset(-u.dx, -u.dy);
+              final d1a = (w1.$1 - tip).distance;
+              final d1b = (w1.$2 - tip).distance;
+              final near1Dist = math.min(d1a, d1b);
+              final near1 = d1a <= d1b ? w1.$1 : w1.$2;
+              final far1 = d1a <= d1b ? w1.$2 : w1.$1;
 
-            final d2a = (w2.$1 - tip).distance;
-            final d2b = (w2.$2 - tip).distance;
-            final near2Dist = math.min(d2a, d2b);
-            final near2 = d2a <= d2b ? w2.$1 : w2.$2;
-            final far2 = d2a <= d2b ? w2.$2 : w2.$1;
+              final d2a = (w2.$1 - tip).distance;
+              final d2b = (w2.$2 - tip).distance;
+              final near2Dist = math.min(d2a, d2b);
+              final near2 = d2a <= d2b ? w2.$1 : w2.$2;
+              final far2 = d2a <= d2b ? w2.$2 : w2.$1;
 
-            if (near1Dist <= tipTol && near2Dist <= tipTol) {
-              final minW = math.min(w1Len, w2Len);
-              final maxW = math.max(w1Len, w2Len);
-              if (minW / maxW < 0.22) continue;
-              final v1 = far1 - tip;
-              final v2 = far2 - tip;
-              final dot1 = v1.dx * back.dx + v1.dy * back.dy;
-              final dot2 = v2.dx * back.dx + v2.dy * back.dy;
-              final cross1 = u.dx * v1.dy - u.dy * v1.dx;
-              final cross2 = u.dx * v2.dy - u.dy * v2.dx;
-              final wingCos =
-                  (v1.dx * v2.dx + v1.dy * v2.dy) / (w1Len * w2Len);
-              // Reject T-bars / collinear wings (wingCos <= -0.82) and L/K/7 shapes
-              if (dot1 > w1Len * 0.12 &&
-                  dot2 > w2Len * 0.12 &&
-                  wingCos > -0.93 &&
-                  cross1 * cross2 < 0) {
-                return MultiStrokeArrowMatch(
-                  tail: tail,
-                  tip: snapAngle(tail, tip, scale: safeScale),
-                  arm1: far1,
-                  headTip: (near1 + near2) / 2,
-                  arm2: far2,
-                  consumedStrokeCount: 3,
-                );
+              if (near1Dist <= tipTol && near2Dist <= tipTol) {
+                final minW = math.min(w1Len, w2Len);
+                final maxW = math.max(w1Len, w2Len);
+                if (minW / maxW < 0.22) continue;
+                final v1 = far1 - tip;
+                final v2 = far2 - tip;
+                final dot1 = v1.dx * back.dx + v1.dy * back.dy;
+                final dot2 = v2.dx * back.dx + v2.dy * back.dy;
+                final cross1 = u.dx * v1.dy - u.dy * v1.dx;
+                final cross2 = u.dx * v2.dy - u.dy * v2.dx;
+                final wingCos =
+                    (v1.dx * v2.dx + v1.dy * v2.dy) / (w1Len * w2Len);
+                // Reject T-bars / collinear wings (wingCos <= -0.82) and L/K/7 shapes
+                if (dot1 > w1Len * 0.12 &&
+                    dot2 > w2Len * 0.12 &&
+                    wingCos > -0.93 &&
+                    cross1 * cross2 < 0) {
+                  return MultiStrokeArrowMatch(
+                    tail: tail,
+                    tip: snapAngle(tail, tip, scale: safeScale),
+                    arm1: far1,
+                    headTip: (near1 + near2) / 2,
+                    arm2: far2,
+                    consumedStrokeCount: 3,
+                  );
+                }
               }
             }
           }
@@ -600,6 +599,7 @@ class ShapeRecognizer {
     if (!_withinArrowWindow(strokeTimes, 2)) return null;
     final prev = recentStrokes[recentStrokes.length - 2];
     final curr = recentStrokes[recentStrokes.length - 1];
+    if (hasDelimiter([prev, curr])) return null;
     final match =
         _matchShaftAndVHead(prev, curr, safeScale: safeScale, minShaftLen: minShaftLen, minArmLen: minWingLen) ??
         _matchShaftAndVHead(curr, prev, safeScale: safeScale, minShaftLen: minShaftLen, minArmLen: minWingLen);
@@ -1209,8 +1209,9 @@ class ShapeRecognizer {
     }
     final span = horizontal ? bounds.width : bounds.height;
     if (span <= 0) return false;
-    // Tachado: goes back over itself several times.
-    return reversals >= 4 && backtrack > span * 0.8;
+    // Tachado: goes back over itself several times (direction-symmetric).
+    final reverseTravel = math.min(forward, backtrack);
+    return reversals >= 4 && reverseTravel > span * 0.8;
   }
 
   /// Two same-side parabolas in one stroke (\u222a\u222a or \u2229\u2229, like |sin x|):
@@ -1247,8 +1248,8 @@ class ShapeRecognizer {
       if (ds >= -axisLen * 0.02) mono++;
     }
     if (total < 8 || mono / total < 0.85) return null;
-    var vMin = vArr.reduce(math.min);
-    var vMax = vArr.reduce(math.max);
+    final vMin = vArr.reduce(math.min);
+    final vMax = vArr.reduce(math.max);
     final vSpan = vMax - vMin;
     if (vSpan < (shapesMode ? 12.0 : 24.0) / safeScale) return null;
     // Smooth v.
@@ -1286,25 +1287,30 @@ class ShapeRecognizer {
     // Junction must come back at least 45% of the depth toward the chord.
     final depth = apexIsMax ? vMax - jVal : jVal - vMin;
     if (depth < vSpan * 0.45) return null;
-    // Rebuild as two symmetric parabolas: left->junction, junction->right,
-    // each apex centered, short side lengthened to the long side.
+    // Rebuild as two symmetric parabolas anchored continuously at the junction jS.
     Offset world(double s, double v) => start + u * s + perp * v;
     final out = <Offset>[];
-    void addHalf(double s0, double s1, double apexS, double apexV, double endV) {
-      final half = math.max(apexS - s0, s1 - apexS);
-      for (int i = 0; i <= 28; i++) {
-        if (out.isNotEmpty && i == 0) continue;
-        final t = i / 28;
-        final s = (apexS - half) + 2 * half * t;
-        final x = half <= 1e-6 ? 0.0 : (s - apexS) / half;
-        final v = apexV + (endV - apexV) * x * x;
-        out.add(world(s.clamp(s0 - half, s1 + half), v));
-      }
-    }
-
     final jS = sArr[jIdx];
-    addHalf(0, jS, sArr[apexIdx[0]], sm[apexIdx[0]], jVal);
-    addHalf(jS, axisLen, sArr[apexIdx[1]], sm[apexIdx[1]], jVal);
+    final h1 = math.max(1e-6, jS - sArr[apexIdx[0]]);
+    final apexS0 = jS - h1;
+    final apexV0 = sm[apexIdx[0]];
+    for (int i = 0; i <= 28; i++) {
+      final t = i / 28;
+      final s = (jS - 2 * h1) + 2 * h1 * t;
+      final x = (s - apexS0) / h1;
+      final v = apexV0 + (jVal - apexV0) * x * x;
+      out.add(world(s, v));
+    }
+    final h2 = math.max(1e-6, sArr[apexIdx[1]] - jS);
+    final apexS1 = jS + h2;
+    final apexV1 = sm[apexIdx[1]];
+    for (int i = 1; i <= 28; i++) {
+      final t = i / 28;
+      final s = jS + 2 * h2 * t;
+      final x = (s - apexS1) / h2;
+      final v = apexV1 + (jVal - apexV1) * x * x;
+      out.add(world(s, v));
+    }
     return DetectedSine(out);
   }
 
@@ -1472,17 +1478,7 @@ class ShapeRecognizer {
         final cosAngle =
             (u1.dx * u2.dx + u1.dy * u2.dy).clamp(-1.0, 1.0);
         final vertexAngleDeg = math.acos(cosAngle) * 180.0 / math.pi;
-        double armSq = 0.0;
-        int armCount = 0;
-        for (int i = 0; i < n; i++) {
-          final d = i <= vIdx
-              ? distPointToSegment(pts[i], start, vPt)
-              : distPointToSegment(pts[i], vPt, end);
-          armSq += d * d;
-          armCount++;
-        }
-        final armRmse = math.sqrt(armSq / math.max(1, armCount));
-        final armsStraight = armRmse <= math.max(3.0 / safeScale, diag * 0.035);
+        final armsStraight = vRmse <= math.max(3.0 / safeScale, diag * 0.035);
         if (vertexAngleDeg <= 135.0 &&
             armsStraight &&
             vRmse <= quadRmse * 1.05) {
@@ -2354,37 +2350,6 @@ class ShapeRecognizer {
     return null;
   }
 
-  static DetectedShape _refineQuadrilateral(List<Offset> v, Rect bounds) {
-    int rightAngles = 0;
-    for (int i = 0; i < 4; i++) {
-      final prev = v[(i + 3) % 4];
-      final curr = v[i];
-      final next = v[(i + 1) % 4];
-      final u1 = _normalize(curr - prev);
-      final u2 = _normalize(next - curr);
-      final dot = u1.dx * u2.dx + u1.dy * u2.dy;
-      if (dot.abs() < 0.36) rightAngles++;
-    }
-
-    if (rightAngles >= 3) {
-      final edge = v[1] - v[0];
-      final ang = math.atan2(edge.dy, edge.dx).abs() % (math.pi / 2);
-      final isAxisAligned = ang < 0.26 || (math.pi / 2 - ang) < 0.26;
-
-      if (isAxisAligned) {
-        final w = bounds.width;
-        final h = bounds.height;
-        final ratio = w / math.max(1.0, h);
-        if (ratio > 0.85 && ratio < 1.18) {
-          final side = (w + h) * 0.5;
-          return DetectedRect(Rect.fromCenter(center: bounds.center, width: side, height: side));
-        }
-        return DetectedRect(bounds);
-      }
-    }
-    return DetectedPolygon(v);
-  }
-
   static List<Offset> _resample(List<Offset> pts, int targetCount) {
     final totalLen = _pathLength(pts);
     if (totalLen <= 0.0 || pts.length < 2) return List<Offset>.from(pts);
@@ -2395,7 +2360,7 @@ class ShapeRecognizer {
     Offset prev = pts.first;
 
     for (int i = 1; i < pts.length; i++) {
-      Offset curr = pts[i];
+      final curr = pts[i];
       double segLen = (curr - prev).distance;
       while (acc + segLen >= step && out.length < targetCount) {
         final t = (step - acc) / segLen;
@@ -2497,15 +2462,6 @@ class ShapeRecognizer {
     return (p - Offset(a.dx + t * dx, a.dy + t * dy)).distance;
   }
 
-  static double _maxDistanceToSegment(List<Offset> pts, Offset a, Offset b) {
-    double maxD = 0;
-    for (final p in pts) {
-      final d = distPointToSegment(p, a, b);
-      if (d > maxD) maxD = d;
-    }
-    return maxD;
-  }
-
   static double _pathLength(List<Offset> pts) {
     double len = 0;
     for (int i = 1; i < pts.length; i++) {
@@ -2549,7 +2505,7 @@ class _DelimiterFrame {
   final double peakT;
   final double oppositeExcursion;
 
-  _DelimiterFrame._(this.pts, this.start, this.end, this.u, this.perp,
+  new _(this.pts, this.start, this.end, this.u, this.perp,
       this.span, this.t, this.v, this.depth, this.peakT,
       this.oppositeExcursion);
 

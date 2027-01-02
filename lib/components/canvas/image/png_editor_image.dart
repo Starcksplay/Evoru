@@ -66,25 +66,32 @@ class PngEditorImage extends EditorImage {
       pageIndex: json['i'] ?? 0,
       pageSize: .infinite,
       invertible: json['v'] ?? true,
-      backgroundFit: json['f'] != null ? .values[json['f']] : .contain,
+      backgroundFit: (json['f'] is int &&
+              (json['f'] as int) >= 0 &&
+              (json['f'] as int) < BoxFit.values.length)
+          ? BoxFit.values[json['f'] as int]
+          : .contain,
       onMoveImage: null,
       onDeleteImage: null,
       onMiscChange: null,
       onLoad: null,
       newImage: false,
       dstRect: .fromLTWH(
-        json['x'] ?? 0,
-        json['y'] ?? 0,
-        json['w'] ?? 0,
-        json['h'] ?? 0,
+        (json['x'] as num?)?.toDouble() ?? 0.0,
+        (json['y'] as num?)?.toDouble() ?? 0.0,
+        (json['w'] as num?)?.toDouble() ?? 0.0,
+        (json['h'] as num?)?.toDouble() ?? 0.0,
       ),
       srcRect: .fromLTWH(
-        json['sx'] ?? 0,
-        json['sy'] ?? 0,
-        json['sw'] ?? 0,
-        json['sh'] ?? 0,
+        (json['sx'] as num?)?.toDouble() ?? 0.0,
+        (json['sy'] as num?)?.toDouble() ?? 0.0,
+        (json['sw'] as num?)?.toDouble() ?? 0.0,
+        (json['sh'] as num?)?.toDouble() ?? 0.0,
       ),
-      naturalSize: Size(json['nw'] ?? 0, json['nh'] ?? 0),
+      naturalSize: Size(
+        (json['nw'] as num?)?.toDouble() ?? 0.0,
+        (json['nh'] as num?)?.toDouble() ?? 0.0,
+      ),
       isThumbnail: isThumbnail,
     );
   }
@@ -115,12 +122,19 @@ class PngEditorImage extends EditorImage {
         );
       }
 
-      naturalSize = await ui.ImmutableBuffer.fromUint8List(bytes)
-          .then((buffer) => ui.ImageDescriptor.encoded(buffer))
-          .then(
-            (descriptor) =>
-                Size(descriptor.width.toDouble(), descriptor.height.toDouble()),
-          );
+      ui.ImmutableBuffer? buffer;
+      ui.ImageDescriptor? descriptor;
+      try {
+        buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+        descriptor = await ui.ImageDescriptor.encoded(buffer);
+        naturalSize = Size(
+          descriptor.width.toDouble(),
+          descriptor.height.toDouble(),
+        );
+      } finally {
+        descriptor?.dispose();
+        buffer?.dispose();
+      }
 
       if (!stows.maxImageSize.loaded) await stows.maxImageSize.waitUntilRead();
       final reducedSize = EditorImage.resize(
@@ -137,9 +151,8 @@ class PngEditorImage extends EditorImage {
         );
         if (resizedImage != null) {
           imageProvider = MemoryImage(resizedImage);
+          naturalSize = reducedSize;
         }
-
-        naturalSize = reducedSize;
       }
 
       if (srcRect.shortestSide == 0) {
@@ -155,10 +168,6 @@ class PngEditorImage extends EditorImage {
 
     if (naturalSize.shortestSide == 0) {
       naturalSize = Size(srcRect.width, srcRect.height);
-    }
-
-    if (isThumbnail) {
-      isThumbnail = true; // updates bytes and srcRect
     }
   }
 

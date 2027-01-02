@@ -3,7 +3,7 @@
 /// 110 stands for the v1.1.0 tutorial. Bump this when a future release
 /// needs to show a new tutorial once; users who saw an older one will
 /// see the new one, users who already saw this version will not.
-const int evoruTutorialVersion = 110;
+const evoruTutorialVersion = 110;
 
 /// Whether the tutorial should be shown automatically on app open,
 /// given the last tutorial version the user has seen

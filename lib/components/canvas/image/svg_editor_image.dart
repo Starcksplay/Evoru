@@ -58,8 +58,10 @@ class SvgEditorImage extends EditorImage {
           '$sbnPath${Editor.extension}.$assetIndex',
         );
         svgString = assetCache.get(svgFile);
-      } else {
+      } else if (assetIndex >= 0 && assetIndex < inlineAssets.length) {
         svgString = utf8.decode(inlineAssets[assetIndex]);
+      } else {
+        svgString = '';
       }
     } else if (json['b'] != null) {
       svgString = json['b'] as String;
@@ -78,25 +80,32 @@ class SvgEditorImage extends EditorImage {
       pageIndex: json['i'] ?? 0,
       pageSize: .infinite,
       invertible: json['v'] ?? true,
-      backgroundFit: json['f'] != null ? .values[json['f']] : .contain,
+      backgroundFit: (json['f'] is int &&
+              (json['f'] as int) >= 0 &&
+              (json['f'] as int) < BoxFit.values.length)
+          ? BoxFit.values[json['f'] as int]
+          : .contain,
       onMoveImage: null,
       onDeleteImage: null,
       onMiscChange: null,
       onLoad: null,
       newImage: false,
       dstRect: .fromLTWH(
-        json['x'] ?? 0,
-        json['y'] ?? 0,
-        json['w'] ?? 0,
-        json['h'] ?? 0,
+        (json['x'] as num?)?.toDouble() ?? 0.0,
+        (json['y'] as num?)?.toDouble() ?? 0.0,
+        (json['w'] as num?)?.toDouble() ?? 0.0,
+        (json['h'] as num?)?.toDouble() ?? 0.0,
       ),
       srcRect: .fromLTWH(
-        json['sx'] ?? 0,
-        json['sy'] ?? 0,
-        json['sw'] ?? 0,
-        json['sh'] ?? 0,
+        (json['sx'] as num?)?.toDouble() ?? 0.0,
+        (json['sy'] as num?)?.toDouble() ?? 0.0,
+        (json['sw'] as num?)?.toDouble() ?? 0.0,
+        (json['sh'] as num?)?.toDouble() ?? 0.0,
       ),
-      naturalSize: Size(json['nw'] ?? 0, json['nh'] ?? 0),
+      naturalSize: Size(
+        (json['nw'] as num?)?.toDouble() ?? 0.0,
+        (json['nh'] as num?)?.toDouble() ?? 0.0,
+      ),
       isThumbnail: isThumbnail,
     );
   }
@@ -130,6 +139,10 @@ class SvgEditorImage extends EditorImage {
   @override
   Future<void> firstLoad() async {
     if (srcRect.shortestSide == 0 || dstRect.shortestSide == 0) {
+      if (svgLoader is SvgStringLoader &&
+          (svgLoader as SvgStringLoader).provideSvg(null).trim().isEmpty) {
+        return;
+      }
       final pictureInfo = await vg.loadPicture(svgLoader, null);
       naturalSize = pictureInfo.size;
       pictureInfo.picture.dispose();
@@ -145,7 +158,7 @@ class SvgEditorImage extends EditorImage {
       }
     }
 
-    if (naturalSize == .zero) {
+    if (naturalSize.shortestSide == 0) {
       naturalSize = Size(srcRect.width, srcRect.height);
     }
   }
