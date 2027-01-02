@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/theming/adaptive_alert_dialog.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/trash_service.dart';
+import 'package:saber/data/prefs.dart';
+import 'package:saber/i18n/evoru_extra_strings.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 class TrashPage extends StatefulWidget {
@@ -112,9 +114,14 @@ class _TrashPageState extends State<TrashPage> {
     final platform = Theme.of(context).platform;
 
     return ListenableBuilder(
-      listenable: TrashService.instance,
+      listenable: Listenable.merge([
+        TrashService.instance,
+        stows.trashRetentionDays,
+      ]),
       builder: (context, _) {
         final items = TrashService.instance.items;
+        final retentionDays = stows.trashRetentionDays.value;
+        final retentionBanner = EvoruExtraStrings.trashBanner(retentionDays);
         return Scaffold(
           body: CustomScrollView(
             slivers: [
@@ -125,7 +132,11 @@ class _TrashPageState extends State<TrashPage> {
                   collapsedHeight: kToolbarHeight,
                   expandedHeight: platform.isMaterialNative ? 200 : null,
                   pinned: true,
-                  scrolledUnderElevation: 1,
+                  backgroundColor: colorScheme.surface,
+                  surfaceTintColor: Colors.transparent,
+                  scrolledUnderElevation: colorScheme.surface == Colors.black
+                      ? 0
+                      : 1,
                   flexibleSpace: FlexibleSpaceBar(
                     title: Text(
                       items.isEmpty
@@ -184,7 +195,7 @@ class _TrashPageState extends State<TrashPage> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            t.evoru.trash.emptySubtitle,
+                            retentionBanner,
                             textAlign: TextAlign.center,
                             style: textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
@@ -195,7 +206,43 @@ class _TrashPageState extends State<TrashPage> {
                     ),
                   ),
                 )
-              else
+              else ...[
+                SliverPadding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 4),
+                  sliver: SliverToBoxAdapter(
+                    child: Container(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: colorScheme.outlineVariant),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            retentionDays <= 0
+                                ? Icons.all_inclusive_rounded
+                                : Icons.schedule_rounded,
+                            size: 18,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              retentionBanner,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
                 SliverSafeArea(
                   top: false,
                   sliver: SliverPadding(
@@ -210,15 +257,20 @@ class _TrashPageState extends State<TrashPage> {
                       separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
                         final note = items[index];
-                        final days = note.daysRemaining;
-                        final daysLabel = days <= 0
-                            ? t.evoru.trash.expiresToday
-                            : (days == 1
-                                  ? t.evoru.trash.daysLeftOne
-                                  : t.evoru.trash.daysLeftMany(n: days));
+                        final days = note.daysRemainingFor(retentionDays);
+                        final daysLabel = retentionDays <= 0
+                            ? EvoruExtraStrings.trashNeverExpires
+                            : (days <= 0
+                                  ? t.evoru.trash.expiresToday
+                                  : (days == 1
+                                        ? t.evoru.trash.daysLeftOne
+                                        : t.evoru.trash.daysLeftMany(n: days)));
                         final folderText = t.evoru.trash.folderPrefix(
                           folder: _localizedFolder(note),
                         );
+                        final subtitleText = note.isFolderEntry
+                            ? '$folderText • ${EvoruExtraStrings.trashFolderNotesCount(note.folderNotes.length)} • $daysLabel'
+                            : '$folderText • $daysLabel';
                         return Card(
                           elevation: 0,
                           color: colorScheme.surfaceContainerLow,
@@ -235,7 +287,9 @@ class _TrashPageState extends State<TrashPage> {
                             leading: CircleAvatar(
                               backgroundColor: colorScheme.secondaryContainer,
                               child: Icon(
-                                Icons.description_outlined,
+                                note.isFolderEntry
+                                    ? Icons.folder_outlined
+                                    : Icons.description_outlined,
                                 color: colorScheme.onSecondaryContainer,
                               ),
                             ),
@@ -248,7 +302,7 @@ class _TrashPageState extends State<TrashPage> {
                               ),
                             ),
                             subtitle: Text(
-                              '$folderText • $daysLabel',
+                              subtitleText,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: textTheme.bodySmall?.copyWith(
@@ -294,6 +348,7 @@ class _TrashPageState extends State<TrashPage> {
                     ),
                   ),
                 ),
+              ],
             ],
           ),
         );

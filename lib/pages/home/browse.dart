@@ -193,7 +193,9 @@ class _BrowsePageState extends State<BrowsePage> {
             collapsedHeight: kToolbarHeight,
             expandedHeight: platform.isMaterialNative ? 200 - 8 : null,
             pinned: true,
-            scrolledUnderElevation: 1,
+            backgroundColor: colorScheme.surface,
+            surfaceTintColor: Colors.transparent,
+            scrolledUnderElevation: colorScheme.surface == Colors.black ? 0 : 1,
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
                 (path == null || path!.isEmpty)

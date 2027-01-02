@@ -620,6 +620,11 @@ class FileManager {
     broadcastFileWrite(FileOperationType.write, filePath);
   }
 
+  static void onFolderRestoredFromTrash(String folderPath) {
+    folderPath = _sanitisePath(folderPath);
+    broadcastFileWrite(FileOperationType.write, folderPath);
+  }
+
   static Future deleteFile(
     String filePath, {
     bool alsoUpload = true,

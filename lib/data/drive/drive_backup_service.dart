@@ -1525,14 +1525,10 @@ class DriveBackupService extends ChangeNotifier {
       final localFiles = await _collectLocalBackupFiles();
       final index = await _loadSyncIndex();
       await TrashService.instance.ensureLoaded();
-      final trashedPaths = TrashService.instance.items
-          .map((e) => _normalizeRelPath(e.originalPath))
+      final trashedPaths = TrashService.instance.allTrashedOriginalPaths
+          .map(_normalizeRelPath)
           .toSet();
-      final trashedDriveIds = TrashService.instance.items
-          .map((e) => e.driveFileId)
-          .whereType<String>()
-          .where((id) => id.isNotEmpty)
-          .toSet();
+      final trashedDriveIds = TrashService.instance.allTrashedDriveFileIds;
 
       final total = localFiles.length;
       for (int i = 0; i < total; i++) {

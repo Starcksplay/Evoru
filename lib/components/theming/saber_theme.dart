@@ -17,16 +17,18 @@ abstract class SaberTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: isPureDark ? Colors.black : null,
+      scaffoldBackgroundColor: isPureDark ? Colors.black : colorScheme.surface,
       textTheme: _Components.textTheme(platform, colorScheme),
       platform: platform,
       progressIndicatorTheme: _Components.progressIndicatorTheme,
       cardColor: isPureDark ? const Color(0xFF0A0A0A) : colorScheme.surface,
       cardTheme: _Components.cardTheme(colorScheme),
       cupertinoOverrideTheme: _Components.cupertinoOverrideTheme,
-      appBarTheme: isPureDark
-          ? _Components.appBarTheme.copyWith(backgroundColor: Colors.black)
-          : _Components.appBarTheme,
+      appBarTheme: _Components.appBarTheme.copyWith(
+        backgroundColor: isPureDark ? Colors.black : colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: isPureDark ? 0 : null,
+      ),
     );
   }
 
@@ -161,6 +163,7 @@ abstract class SaberTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         backgroundColor: scaffoldBackgroundColor,
+        surfaceTintColor: Colors.transparent,
       ),
     );
   }

@@ -128,7 +128,11 @@ class _RecentPageState extends State<RecentPage> {
               collapsedHeight: kToolbarHeight,
               expandedHeight: platform.isMaterialNative ? 200 : null,
               pinned: true,
-              scrolledUnderElevation: 1,
+              backgroundColor: colorScheme.surface,
+              surfaceTintColor: Colors.transparent,
+              scrolledUnderElevation: colorScheme.surface == Colors.black
+                  ? 0
+                  : 1,
               flexibleSpace: FlexibleSpaceBar(
                 title: Text(
                   t.home.titles.home,

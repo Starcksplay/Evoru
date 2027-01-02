@@ -101,6 +101,12 @@ class Stows {
     false,
     volatile: !_isOnMainIsolate,
   );
+  /// Days to retain trashed items before permanent auto-deletion (0 = never).
+  final trashRetentionDays = PlainStow<int>(
+    'trashRetentionDays',
+    30,
+    volatile: !_isOnMainIsolate,
+  );
   final evoruShapeAssistantEnabled = PlainStow(
     'evoruShapeAssistantEnabled',
     true,

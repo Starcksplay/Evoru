@@ -27,6 +27,7 @@ import 'package:saber/data/is_this_a_test.dart';
 import 'package:saber/data/locales.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/data/tools/pen.dart';
+import 'package:saber/i18n/evoru_extra_strings.dart';
 import 'package:saber/i18n/extensions/canvas_background_pattern_localized.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/home/evoru_tutorial.dart';
@@ -162,7 +163,11 @@ class _SettingsPageState extends State<SettingsPage> {
               collapsedHeight: kToolbarHeight,
               expandedHeight: platform.isMaterialNative ? 200 : null,
               pinned: true,
-              scrolledUnderElevation: 1,
+              backgroundColor: colorScheme.surface,
+              surfaceTintColor: Colors.transparent,
+              scrolledUnderElevation: colorScheme.surface == Colors.black
+                  ? 0
+                  : 1,
               flexibleSpace: FlexibleSpaceBar(
                 title: Text(
                   t.home.titles.settings,
@@ -720,6 +725,38 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
                 SettingsSubtitle(subtitle: t.settings.prefCategories.advanced),
+                SettingsSelection<int>(
+                  title: EvoruExtraStrings.trashRetentionTitle,
+                  subtitle: EvoruExtraStrings.trashRetentionSubtitle(
+                    stows.trashRetentionDays.value,
+                  ),
+                  icon: Icons.auto_delete_outlined,
+                  pref: stows.trashRetentionDays,
+                  optionsWidth: 60,
+                  afterChange: (_) => setState(() {}),
+                  options: [
+                    ToggleButtonsOption(
+                      7,
+                      Text(EvoruExtraStrings.trashRetentionOption(7)),
+                    ),
+                    ToggleButtonsOption(
+                      14,
+                      Text(EvoruExtraStrings.trashRetentionOption(14)),
+                    ),
+                    ToggleButtonsOption(
+                      30,
+                      Text(EvoruExtraStrings.trashRetentionOption(30)),
+                    ),
+                    ToggleButtonsOption(
+                      60,
+                      Text(EvoruExtraStrings.trashRetentionOption(60)),
+                    ),
+                    ToggleButtonsOption(
+                      0,
+                      Text(EvoruExtraStrings.trashRetentionOption(0)),
+                    ),
+                  ],
+                ),
                 if (Platform.isAndroid)
                   SettingsDirectorySelector(
                     title: t.settings.prefLabels.customDataDir,
