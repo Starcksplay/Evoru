@@ -22,7 +22,7 @@
 - אפשרות לחזור אוטומטית לעט אחרי מחיקה.
 
 **🔷 צורות שהיא מבינה לבד**
-- קווים, חצים, מלבנים, עיגולים, משולשים, מעוינים, פרבולות, גלי סינוס ו**סוגריים { } [ ] ( )**.
+- קווים, חצים, מלבנים, עיגולים, משולשים, מעוינים, פרבולות, גלי סינוס ו**סוגריים { } [ ] ( )** ועוד…
 - מתיישרות **כשמרימים את העט** או **בלחיצה ממושכת**, ונשארות ניתנות לעריכה ולצביעה מחדש.
 - החץ נבנה מהקו ומהראש **<** או **>**, וגם כחץ אחד שלם.
 
@@ -53,6 +53,9 @@
 
 <table>
 <tr>
+<td align="center" colspan="2"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-todas-formas.gif" width="560"><br><b>כל הצורות שהיא מבינה ועוד…</b></td>
+</tr>
+<tr>
 <td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-delimitadores.gif" width="400"><br><b>{ } [ ] ( )</b></td>
 <td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-mantener-forma.gif" width="400"><br><b>לחיצה ממושכת</b></td>
 </tr>
@@ -73,7 +76,7 @@
 
 **✏️ Escribir** — Lapicera, lápiz, resaltador y texto, con estabilización del trazo y presión del lápiz. Rechazo de palma, botón del Lenovo Tab Pen Plus y opción de volver solo a la lapicera después de borrar.
 
-**🔷 Formas que entiende sola** — Líneas, flechas, rectángulos, círculos, triángulos, rombos, parábolas, ondas y **{ } [ ] ( )**. Se acomodan al soltar o manteniendo presionado, quedan editables y recoloreables. La flecha se arma con el palo y la punta **<** o **>**, o de una sola pieza.
+**🔷 Formas que entiende sola** — Líneas, flechas, rectángulos, círculos, triángulos, rombos, parábolas, ondas y **{ } [ ] ( )** y más… Se acomodan al soltar o manteniendo presionado, quedan editables y recoloreables. La flecha se arma con el palo y la punta **<** o **>**, o de una sola pieza.
 
 **🧹 Borrar, pintar y seleccionar** — Tachás algo y se borra, con sensibilidad ajustable. Goma común o precisa con cursor. Recolorear pasando el pincel por encima. Lazo con un dedo para mover, rotar y redimensionar. Puntero láser.
 
@@ -90,7 +93,7 @@
 
 **✏️ Writing** — Pen, pencil, highlighter and text, with stroke stabilization and pen pressure. Palm rejection, Lenovo Tab Pen Plus button, and an option to switch back to the pen after erasing.
 
-**🔷 Shapes it understands** — Lines, arrows, rectangles, circles, triangles, diamonds, parabolas, sine waves and **{ } [ ] ( )**. They snap when you lift the pen or press and hold, and stay editable and recolorable. Arrows from a shaft plus **<** or **>** head, or in one piece.
+**🔷 Shapes it understands** — Lines, arrows, rectangles, circles, triangles, diamonds, parabolas, sine waves and **{ } [ ] ( )** and more… They snap when you lift the pen or press and hold, and stay editable and recolorable. Arrows from a shaft plus **<** or **>** head, or in one piece.
 
 **🧹 Erasing, painting & selecting** — Scribble over something to erase it, adjustable sensitivity. Regular or precise eraser with cursor. Recolor by passing the brush over your writing. One-finger lasso to move, rotate and resize. Laser pointer.
 
