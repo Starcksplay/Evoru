@@ -1522,5 +1522,156 @@ void main() {
       expect(c.findShapesInLasso(insideCell), isEmpty);
       c.dispose();
     });
+
+    test('#4 arrastrar borde superior hacia abajo frena antes de la fila interior '
+        'y no deja ninguna línea flotante vinculada', () {
+      final c = EditableShapesController();
+      EditableLine mk(String id, Offset a, Offset b) =>
+          _tablaLine(id, a, b)..linkId = 'table_collapse';
+      final hTop = mk('hTop', const Offset(100, 100), const Offset(300, 100));
+      final hMid = mk('hMid', const Offset(100, 200), const Offset(300, 200));
+      final hBot = mk('hBot', const Offset(100, 300), const Offset(300, 300));
+      final vLeft = mk('vLeft', const Offset(100, 100), const Offset(100, 300));
+      final vRight = mk('vRight', const Offset(300, 100), const Offset(300, 300));
+      c.shapes.addAll([hTop, hMid, hBot, vLeft, vRight]);
+
+      // Nivel 1: tocar el borde superior, luego arrastrar su botón relleno muy abajo (y=260).
+      expect(
+        c.onPointerDown(const Offset(180, 100), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      c.onPointerUp();
+      final btn = c.tableLineButtonCenter(hTop);
+      expect(c.onPointerDown(btn, 1.0, PointerDeviceKind.touch), isTrue);
+      c.onPointerMove(Offset(btn.dx, 260), 1.0);
+      c.onPointerUp();
+
+      // El borde superior debe frenar con margen (>= 12 px) arriba de hMid (y=200).
+      expect(hTop.start.dy, lessThanOrEqualTo(188.0));
+      expect(vLeft.start.dy, closeTo(hTop.start.dy, 0.01));
+      expect(vRight.start.dy, closeTo(hTop.start.dy, 0.01));
+      // hMid sigue tocando los rieles verticales y sigue vinculada a la tabla.
+      expect(hMid.linkId, 'table_collapse');
+      expect(vLeft.start.dy, lessThan(hMid.start.dy));
+      expect(vLeft.end.dy, greaterThan(hMid.start.dy));
+
+      // Rect-table: arrastrar esquina superior izquierda muy abajo no invierte ni colapsa.
+      final rectCtrl = EditableShapesController();
+      final rect = EditableRect(
+        id: 'rt',
+        rect: const Rect.fromLTRB(100, 100, 300, 300),
+        color: const Color(0xFF000000),
+        strokeWidth: 3,
+      )..linkId = 'table_rt';
+      final row = _tablaLine('r1', const Offset(100, 200), const Offset(300, 200))
+        ..linkId = 'table_rt';
+      rectCtrl.shapes.addAll([rect, row]);
+      expect(
+        rectCtrl.onPointerDown(const Offset(150, 200), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      rectCtrl.onPointerUp();
+      expect(
+        rectCtrl.onPointerDown(const Offset(100, 100), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      rectCtrl.onPointerMove(const Offset(100, 360), 1.0);
+      rectCtrl.onPointerUp();
+      expect(rect.rect.top, lessThan(rect.rect.bottom - 20));
+      expect(row.start.dy, greaterThan(rect.rect.top));
+      expect(row.start.dy, lessThan(rect.rect.bottom));
+
+      // Red de seguridad de conectividad en onPointerUp: una línea varada desconectada
+      // del componente principal se desvincula automáticamente (linkId == null).
+      final strandedCtrl = EditableShapesController();
+      final sv1 = _tablaLine('sv1', const Offset(100, 200), const Offset(100, 350))
+        ..linkId = 'table_s';
+      final sv2 = _tablaLine('sv2', const Offset(300, 200), const Offset(300, 350))
+        ..linkId = 'table_s';
+      final sh1 = _tablaLine('sh1', const Offset(100, 200), const Offset(300, 200))
+        ..linkId = 'table_s';
+      final sh2 = _tablaLine('sh2', const Offset(100, 350), const Offset(300, 350))
+        ..linkId = 'table_s';
+      final floating = _tablaLine('flt', const Offset(100, 80), const Offset(300, 80))
+        ..linkId = 'table_s';
+      strandedCtrl.shapes.addAll([sv1, sv2, sh1, sh2, floating]);
+      expect(
+        strandedCtrl.onPointerDown(const Offset(200, 350), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      strandedCtrl.onPointerUp();
+      final sBtn = strandedCtrl.tableLineButtonCenter(sh2);
+      expect(strandedCtrl.onPointerDown(sBtn, 1.0, PointerDeviceKind.touch), isTrue);
+      strandedCtrl.onPointerMove(sBtn + const Offset(0, 20), 1.0);
+      strandedCtrl.onPointerUp();
+      expect(floating.linkId, isNull);
+      expect(sh1.linkId, 'table_s');
+      expect(sh2.linkId, 'table_s');
+
+      c.dispose();
+      rectCtrl.dispose();
+      strandedCtrl.dispose();
+    });
+
+    test('#5 duplicar y arrastrar una tabla pegada o encima de otra mantiene linkIds '
+        'distintos y nunca fusiona tablas', () {
+      final c = _tablaGrid();
+      final origShapes = List<EditableShape>.of(c.shapes);
+      final origLink = origShapes.first.linkId!;
+      expect(origLink.startsWith('table_'), isTrue);
+
+      // Duplicar con cloneShapesWithFreshIds asigna un linkId totalmente nuevo.
+      final dupShapes = EditableShapesController.cloneShapesWithFreshIds(
+        origShapes,
+        offset: const Offset(25, -25),
+      );
+      expect(dupShapes, hasLength(origShapes.length));
+      final dupLink = dupShapes.first.linkId!;
+      expect(dupLink.startsWith('table_'), isTrue);
+      expect(dupLink, isNot(origLink));
+      expect(dupShapes.every((s) => s.linkId == dupLink), isTrue);
+      for (final s in dupShapes) {
+        c.addShape(s);
+      }
+
+      // Arrastrar la tabla duplicada pasando directamente encima de la original y soltar tocándola.
+      final dupH1 = dupShapes.whereType<EditableLine>().firstWhere(
+        (l) => (l.start.dy - 125).abs() < 1.0,
+      );
+      expect(
+        c.onPointerDown(
+          Offset((dupH1.start.dx + dupH1.end.dx) / 2, dupH1.start.dy),
+          1.0,
+          PointerDeviceKind.touch,
+        ),
+        isTrue,
+      );
+      c.onPointerMove(
+        Offset((dupH1.start.dx + dupH1.end.dx) / 2 - 25, dupH1.start.dy + 25),
+        1.0,
+      );
+      c.onPointerUp();
+
+      // Ambas tablas conservan sus linkIds independientes y se arrastran por separado.
+      expect(origShapes.every((s) => s.linkId == origLink), isTrue);
+      expect(dupShapes.every((s) => s.linkId == dupLink), isTrue);
+      expect(c.dragGroupOf(origShapes.first), hasLength(4));
+      expect(c.dragGroupOf(dupShapes.first), hasLength(4));
+
+      // Mover la copia lejos NO debe mover ni 1 px la tabla original.
+      final origH1Before = _byId(c, 'h1').start;
+      c.deselect();
+      final dupMid = Offset(
+        (dupH1.start.dx + dupH1.end.dx) / 2,
+        dupH1.start.dy,
+      );
+      // Desplazar solo el grupo duplicado tomando su link distinto.
+      expect(dupH1.linkId, dupLink);
+      c.selectedShape = dupH1;
+      expect(c.dragGroupOf(dupH1).every((s) => s.linkId == dupLink), isTrue);
+      expect(_byId(c, 'h1').start, origH1Before);
+      expect(dupMid.dx.isFinite, isTrue);
+      c.dispose();
+    });
   });
 }

@@ -4267,16 +4267,14 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
                   ..dstRect = image.dstRect.shift(duplicationFeedbackOffset);
               }).toList();
 
-              final duplicatedShapes = <EditableShape>[];
-              for (int i = 0; i < shapes.length; i++) {
-                final json = shapes[i].toJson();
-                json['id'] = '${DateTime.now().microsecondsSinceEpoch}_$i';
-                final copy = EditableShape.fromJson(json);
-                if (copy != null) {
-                  copy.translate(duplicationFeedbackOffset);
-                  duplicatedShapes.add(copy);
-                  page.editableShapesController.addShape(copy);
-                }
+              final duplicatedShapes =
+                  EditableShapesController.cloneShapesWithFreshIds(
+                    shapes,
+                    offset: duplicationFeedbackOffset,
+                    prefix: 'dup',
+                  );
+              for (final copy in duplicatedShapes) {
+                page.editableShapesController.addShape(copy);
               }
 
               page.strokes.addAll(duplicatedStrokes);

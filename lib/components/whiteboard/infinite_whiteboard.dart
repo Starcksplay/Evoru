@@ -2575,28 +2575,13 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     final dupStrokes = [
       for (final s in select.selectResult.strokes) s.copy()..shift(offset),
     ];
-    final dupShapes = <EditableShape>[];
-    final linkIdMap = <String, String>{};
-    final nowMicros = DateTime.now().microsecondsSinceEpoch;
-    for (int i = 0; i < select.selectResult.shapes.length; i++) {
-      final json = select.selectResult.shapes[i].toJson();
-      json['id'] = 'dup_${nowMicros}_$i';
-      final oldLink = json['link'] as String?;
-      if (oldLink != null) {
-        final isTable = oldLink.startsWith('table_');
-        json['link'] = linkIdMap.putIfAbsent(
-          oldLink,
-          () => isTable
-              ? 'table_dup_${nowMicros}_${linkIdMap.length}'
-              : 'link_dup_${nowMicros}_${linkIdMap.length}',
-        );
-      }
-      final copy = EditableShape.fromJson(json);
-      if (copy != null) {
-        copy.translate(offset);
-        dupShapes.add(copy);
-        _shapesController.addShape(copy);
-      }
+    final dupShapes = EditableShapesController.cloneShapesWithFreshIds(
+      select.selectResult.shapes,
+      offset: offset,
+      prefix: 'dup',
+    );
+    for (final copy in dupShapes) {
+      _shapesController.addShape(copy);
     }
     for (final s in dupStrokes) {
       _strokes.add(s);

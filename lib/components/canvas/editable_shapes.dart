@@ -2921,6 +2921,45 @@ class EditableShapesController {
   static bool _isTableLink(String? link) =>
       link != null && link.startsWith('table_');
 
+  static var _cloneCounter = 0;
+
+  /// Deep-clones [source] shapes with brand-new unique IDs and remaps every
+  /// `linkId` (`table_*` / `link_*`) to a brand-new unique `linkId`, preserving
+  /// internal group links inside the cloned set while keeping copied tables
+  /// strictly independent of existing tables.
+  static List<EditableShape> cloneShapesWithFreshIds(
+    List<EditableShape> source, {
+    Offset offset = Offset.zero,
+    String prefix = 'dup',
+  }) {
+    final nowMicros = DateTime.now().microsecondsSinceEpoch;
+    final batchId = ++_cloneCounter;
+    final linkIdMap = <String, String>{};
+    final clones = <EditableShape>[];
+    for (int i = 0; i < source.length; i++) {
+      final json = source[i].toJson();
+      json['id'] = '${prefix}_${nowMicros}_${batchId}_$i';
+      final oldLink = json['link'] as String?;
+      if (oldLink != null) {
+        final isTable = oldLink.startsWith('table_');
+        json['link'] = linkIdMap.putIfAbsent(
+          oldLink,
+          () => isTable
+              ? 'table_${prefix}_${nowMicros}_${batchId}_${linkIdMap.length}'
+              : 'link_${prefix}_${nowMicros}_${batchId}_${linkIdMap.length}',
+        );
+      }
+      final copy = EditableShape.fromJson(json);
+      if (copy != null) {
+        if (offset != Offset.zero) {
+          copy.translate(offset);
+        }
+        clones.add(copy);
+      }
+    }
+    return clones;
+  }
+
   /// The table rect [shape] belongs to: itself for the rect, the
   /// rect sharing its table link for a divider line, else null.
   EditableRect? _tableRectOf(EditableShape shape) {
@@ -3781,6 +3820,9 @@ class EditableShapesController {
   /// other line / table border within strict contact radius.
   void _updateSnapPreview(EditableLine line, int handleIndex, double zoom) {
     _clearSnapPreview();
+    // Already-linked table members resize inside their own table and must
+    // never show a reattach snap halo onto another table.
+    if (line.linkId != null && line.id != _isolatedTableLineId) return;
     final radius = 12.0 / (zoom.isFinite && zoom > 0 ? zoom : 1.0);
     final end = handleIndex == 0 ? line.start : line.end;
     var bestDist = radius;
@@ -4804,9 +4846,13 @@ class EditableShapesController {
       } else if (shape is EditableDelimiter && activeHandleIndex != 1) {
         anchor = activeHandleIndex == 0 ? shape.end : shape.start;
       }
-      final snap = (shape is EditableLine &&
-              !shape.isArrow &&
-              shape.linkId == null)
+      final isLinesOnlyTableMember = shape is EditableLine &&
+          shape.id != _isolatedTableLineId &&
+          _isLinesOnlyTableLink(shape.linkId);
+      final snap = ((shape is EditableLine &&
+                  !shape.isArrow &&
+                  shape.linkId == null) ||
+              isLinesOnlyTableMember)
           ? SnapResult(worldPos, SnapKind.none)
           : findSnapPoint(
               rawPos: worldPos,
@@ -4995,6 +5041,48 @@ class EditableShapesController {
           shape is EditableRect && _isTableLink(shape.linkId)
               ? shape.rect
               : null;
+      // Prevent axis-aligned rect-table corner drags from collapsing or
+      // inverting past interior dividers (keep >= 14 px per row/column band).
+      if (oldTableRect != null &&
+          shape is EditableRect &&
+          shape.rotation == 0 &&
+          activeHandleIndex != null) {
+        const minBandGap = 14.0;
+        var hDividers = 0;
+        var vDividers = 0;
+        for (final l in _tableLines(shape.linkId!)) {
+          final isH = _nearAxisHorizontal(l);
+          if (isH == true) {
+            hDividers++;
+          } else if (isH == false) {
+            vDividers++;
+          }
+        }
+        final minW = math.min(
+          oldTableRect.width,
+          math.max(24.0, (vDividers + 1) * minBandGap),
+        );
+        final minH = math.min(
+          oldTableRect.height,
+          math.max(24.0, (hDividers + 1) * minBandGap),
+        );
+        final corners = [
+          oldTableRect.topLeft,
+          oldTableRect.topRight,
+          oldTableRect.bottomRight,
+          oldTableRect.bottomLeft,
+        ];
+        final opp = corners[(activeHandleIndex! + 2) % 4];
+        final dragIsLeft = activeHandleIndex == 0 || activeHandleIndex == 3;
+        final dragIsTop = activeHandleIndex == 0 || activeHandleIndex == 1;
+        final clampedX = dragIsLeft
+            ? math.min(target.dx, opp.dx - minW)
+            : math.max(target.dx, opp.dx + minW);
+        final clampedY = dragIsTop
+            ? math.min(target.dy, opp.dy - minH)
+            : math.max(target.dy, opp.dy + minH);
+        target = Offset(clampedX, clampedY);
+      }
       shape.moveHandle(activeHandleIndex!, target, mirrorHandles: mirrorHandles);
       if (oldTableRect != null && shape is EditableRect) {
         _relayoutTableLines(shape, oldTableRect);
@@ -5157,35 +5245,74 @@ class EditableShapesController {
               : (lo + hi) * 0.5;
           cross = next - cur;
         } else if (_isTableLink(shape.linkId)) {
-          // Lines-only table: clamp cross-axis to the span of perpendicular
-          // lines NOT in _buttonFollowers so an interior line cannot escape
-          // the table (preserving follower resize when all perpendiculars rest
-          // on a dragged border line).
+          // Lines-only table: clamp cross-axis so:
+          // 1) An interior line cannot escape perpendicular rails not in
+          //    _buttonFollowers.
+          // 2) A dragged border with _buttonFollowers cannot cross past any
+          //    interior parallel line (or collapse/invert its follower rails),
+          //    preserving at least 14 px spacing so no interior row/column is
+          //    ever left stranded outside the table.
+          const minParallelGap = 14.0;
+          final cur = horizontal ? shape.start.dy : shape.start.dx;
+          var lo = -double.infinity;
+          var hi = double.infinity;
           final followerIds = {
             for (final (f, _) in _buttonFollowers) f.id,
           };
-          var lo = double.infinity;
-          var hi = -double.infinity;
+          var nonFollowerLo = double.infinity;
+          var nonFollowerHi = -double.infinity;
           var perpCount = 0;
           for (final s in shapes) {
             if (s is! EditableLine ||
                 s.id == shape.id ||
-                s.linkId != shape.linkId ||
-                followerIds.contains(s.id)) {
+                s.linkId != shape.linkId) {
               continue;
             }
-            if (_nearAxisHorizontal(s) != !horizontal) continue;
-            perpCount++;
-            final a = horizontal ? s.start.dy : s.start.dx;
-            final b = horizontal ? s.end.dy : s.end.dx;
-            lo = math.min(lo, math.min(a, b));
-            hi = math.max(hi, math.max(a, b));
+            final sh = _nearAxisHorizontal(s);
+            if (sh == !horizontal && !followerIds.contains(s.id)) {
+              perpCount++;
+              final a = horizontal ? s.start.dy : s.start.dx;
+              final b = horizontal ? s.end.dy : s.end.dx;
+              nonFollowerLo = math.min(nonFollowerLo, math.min(a, b));
+              nonFollowerHi = math.max(nonFollowerHi, math.max(a, b));
+            }
           }
-          if (perpCount >= 1) {
-            final cur = horizontal ? shape.start.dy : shape.start.dx;
-            final next = lo < hi
-                ? (cur + cross).clamp(lo, hi).toDouble()
-                : (lo + hi) * 0.5;
+          if (perpCount >= 1 && nonFollowerLo < nonFollowerHi) {
+            lo = math.max(lo, nonFollowerLo);
+            hi = math.min(hi, nonFollowerHi);
+          }
+          if (_buttonFollowers.isNotEmpty) {
+            for (final (f, idx) in _buttonFollowers) {
+              final fixedCross = horizontal
+                  ? (idx == 0 ? f.end.dy : f.start.dy)
+                  : (idx == 0 ? f.end.dx : f.start.dx);
+              if (cur < fixedCross) {
+                hi = math.min(hi, fixedCross - minParallelGap);
+              } else if (cur > fixedCross) {
+                lo = math.max(lo, fixedCross + minParallelGap);
+              }
+            }
+            for (final s in shapes) {
+              if (s is! EditableLine ||
+                  s.id == shape.id ||
+                  s.linkId != shape.linkId) {
+                continue;
+              }
+              if (_nearAxisHorizontal(s) != horizontal) continue;
+              final pCross = _crossOf(s, horizontal);
+              if (pCross > cur) {
+                hi = math.min(hi, pCross - minParallelGap);
+              } else if (pCross < cur) {
+                lo = math.max(lo, pCross + minParallelGap);
+              }
+            }
+          }
+          if (lo.isFinite || hi.isFinite) {
+            final safeLo = lo.isFinite ? lo : -double.infinity;
+            final safeHi = hi.isFinite ? hi : double.infinity;
+            final next = safeLo <= safeHi
+                ? (cur + cross).clamp(safeLo, safeHi).toDouble()
+                : cur;
             cross = next - cur;
           }
         }
@@ -5322,46 +5449,130 @@ class EditableShapesController {
     return false;
   }
 
+  static bool _shapesTouchForTable(
+    EditableShape a,
+    EditableShape b, {
+    double tolerance = 8.0,
+  }) {
+    if (a is EditableLine && b is EditableLine) {
+      return _segmentDistance(a.start, a.end, b.start, b.end) <= tolerance;
+    }
+    if (a is EditableLine && b is EditableRect) {
+      return b.snapSegments.any(
+        (seg) => _segmentDistance(a.start, a.end, seg.$1, seg.$2) <= tolerance,
+      );
+    }
+    if (a is EditableRect && b is EditableLine) {
+      return a.snapSegments.any(
+        (seg) => _segmentDistance(b.start, b.end, seg.$1, seg.$2) <= tolerance,
+      );
+    }
+    return false;
+  }
+
+  /// Post-drag connectivity safety net for a table [link]: inspects the
+  /// connected components under `_segmentDistance <= 8.0` and automatically
+  /// detaches (`linkId = null`) any stranded line disconnected from the main
+  /// table component so no floating line can remain linked.
+  bool _detachDisconnectedTableLines(String link) {
+    if (!_isTableLink(link)) return false;
+    final members = <EditableShape>[
+      for (final s in shapes)
+        if (s.linkId == link) s,
+    ];
+    if (members.length <= 1) {
+      _clearSoloLineTableLink(link);
+      return false;
+    }
+
+    final visited = <int>{};
+    final components = <List<EditableShape>>[];
+    for (var i = 0; i < members.length; i++) {
+      if (visited.contains(i)) continue;
+      final comp = <EditableShape>[];
+      final queue = <int>[i];
+      visited.add(i);
+      while (queue.isNotEmpty) {
+        final cur = queue.removeLast();
+        comp.add(members[cur]);
+        for (var j = 0; j < members.length; j++) {
+          if (visited.contains(j)) continue;
+          if (_shapesTouchForTable(members[cur], members[j], tolerance: 8.0)) {
+            visited.add(j);
+            queue.add(j);
+          }
+        }
+      }
+      components.add(comp);
+    }
+    if (components.length <= 1) return false;
+
+    List<EditableShape> mainComp = components.first;
+    for (final comp in components.skip(1)) {
+      final compHasRect = comp.any((s) => s is EditableRect);
+      final mainHasRect = mainComp.any((s) => s is EditableRect);
+      if (compHasRect && !mainHasRect) {
+        mainComp = comp;
+      } else if (compHasRect == mainHasRect) {
+        if (comp.length > mainComp.length ||
+            (comp.length == mainComp.length &&
+                selectedShape != null &&
+                comp.contains(selectedShape))) {
+          mainComp = comp;
+        }
+      }
+    }
+
+    final mainIds = {for (final s in mainComp) s.id};
+    _beforeGroupJson ??= {};
+    for (final m in members) {
+      _beforeGroupJson!.putIfAbsent(m.id, () => m.toJson());
+    }
+    var detachedAny = false;
+    for (final m in members) {
+      if (!mainIds.contains(m.id) && m is EditableLine) {
+        m.linkId = null;
+        detachedAny = true;
+      }
+    }
+    if (detachedAny) {
+      _clearSoloLineTableLink(link);
+    }
+    return detachedAny;
+  }
+
   /// Llamar al soltar el dedo. Devuelve ShapeEditDelta si la forma se movió/estiró (para Undo + guardar).
   ShapeEditDelta? onPointerUp() {
-    // Shrinking a lines-only table line by its tip handle until it
-    // no longer touches/crosses any perpendicular of its group
-    // detaches it automatically, so it can be moved alone right
-    // away instead of dragging the whole table.
+    // Shrinking or dragging a table border/handle/rect: verify connectivity of
+    // the table's linkId so no stranded/floating line can ever remain linked.
     final sel = selectedShape;
     var detachedByShrink = false;
     if ((activeHandleIndex != null || _draggingTableLineButton) &&
-        sel is EditableLine &&
-        _isTableLink(sel.linkId) &&
-        (_draggingTableLineButton ||
-            _isLinesOnlyTableLink(sel.linkId) ||
-            sel.id == _isolatedTableLineId)) {
-      final touches = shapes.any((s) {
-        if (s.id == sel.id || s.linkId != sel.linkId) return false;
-        if (s is EditableLine) {
-          return _segmentDistance(sel.start, sel.end, s.start, s.end) <=
-              8.0;
-        }
-        if (s is EditableRect) {
-          return s.snapSegments.any((seg) =>
-              _segmentDistance(sel.start, sel.end, seg.$1, seg.$2) <=
-              8.0);
-        }
-        return false;
-      });
-      if (!touches) {
-        final oldLink = sel.linkId;
-        // Capture the would-be solo line's before-json (geometry
-        // untouched by this drag; only its link is cleared) so the
-        // whole detach undoes as one step via extraEdits.
-        _beforeGroupJson ??= {};
-        for (final g in shapes) {
-          if (g.linkId == oldLink && g.id != sel.id) {
-            _beforeGroupJson!.putIfAbsent(g.id, () => g.toJson());
+        sel != null &&
+        _isTableLink(sel.linkId)) {
+      final tableLink = sel.linkId!;
+      if (sel is EditableLine &&
+          (_draggingTableLineButton ||
+              _isLinesOnlyTableLink(tableLink) ||
+              sel.id == _isolatedTableLineId)) {
+        final touches = shapes.any((s) {
+          if (s.id == sel.id || s.linkId != tableLink) return false;
+          return _shapesTouchForTable(sel, s, tolerance: 8.0);
+        });
+        if (!touches) {
+          _beforeGroupJson ??= {};
+          for (final g in shapes) {
+            if (g.linkId == tableLink && g.id != sel.id) {
+              _beforeGroupJson!.putIfAbsent(g.id, () => g.toJson());
+            }
           }
+          sel.linkId = null;
+          _clearSoloLineTableLink(tableLink);
+          detachedByShrink = true;
+          _didModifyInDrag = true;
         }
-        sel.linkId = null;
-        _clearSoloLineTableLink(oldLink);
+      }
+      if (_detachDisconnectedTableLines(tableLink)) {
         detachedByShrink = true;
         _didModifyInDrag = true;
       }
