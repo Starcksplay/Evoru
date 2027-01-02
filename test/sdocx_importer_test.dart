@@ -484,6 +484,7 @@ void main() {
       final decodedMap = BsonCodec.deserialize(BsonBinary.from(bsonBytes));
       expect(decodedMap['v'], EditorCoreInfo.sbnVersion);
       expect(EditorCoreInfo.sbnVersion, 19);
+      expect((decodedMap['z'] as List).length, 2);
 
       final reloaded = EditorCoreInfo.fromJson(
         decodedMap,
@@ -491,9 +492,11 @@ void main() {
         onlyFirstPage: false,
       );
       addTearDown(reloaded.dispose);
-      expect(reloaded.pages.length, 2);
+      // EditorCoreInfo.fromJson appends 1 trailing blank page when the last page is non-empty.
+      expect(reloaded.pages.length, 3);
       expect(reloaded.pages[0].strokes.length, 2);
       expect(reloaded.pages[1].strokes.length, 2);
+      expect(reloaded.pages[2].isEmpty, isTrue);
       expect(
         reloaded.pages[0].quill.controller.document.toPlainText().trim(),
         'Chapter 1: Wave Functions',
