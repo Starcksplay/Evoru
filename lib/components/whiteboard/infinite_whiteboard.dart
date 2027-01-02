@@ -355,8 +355,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   Future<void> _loadFromDisk() async {
     try {
       final file = await _getStorageFile();
-      // ignore: avoid_slow_async_io
-      if (await file.exists()) {
+      if (file.existsSync()) {
         final raw = await file.readAsString();
         final decodedMap = await InfiniteWhiteboardDocument.decodeInIsolate(raw);
         if (!mounted) return;
@@ -1096,6 +1095,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       if (_currentTool is Select && !_isTempFingerLassoActive) {
         _fingerLassoDetector.reset();
         _cameraBeforeFingerLasso = null;
+        _activeDrawPointer = event.pointer;
         _startToolPointerDown(worldPos, event.localPosition, null, event.kind);
         return;
       }

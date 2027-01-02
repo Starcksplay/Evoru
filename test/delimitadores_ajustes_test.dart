@@ -260,7 +260,10 @@ void main() {
       ]);
       final paren = [
         for (int i = 0; i <= 60; i++)
-          Offset(100 - 30 * math.sin(math.pi * i / 60), 20.0 + i * 2),
+          Offset(
+            100 - 30 * math.pow(math.sin(math.pi * i / 60), 0.6).toDouble(),
+            20.0 + i * 2,
+          ),
       ];
       final cShape = [
         for (int i = 0; i <= 60; i++)

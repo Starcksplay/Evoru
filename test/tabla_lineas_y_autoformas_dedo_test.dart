@@ -435,13 +435,13 @@ void main() {
         {'v1', 'v2', 'h1'},
       );
 
-      // Agarrar el cuerpo de una vertical (fuera del botón relleno) mueve todo el bloque.
+      // Agarrar el cuerpo de una vertical (fuera de handles y botón relleno) mueve todo el bloque.
       expect(
         ctrl.onPointerDown(
-            const Offset(300, 235), 1.0, PointerDeviceKind.touch),
+            const Offset(300, 360), 1.0, PointerDeviceKind.touch),
         isTrue,
       );
-      ctrl.onPointerMove(const Offset(250, 195), 1.0);
+      ctrl.onPointerMove(const Offset(250, 320), 1.0);
       final delta2 = ctrl.onPointerUp();
       expect(_byId(ctrl, 'v1').start, const Offset(250, 160));
       expect(_byId(ctrl, 'h2').start, const Offset(250, 310));
@@ -626,13 +626,13 @@ void main() {
       final h = _tablaLine('h1', const Offset(100, 200), const Offset(300, 200));
       ctrl2.snapNewShapeToNeighbors(h);
       ctrl2.addShape(h);
-      ctrl2.onPointerDown(const Offset(115, 200), 1.0, PointerDeviceKind.touch);
+      ctrl2.onPointerDown(const Offset(240, 200), 1.0, PointerDeviceKind.touch);
       ctrl2.onPointerUp();
-      ctrl2.onPointerDown(const Offset(115, 200), 1.0, PointerDeviceKind.touch);
+      ctrl2.onPointerDown(const Offset(240, 200), 1.0, PointerDeviceKind.touch);
       ctrl2.onPointerUp();
       expect(ctrl2.isolatedTableLineId, 'h1');
-      ctrl2.onPointerDown(const Offset(115, 200), 1.0, PointerDeviceKind.touch);
-      ctrl2.onPointerMove(const Offset(115, 260), 1.0);
+      ctrl2.onPointerDown(const Offset(240, 200), 1.0, PointerDeviceKind.touch);
+      ctrl2.onPointerMove(const Offset(240, 260), 1.0);
       ctrl2.onPointerUp();
       expect(h.linkId, isNull);
       expect(v.linkId, isNull);
@@ -1136,16 +1136,16 @@ void main() {
           reLine('row2', const Offset(50, 200), const Offset(250, 200));
       c.shapes.addAll([v1, v2, row, row2]);
 
-      // Level 1, then level 2 isolate (tap body off the filled button); dragging detaches it.
-      down(c, const Offset(70, 100));
+      // Level 1, then level 2 isolate (tap body off endpoints and filled button); dragging detaches it.
+      down(c, const Offset(198, 100));
       c.onPointerUp();
-      down(c, const Offset(70, 100));
+      down(c, const Offset(198, 100));
       c.onPointerUp();
       expect(c.isolatedTableLineId, 'row');
       expect(row.linkId, isNotNull);
 
       // Move it far away: detaches and stays loose.
-      drag(c, const Offset(70, 100), const Offset(70, 500));
+      drag(c, const Offset(198, 100), const Offset(198, 500));
       expect(row.linkId, isNull);
 
       // Drag it back onto the grid: re-attaches on pointer-up.

@@ -423,8 +423,8 @@ void main() {
           ),
         );
 
-        // Immediately before async load completes: flushSave must NOT write file
-        expect(key.currentState!.isLoaded, isFalse);
+        // Before any user edit: flushSave must NOT write file
+        expect(key.currentState!.isDirty, isFalse);
         await key.currentState!.flushSave();
         expect(f.existsSync(), isFalse);
 
@@ -1013,7 +1013,7 @@ void main() {
           final canvasTopLeft = tester.getTopLeft(canvasListener);
           final leftCenter = canvasTopLeft +
               state.camera.worldToScreen(
-                Offset(1024.0 - 22.0 / zoom, 200.0),
+                Offset(1024.0 - 22.0 / zoom, 400.0),
               );
           final s2 = await tester.startGesture(
             leftCenter - const Offset(0, 18),
@@ -1696,7 +1696,10 @@ void main() {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 500)),
         );
-        final hover = await tester.createGesture(kind: PointerDeviceKind.stylus);
+        final hover = await tester.createGesture(
+          kind: PointerDeviceKind.stylus,
+          pointer: 777,
+        );
         await hover.addPointer(location: center);
         await hover.moveTo(center + const Offset(15, 0));
         await tester.pump();
