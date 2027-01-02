@@ -88,5 +88,10 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Create ephemeral CI debug keystore properties (debug build only)
+        run: |
+          keytool -genkeypair -v -keystore android/ci-debug.jks -alias ci -keyalg RSA -keysize 2048 -validity 1 -storepass cidummy -keypass cidummy -dname "CN=Evoru CI"
+          printf 'storePassword=cidummy\nkeyPassword=cidummy\nkeyAlias=ci\nstoreFile=ci-debug.jks\n' > android/key.properties
+
       - name: Verify Android debug build (Gradle & Kotlin)
         run: flutter build apk --debug --no-pub
