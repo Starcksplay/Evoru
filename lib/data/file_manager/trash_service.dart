@@ -272,6 +272,8 @@ class TrashService extends ChangeNotifier {
 
     final driveFileId = await DriveBackupService.instance
         .popDriveFileIdForPath(normalized);
+    final driveSidecarIds = await DriveBackupService.instance
+        .popDriveSidecarFileIdsForPath(normalized);
 
     // Move associated files: .p, .0, .1, ..., .bak
     final assetSuffixes = <String>[];
@@ -330,10 +332,13 @@ class TrashService extends ChangeNotifier {
     notifyListeners();
 
     // Optionally move to Google Drive trash (PATCH trashed=true, NEVER permanent DELETE)
-    if (stows.driveTrashOnLocalDelete.value &&
-        driveFileId != null &&
-        driveFileId.isNotEmpty) {
-      unawaited(DriveBackupService.instance.trashRemoteFile(driveFileId));
+    if (stows.driveTrashOnLocalDelete.value) {
+      if (driveFileId != null && driveFileId.isNotEmpty) {
+        unawaited(DriveBackupService.instance.trashRemoteFile(driveFileId));
+      }
+      for (final sidecarId in driveSidecarIds) {
+        unawaited(DriveBackupService.instance.trashRemoteFile(sidecarId));
+      }
     }
 
     return trashed;

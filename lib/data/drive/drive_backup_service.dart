@@ -64,8 +64,28 @@ class _NotFoundDriveException implements Exception {
 /// - Preserves subfolder hierarchy inside Evoru_Backup.
 /// - Uses FileManager.writeFile (atomic .tmp + .bak) when restoring.
 class DriveBackupService extends ChangeNotifier {
-  new _();
+  new _([
+    http.Client? httpClient,
+    this._authHeadersOverride,
+    this._networkCheckOverride,
+    this._supportedPlatformOverride,
+  ]) : _httpClient = httpClient ?? http.Client();
+
   static final instance = DriveBackupService._();
+
+  @visibleForTesting
+  factory forTesting({
+    required http.Client httpClient,
+    Future<Map<String, String>?> Function({required bool interactive})?
+    authHeadersProvider,
+    Future<bool> Function({required bool checkWifiSetting})? networkCheck,
+    bool supportedPlatformOverride = true,
+  }) => DriveBackupService._(
+    httpClient,
+    authHeadersProvider,
+    networkCheck,
+    supportedPlatformOverride,
+  );
 
   static final _log = Logger('DriveBackupService');
 
@@ -81,8 +101,14 @@ class DriveBackupService extends ChangeNotifier {
   static const _driveAboutUrl = 'https://www.googleapis.com/drive/v3/about';
   static const _metaTimeout = Duration(seconds: 30);
   static const _transferTimeout = Duration(seconds: 60);
+  static final _sidecarRegex = RegExp(r'\.sbn2\.\d+$');
 
-  final _httpClient = http.Client();
+  final http.Client _httpClient;
+  final Future<Map<String, String>?> Function({required bool interactive})?
+  _authHeadersOverride;
+  final Future<bool> Function({required bool checkWifiSetting})?
+  _networkCheckOverride;
+  final bool? _supportedPlatformOverride;
   Future<void>? _initFuture;
   var _initialized = false;
   var _isBusy = false;
@@ -116,7 +142,36 @@ class DriveBackupService extends ChangeNotifier {
 
   bool get isSignedIn => signedInEmail != null;
 
-  bool get isSupportedPlatform => Platform.isAndroid || Platform.isIOS;
+  bool get isSupportedPlatform =>
+      _supportedPlatformOverride ?? (Platform.isAndroid || Platform.isIOS);
+
+  /// True for external `.sbn2` v19 sidecar assets (`.sbn2.0`, `.sbn2.1`, ...).
+  /// Excludes preview thumbnails (`.sbn2.p`), `.tmp`, and `.bak`.
+  static bool isSidecarAssetRelPath(String relPath) =>
+      _sidecarRegex.hasMatch(relPath);
+
+  /// True for `.sbn2` notes and their external `.sbn2.<N>` sidecar assets.
+  static bool isBackupableRelPath(String relPath) =>
+      relPath.endsWith(Editor.extension) || isSidecarAssetRelPath(relPath);
+
+  /// Strictly validates a relative path before writing to local storage so
+  /// malicious remote Drive names can never traverse outside documentsDirectory.
+  static bool isSafeRemoteRelPath(String relPath) {
+    if (relPath.isEmpty ||
+        relPath.startsWith('/') ||
+        relPath.endsWith('/') ||
+        relPath.contains('\\') ||
+        relPath.contains('\x00')) {
+      return false;
+    }
+    final segments = relPath.split('/');
+    for (final seg in segments) {
+      if (!_isSafeRemoteSegment(seg)) return false;
+    }
+    final rootNorm = p.normalize(FileManager.documentsDirectory);
+    final resolved = p.normalize(p.joinAll([rootNorm, ...segments]));
+    return p.isWithin(rootNorm, resolved);
+  }
 
   Future<void> ensureInitialized() async {
     if (_initialized || !isSupportedPlatform) return;
@@ -244,6 +299,9 @@ class DriveBackupService extends ChangeNotifier {
     required bool interactive,
   }) async {
     if (!isSupportedPlatform) return null;
+    if (_authHeadersOverride != null) {
+      return _authHeadersOverride(interactive: interactive);
+    }
     await ensureInitialized();
 
     try {
@@ -276,6 +334,9 @@ class DriveBackupService extends ChangeNotifier {
   }
 
   Future<bool> _canUseNetwork({required bool checkWifiSetting}) async {
+    if (_networkCheckOverride != null) {
+      return _networkCheckOverride(checkWifiSetting: checkWifiSetting);
+    }
     try {
       final results = await Connectivity().checkConnectivity();
       if (results.isEmpty || results.every((r) => r == ConnectivityResult.none)) {
@@ -386,6 +447,29 @@ class DriveBackupService extends ChangeNotifier {
       return (id != null && id.isNotEmpty) ? id : null;
     }
     return null;
+  }
+
+  /// Pops all tracked sidecar asset Drive fileIds (`$relPath.0`, `$relPath.1`, ...)
+  /// for [filePathWithExt] from `drive_sync_index.json`.
+  Future<List<String>> popDriveSidecarFileIdsForPath(
+    String filePathWithExt,
+  ) async {
+    final relPath = _normalizeRelPath(filePathWithExt);
+    if (relPath.isEmpty) return const [];
+    final prefix = '$relPath.';
+    final index = await _loadSyncIndex();
+    final sidecarKeys = index.keys
+        .where((k) => k.startsWith(prefix) && isSidecarAssetRelPath(k))
+        .toList();
+    if (sidecarKeys.isEmpty) return const [];
+    final ids = <String>[];
+    for (final k in sidecarKeys) {
+      final entry = index.remove(k);
+      final id = entry?['fileId'];
+      if (id != null && id.isNotEmpty) ids.add(id);
+    }
+    await _saveSyncIndex(index);
+    return ids;
   }
 
   /// Safely moves a remote Drive file to Google Drive Trash via PATCH `{"trashed": true}`.
@@ -655,7 +739,8 @@ class DriveBackupService extends ChangeNotifier {
   }
 
   /// Updates `drive_sync_index.json` and moves/renames the existing Drive fileId
-  /// without creating duplicates. Queues in `pending_drive_moves.json` if offline/no Wi-Fi.
+  /// (plus any tracked `.sbn2.<N>` sidecars) without creating duplicates.
+  /// Queues in `pending_drive_moves.json` if offline/no Wi-Fi.
   Future<void> moveOrRenameNote(
     String oldRelativePath,
     String newRelativePath,
@@ -669,54 +754,94 @@ class DriveBackupService extends ChangeNotifier {
     if (oldRel.isEmpty || newRel.isEmpty || oldRel == newRel) return;
 
     final index = await _loadSyncIndex();
-    final entry = index.remove(oldRel);
-    if (entry == null) return;
-    final fileId = entry['fileId'] ?? '';
-    if (fileId.isEmpty) return;
+    final movesToApply = <(String fileId, String newPath)>[];
 
-    index[newRel] = entry;
+    final mainEntry = index.remove(oldRel);
+    if (mainEntry != null) {
+      final fid = mainEntry['fileId'] ?? '';
+      if (fid.isNotEmpty) {
+        index[newRel] = mainEntry;
+        movesToApply.add((fid, newRel));
+      }
+    }
+
+    // Also migrate all tracked sidecar assets ($oldRel.0 -> $newRel.0, etc.)
+    final sidecarPrefix = '$oldRel.';
+    final sidecarKeys = index.keys
+        .where((k) => k.startsWith(sidecarPrefix) && isSidecarAssetRelPath(k))
+        .toList();
+    for (final oldSidecarKey in sidecarKeys) {
+      final sidecarEntry = index.remove(oldSidecarKey);
+      if (sidecarEntry == null) continue;
+      final suffix = oldSidecarKey.substring(oldRel.length); // e.g. ".0"
+      final newSidecarKey = '$newRel$suffix';
+      final fid = sidecarEntry['fileId'] ?? '';
+      if (fid.isNotEmpty) {
+        index[newSidecarKey] = sidecarEntry;
+        movesToApply.add((fid, newSidecarKey));
+      }
+    }
+
+    if (movesToApply.isEmpty) return;
     await _saveSyncIndex(index);
 
+    Future<void> queueAll() async {
+      final pending = await _loadPendingDriveMoves();
+      for (final (fid, targetPath) in movesToApply) {
+        pending[fid] = targetPath;
+      }
+      await _savePendingDriveMoves(pending);
+    }
+
     if (!isSupportedPlatform || !isSignedIn) {
-      await _queuePendingDriveMove(fileId, newRel);
+      await queueAll();
       return;
     }
     if (!await _canUseNetwork(checkWifiSetting: true)) {
-      await _queuePendingDriveMove(fileId, newRel);
+      await queueAll();
       return;
     }
     final headers = await _getAuthHeaders(interactive: false);
     if (headers == null) {
-      await _queuePendingDriveMove(fileId, newRel);
+      await queueAll();
       return;
     }
 
     try {
       final folderCache = <String, String>{};
       final rootId = await _ensureRootBackupFolder(headers, folderCache);
-      final moved = await _executeRemoteMoveOrRename(
-        fileId: fileId,
-        newRelPath: newRel,
-        rootId: rootId,
-        headers: headers,
-        folderCache: folderCache,
-      );
-      if (moved) {
-        await _removePendingDriveMove(fileId);
-      } else {
-        // Remote file missing (404): clear stale fileId so next backup uploads once
-        final freshIndex = await _loadSyncIndex();
-        freshIndex.remove(newRel);
-        await _saveSyncIndex(freshIndex);
-        await _removePendingDriveMove(fileId);
+      for (final (fileId, targetPath) in movesToApply) {
+        try {
+          final moved = await _executeRemoteMoveOrRename(
+            fileId: fileId,
+            newRelPath: targetPath,
+            rootId: rootId,
+            headers: headers,
+            folderCache: folderCache,
+          );
+          if (moved) {
+            await _removePendingDriveMove(fileId);
+          } else {
+            // Remote file missing (404): clear stale fileId so next backup uploads once
+            final freshIndex = await _loadSyncIndex();
+            freshIndex.remove(targetPath);
+            await _saveSyncIndex(freshIndex);
+            await _removePendingDriveMove(fileId);
+          }
+        } on _UnauthorizedDriveException {
+          rethrow;
+        } catch (e) {
+          _log.warning('Drive moveOrRenameNote queued ($fileId -> $targetPath): $e');
+          await _queuePendingDriveMove(fileId, targetPath);
+        }
       }
     } on _UnauthorizedDriveException {
       _sessionExpired = true;
-      await _queuePendingDriveMove(fileId, newRel);
+      await queueAll();
       notifyListeners();
     } catch (e) {
-      _log.warning('Drive moveOrRenameNote queued ($fileId -> $newRel): $e');
-      await _queuePendingDriveMove(fileId, newRel);
+      _log.warning('Drive moveOrRenameNote queued: $e');
+      await queueAll();
     }
   }
 
@@ -1248,7 +1373,7 @@ class DriveBackupService extends ChangeNotifier {
     }
   }
 
-  Future<List<(String relPath, File file)>> _collectLocalSbn2Files() async {
+  Future<List<(String relPath, File file)>> _collectLocalBackupFiles() async {
     final rootDir = FileManager.getRootDirectory();
     if (!rootDir.existsSync()) return const [];
     final rootNormalized = rootDir.path.replaceAll('\\', '/');
@@ -1256,10 +1381,9 @@ class DriveBackupService extends ChangeNotifier {
     await for (final entity in rootDir.list(recursive: true, followLinks: false)) {
       if (entity is! File) continue;
       final fullNorm = entity.path.replaceAll('\\', '/');
-      if (!fullNorm.endsWith(Editor.extension)) continue;
       if (fullNorm.endsWith('.tmp') || fullNorm.endsWith('.bak')) continue;
       final rel = _normalizeRelPath(fullNorm.replaceFirst(rootNormalized, ''));
-      if (rel.isEmpty) continue;
+      if (rel.isEmpty || !isBackupableRelPath(rel)) continue;
       if (rel == FileManager.trashFolderName ||
           rel.startsWith('${FileManager.trashFolderName}/') ||
           rel.contains('/${FileManager.trashFolderName}/')) {
@@ -1267,6 +1391,32 @@ class DriveBackupService extends ChangeNotifier {
       }
       out.add((rel, entity));
     }
+    out.sort((a, b) => a.$1.compareTo(b.$1));
+    return out;
+  }
+
+  /// Discovers all existing local sidecar files (`$sbn2RelWithSlash.0`, `.1`, ...)
+  /// in the same directory as [sbn2RelWithSlash].
+  List<(String relPath, File file)> _collectLocalSidecarsForNote(
+    String sbn2RelWithSlash,
+  ) {
+    final mainFile = FileManager.getFile(sbn2RelWithSlash);
+    final parentDir = mainFile.parent;
+    if (!parentDir.existsSync()) return const [];
+    final baseName = p.basename(mainFile.path);
+    final relPrefix = _normalizeRelPath(sbn2RelWithSlash);
+    final out = <(String, File)>[];
+    for (final entity in parentDir.listSync(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = p.basename(entity.path);
+      if (!name.startsWith('$baseName.')) continue;
+      final suffix = name.substring(baseName.length); // e.g. ".0"
+      final candidateRel = '$relPrefix$suffix';
+      if (isSidecarAssetRelPath(candidateRel)) {
+        out.add((candidateRel, entity));
+      }
+    }
+    out.sort((a, b) => a.$1.compareTo(b.$1));
     return out;
   }
 
@@ -1315,7 +1465,7 @@ class DriveBackupService extends ChangeNotifier {
       await _processPendingDriveMoves(rootId, headers, folderCache);
 
       final remoteFiles = await _listRemoteTree(rootId, '', headers);
-      final localFiles = await _collectLocalSbn2Files();
+      final localFiles = await _collectLocalBackupFiles();
       final index = await _loadSyncIndex();
       await TrashService.instance.ensureLoaded();
       final trashedPaths = TrashService.instance.items
@@ -1519,64 +1669,90 @@ class DriveBackupService extends ChangeNotifier {
       final sbn2RelWithSlash = notePathWithoutExt.endsWith(Editor.extension)
           ? notePathWithoutExt
           : '$notePathWithoutExt${Editor.extension}';
-      final file = FileManager.getFile(sbn2RelWithSlash);
-      if (!file.existsSync()) return;
+      final mainFile = FileManager.getFile(sbn2RelWithSlash);
+      if (!mainFile.existsSync()) return;
 
-      final bytes = await file.readAsBytes();
-      if (bytes.isEmpty) return;
+      final mainRelPath = _normalizeRelPath(sbn2RelWithSlash);
+      final candidates = <(String relPath, File file)>[
+        (mainRelPath, mainFile),
+        ..._collectLocalSidecarsForNote(sbn2RelWithSlash),
+      ];
 
-      final relPath = _normalizeRelPath(sbn2RelWithSlash);
-      final localMd5 = md5.convert(bytes).toString();
       final index = await _loadSyncIndex();
-      final indexed = index[relPath];
+      final pendingUploads =
+          <(String relPath, Uint8List bytes, String localMd5, Map<String, String>? indexed)>[];
 
-      // Zero network traffic if MD5 already matches local sync index
-      if (indexed != null &&
-          indexed['md5'] == localMd5 &&
-          (indexed['fileId']?.isNotEmpty ?? false)) {
-        return;
+      for (final (relPath, file) in candidates) {
+        final bytes = await file.readAsBytes();
+        if (bytes.isEmpty) continue;
+        final localMd5 = md5.convert(bytes).toString();
+        final indexed = index[relPath];
+        if (indexed != null &&
+            indexed['md5'] == localMd5 &&
+            (indexed['fileId']?.isNotEmpty ?? false)) {
+          continue;
+        }
+        pendingUploads.add((relPath, bytes, localMd5, indexed));
       }
+
+      // Zero network traffic if note and all sidecars already match local sync index
+      if (pendingUploads.isEmpty) return;
 
       final headers = await _getAuthHeaders(interactive: false);
       if (headers == null) return;
 
       final folderCache = <String, String>{};
       final rootId = await _ensureRootBackupFolder(headers, folderCache);
-      final dirPath = p.posix.dirname(relPath);
-      final fileName = p.posix.basename(relPath);
+      final dirPath = p.posix.dirname(mainRelPath);
       final parentId = await _ensureSubfolderPath(
         rootId,
         dirPath,
         headers,
         folderCache,
       );
+      List<_DriveRemoteItem>? folderItemsCache;
+      var indexChanged = false;
+      var anyUploaded = false;
 
-      String? targetFileId = indexed?['fileId'];
-      if (targetFileId == null || targetFileId.isEmpty) {
-        // Check if file already exists in Drive folder to avoid duplicates
-        final folderItems = await _listFolderChildren(parentId, headers);
-        for (final item in folderItems) {
-          if (!item.isFolder && item.name == fileName) {
-            if (item.md5Checksum == localMd5) {
-              index[relPath] = {'fileId': item.id, 'md5': localMd5};
-              await _saveSyncIndex(index);
-              return;
+      for (final (relPath, bytes, localMd5, indexed) in pendingUploads) {
+        final fileName = p.posix.basename(relPath);
+        String? targetFileId = indexed?['fileId'];
+        if (targetFileId == null || targetFileId.isEmpty) {
+          folderItemsCache ??= await _listFolderChildren(parentId, headers);
+          var matchedUnchanged = false;
+          for (final item in folderItemsCache) {
+            if (!item.isFolder && item.name == fileName) {
+              if (item.md5Checksum == localMd5) {
+                index[relPath] = {'fileId': item.id, 'md5': localMd5};
+                indexChanged = true;
+                matchedUnchanged = true;
+                break;
+              }
+              targetFileId = item.id;
+              break;
             }
-            targetFileId = item.id;
-            break;
           }
+          if (matchedUnchanged) continue;
         }
-      }
 
-      if (targetFileId != null && targetFileId.isNotEmpty) {
-        try {
-          final (id, serverMd5) = await _patchFileMedia(
-            targetFileId,
-            bytes,
-            headers,
-          );
-          index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
-        } on _NotFoundDriveException {
+        if (targetFileId != null && targetFileId.isNotEmpty) {
+          try {
+            final (id, serverMd5) = await _patchFileMedia(
+              targetFileId,
+              bytes,
+              headers,
+            );
+            index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
+          } on _NotFoundDriveException {
+            final (id, serverMd5) = await _createFileMultipart(
+              fileName,
+              parentId,
+              bytes,
+              headers,
+            );
+            index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
+          }
+        } else {
           final (id, serverMd5) = await _createFileMultipart(
             fileName,
             parentId,
@@ -1585,19 +1761,17 @@ class DriveBackupService extends ChangeNotifier {
           );
           index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
         }
-      } else {
-        final (id, serverMd5) = await _createFileMultipart(
-          fileName,
-          parentId,
-          bytes,
-          headers,
-        );
-        index[relPath] = {'fileId': id, 'md5': serverMd5 ?? localMd5};
+        indexChanged = true;
+        anyUploaded = true;
       }
 
-      await _saveSyncIndex(index);
-      stows.driveBackupLastSuccessIso.value = DateTime.now().toIso8601String();
-      notifyListeners();
+      if (indexChanged) {
+        await _saveSyncIndex(index);
+      }
+      if (anyUploaded) {
+        stows.driveBackupLastSuccessIso.value = DateTime.now().toIso8601String();
+        notifyListeners();
+      }
     } on _UnauthorizedDriveException {
       _sessionExpired = true;
       notifyListeners();
@@ -1642,15 +1816,16 @@ class DriveBackupService extends ChangeNotifier {
       final folderCache = <String, String>{};
       final rootId = await _ensureRootBackupFolder(headers, folderCache);
       final remoteFiles = await _listRemoteTree(rootId, '', headers);
-      final sbn2Entries = remoteFiles.entries
-          .where((e) => e.key.endsWith(Editor.extension))
-          .toList();
+      final backupEntries = remoteFiles.entries
+          .where((e) => isBackupableRelPath(e.key))
+          .toList()
+        ..sort((a, b) => a.key.compareTo(b.key));
       final index = await _loadSyncIndex();
 
-      final total = sbn2Entries.length;
+      final total = backupEntries.length;
       for (int i = 0; i < total; i++) {
-        final relPath = sbn2Entries[i].key;
-        final remote = sbn2Entries[i].value;
+        final relPath = backupEntries[i].key;
+        final remote = backupEntries[i].value;
         _setProgress(
           total > 0 ? (i / total) : 1.0,
           message: t.evoru.drive.msgRestoringProgress(
@@ -1658,6 +1833,11 @@ class DriveBackupService extends ChangeNotifier {
             total: total,
           ),
         );
+        if (!isSafeRemoteRelPath(relPath)) {
+          _log.warning('Rejected unsafe remote Drive restore path: $relPath');
+          skipped++;
+          continue;
+        }
         try {
           final targetPath = '/$relPath';
           final localFile = FileManager.getFile(targetPath);
