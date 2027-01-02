@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -8,6 +9,7 @@ import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/editor/sdocx_importer.dart';
 import 'package:saber/data/editor/sdocx_reader.dart';
+import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/tools/highlighter.dart';
 import 'package:saber/i18n/evoru_extra_strings.dart';
@@ -319,6 +321,17 @@ Uint8List _buildSyntheticSdocx({
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   FlavorConfig.setup();
+
+  late Directory tempDocsDir;
+  setUpAll(() async {
+    tempDocsDir = await Directory.systemTemp.createTemp('evoru_sdocx_test_');
+    FileManager.documentsDirectory = tempDocsDir.path;
+  });
+  tearDownAll(() async {
+    if (tempDocsDir.existsSync()) {
+      await tempDocsDir.delete(recursive: true);
+    }
+  });
 
   group('SdocxReader & SdocxImporter', () {
     test('parses multi-page strokes, 1440->1000 scaling, pens, highlighter alpha, text & media', () {
