@@ -2130,14 +2130,9 @@ void main() {
   });
 
   group('#3 InfiniteWhiteboard selected table stays visible when starting next stroke', () {
-    testWidgets(
+    test(
       'clearing selected table on pointer down repaints dry layer so table never vanishes mid-stroke',
-      (tester) async {
-        tester.view.physicalSize = const Size(1024, 768);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
+      () async {
         final ctrl = EditableShapesController();
         final v = EditableLine(
           id: 'wb_v',

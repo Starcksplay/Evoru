@@ -28,10 +28,12 @@ void main() {
         final coreInfo = EditorCoreInfo(filePath: '/png_export_test')
           ..pages = [page];
 
-        final bytes = await EditorExporter.exportPageAsPngBytes(
-          coreInfo: coreInfo,
-          pageIndex: 0,
-          maxRasterizableSize: 400,
+        final bytes = await tester.runAsync(
+          () => EditorExporter.exportPageAsPngBytes(
+            coreInfo: coreInfo,
+            pageIndex: 0,
+            maxRasterizableSize: 400,
+          ),
         );
 
         expect(bytes, isNotNull);
@@ -40,9 +42,11 @@ void main() {
         expect(bytes.sublist(0, 8), equals([137, 80, 78, 71, 13, 10, 26, 10]));
 
         // Out-of-bounds page index returns null safely
-        final invalid = await EditorExporter.exportPageAsPngBytes(
-          coreInfo: coreInfo,
-          pageIndex: 5,
+        final invalid = await tester.runAsync(
+          () => EditorExporter.exportPageAsPngBytes(
+            coreInfo: coreInfo,
+            pageIndex: 5,
+          ),
         );
         expect(invalid, isNull);
       },
