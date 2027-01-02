@@ -60,6 +60,7 @@ import 'package:saber/data/tools/pencil.dart';
 import 'package:saber/data/tools/recolor_pen.dart';
 import 'package:saber/data/tools/select.dart';
 import 'package:saber/data/tools/shape_pen.dart';
+import 'package:saber/i18n/evoru_extra_strings.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/home/whiteboard.dart';
 import 'package:sbn/change.dart';
@@ -3685,25 +3686,26 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   /// or as a single merged PDF if the user enabled "Merge selected pages into one PDF".
   Future exportAsPng(BuildContext context) async {
     final totalPages = coreInfo.pages.length;
-    if (totalPages == 0) return;
+    if (totalPages == 0 || !mounted) return;
 
     final selection = await showExportPagesDialog(
-      context: context,
+      context: this.context,
       totalPages: totalPages,
       isPdfMode: false,
       initialFileName: coreInfo.fileName,
     );
-    if (selection == null || selection.selectedIndices.isEmpty) return;
+    if (selection == null || selection.selectedIndices.isEmpty || !mounted) {
+      return;
+    }
 
     if (selection.mergeSelectedInOnePdf) {
-      if (!context.mounted) return;
       final pdf = await EditorExporter.generatePdf(
         coreInfo,
-        context,
+        this.context,
         selectedPageIndices: selection.selectedIndices,
       );
       final bytes = await pdf.save();
-      if (!context.mounted) return;
+      if (!mounted) return;
       await FileManager.exportFile(
         buildExportFileName(
           baseName: selection.fileName,
@@ -3711,48 +3713,61 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           isSingleOutput: true,
         ),
         bytes,
-        context: context,
+        context: this.context,
       );
       return;
     }
 
-    const maxRasterizableSize = 3000.0;
     final isSingleImage = selection.selectedIndices.length == 1;
+    var exportedCount = 0;
+    var failedCount = 0;
     for (final pageIndex in selection.selectedIndices) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       if (pageIndex < 0 || pageIndex >= coreInfo.pages.length) continue;
-      final page = coreInfo.pages[pageIndex];
-      final targetPixelRatio = (maxRasterizableSize / page.size.longestSide)
-          .clamp(1.0, 2.5);
 
       try {
-        final image = await EditorExporter.screenshotPage(
+        final pngBytes = await EditorExporter.exportPageAsPngBytes(
           coreInfo: coreInfo,
           pageIndex: pageIndex,
-          rasterizeAllStrokes: true,
-          pixelRatio: targetPixelRatio,
         );
-        final ByteData? pngBytes;
-        try {
-          pngBytes = await image.toByteData(format: .png);
-        } finally {
-          image.dispose();
+        if (pngBytes == null || pngBytes.isEmpty) {
+          failedCount++;
+          continue;
         }
-        if (pngBytes == null || !context.mounted) return;
-        await FileManager.exportFile(
+        if (!mounted) return;
+        final saved = await FileManager.exportFile(
           buildExportFileName(
             baseName: selection.fileName,
             extension: 'png',
             isSingleOutput: isSingleImage,
             pageNumber: pageIndex + 1,
           ),
-          pngBytes.buffer.asUint8List(),
+          pngBytes,
           isImage: true,
-          context: context,
+          context: this.context,
         );
+        if (saved) {
+          exportedCount++;
+        } else {
+          failedCount++;
+        }
       } catch (e, st) {
+        failedCount++;
         log.severe('Failed to export PNG for page ${pageIndex + 1}', e, st);
       }
+    }
+
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(this.context);
+    if (messenger != null && (exportedCount > 0 || failedCount > 0)) {
+      final message = failedCount == 0
+          ? EvoruExtraStrings.pngExportSaved(exportedCount)
+          : (exportedCount > 0
+                ? EvoruExtraStrings.pngExportPartial(exportedCount, failedCount)
+                : EvoruExtraStrings.pngExportFailed);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -4528,6 +4543,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       canRasterPdf: Editor.canRasterPdf,
       getIsWatchingServer: () => false,
       setIsWatchingServer: (_) {},
+      exportAsPdf: () => unawaited(exportAsPdf(this.context)),
+      exportAsPng: () => unawaited(exportAsPng(this.context)),
+      exportAsSba: () => unawaited(exportAsSba(this.context)),
     );
   }
 

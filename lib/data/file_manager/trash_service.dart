@@ -465,6 +465,9 @@ class TrashService extends ChangeNotifier {
     _items.insert(0, folderEntry);
     await _saveIndex();
     notifyListeners();
+    if (stows.driveTrashOnLocalDelete.value) {
+      unawaited(DriveBackupService.instance.pruneEmptyBackupFoldersIfSignedIn());
+    }
     return [folderEntry];
   }
 

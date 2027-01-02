@@ -582,5 +582,187 @@ void main() {
         );
       },
     );
+
+    test(
+      '#14 prunes empty remote nested subfolders bottom-up after trashing notes without touching root backup folder',
+      () async {
+        final server = _FakeDriveServer();
+        final service = createService(server);
+
+        await FileManager.writeFile(
+          '/EmptyParent/EmptyChild/Gone.sbn2',
+          utf8.encode('gone-note'),
+          awaitWrite: true,
+          alsoUpload: false,
+        );
+        await FileManager.writeFile(
+          '/KeepMe/Stay.sbn2',
+          utf8.encode('stay-note'),
+          awaitWrite: true,
+          alsoUpload: false,
+        );
+        await FileManager.writeFile(
+          '/KeepMe/Stay.sbn2.0',
+          utf8.encode('stay-sidecar'),
+          awaitWrite: true,
+          alsoUpload: false,
+        );
+
+        final up = await service.backupAll(interactive: true);
+        expect(up.uploaded, 3);
+
+        // Confirm sidecar is placed inside the same subfolder as its parent .sbn2 (not root)
+        final stayMain = server.nodes.values.firstWhere(
+          (n) => n.name == 'Stay.sbn2' && !n.trashed,
+        );
+        final staySidecar = server.nodes.values.firstWhere(
+          (n) => n.name == 'Stay.sbn2.0' && !n.trashed,
+        );
+        expect(staySidecar.parentId, equals(stayMain.parentId));
+
+        // Trash the only note in /EmptyParent/EmptyChild locally & remotely
+        final goneId = await service.popDriveFileIdForPath(
+          '/EmptyParent/EmptyChild/Gone.sbn2',
+        );
+        expect(goneId, isNotNull);
+        await service.trashRemoteFile(goneId!);
+        await FileManager.deleteFile(
+          '/EmptyParent/EmptyChild/Gone.sbn2',
+          alsoUpload: false,
+        );
+
+        // Running backupAll prunes EmptyChild and EmptyParent bottom-up,
+        // while keeping KeepMe and the root backup folder untouched.
+        await service.backupAll(interactive: true);
+
+        final rootFolder = server.nodes.values.firstWhere(
+          (n) => n.isFolder && n.name == DriveBackupService.rootFolderName,
+        );
+        final emptyParent = server.nodes.values.firstWhere(
+          (n) => n.isFolder && n.name == 'EmptyParent',
+        );
+        final emptyChild = server.nodes.values.firstWhere(
+          (n) => n.isFolder && n.name == 'EmptyChild',
+        );
+        final keepMe = server.nodes.values.firstWhere(
+          (n) => n.isFolder && n.name == 'KeepMe',
+        );
+
+        expect(emptyChild.trashed, isTrue);
+        expect(emptyParent.trashed, isTrue);
+        expect(keepMe.trashed, isFalse);
+        expect(rootFolder.trashed, isFalse);
+
+        // Even when ALL notes are gone, root backup folder itself is NEVER trashed.
+        final stayId = await service.popDriveFileIdForPath('/KeepMe/Stay.sbn2');
+        final stayScIds = await service.popDriveSidecarFileIdsForPath(
+          '/KeepMe/Stay.sbn2',
+        );
+        await service.trashRemoteFile(stayId!);
+        for (final id in stayScIds) {
+          await service.trashRemoteFile(id);
+        }
+        await FileManager.deleteFile('/KeepMe/Stay.sbn2', alsoUpload: false);
+        await FileManager.deleteFile('/KeepMe/Stay.sbn2.0', alsoUpload: false);
+
+        await service.backupAll(interactive: true);
+        expect(keepMe.trashed, isTrue);
+        expect(rootFolder.trashed, isFalse);
+      },
+    );
+
+    test(
+      '#15 excludes _whiteboard and all its sidecars from upload, single-note backup, and restore (and Infinite Whiteboard .json remains excluded)',
+      () async {
+        expect(
+          DriveBackupService.isExcludedWhiteboardRelPath('_whiteboard.sbn2'),
+          isTrue,
+        );
+        expect(
+          DriveBackupService.isExcludedWhiteboardRelPath('/_whiteboard.sbn2.0'),
+          isTrue,
+        );
+        expect(
+          DriveBackupService.isBackupableRelPath('_whiteboard.sbn2'),
+          isFalse,
+        );
+        expect(
+          DriveBackupService.isBackupableRelPath('_whiteboard.sbn2.0'),
+          isFalse,
+        );
+        expect(
+          DriveBackupService.isBackupableRelPath(
+            '_evoru_infinite_whiteboard.json',
+          ),
+          isFalse,
+        );
+        expect(
+          DriveBackupService.isBackupableRelPath('Normal.sbn2'),
+          isTrue,
+        );
+
+        final server = _FakeDriveServer();
+        final service = createService(server);
+
+        await FileManager.writeFile(
+          '/_whiteboard.sbn2',
+          utf8.encode('wb-main'),
+          awaitWrite: true,
+          alsoUpload: false,
+        );
+        await FileManager.writeFile(
+          '/_whiteboard.sbn2.0',
+          utf8.encode('wb-img'),
+          awaitWrite: true,
+          alsoUpload: false,
+        );
+        await FileManager.writeFile(
+          '/RealNote.sbn2',
+          utf8.encode('real-note'),
+          awaitWrite: true,
+          alsoUpload: false,
+        );
+
+        // Single-note backup must skip _whiteboard completely
+        await service.backupSingleNote('/_whiteboard');
+        expect(server.uploadPostCount, 0);
+
+        // Full backup uploads only RealNote.sbn2
+        final up = await service.backupAll(interactive: true);
+        expect(up.uploaded, 1);
+        final uploadedNames = server.nodes.values
+            .where((n) => !n.isFolder && !n.trashed)
+            .map((n) => n.name)
+            .toSet();
+        expect(uploadedNames, {'RealNote.sbn2'});
+
+        // Even if _whiteboard exists remotely on Drive, restoreAll skips it
+        final rootId = server.nodes.values
+            .firstWhere(
+              (n) => n.isFolder && n.name == DriveBackupService.rootFolderName,
+            )
+            .id;
+        server.addFile(
+          '_whiteboard.sbn2',
+          utf8.encode('remote-wb'),
+          parentId: rootId,
+        );
+        server.addFile(
+          '_whiteboard.sbn2.0',
+          utf8.encode('remote-wb-sidecar'),
+          parentId: rootId,
+        );
+        await FileManager.deleteFile('/_whiteboard.sbn2', alsoUpload: false);
+        await FileManager.deleteFile('/_whiteboard.sbn2.0', alsoUpload: false);
+
+        final down = await service.restoreAll();
+        expect(down.downloaded, 0);
+        expect(FileManager.getFile('/_whiteboard.sbn2').existsSync(), isFalse);
+        expect(
+          FileManager.getFile('/_whiteboard.sbn2.0').existsSync(),
+          isFalse,
+        );
+      },
+    );
   });
 }

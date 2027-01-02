@@ -640,6 +640,31 @@ abstract class EditorExporter {
       page.disposeClonedData();
     }
   }
+
+  /// Renders [pageIndex] (including strokes, editable shapes, images and text)
+  /// to PNG-encoded bytes (`image/png`) and disposes the intermediate image.
+  static Future<Uint8List?> exportPageAsPngBytes({
+    required EditorCoreInfo coreInfo,
+    required int pageIndex,
+    double maxRasterizableSize = 3000.0,
+  }) async {
+    if (pageIndex < 0 || pageIndex >= coreInfo.pages.length) return null;
+    final page = coreInfo.pages[pageIndex];
+    final targetPixelRatio = (maxRasterizableSize / page.size.longestSide)
+        .clamp(1.0, 2.5);
+    final image = await screenshotPage(
+      coreInfo: coreInfo,
+      pageIndex: pageIndex,
+      rasterizeAllStrokes: true,
+      pixelRatio: targetPixelRatio,
+    );
+    try {
+      final pngBytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      return pngBytes?.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
+  }
 }
 
 /// Applies a consistent theme to its [child] so that exports

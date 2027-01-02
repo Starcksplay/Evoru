@@ -44,4 +44,25 @@ abstract final class EvoruExtraStrings {
     if (count == 1) return _isSpanish ? '1 nota' : '1 note';
     return _isSpanish ? '$count notas' : '$count notes';
   }
+
+  static String get exportMenuTitle => _isSpanish ? 'Exportar' : 'Export';
+
+  static String pngExportSaved(int count) {
+    if (count <= 1) {
+      return _isSpanish
+          ? 'PNG guardado en Galería (Evoru)'
+          : 'PNG saved to Gallery (Evoru)';
+    }
+    return _isSpanish
+        ? '$count imágenes PNG guardadas en Galería (Evoru)'
+        : '$count PNG images saved to Gallery (Evoru)';
+  }
+
+  static String pngExportPartial(int saved, int failed) => _isSpanish
+      ? '$saved PNG guardados ($failed con error)'
+      : '$saved PNGs saved ($failed failed)';
+
+  static String get pngExportFailed => _isSpanish
+      ? 'No se pudo exportar la imagen PNG'
+      : 'Failed to export PNG image';
 }

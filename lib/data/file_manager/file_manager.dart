@@ -378,7 +378,7 @@ class FileManager {
     return '*/*';
   }
 
-  static Future exportFile(
+  static Future<bool> exportFile(
     String fileName,
     Uint8List bytes, {
     bool isImage = false,
@@ -386,6 +386,7 @@ class FileManager {
   }) async {
     File? tempFile;
     bool keepTempFileForNativeShare = false;
+    bool exported = false;
     Future<File> getTempFile() async {
       final tempFolder = (await getTemporaryDirectory()).path;
       final file = File('$tempFolder/$fileName');
@@ -393,68 +394,92 @@ class FileManager {
       return file;
     }
 
+    Future<bool> shareTempFile() async {
+      tempFile = await getTempFile();
+      if (Platform.isAndroid) {
+        bool sharedNatively = false;
+        try {
+          await _nativeShareChannel.invokeMethod<bool>('shareFile', {
+            'filePath': tempFile!.path,
+            'mimeType': _mimeTypeForFileName(fileName),
+          });
+          sharedNatively = true;
+          keepTempFileForNativeShare = true;
+        } catch (e) {
+          log.warning('Native share failed, falling back to share_plus: $e');
+        }
+        if (!sharedNatively) {
+          await SharePlus.instance.share(
+            ShareParams(files: [XFile(tempFile!.path)]),
+          );
+        }
+        return true;
+      } else if (Platform.isIOS || Platform.isMacOS) {
+        if (!context.mounted) return false;
+        final box = context.findRenderObject() as RenderBox;
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(tempFile!.path)],
+            // iOS requires a sharePositionOrigin for the share sheet to appear
+            sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+          ),
+        );
+        return true;
+      } else {
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(tempFile!.path)]),
+        );
+        return true;
+      }
+    }
+
     if (Platform.isAndroid || Platform.isIOS) {
       if (isImage) {
-        // request permission
-        final permissionGranted = await _requestPhotosPermission();
-        // save image to gallery
-        if (permissionGranted) {
-          await SaverGallery.saveImage(
-            Uint8List.fromList(bytes),
-            fileName: fileName,
-            albumPath: 'Saber',
-            skipIfExists: true,
-          );
+        bool savedToGallery = false;
+        try {
+          final permissionGranted = await _requestPhotosPermission();
+          if (permissionGranted) {
+            final result = await SaverGallery.saveImage(
+              Uint8List.fromList(bytes),
+              fileName: fileName,
+              albumPath: 'Evoru',
+              skipIfExists: false,
+            );
+            savedToGallery = result.isSuccess;
+            if (!savedToGallery) {
+              log.warning(
+                'SaverGallery.saveImage failed for $fileName: ${result.errorMessage}',
+              );
+            }
+          }
+        } catch (e, st) {
+          log.warning('SaverGallery.saveImage threw for $fileName', e, st);
+        }
+        if (savedToGallery) {
+          exported = true;
+        } else {
+          // Fall back to the proven native share sheet if gallery save failed
+          // or permission was denied, so PNG export never fails silently.
+          exported = await shareTempFile();
         }
       } else {
-        // share file
-        tempFile = await getTempFile();
-        if (Platform.isAndroid) {
-          bool sharedNatively = false;
-          try {
-            await _nativeShareChannel.invokeMethod<bool>('shareFile', {
-              'filePath': tempFile.path,
-              'mimeType': _mimeTypeForFileName(fileName),
-            });
-            sharedNatively = true;
-            keepTempFileForNativeShare = true;
-          } catch (e) {
-            log.warning('Native share failed, falling back to share_plus: $e');
-          }
-          if (!sharedNatively) {
-            await SharePlus.instance.share(
-              ShareParams(files: [XFile(tempFile.path)]),
-            );
-          }
-        } else if (Platform.isIOS || Platform.isMacOS) {
-          if (!context.mounted) return;
-          final box = context.findRenderObject() as RenderBox;
-          await SharePlus.instance.share(
-            ShareParams(
-              files: [XFile(tempFile.path)],
-              // iOS requires a sharePositionOrigin for the share sheet to appear
-              sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
-            ),
-          );
-        } else {
-          await SharePlus.instance.share(
-            ShareParams(files: [XFile(tempFile.path)]),
-          );
-        }
+        exported = await shareTempFile();
       }
     } else {
       // desktop, open save-as dialog
-      await FilePicker.saveFile(
+      final savedPath = await FilePicker.saveFile(
         fileName: fileName,
         initialDirectory: (await getDownloadsDirectory())?.path,
         bytes: bytes,
       );
+      exported = savedPath != null;
     }
 
     // delete temp file if it isn't null and not needed by external Android share target
     if (!keepTempFileForNativeShare) {
       await tempFile?.delete();
     }
+    return exported;
   }
 
   static Future<bool> _requestPhotosPermission() async {

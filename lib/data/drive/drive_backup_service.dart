@@ -194,14 +194,30 @@ class DriveBackupService extends ChangeNotifier {
   bool get isSupportedPlatform =>
       _supportedPlatformOverride ?? (Platform.isAndroid || Platform.isIOS);
 
-  /// True for external `.sbn2` v19 sidecar assets (`.sbn2.0`, `.sbn2.1`, ...).
-  /// Excludes preview thumbnails (`.sbn2.p`), `.tmp`, and `.bak`.
-  static bool isSidecarAssetRelPath(String relPath) =>
-      _sidecarRegex.hasMatch(relPath);
+  /// True for the ephemeral A4 whiteboard (`_whiteboard.sbn2`) and any of its
+  /// sidecars (`_whiteboard.sbn2.0`, `_whiteboard.sbn2.p`, etc.).
+  static bool isExcludedWhiteboardRelPath(String relPath) {
+    final norm = _normalizeRelPath(relPath);
+    if (norm.isEmpty) return false;
+    final base = p.posix.basename(norm);
+    return base == '_whiteboard' ||
+        base == '_whiteboard${Editor.extension}' ||
+        base.startsWith('_whiteboard${Editor.extension}.') ||
+        base == '_whiteboard${Editor.extensionOldJson}' ||
+        base.startsWith('_whiteboard${Editor.extensionOldJson}.');
+  }
 
-  /// True for `.sbn2` notes and their external `.sbn2.<N>` sidecar assets.
-  static bool isBackupableRelPath(String relPath) =>
-      relPath.endsWith(Editor.extension) || isSidecarAssetRelPath(relPath);
+  /// True for external `.sbn2` v19 sidecar assets (`.sbn2.0`, `.sbn2.1`, ...).
+  /// Excludes preview thumbnails (`.sbn2.p`), `.tmp`, `.bak`, and `_whiteboard`.
+  static bool isSidecarAssetRelPath(String relPath) =>
+      !isExcludedWhiteboardRelPath(relPath) && _sidecarRegex.hasMatch(relPath);
+
+  /// True for `.sbn2` notes and their external `.sbn2.<N>` sidecar assets,
+  /// excluding the ephemeral `_whiteboard` note and its sidecars.
+  static bool isBackupableRelPath(String relPath) {
+    if (isExcludedWhiteboardRelPath(relPath)) return false;
+    return relPath.endsWith(Editor.extension) || isSidecarAssetRelPath(relPath);
+  }
 
   /// Strictly validates a relative path before writing to local storage so
   /// malicious remote Drive names can never traverse outside documentsDirectory.
@@ -796,6 +812,10 @@ class DriveBackupService extends ChangeNotifier {
     String oldRelativePath,
     String newRelativePath,
   ) async {
+    if (isExcludedWhiteboardRelPath(oldRelativePath) &&
+        isExcludedWhiteboardRelPath(newRelativePath)) {
+      return;
+    }
     if (!oldRelativePath.endsWith(Editor.extension) ||
         !newRelativePath.endsWith(Editor.extension)) {
       return;
@@ -1313,6 +1333,116 @@ class DriveBackupService extends ChangeNotifier {
     return true;
   }
 
+  Future<bool> _patchTrashFolder(
+    String folderId,
+    Map<String, String> headers,
+  ) async {
+    try {
+      final resp = await _sendWithRetry(
+        () => _httpClient.patch(
+          Uri.parse('$_driveFilesUrl/$folderId?fields=id,trashed'),
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          body: jsonEncode({'trashed': true}),
+        ),
+        timeout: _metaTimeout,
+      );
+      _checkAuthStatus(resp);
+      return resp.statusCode == 200 || resp.statusCode == 404;
+    } on _UnauthorizedDriveException {
+      rethrow;
+    } catch (e) {
+      _log.warning('Failed to prune empty Drive folder $folderId: $e');
+      return false;
+    }
+  }
+
+  Future<bool> _pruneSubtreeIfEmpty(
+    String folderId,
+    Map<String, String> headers,
+    List<String> prunedIds, {
+    required bool isRoot,
+  }) async {
+    final children = await _listFolderChildren(folderId, headers);
+    var hasRemainingEntry = false;
+    for (final child in children) {
+      if (child.isFolder) {
+        final childPruned = await _pruneSubtreeIfEmpty(
+          child.id,
+          headers,
+          prunedIds,
+          isRoot: false,
+        );
+        if (!childPruned) {
+          hasRemainingEntry = true;
+        }
+      } else {
+        hasRemainingEntry = true;
+      }
+    }
+    if (!isRoot && !hasRemainingEntry) {
+      final trashed = await _patchTrashFolder(folderId, headers);
+      if (trashed) {
+        prunedIds.add(folderId);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Bottom-up cleanup of empty remote subfolders under [rootFolderId].
+  /// Moves empty subfolders to Drive Trash (`trashed: true`) and NEVER touches
+  /// [rootFolderId] itself. Returns the count of pruned subfolders.
+  Future<int> pruneEmptyRemoteFolders(
+    String rootFolderId,
+    Map<String, String> headers, {
+    Map<String, String>? folderCache,
+  }) async {
+    final prunedIds = <String>[];
+    await _pruneSubtreeIfEmpty(
+      rootFolderId,
+      headers,
+      prunedIds,
+      isRoot: true,
+    );
+    if (folderCache != null && prunedIds.isNotEmpty) {
+      final prunedSet = prunedIds.toSet();
+      folderCache.removeWhere((_, id) => prunedSet.contains(id));
+    }
+    if (prunedIds.isNotEmpty) {
+      _log.info('Pruned ${prunedIds.length} empty remote Drive folder(s).');
+    }
+    return prunedIds.length;
+  }
+
+  /// Opportunistically prunes empty remote backup subfolders when signed in
+  /// and online (e.g. right after trashing a local folder).
+  Future<int> pruneEmptyBackupFoldersIfSignedIn() async {
+    if (!isSupportedPlatform || !isSignedIn) return 0;
+    if (!stows.driveTrashOnLocalDelete.value) return 0;
+    if (!await _canUseNetwork(checkWifiSetting: true)) return 0;
+    final headers = await _getAuthHeaders(interactive: false);
+    if (headers == null) return 0;
+    try {
+      final folderCache = <String, String>{};
+      final rootId = await _ensureRootBackupFolder(headers, folderCache);
+      return await pruneEmptyRemoteFolders(
+        rootId,
+        headers,
+        folderCache: folderCache,
+      );
+    } on _UnauthorizedDriveException {
+      _sessionExpired = true;
+      notifyListeners();
+      return 0;
+    } catch (e) {
+      _log.fine('Background empty Drive folder prune skipped: $e');
+      return 0;
+    }
+  }
+
   /// Recursively builds a map of relativePath -> _DriveRemoteItem for all files under [folderId].
   Future<Map<String, _DriveRemoteItem>> _listRemoteTree(
     String folderId,
@@ -1666,6 +1796,11 @@ class DriveBackupService extends ChangeNotifier {
       }
 
       await _saveSyncIndex(index);
+      // Clean up any empty phantom remote subfolders left after trashing/moving
+      // notes (bottom-up; never touches the root backup folder itself).
+      if (stows.driveTrashOnLocalDelete.value) {
+        await pruneEmptyRemoteFolders(rootId, headers, folderCache: folderCache);
+      }
       if (failed == 0 || uploaded > 0) {
         stows.driveBackupLastSuccessIso.value = DateTime.now().toIso8601String();
         stows.driveBackupLastStartupCheckMs.value =
@@ -1713,7 +1848,10 @@ class DriveBackupService extends ChangeNotifier {
     if (!isSupportedPlatform || !isSignedIn || _isBusy || _singleNoteBackupInFlight) {
       return;
     }
-    if (notePathWithoutExt.isEmpty) return;
+    if (notePathWithoutExt.isEmpty ||
+        isExcludedWhiteboardRelPath(notePathWithoutExt)) {
+      return;
+    }
 
     _singleNoteBackupInFlight = true;
     try {

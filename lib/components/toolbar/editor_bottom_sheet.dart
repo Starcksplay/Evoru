@@ -6,6 +6,7 @@ import 'package:saber/components/canvas/inner_canvas.dart';
 import 'package:saber/data/editor/editor_core_info.dart';
 import 'package:saber/data/editor/page.dart';
 import 'package:saber/data/extensions/list_extensions.dart';
+import 'package:saber/i18n/evoru_extra_strings.dart';
 import 'package:saber/i18n/extensions/box_fit_localized.dart';
 import 'package:saber/i18n/extensions/canvas_background_pattern_localized.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -30,6 +31,9 @@ class EditorBottomSheet extends StatefulWidget {
     required this.canRasterPdf,
     required this.getIsWatchingServer,
     required this.setIsWatchingServer,
+    this.exportAsPdf,
+    this.exportAsPng,
+    this.exportAsSba,
   });
 
   final bool invert;
@@ -48,6 +52,9 @@ class EditorBottomSheet extends StatefulWidget {
   final bool canRasterPdf;
   final bool Function() getIsWatchingServer;
   final void Function(bool) setIsWatchingServer;
+  final VoidCallback? exportAsPdf;
+  final VoidCallback? exportAsPng;
+  final VoidCallback? exportAsSba;
 
   @override
   State<EditorBottomSheet> createState() => _EditorBottomSheetState();
@@ -354,6 +361,49 @@ class _EditorBottomSheetState extends State<EditorBottomSheet> {
                   ),
               ],
             ),
+            if (widget.exportAsPdf != null ||
+                widget.exportAsPng != null ||
+                widget.exportAsSba != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                EvoruExtraStrings.exportMenuTitle,
+                style: TextTheme.of(context).titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (widget.exportAsPdf != null)
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        widget.exportAsPdf!();
+                      },
+                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                      label: const Text('PDF'),
+                    ),
+                  if (widget.exportAsPng != null)
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        widget.exportAsPng!();
+                      },
+                      icon: const Icon(Icons.image_outlined, size: 18),
+                      label: const Text('PNG'),
+                    ),
+                  if (widget.exportAsSba != null)
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        widget.exportAsSba!();
+                      },
+                      icon: const Icon(Icons.archive_outlined, size: 18),
+                      label: const Text('SBA'),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 16),
           ],
         ),
