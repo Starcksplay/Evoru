@@ -288,11 +288,11 @@ void main() {
       }
     });
 
-    test('#12 EvoruExtraStrings & slang Trash/Export labels resolve cleanly in es, en, and he', () {
+    test('#12 EvoruExtraStrings & slang Trash/Export labels resolve cleanly in es, en, and he', () async {
       final prevLocale = LocaleSettings.currentLocale;
       try {
         // Spanish
-        LocaleSettings.setLocaleSync(AppLocale.es);
+        await LocaleSettings.setLocale(AppLocale.es);
         expect(EvoruExtraStrings.trashRetentionTitle, 'Retención de la papelera');
         expect(EvoruExtraStrings.trashRetentionOption(0), 'Nunca');
         expect(EvoruExtraStrings.trashRetentionSubtitle(14), contains('14 días'));
@@ -302,7 +302,7 @@ void main() {
         expect(t.evoru.trash.daysLeftMany(n: 5), contains('5'));
 
         // English
-        LocaleSettings.setLocaleSync(AppLocale.en);
+        await LocaleSettings.setLocale(AppLocale.en);
         expect(EvoruExtraStrings.trashRetentionTitle, 'Trash retention');
         expect(EvoruExtraStrings.trashRetentionOption(0), 'Never');
         expect(EvoruExtraStrings.trashRetentionSubtitle(14), contains('14 days'));
@@ -312,7 +312,7 @@ void main() {
         expect(t.evoru.trash.daysLeftMany(n: 5), contains('5'));
 
         // Hebrew
-        LocaleSettings.setLocaleSync(AppLocale.he);
+        await LocaleSettings.setLocale(AppLocale.he);
         expect(EvoruExtraStrings.trashRetentionTitle, 'שמירת פריטים באשפה');
         expect(EvoruExtraStrings.trashRetentionOption(0), 'לעולם לא');
         expect(EvoruExtraStrings.trashRetentionOption(7), contains('7'));
@@ -325,7 +325,7 @@ void main() {
         expect(EvoruExtraStrings.imageUnlock, 'ביטול נעילה');
         expect(t.evoru.trash.daysLeftMany(n: 5), contains('5'));
       } finally {
-        LocaleSettings.setLocaleSync(prevLocale);
+        await LocaleSettings.setLocale(prevLocale);
       }
     });
   });
