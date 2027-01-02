@@ -89,7 +89,7 @@
 </details>
 
 <details>
-<summary><b>🇬🇧 English</b></summary>
+<summary><b>🌐 EN · English</b></summary>
 
 **✏️ Writing** — Pen, pencil, highlighter and text, with stroke stabilization and pen pressure. Palm rejection, Lenovo Tab Pen Plus button, and an option to switch back to the pen after erasing.
 
@@ -102,6 +102,23 @@
 **♾️ Infinite whiteboard & notebooks** — A4 and infinite whiteboard with 10%–1000% zoom and zoom lock. Save the whiteboard as an A4 page, fullscreen, hideable toolbar. Copy/paste between notebooks. Lockable images, page backgrounds, AMOLED, remembers your last page, can open your last notebook on launch, clear-page button.
 
 **☁️ Saving & sharing** — Google Drive with profile card and sync button, trash bin with chosen retention, safe autosave with recovery, PDF/PNG export (merge pages into one PNG), Saber `.sbn2` compatible, tutorial, stable/beta updates, light on modest tablets.
+
+</details>
+
+<details>
+<summary><b>🇫🇷 Français</b></summary>
+
+**✏️ Écriture** — Stylo, crayon, surligneur et texte, avec stabilisation du trait et pression du stylet. Rejet de la paume, bouton du Lenovo Tab Pen Plus et option pour revenir automatiquement au stylo après avoir gommé.
+
+**🔷 Formes qu'elle comprend** — Lignes, flèches, rectangles, cercles, triangles, losanges, paraboles, ondes et **{ } [ ] ( )** et plus… Elles se redressent quand on lève le stylet ou en appuyant longuement, et restent modifiables et recolorables. Flèche en deux pièces (trait + pointe **<** ou **>**) ou en une seule.
+
+**🧹 Gommer, colorier et sélectionner** — Griffonnez sur quelque chose pour l'effacer, sensibilité réglable. Gomme normale ou précise avec curseur. Recolorier en passant le pinceau par-dessus. Lasso à un doigt pour déplacer, pivoter et redimensionner. Pointeur laser.
+
+**🧮 Tableaux** — Dessinez un tableau à la main, il ressort propre et ordonné. Déplacez chaque ligne par son point **●** et sélectionnez le texte d'une cellule sans déplacer tout le tableau.
+
+**♾️ Tableau blanc infini et cahiers** — A4 et tableau blanc infini, zoom 10 %–1000 % avec verrouillage du zoom. Enregistrer le tableau blanc en page A4, plein écran, barre d'outils masquable. Copier/coller entre cahiers. Images verrouillables, fonds de page, AMOLED, mémoire de la dernière page, ouverture du dernier cahier au lancement, bouton pour effacer la page.
+
+**☁️ Sauvegarde et partage** — Google Drive avec profil et bouton de synchronisation, corbeille avec durée de conservation au choix, sauvegarde automatique sûre avec récupération, export PDF/PNG (plusieurs pages réunies en un PNG), compatible `.sbn2` de Saber, tutoriel, mises à jour stable/bêta, léger même sur les tablettes modestes.
 
 </details>
 
