@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/i18n/evoru_extra_strings.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 final _invalidFileNameChars = RegExp(r'[/\\:*?"<>|\x00-\x1F]');
@@ -49,6 +50,7 @@ class ExportPagesSelection {
     required this.selectedIndices,
     required this.fileName,
     this.mergeSelectedInOnePdf = false,
+    this.mergeSelectedInOneImage = false,
   });
 
   /// True when exporting all pages merged into a single PDF.
@@ -63,6 +65,10 @@ class ExportPagesSelection {
   /// True when the user enabled "Merge selected pages into one PDF"
   /// (only available when >= 2 pages are selected in circle mode).
   final bool mergeSelectedInOnePdf;
+
+  /// True when the user enabled "Combine selected pages into one PNG image"
+  /// (only available in image mode when >= 2 pages are selected).
+  final bool mergeSelectedInOneImage;
 }
 
 /// Shows a modal dialog with an editable file name and numbered page circles (`1..totalPages`).
@@ -111,6 +117,7 @@ class ExportPagesDialog extends StatefulWidget {
 class _ExportPagesDialogState extends State<ExportPagesDialog> {
   late bool _mergeAll;
   var _mergeSelectedInOnePdf = false;
+  var _mergeSelectedInOneImage = false;
   final _selectedPages = <int>{};
   late final TextEditingController _fileNameController;
 
@@ -136,6 +143,7 @@ class _ExportPagesDialogState extends State<ExportPagesDialog> {
       }
       if (_selectedPages.length < 2) {
         _mergeSelectedInOnePdf = false;
+        _mergeSelectedInOneImage = false;
       }
     });
   }
@@ -221,7 +229,21 @@ class _ExportPagesDialogState extends State<ExportPagesDialog> {
                   ),
                 ),
                 if (showMergeSelectedSwitch) ...[
-                  const SizedBox(height: 8),
+                  if (!widget.isPdfMode) ...[
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(EvoruExtraStrings.mergeSelectedInOneImage),
+                      value: _mergeSelectedInOneImage,
+                      onChanged: (value) {
+                        setState(() {
+                          _mergeSelectedInOneImage = value;
+                          if (value) _mergeSelectedInOnePdf = false;
+                        });
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 4),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(t.evoru.exportPdf.mergeSelectedInOnePdf),
@@ -229,6 +251,7 @@ class _ExportPagesDialogState extends State<ExportPagesDialog> {
                     onChanged: (value) {
                       setState(() {
                         _mergeSelectedInOnePdf = value;
+                        if (value) _mergeSelectedInOneImage = false;
                       });
                     },
                   ),
@@ -258,6 +281,10 @@ class _ExportPagesDialogState extends State<ExportPagesDialog> {
                       fileName: sanitizedName,
                       mergeSelectedInOnePdf:
                           showMergeSelectedSwitch && _mergeSelectedInOnePdf,
+                      mergeSelectedInOneImage:
+                          showMergeSelectedSwitch &&
+                          !widget.isPdfMode &&
+                          _mergeSelectedInOneImage,
                     ),
                   );
                 }

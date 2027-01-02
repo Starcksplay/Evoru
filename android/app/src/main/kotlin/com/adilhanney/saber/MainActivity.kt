@@ -73,6 +73,44 @@ class MainActivity: FlutterActivity() {
                 } catch (e: Exception) {
                     result.error("SHARE_FAILED", e.message, null)
                 }
+            } else if (call.method == "shareFiles") {
+                val filePaths = call.argument<List<String>>("filePaths")
+                val mimeType = call.argument<String>("mimeType") ?: "*/*"
+                if (filePaths.isNullOrEmpty()) {
+                    result.error("INVALID_ARGS", "filePaths is required", null)
+                    return@setMethodCallHandler
+                }
+                try {
+                    val uris = ArrayList<Uri>(filePaths.size)
+                    for (path in filePaths) {
+                        val uri = FileProvider.getUriForFile(
+                            this,
+                            "${applicationContext.packageName}.fileprovider",
+                            File(path)
+                        )
+                        uris.add(uri)
+                    }
+                    val clip = ClipData.newRawUri("", uris[0])
+                    for (i in 1 until uris.size) {
+                        clip.addItem(ClipData.Item(uris[i]))
+                    }
+                    val sendIntent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                        type = mimeType
+                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                        clipData = clip
+                        addFlags(
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                Intent.FLAG_ACTIVITY_NEW_TASK
+                        )
+                    }
+                    val chooser = Intent.createChooser(sendIntent, null).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(chooser)
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.error("SHARE_FAILED", e.message, null)
+                }
             } else {
                 result.notImplemented()
             }

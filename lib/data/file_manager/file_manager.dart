@@ -378,12 +378,36 @@ class FileManager {
     return '*/*';
   }
 
+  @visibleForTesting
+  static Future<bool> Function(
+    String fileName,
+    Uint8List bytes, {
+    required bool isImage,
+    required bool shareImage,
+  })?
+  debugExportInterceptor;
+
+  @visibleForTesting
+  static Future<bool> Function(
+    List<({String fileName, Uint8List bytes})> files,
+  )?
+  debugExportFilesInterceptor;
+
   static Future<bool> exportFile(
     String fileName,
     Uint8List bytes, {
     bool isImage = false,
+    bool shareImage = false,
     required BuildContext context,
   }) async {
+    if (debugExportInterceptor != null) {
+      return await debugExportInterceptor!(
+        fileName,
+        bytes,
+        isImage: isImage,
+        shareImage: shareImage,
+      );
+    }
     File? tempFile;
     bool keepTempFileForNativeShare = false;
     bool exported = false;
@@ -434,7 +458,7 @@ class FileManager {
     }
 
     if (Platform.isAndroid || Platform.isIOS) {
-      if (isImage) {
+      if (isImage && !shareImage) {
         bool savedToGallery = false;
         try {
           final permissionGranted = await _requestPhotosPermission();
@@ -459,7 +483,7 @@ class FileManager {
           exported = true;
         } else {
           // Fall back to the proven native share sheet if gallery save failed
-          // or permission was denied, so PNG export never fails silently.
+          // or permission was denied, so image export never fails silently.
           exported = await shareTempFile();
         }
       } else {
@@ -480,6 +504,90 @@ class FileManager {
       await tempFile?.delete();
     }
     return exported;
+  }
+
+  /// Shares multiple exported files (e.g., separate PNG pages) in a single
+  /// share chooser on Android/iOS, or saves each on desktop.
+  static Future<bool> exportFiles(
+    List<({String fileName, Uint8List bytes})> files, {
+    required BuildContext context,
+  }) async {
+    if (files.isEmpty) return false;
+    if (debugExportFilesInterceptor != null) {
+      return await debugExportFilesInterceptor!(files);
+    }
+    if (files.length == 1) {
+      final single = files.first;
+      return await exportFile(
+        single.fileName,
+        single.bytes,
+        isImage: _mimeTypeForFileName(single.fileName).startsWith('image/'),
+        shareImage: true,
+        context: context,
+      );
+    }
+
+    if (Platform.isAndroid || Platform.isIOS) {
+      final tempFolder = (await getTemporaryDirectory()).path;
+      final tempFiles = <File>[];
+      var keepTempFilesForNativeShare = false;
+      try {
+        for (final entry in files) {
+          final file = File('$tempFolder/${entry.fileName}');
+          await file.writeAsBytes(entry.bytes, flush: true);
+          tempFiles.add(file);
+        }
+        if (Platform.isAndroid) {
+          var sharedNatively = false;
+          try {
+            await _nativeShareChannel.invokeMethod<bool>('shareFiles', {
+              'filePaths': [for (final f in tempFiles) f.path],
+              'mimeType': _mimeTypeForFileName(files.first.fileName),
+            });
+            sharedNatively = true;
+            keepTempFilesForNativeShare = true;
+          } catch (e) {
+            log.warning(
+              'Native shareFiles failed, falling back to share_plus: $e',
+            );
+          }
+          if (!sharedNatively) {
+            await SharePlus.instance.share(
+              ShareParams(files: [for (final f in tempFiles) XFile(f.path)]),
+            );
+          }
+          return true;
+        } else {
+          if (!context.mounted) return false;
+          final box = context.findRenderObject() as RenderBox;
+          await SharePlus.instance.share(
+            ShareParams(
+              files: [for (final f in tempFiles) XFile(f.path)],
+              sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+            ),
+          );
+          return true;
+        }
+      } finally {
+        if (!keepTempFilesForNativeShare) {
+          for (final f in tempFiles) {
+            if (f.existsSync()) await f.delete();
+          }
+        }
+      }
+    } else {
+      var anySaved = false;
+      final downloadsDir = (await getDownloadsDirectory())?.path;
+      for (final entry in files) {
+        final savedPath = await FilePicker.saveFile(
+          fileName: entry.fileName,
+          initialDirectory: downloadsDir,
+          bytes: entry.bytes,
+        );
+        if (savedPath != null) anySaved = true;
+      }
+      return anySaved;
+    }
   }
 
   static Future<bool> _requestPhotosPermission() async {

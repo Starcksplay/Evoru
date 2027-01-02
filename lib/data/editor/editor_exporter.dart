@@ -665,6 +665,125 @@ abstract class EditorExporter {
       image.dispose();
     }
   }
+
+  /// Computes safe output pixel dimensions and unified scale for vertically
+  /// stitching [pageSizes] into a single PNG without exceeding [maxWidth] or
+  /// [maxTotalHeight] (protecting 4 GB RAM devices on long notebooks).
+  @visibleForTesting
+  static ({int width, int height, double scale}) computeStitchedDimensions(
+    List<Size> pageSizes, {
+    double maxWidth = 2000.0,
+    double maxTotalHeight = 8192.0,
+    double pageGap = 0.0,
+  }) {
+    if (pageSizes.isEmpty) return (width: 0, height: 0, scale: 1.0);
+    var rawMaxWidth = 0.0;
+    var rawTotalHeight = 0.0;
+    for (final s in pageSizes) {
+      if (s.width > rawMaxWidth) rawMaxWidth = s.width;
+      rawTotalHeight += s.height;
+    }
+    if (pageSizes.length > 1 && pageGap > 0) {
+      rawTotalHeight += pageGap * (pageSizes.length - 1);
+    }
+    if (rawMaxWidth <= 0 || rawTotalHeight <= 0) {
+      return (width: 0, height: 0, scale: 1.0);
+    }
+    final scale = math
+        .min(maxWidth / rawMaxWidth, maxTotalHeight / rawTotalHeight)
+        .clamp(0.25, 2.0);
+    final width = math.max(1, (rawMaxWidth * scale).round());
+    final height = math.max(1, (rawTotalHeight * scale).round());
+    return (width: width, height: height, scale: scale);
+  }
+
+  /// Renders [pageIndices] one page at a time onto a single vertical canvas,
+  /// immediately disposing each page's [ui.Image] after drawing so peak RAM
+  /// stays bounded, and encodes the combined result as PNG bytes.
+  static Future<Uint8List?> exportPagesAsStitchedPngBytes({
+    required EditorCoreInfo coreInfo,
+    required List<int> pageIndices,
+    double maxWidth = 2000.0,
+    double maxTotalHeight = 8192.0,
+    double pageGap = 0.0,
+  }) async {
+    final validIndices = <int>[
+      for (final idx in pageIndices)
+        if (idx >= 0 && idx < coreInfo.pages.length) idx,
+    ];
+    if (validIndices.isEmpty) return null;
+    if (validIndices.length == 1) {
+      return await exportPageAsPngBytes(
+        coreInfo: coreInfo,
+        pageIndex: validIndices.first,
+        maxRasterizableSize: maxWidth,
+      );
+    }
+
+    final pageSizes = [
+      for (final idx in validIndices) coreInfo.pages[idx].size,
+    ];
+    final dims = computeStitchedDimensions(
+      pageSizes,
+      maxWidth: maxWidth,
+      maxTotalHeight: maxTotalHeight,
+      pageGap: pageGap,
+    );
+    if (dims.width <= 0 || dims.height <= 0) return null;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, dims.width.toDouble(), dims.height.toDouble()),
+      ui.Paint()..color = const Color(0xFFFFFFFF),
+    );
+
+    final drawPaint = ui.Paint()
+      ..filterQuality = FilterQuality.medium
+      ..isAntiAlias = true;
+    var yOffset = 0.0;
+    for (final idx in validIndices) {
+      final page = coreInfo.pages[idx];
+      final drawW = page.size.width * dims.scale;
+      final drawH = page.size.height * dims.scale;
+      final dx = (dims.width - drawW) * 0.5;
+      final pageImg = await screenshotPage(
+        coreInfo: coreInfo,
+        pageIndex: idx,
+        rasterizeAllStrokes: true,
+        pixelRatio: dims.scale,
+      );
+      try {
+        canvas.drawImageRect(
+          pageImg,
+          Rect.fromLTWH(
+            0,
+            0,
+            pageImg.width.toDouble(),
+            pageImg.height.toDouble(),
+          ),
+          Rect.fromLTWH(dx, yOffset, drawW, drawH),
+          drawPaint,
+        );
+      } finally {
+        pageImg.dispose();
+      }
+      yOffset += drawH + pageGap * dims.scale;
+    }
+
+    final picture = recorder.endRecording();
+    ui.Image? stitched;
+    try {
+      stitched = await picture.toImage(dims.width, dims.height);
+      final byteData = await stitched.toByteData(
+        format: ui.ImageByteFormat.png,
+      );
+      return byteData?.buffer.asUint8List();
+    } finally {
+      stitched?.dispose();
+      picture.dispose();
+    }
+  }
 }
 
 /// Applies a consistent theme to its [child] so that exports

@@ -3784,8 +3784,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     );
   }
 
-  /// Exports the selected pages as PNG image files in ascending order,
-  /// or as a single merged PDF if the user enabled "Merge selected pages into one PDF".
+  /// Exports the selected pages as PNG image files via the system share sheet
+  /// (separate images or stitched into one vertical PNG), or as a single merged
+  /// PDF if the user enabled "Merge selected pages into one PDF".
   Future exportAsPng(BuildContext context) async {
     final totalPages = coreInfo.pages.length;
     if (totalPages == 0 || !mounted) return;
@@ -3820,8 +3821,41 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       return;
     }
 
+    if (selection.mergeSelectedInOneImage &&
+        selection.selectedIndices.length >= 2) {
+      var shared = false;
+      try {
+        final stitchedBytes = await EditorExporter.exportPagesAsStitchedPngBytes(
+          coreInfo: coreInfo,
+          pageIndices: selection.selectedIndices,
+        );
+        if (stitchedBytes != null && stitchedBytes.isNotEmpty && mounted) {
+          shared = await FileManager.exportFile(
+            buildExportFileName(
+              baseName: selection.fileName,
+              extension: 'png',
+              isSingleOutput: true,
+            ),
+            stitchedBytes,
+            isImage: true,
+            shareImage: true,
+            context: this.context,
+          );
+        }
+      } catch (e, st) {
+        log.severe('Failed to stitch multi-page PNG export', e, st);
+      }
+      if (!mounted) return;
+      if (!shared) {
+        ScaffoldMessenger.maybeOf(this.context)
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(EvoruExtraStrings.pngExportFailed)));
+      }
+      return;
+    }
+
     final isSingleImage = selection.selectedIndices.length == 1;
-    var exportedCount = 0;
+    final exportedFiles = <({String fileName, Uint8List bytes})>[];
     var failedCount = 0;
     for (final pageIndex in selection.selectedIndices) {
       if (!mounted) return;
@@ -3836,40 +3870,67 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           failedCount++;
           continue;
         }
-        if (!mounted) return;
-        final saved = await FileManager.exportFile(
-          buildExportFileName(
+        exportedFiles.add((
+          fileName: buildExportFileName(
             baseName: selection.fileName,
             extension: 'png',
             isSingleOutput: isSingleImage,
             pageNumber: pageIndex + 1,
           ),
-          pngBytes,
-          isImage: true,
-          context: this.context,
-        );
-        if (saved) {
-          exportedCount++;
-        } else {
-          failedCount++;
-        }
+          bytes: pngBytes,
+        ));
       } catch (e, st) {
         failedCount++;
-        log.severe('Failed to export PNG for page ${pageIndex + 1}', e, st);
+        log.severe('Failed to render PNG for page ${pageIndex + 1}', e, st);
+      }
+    }
+
+    if (!mounted) return;
+    var shared = false;
+    if (exportedFiles.isNotEmpty) {
+      try {
+        if (exportedFiles.length == 1) {
+          shared = await FileManager.exportFile(
+            exportedFiles.first.fileName,
+            exportedFiles.first.bytes,
+            isImage: true,
+            shareImage: true,
+            context: this.context,
+          );
+        } else {
+          shared = await FileManager.exportFiles(
+            exportedFiles,
+            context: this.context,
+          );
+        }
+      } catch (e, st) {
+        log.severe('Failed to share exported PNG file(s)', e, st);
       }
     }
 
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(this.context);
-    if (messenger != null && (exportedCount > 0 || failedCount > 0)) {
-      final message = failedCount == 0
-          ? EvoruExtraStrings.pngExportSaved(exportedCount)
-          : (exportedCount > 0
-                ? EvoruExtraStrings.pngExportPartial(exportedCount, failedCount)
-                : EvoruExtraStrings.pngExportFailed);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
+    if (messenger != null) {
+      if (!shared || exportedFiles.isEmpty) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(content: Text(EvoruExtraStrings.pngExportFailed)),
+          );
+      } else if (failedCount > 0) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                EvoruExtraStrings.pngExportPartial(
+                  exportedFiles.length,
+                  failedCount,
+                ),
+              ),
+            ),
+          );
+      }
     }
   }
 
