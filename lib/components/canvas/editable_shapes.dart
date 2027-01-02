@@ -1122,6 +1122,13 @@ class EditableRect extends EditableShape {
 
   @override
   void paint(Canvas canvas, Paint paint) {
+    if (!rect.left.isFinite ||
+        !rect.top.isFinite ||
+        !rect.right.isFinite ||
+        !rect.bottom.isFinite ||
+        !rotation.isFinite) {
+      return;
+    }
     paint
       ..color = color
       ..strokeWidth = strokeWidth
@@ -1129,11 +1136,14 @@ class EditableRect extends EditableShape {
       ..strokeCap = squareCaps ? StrokeCap.square : StrokeCap.round
       ..strokeJoin = squareCaps ? StrokeJoin.miter : StrokeJoin.round;
     canvas.save();
-    canvas.translate(rect.center.dx, rect.center.dy);
-    canvas.rotate(rotation);
-    canvas.translate(-rect.center.dx, -rect.center.dy);
-    canvas.drawRect(rect, paint);
-    canvas.restore();
+    try {
+      canvas.translate(rect.center.dx, rect.center.dy);
+      canvas.rotate(rotation);
+      canvas.translate(-rect.center.dx, -rect.center.dy);
+      canvas.drawRect(rect, paint);
+    } finally {
+      canvas.restore();
+    }
   }
 
   @override
@@ -1280,16 +1290,26 @@ class EditableOval extends EditableShape {
 
   @override
   void paint(Canvas canvas, Paint paint) {
+    if (!rect.left.isFinite ||
+        !rect.top.isFinite ||
+        !rect.right.isFinite ||
+        !rect.bottom.isFinite ||
+        !rotation.isFinite) {
+      return;
+    }
     paint
       ..color = color
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke;
     canvas.save();
-    canvas.translate(rect.center.dx, rect.center.dy);
-    canvas.rotate(rotation);
-    canvas.translate(-rect.center.dx, -rect.center.dy);
-    canvas.drawOval(rect, paint);
-    canvas.restore();
+    try {
+      canvas.translate(rect.center.dx, rect.center.dy);
+      canvas.rotate(rotation);
+      canvas.translate(-rect.center.dx, -rect.center.dy);
+      canvas.drawOval(rect, paint);
+    } finally {
+      canvas.restore();
+    }
   }
 
   @override
@@ -3305,31 +3325,56 @@ class EditableShapesController {
         horizontal ? Offset(axis, p.dy) : Offset(p.dx, axis);
 
     // Peg a T / corner endpoint of the new line exactly onto a
-    // perpendicular it touches. A small overshoot past the
-    // perpendicular is pulled back onto it, so the table edge is
-    // clean; a crossing endpoint far past it is left. When the
-    // endpoint is near two perpendiculars (narrow column), peg
-    // to the outermost one on that side so the inner one stays
-    // crossed instead of being disconnected.
+    // perpendicular of the table (including already-joined table walls
+    // that the raw stroke stopped slightly short of). A small overshoot
+    // past the perpendicular is pulled back onto it, so the table edge is
+    // flush and symmetrical; a crossing endpoint far past it is left.
+    // When the endpoint is near two perpendiculars (narrow column), peg
+    // to the outermost one on that side so the inner one stays crossed.
+    final allTablePerps = <EditableLine>[
+      ...perpendiculars,
+      for (final s in shapes)
+        if (s is EditableLine &&
+            s.id != line.id &&
+            !s.isArrow &&
+            s.linkId == canonical &&
+            _nearAxisHorizontal(s) == !horizontal &&
+            !perpendiculars.contains(s))
+          s,
+    ];
     final pegged = <int>{};
     for (var i = 0; i < 2; i++) {
       final end = i == 0 ? line.start : line.end;
       final other = i == 0 ? line.end : line.start;
       final isLo = axisOf(end) <= axisOf(other);
       EditableLine? best;
-      for (final m in perpendiculars) {
-        final d =
-            ShapeRecognizer.distPointToSegment(end, m.start, m.end);
-        if (d > tableSnapRadius) continue;
+      for (final m in allTablePerps) {
+        final d = ShapeRecognizer.distPointToSegment(end, m.start, m.end);
+        final mCross = _crossOf(m, !horizontal);
+        final mSpanLo = math.min(
+          horizontal ? m.start.dy : m.start.dx,
+          horizontal ? m.end.dy : m.end.dx,
+        );
+        final mSpanHi = math.max(
+          horizontal ? m.start.dy : m.start.dx,
+          horizontal ? m.end.dy : m.end.dx,
+        );
+        final lineCross = _crossOf(line, horizontal);
+        final axisDist = (axisOf(end) - mCross).abs();
+        final nearAlongRail =
+            axisDist <= tableSnapRadius &&
+            lineCross >= mSpanLo - tableSnapRadius &&
+            lineCross <= mSpanHi + tableSnapRadius;
+        if (d > tableSnapRadius && !nearAlongRail) continue;
         if (best == null ||
             (isLo
-                ? axisOf(m.start) < axisOf(best.start)
-                : axisOf(m.start) > axisOf(best.start))) {
+                ? _crossOf(m, !horizontal) < _crossOf(best, !horizontal)
+                : _crossOf(m, !horizontal) > _crossOf(best, !horizontal))) {
           best = m;
         }
       }
       if (best == null) continue;
-      final moved = withAxis(end, axisOf(best.start));
+      final moved = withAxis(end, _crossOf(best, !horizontal));
       // Never collapse the line onto one perpendicular.
       if ((moved - other).distance < 8.0) continue;
       if (i == 0) {
@@ -3342,10 +3387,11 @@ class EditableShapesController {
     // Existing perpendiculars are NOT pegged/extended/trimmed
     // onto the new line: they stay exactly where they were.
     // Align each unpegged endpoint with the same-side endpoint of
-    // a parallel table line within snapRadius * 1.5, without
-    // shortening the line back across a perpendicular it crossed.
+    // a parallel table line within max(snapRadius * 1.5, tableSnapRadius),
+    // without shortening the line back across a perpendicular it crossed.
+    final alignTol = math.max(snapRadius * 1.5, tableSnapRadius);
     final crossedAxes = [
-      for (final m in perpendiculars) axisOf(m.start),
+      for (final m in perpendiculars) _crossOf(m, !horizontal),
     ];
     for (var i = 0; i < 2; i++) {
       if (pegged.contains(i)) continue;
@@ -3353,7 +3399,7 @@ class EditableShapesController {
       final other = i == 0 ? line.end : line.start;
       final isLo = axisOf(end) <= axisOf(other);
       double? bestAxis;
-      var bestDiff = snapRadius * 1.5;
+      var bestDiff = alignTol;
       for (final p in parallels) {
         final pAxis = isLo
             ? math.min(axisOf(p.start), axisOf(p.end))
@@ -3380,7 +3426,7 @@ class EditableShapesController {
         line.end = moved;
       }
     }
-    _normalizeLineTable(canonical, line, snapRadius);
+    _normalizeLineTable(canonical, line, math.max(snapRadius, tableSnapRadius));
     return true;
   }
 
@@ -3815,34 +3861,97 @@ class EditableShapesController {
     var newLo = math.min(eLo, iLo);
     var newHi = math.max(eHi, iHi);
 
+    final wallSnap = math.max(r, 52.0);
+    final midSnap = math.max(r * 0.85, 24.0);
     final rect = _tableRectOf(best);
     if (rect != null && rect.rotation == 0) {
       final wallLo = horizontal ? rect.rect.left : rect.rect.top;
       final wallHi = horizontal ? rect.rect.right : rect.rect.bottom;
-      if ((newLo - wallLo).abs() <= r) newLo = wallLo;
-      if ((newHi - wallHi).abs() <= r) newHi = wallHi;
-      newLo = newLo.clamp(wallLo, wallHi).toDouble();
-      newHi = newHi.clamp(wallLo, wallHi).toDouble();
-    } else if (_isTableLink(best.linkId)) {
-      // Snap newly extended endpoint onto a perpendicular line of the same table.
+      final wallMid = (wallLo + wallHi) * 0.5;
+      if (newLo < eLo) {
+        if ((newLo - wallLo).abs() <= wallSnap) {
+          newLo = wallLo;
+        } else if ((newLo - wallMid).abs() <= midSnap) {
+          newLo = wallMid;
+        }
+      }
+      if (newHi > eHi) {
+        if ((newHi - wallHi).abs() <= wallSnap) {
+          newHi = wallHi;
+        } else if ((newHi - wallMid).abs() <= midSnap) {
+          newHi = wallMid;
+        }
+      }
+      // Also align with matching endpoints of neighboring parallel lines in the same rect table.
       for (final s in shapes) {
         if (s is! EditableLine || s.id == best.id || s.linkId != best.linkId) {
           continue;
         }
-        if (_nearAxisHorizontal(s) != !horizontal) continue;
-        final pCoord = _crossOf(s, !horizontal);
-        final pSpanLo = math.min(
-          horizontal ? s.start.dy : s.start.dx,
-          horizontal ? s.end.dy : s.end.dx,
-        );
-        final pSpanHi = math.max(
-          horizontal ? s.start.dy : s.start.dx,
-          horizontal ? s.end.dy : s.end.dx,
-        );
-        if (eCross < pSpanLo - r || eCross > pSpanHi + r) continue;
-        if (newLo < eLo && (newLo - pCoord).abs() <= r) newLo = pCoord;
-        if (newHi > eHi && (newHi - pCoord).abs() <= r) newHi = pCoord;
+        if (_nearAxisHorizontal(s) != horizontal) continue;
+        final sLo = math.min(ax(s.start), ax(s.end));
+        final sHi = math.max(ax(s.start), ax(s.end));
+        if (newLo < eLo && (newLo - sLo).abs() <= wallSnap) newLo = sLo;
+        if (newHi > eHi && (newHi - sHi).abs() <= wallSnap) newHi = sHi;
       }
+      newLo = newLo.clamp(wallLo, wallHi).toDouble();
+      newHi = newHi.clamp(wallLo, wallHi).toDouble();
+    } else if (_isTableLink(best.linkId)) {
+      // Collect perpendicular rails & neighboring parallel endpoints of the same table.
+      final perpCoords = <double>[];
+      final parLoEnds = <double>[];
+      final parHiEnds = <double>[];
+      for (final s in shapes) {
+        if (s is! EditableLine || s.id == best.id || s.linkId != best.linkId) {
+          continue;
+        }
+        final sh = _nearAxisHorizontal(s);
+        if (sh == !horizontal) {
+          final pSpanLo = math.min(
+            horizontal ? s.start.dy : s.start.dx,
+            horizontal ? s.end.dy : s.end.dx,
+          );
+          final pSpanHi = math.max(
+            horizontal ? s.start.dy : s.start.dx,
+            horizontal ? s.end.dy : s.end.dx,
+          );
+          if (eCross < pSpanLo - wallSnap || eCross > pSpanHi + wallSnap) {
+            continue;
+          }
+          perpCoords.add(_crossOf(s, !horizontal));
+        } else if (sh == horizontal) {
+          parLoEnds.add(math.min(ax(s.start), ax(s.end)));
+          parHiEnds.add(math.max(ax(s.start), ax(s.end)));
+        }
+      }
+
+      double snapExtendedEnd(double val, List<double> parallelEnds) {
+        double? bestTarget;
+        var bestDist = wallSnap;
+        for (final p in perpCoords) {
+          final d = (val - p).abs();
+          if (d <= bestDist) {
+            bestDist = d;
+            bestTarget = p;
+          }
+        }
+        for (final pe in parallelEnds) {
+          final d = (val - pe).abs();
+          if (d < bestDist) {
+            bestDist = d;
+            bestTarget = pe;
+          }
+        }
+        if (bestTarget != null) return bestTarget;
+        if (perpCoords.length >= 2) {
+          perpCoords.sort();
+          final mid = (perpCoords.first + perpCoords.last) * 0.5;
+          if ((val - mid).abs() <= midSnap) return mid;
+        }
+        return val;
+      }
+
+      if (newLo < eLo) newLo = snapExtendedEnd(newLo, parLoEnds);
+      if (newHi > eHi) newHi = snapExtendedEnd(newHi, parHiEnds);
     }
 
     _setCross(best, horizontal, eCross);
@@ -4091,6 +4200,56 @@ class EditableShapesController {
     return removed;
   }
 
+  /// Coverage ratio required to select a whole table via lasso or box select.
+  static const kTableLassoCoverageThreshold = 0.80;
+
+  static List<Offset> _tableMemberSamplePoints(EditableShape member) {
+    if (member is EditableLine) {
+      return [
+        for (var i = 0; i <= 4; i++)
+          Offset.lerp(member.start, member.end, i / 4.0)!,
+      ];
+    }
+    if (member is EditableRect) {
+      final h = member.handles;
+      return [
+        ...h,
+        for (var i = 0; i < h.length; i++)
+          Offset.lerp(h[i], h[(i + 1) % h.length], 0.5)!,
+      ];
+    }
+    final pts = member.samplePerimeterPoints();
+    return pts.isNotEmpty ? pts : member.handles;
+  }
+
+  /// Returns true when at least 80% of [members]' sampled geometry points
+  /// (or at least 80% of its individual members) lie inside [containsPoint].
+  static bool isTableGroupCovered(
+    List<EditableShape> members,
+    bool Function(Offset pt) containsPoint,
+  ) {
+    if (members.isEmpty) return false;
+    var totalPts = 0;
+    var insidePts = 0;
+    var membersInside = 0;
+    for (final m in members) {
+      final pts = _tableMemberSamplePoints(m);
+      if (pts.isEmpty) continue;
+      var mInside = 0;
+      for (final p in pts) {
+        if (containsPoint(p)) mInside++;
+      }
+      totalPts += pts.length;
+      insidePts += mInside;
+      if (mInside / pts.length >= kTableLassoCoverageThreshold) {
+        membersInside++;
+      }
+    }
+    if (totalPts == 0) return false;
+    return (insidePts / totalPts) >= kTableLassoCoverageThreshold ||
+        (membersInside / members.length) >= kTableLassoCoverageThreshold;
+  }
+
   List<EditableShape> findShapesInLasso(
     Path lassoPath, {
     List<Offset> lassoPolygon = const [],
@@ -4098,21 +4257,13 @@ class EditableShapesController {
   }) {
     final lassoBounds = lassoPath.getBounds();
     final matched = <EditableShape>[];
+    final tableGroups = <String, List<EditableShape>>{};
     for (final s in shapes) {
-      if (!lassoBounds.overlaps(s.bounds.inflate(hitTolerance))) continue;
-      // Table pieces are strict: lassoing text inside a cell (even
-      // grazing a divider) must not grab the table. A table piece
-      // only enters when the lasso really encloses it whole: all
-      // 4 corners of a table rect, both endpoints of a table line.
-      // Enclosing the whole table from outside still selects it.
       if (_isTableLink(s.linkId)) {
-        final anchors = switch (s) {
-          EditableLine line => [line.start, line.end],
-          _ => s.handles,
-        };
-        if (anchors.every(lassoPath.contains)) matched.add(s);
+        (tableGroups[s.linkId!] ??= <EditableShape>[]).add(s);
         continue;
       }
+      if (!lassoBounds.overlaps(s.bounds.inflate(hitTolerance))) continue;
       final pts = s.samplePerimeterPoints();
       bool hit = false;
       for (final p in pts) {
@@ -4131,6 +4282,19 @@ class EditableShapesController {
       }
       if (hit) {
         matched.add(s);
+      }
+    }
+    for (final members in tableGroups.values) {
+      var groupTouchesBounds = false;
+      for (final m in members) {
+        if (lassoBounds.overlaps(m.bounds.inflate(hitTolerance))) {
+          groupTouchesBounds = true;
+          break;
+        }
+      }
+      if (!groupTouchesBounds) continue;
+      if (isTableGroupCovered(members, lassoPath.contains)) {
+        matched.addAll(members);
       }
     }
     return matched;
@@ -4687,9 +4851,11 @@ class EditableShapesController {
       }
       // Lines-only table handle: the endpoint only lengthens /
       // shortens its line along its own axis, never tilts it and
-      // never flips it past the other endpoint. The other lines
-      // of the block do not move.
+      // never flips it past the other endpoint. Snap cleanly onto
+      // perpendicular rails, matching parallel endpoints, or table
+      // midpoint so table lines never end up floating short.
       var axisConstrained = false;
+      var snappedTableEndpoint = false;
       if (shape is EditableLine &&
           shape.id != _isolatedTableLineId &&
           dividerRect == null &&
@@ -4701,8 +4867,81 @@ class EditableShapesController {
         final other = activeHandleIndex == 0 ? shape.end : shape.start;
         final minLength =
             math.min(8.0, (dragged - other).distance);
+        final safeZoom = zoom.isFinite && zoom > 0 ? zoom : 1.0;
+        final snapTol = math.max(26.0 / safeZoom, 14.0);
+        final midTol = math.max(16.0 / safeZoom, 10.0);
+        final lineCross = horizontal ? other.dy : other.dx;
+
+        final perpCoords = <double>[];
+        final parallelEnds = <double>[];
+        for (final s in shapes) {
+          if (s is! EditableLine ||
+              s.id == shape.id ||
+              s.linkId != shape.linkId) {
+            continue;
+          }
+          final sh = _nearAxisHorizontal(s);
+          if (sh == !horizontal) {
+            final spanLo = math.min(
+              horizontal ? s.start.dy : s.start.dx,
+              horizontal ? s.end.dy : s.end.dx,
+            );
+            final spanHi = math.max(
+              horizontal ? s.start.dy : s.start.dx,
+              horizontal ? s.end.dy : s.end.dx,
+            );
+            if (lineCross >= spanLo - snapTol * 1.5 &&
+                lineCross <= spanHi + snapTol * 1.5) {
+              perpCoords.add(_crossOf(s, !horizontal));
+            }
+          } else if (sh == horizontal) {
+            parallelEnds.add(
+              horizontal
+                  ? math.min(s.start.dx, s.end.dx)
+                  : math.min(s.start.dy, s.end.dy),
+            );
+            parallelEnds.add(
+              horizontal
+                  ? math.max(s.start.dx, s.end.dx)
+                  : math.max(s.start.dy, s.end.dy),
+            );
+          }
+        }
+
+        double snapAxisCoord(double raw) {
+          double? best;
+          var bestDist = snapTol;
+          for (final p in perpCoords) {
+            final d = (raw - p).abs();
+            if (d <= bestDist) {
+              bestDist = d;
+              best = p;
+            }
+          }
+          for (final pe in parallelEnds) {
+            final d = (raw - pe).abs();
+            if (d < bestDist) {
+              bestDist = d;
+              best = pe;
+            }
+          }
+          if (best != null) {
+            snappedTableEndpoint = true;
+            return best;
+          }
+          if (perpCoords.length >= 2) {
+            perpCoords.sort();
+            final mid = (perpCoords.first + perpCoords.last) * 0.5;
+            if ((raw - mid).abs() <= midTol) {
+              snappedTableEndpoint = true;
+              return mid;
+            }
+          }
+          return raw;
+        }
+
         if (horizontal) {
-          var x = target.dx;
+          var x = snapAxisCoord(target.dx);
           if (dragged.dx > other.dx) {
             x = math.max(x, other.dx + minLength);
           } else if (dragged.dx < other.dx) {
@@ -4710,7 +4949,7 @@ class EditableShapesController {
           }
           target = Offset(x, other.dy);
         } else {
-          var y = target.dy;
+          var y = snapAxisCoord(target.dy);
           if (dragged.dy > other.dy) {
             y = math.max(y, other.dy + minLength);
           } else if (dragged.dy < other.dy) {
@@ -4720,10 +4959,11 @@ class EditableShapesController {
         }
         axisConstrained = true;
       }
-      lastSnap = (wall == null && !axisConstrained) ||
-              target == snap.point
-          ? snap
-          : SnapResult(target, SnapKind.none);
+      lastSnap = snappedTableEndpoint
+          ? SnapResult(target, SnapKind.edge)
+          : ((wall == null && !axisConstrained) || target == snap.point
+                ? snap
+                : SnapResult(target, SnapKind.none));
       final partner = partnerOf(shape);
       final jointBefore = jointOf(shape);
       final shaftBefore = shape is EditableLine
@@ -5378,18 +5618,36 @@ class EditableShapesController {
         if (!s.bounds.inflate(pad).overlaps(visibleBounds)) continue;
       }
       final origColor = s.color;
-      if (invert) {
-        s.color = origColor.withInversion(true);
-      }
+      final origWidth = s.strokeWidth;
+      // Guard corrupt legacy shapes (e.g. 0x00000000 alpha or non-finite width)
+      // and reset Paint + Canvas saveCount per shape so no state ever leaks.
+      final safeBaseColor =
+          origColor.toARGB32() == 0 ? const Color(0xFF000000) : origColor;
+      final safeWidth =
+          origWidth.isFinite && origWidth > 0 ? origWidth : 2.0;
+      s.color = invert ? safeBaseColor.withInversion(true) : safeBaseColor;
+      s.strokeWidth = safeWidth;
+      paint
+        ..color = s.color
+        ..strokeWidth = safeWidth
+        ..style = PaintingStyle.stroke
+        ..colorFilter = null
+        ..maskFilter = null
+        ..shader = null
+        ..blendMode = BlendMode.srcOver
+        ..isAntiAlias = true;
+      final saveCount = canvas.getSaveCount();
       try {
         s.paint(canvas, paint);
       } catch (_) {
         // One malformed/huge shape must never blank or trap the layer.
         continue;
       } finally {
-        if (invert) {
-          s.color = origColor;
+        while (canvas.getSaveCount() > saveCount) {
+          canvas.restore();
         }
+        s.color = origColor;
+        s.strokeWidth = origWidth;
       }
     }
 

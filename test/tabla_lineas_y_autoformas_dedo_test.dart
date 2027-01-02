@@ -1394,5 +1394,127 @@ void main() {
       expect(restored.end, const Offset(240, 200));
       c.dispose();
     });
+
+    test('#5 paintOverlay resetea Paint/canvas y protege formas tras una tabla legacy corrupta', () {
+      final c = EditableShapesController();
+      // Legacy table rect with corrupt 0x00000000 alpha + NaN rotation
+      final badRect = EditableRect(
+        id: 'legacy_bad',
+        rect: const Rect.fromLTRB(10, 10, 200, 200),
+        rotation: double.nan,
+        color: const Color(0x00000000),
+        strokeWidth: 0,
+      )..linkId = 'table_legacy';
+      final goodLine = _tablaLine(
+        'good_line',
+        const Offset(50, 50),
+        const Offset(180, 50),
+      )..color = const Color(0xFF000000);
+      c.addShape(badRect);
+      c.addShape(goodLine);
+
+      final recorder = PictureRecorder();
+      final canvas = Canvas(recorder);
+      final beforeCount = canvas.getSaveCount();
+      c.paintOverlay(canvas, 1.0, invert: true);
+      expect(canvas.getSaveCount(), beforeCount);
+      // Original colors restored cleanly after invert pass
+      expect(goodLine.color, const Color(0xFF000000));
+      recorder.endRecording().dispose();
+      c.dispose();
+    });
+
+    test('#6 extremos de tabla se pegan rasantes y simétricos en paredes perpendiculares '
+        '(al crear con zoom alto y al arrastrar handle)', () {
+      final c = EditableShapesController();
+      final v1 = _tablaLine('v1', const Offset(100, 100), const Offset(100, 400));
+      final v2 = _tablaLine('v2', const Offset(500, 100), const Offset(500, 400));
+      c.addShape(v1);
+      c.addShape(v2);
+      final h1 = _tablaLine('h1', const Offset(100, 150), const Offset(500, 150));
+      expect(c.snapNewShapeToNeighbors(h1, snapRadius: 14.0), isTrue);
+      c.addShape(h1);
+
+      // Con zoom alto (snapRadius = 14), una nueva fila que queda 35px corta
+      // de la pared derecha (465 vs 500) debe pegarse exacta en x = 500.
+      final h2 = _tablaLine('h2', const Offset(100, 280), const Offset(465, 280));
+      expect(c.snapNewShapeToNeighbors(h2, snapRadius: 14.0), isTrue);
+      c.addShape(h2);
+      expect(h2.start, const Offset(100, 280));
+      expect(h2.end, const Offset(500, 280));
+
+      // Arrastrar handle de extremo de h2 cerca de v2 (x = 482) se imanta rasante a x = 500.
+      expect(
+        c.onPointerDown(const Offset(500, 280), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      c.onPointerMove(const Offset(482, 280), 1.0);
+      c.onPointerUp();
+      expect(h2.end, const Offset(500, 280));
+      c.dispose();
+    });
+
+    test('#8 continuación simétrica imanta al muro opuesto, paralela vecina y punto medio', () {
+      final c = EditableShapesController();
+      final v1 = _tablaLine('v1', const Offset(100, 100), const Offset(100, 400))
+        ..linkId = 'table_1';
+      final v2 = _tablaLine('v2', const Offset(500, 100), const Offset(500, 400))
+        ..linkId = 'table_1';
+      final hTop = _tablaLine('hTop', const Offset(100, 150), const Offset(500, 150))
+        ..linkId = 'table_1';
+      final hHalf = _tablaLine('hHalf', const Offset(100, 250), const Offset(210, 250))
+        ..linkId = 'table_1';
+      c.addShape(v1);
+      c.addShape(v2);
+      c.addShape(hTop);
+      c.addShape(hHalf);
+
+      // 1) Continuar cerca del punto medio (x = 300 ± 10 -> x = 292) imanta exacto a 300.
+      final toMid = _tablaLine('c1', const Offset(205, 252), const Offset(292, 249));
+      final m1 = c.tryMergeContinuationLine(toMid, snapRadius: 28.0);
+      expect(m1, isNotNull);
+      expect(hHalf.end, const Offset(300, 250));
+
+      // 2) Continuar cerca de la pared opuesta (458 vs 500, dentro de 52px) imanta exacto a 500.
+      final toWall = _tablaLine('c2', const Offset(295, 251), const Offset(458, 250));
+      final m2 = c.tryMergeContinuationLine(toWall, snapRadius: 28.0);
+      expect(m2, isNotNull);
+      expect(hHalf.end, const Offset(500, 250));
+      c.dispose();
+    });
+
+    test('#9 lazo selecciona la tabla completa con >= 80% de cobertura y NO con recortes < 80%', () {
+      final c = EditableShapesController();
+      final v1 = _tablaLine('v1', const Offset(100, 100), const Offset(100, 300))
+        ..linkId = 'table_g';
+      final v2 = _tablaLine('v2', const Offset(300, 100), const Offset(300, 300))
+        ..linkId = 'table_g';
+      final h1 = _tablaLine('h1', const Offset(100, 100), const Offset(300, 100))
+        ..linkId = 'table_g';
+      final h2 = _tablaLine('h2', const Offset(100, 300), const Offset(300, 300))
+        ..linkId = 'table_g';
+      final mid = _tablaLine('mid', const Offset(100, 200), const Offset(300, 200))
+        ..linkId = 'table_g';
+      for (final s in [v1, v2, h1, h2, mid]) {
+        c.addShape(s);
+      }
+
+      // Lazo cubriendo ~85% de la tabla (deja fuera solo el borde inferior-derecho).
+      final lasso85 = Path()
+        ..addRect(const Rect.fromLTRB(90, 90, 310, 275));
+      final selected = c.findShapesInLasso(lasso85);
+      expect(selected, hasLength(5));
+
+      // Recorte de esquina (< 80%): NO debe agarrar la tabla.
+      final cornerClip = Path()
+        ..addRect(const Rect.fromLTRB(80, 80, 190, 190));
+      expect(c.findShapesInLasso(cornerClip), isEmpty);
+
+      // Lazo dentro de una celda sin cubrir >= 80%: NO debe agarrar la tabla.
+      final insideCell = Path()
+        ..addRect(const Rect.fromLTRB(120, 120, 280, 180));
+      expect(c.findShapesInLasso(insideCell), isEmpty);
+      c.dispose();
+    });
   });
 }

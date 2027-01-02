@@ -472,22 +472,21 @@ class Select extends Tool {
         }
       }
       if (shapesController != null) {
+        final tableGroups = <String, List<EditableShape>>{};
         for (final shape in shapesController.shapes) {
-          // Same strict table rule as the free lasso: a table piece
-          // only enters when really enclosed whole (4 corners of a
-          // table rect, both endpoints of a table line), so boxing
-          // text inside a cell never grabs the table.
           final linkId = shape.linkId;
           if (linkId != null && linkId.startsWith('table_')) {
-            final anchors = switch (shape) {
-              EditableLine line => [line.start, line.end],
-              _ => shape.handles,
-            };
-            if (anchors.isNotEmpty && anchors.every(rect.contains)) {
-              selectResult.shapes.add(shape);
-            }
+            (tableGroups[linkId] ??= <EditableShape>[]).add(shape);
           } else if (boundsTouchOrOverlap(shape.bounds, rect)) {
             selectResult.shapes.add(shape);
+          }
+        }
+        for (final members in tableGroups.values) {
+          if (EditableShapesController.isTableGroupCovered(
+            members,
+            rect.contains,
+          )) {
+            selectResult.shapes.addAll(members);
           }
         }
       }
