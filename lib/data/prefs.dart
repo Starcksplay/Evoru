@@ -390,7 +390,7 @@ class Stows {
 
   final maxImageSize = PlainStow<double>(
     'maxImageSize',
-    800,
+    2000,
     volatile: !_isOnMainIsolate,
   );
 

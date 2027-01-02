@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:saber/components/canvas/shape_recognizer.dart';
+import 'package:saber/data/extensions/color_extensions.dart';
 
 /// Lightweight repaint signal for the editable-shapes layer only.
 ///
@@ -5238,6 +5239,7 @@ class EditableShapesController {
     double zoom, {
     bool onlySelectedAndPartner = false,
     Rect? visibleBounds,
+    bool invert = false,
   }) {
     if (shapes.isEmpty && selectedShape == null && lastSnap == null) return;
     final safeZoom = zoom.isFinite && zoom > 0 ? zoom : 1.0;
@@ -5252,11 +5254,19 @@ class EditableShapesController {
         final pad = s.strokeWidth + 8.0;
         if (!s.bounds.inflate(pad).overlaps(visibleBounds)) continue;
       }
+      final origColor = s.color;
+      if (invert) {
+        s.color = origColor.withInversion(true);
+      }
       try {
         s.paint(canvas, paint);
       } catch (_) {
         // One malformed/huge shape must never blank or trap the layer.
         continue;
+      } finally {
+        if (invert) {
+          s.color = origColor;
+        }
       }
     }
 

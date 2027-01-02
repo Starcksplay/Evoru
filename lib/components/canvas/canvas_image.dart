@@ -20,6 +20,7 @@ class CanvasImage extends StatefulHookWidget {
     this.isBackground = false,
     this.readOnly = false,
     this.selected = false,
+    this.manageLifecycle = true,
   }) : super(key: Key('CanvasImage$filePath/${image.id}'));
 
   /// The path to the note that this image is in.
@@ -32,8 +33,53 @@ class CanvasImage extends StatefulHookWidget {
   final bool readOnly;
   final bool selected;
 
+  /// Whether this widget owns calling [EditorImage.loadIn]/[EditorImage.loadOut].
+  /// Preview cards pass `false` so closing a preview never evicts the live
+  /// page's background image from [ImageCache].
+  final bool manageLifecycle;
+
   /// When notified, all [CanvasImages] will have their [active] property set to false.
   static var activeListener = ChangeNotifier();
+
+  /// Tracks the currently active (selected for move/resize) image, if any.
+  static EditorImage? activeImage;
+
+  /// Requests that the [CanvasImage] displaying the given [EditorImage] become active.
+  static final activateImageNotifier = ValueNotifier<EditorImage?>(null);
+
+  static void activateImage(EditorImage image) {
+    activeImage = image;
+    if (identical(activateImageNotifier.value, image)) {
+      activateImageNotifier.value = null;
+    }
+    activateImageNotifier.value = image;
+  }
+
+  /// Returns whether [localPos] (in page coordinates) falls inside [image]'s
+  /// interactive bounds (including rotation and [minInteractiveSize]), or
+  /// within an active resize handle when [includeHandles] is true.
+  static bool hitTestImage(
+    EditorImage image,
+    Offset localPos, {
+    bool includeHandles = false,
+  }) {
+    final w = max(image.dstRect.width, minInteractiveSize);
+    final h = max(image.dstRect.height, minInteractiveSize);
+    final rect = Rect.fromLTWH(image.dstRect.left, image.dstRect.top, w, h);
+    var p = localPos;
+    if (image.rotation != 0) {
+      final c = rect.center;
+      final cosA = cos(-image.rotation);
+      final sinA = sin(-image.rotation);
+      final d = localPos - c;
+      p = Offset(c.dx + d.dx * cosA - d.dy * sinA, c.dy + d.dx * sinA + d.dy * cosA);
+    }
+    if (rect.contains(p)) return true;
+    if (includeHandles) {
+      return rect.inflate(24).contains(p);
+    }
+    return false;
+  }
 
   /// The minimum size of the interactive area for the image.
   static double minInteractiveSize = 50;
@@ -56,6 +102,9 @@ class _CanvasImageState extends State<CanvasImage> {
     if (value) {
       CanvasImage.activeListener
           .notifyListenersPlease(); // de-activate all other images
+      CanvasImage.activeImage = widget.image;
+    } else if (identical(CanvasImage.activeImage, widget.image)) {
+      CanvasImage.activeImage = null;
     }
 
     _active = value;
@@ -77,24 +126,52 @@ class _CanvasImageState extends State<CanvasImage> {
   @override
   void initState() {
     super.initState();
-    widget.image.loadIn();
+    if (widget.manageLifecycle) {
+      widget.image.loadIn();
+    }
 
     if (widget.image.newImage) {
       // if the image is new, make it [active]
       _active = true;
       widget.image.newImage = false;
       CanvasImage.activeListener.notifyListenersPlease();
+      CanvasImage.activeImage = widget.image;
+    } else if (!widget.readOnly &&
+        identical(CanvasImage.activateImageNotifier.value, widget.image)) {
+      _active = true;
+      CanvasImage.activeImage = widget.image;
     }
 
     CanvasImage.activeListener.addListener(disableActive);
+    CanvasImage.activateImageNotifier.addListener(_onActivateImageRequested);
   }
 
   @override
   void didUpdateWidget(CanvasImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.image != widget.image) {
-      oldWidget.image.loadOut();
-      widget.image.loadIn();
+      if (oldWidget.manageLifecycle) {
+        oldWidget.image.loadOut();
+      }
+      if (widget.manageLifecycle) {
+        widget.image.loadIn();
+      }
+    }
+    if (!widget.readOnly &&
+        identical(CanvasImage.activateImageNotifier.value, widget.image) &&
+        !_active) {
+      _active = true;
+      CanvasImage.activeImage = widget.image;
+    }
+  }
+
+  void _onActivateImageRequested() {
+    final requested = CanvasImage.activateImageNotifier.value;
+    if (requested == null || widget.readOnly) return;
+    if (identical(requested, widget.image)) {
+      active = true;
+    } else if (_active) {
+      active = false;
     }
   }
 
@@ -107,7 +184,12 @@ class _CanvasImageState extends State<CanvasImage> {
     final colorScheme = ColorScheme.of(context);
 
     useListenable(widget.image);
-    if (widget.readOnly) _active = false;
+    if (widget.readOnly) {
+      if (_active && identical(CanvasImage.activeImage, widget.image)) {
+        CanvasImage.activeImage = null;
+      }
+      _active = false;
+    }
 
     final currentBrightness =
         widget.image.invertible && stows.editorAutoInvert.value
@@ -119,6 +201,7 @@ class _CanvasImageState extends State<CanvasImage> {
       ignoring: widget.readOnly,
       child: Stack(
         fit: StackFit.expand,
+        clipBehavior: Clip.none,
         children: [
           MouseRegion(
             cursor: active ? SystemMouseCursors.grab : MouseCursor.defer,
@@ -286,8 +369,14 @@ class _CanvasImageState extends State<CanvasImage> {
 
   @override
   void dispose() {
-    widget.image.loadOut();
+    if (identical(CanvasImage.activeImage, widget.image)) {
+      CanvasImage.activeImage = null;
+    }
+    if (widget.manageLifecycle) {
+      widget.image.loadOut();
+    }
     CanvasImage.activeListener.removeListener(disableActive);
+    CanvasImage.activateImageNotifier.removeListener(_onActivateImageRequested);
     super.dispose();
   }
 
@@ -333,144 +422,145 @@ class _CanvasImageResizeHandle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
-    return Positioned(
-      left: (position.dx.sign + 1) / 2 * image.dstRect.width - 20,
-      top: (position.dy.sign + 1) / 2 * image.dstRect.height - 20,
-      child: DeferPointer(
-        paintOnTop: true,
-        child: MouseRegion(
-          cursor: () {
-            if (!active) return MouseCursor.defer;
+    final handleBody = IgnorePointer(
+      ignoring: !active,
+      child: MouseRegion(
+        cursor: () {
+          if (!active) return MouseCursor.defer;
 
-            if (position.dx == 0 && position.dy < 0)
-              return SystemMouseCursors.resizeUp;
-            if (position.dx == 0 && position.dy > 0)
-              return SystemMouseCursors.resizeDown;
-            if (position.dx < 0 && position.dy == 0)
-              return SystemMouseCursors.resizeLeft;
-            if (position.dx > 0 && position.dy == 0)
-              return SystemMouseCursors.resizeRight;
+          if (position.dx == 0 && position.dy < 0)
+            return SystemMouseCursors.resizeUp;
+          if (position.dx == 0 && position.dy > 0)
+            return SystemMouseCursors.resizeDown;
+          if (position.dx < 0 && position.dy == 0)
+            return SystemMouseCursors.resizeLeft;
+          if (position.dx > 0 && position.dy == 0)
+            return SystemMouseCursors.resizeRight;
 
-            if (position.dx < 0 && position.dy < 0)
-              return SystemMouseCursors.resizeUpLeft;
-            if (position.dx < 0 && position.dy > 0)
-              return SystemMouseCursors.resizeDownLeft;
-            if (position.dx > 0 && position.dy < 0)
-              return SystemMouseCursors.resizeUpRight;
-            if (position.dx > 0 && position.dy > 0)
-              return SystemMouseCursors.resizeDownRight;
+          if (position.dx < 0 && position.dy < 0)
+            return SystemMouseCursors.resizeUpLeft;
+          if (position.dx < 0 && position.dy > 0)
+            return SystemMouseCursors.resizeDownLeft;
+          if (position.dx > 0 && position.dy < 0)
+            return SystemMouseCursors.resizeUpRight;
+          if (position.dx > 0 && position.dy > 0)
+            return SystemMouseCursors.resizeDownRight;
 
-            return MouseCursor.defer;
-          }(),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onPanStart: active
-                ? (details) {
-                    parent.panStartRect = parent.widget.image.dstRect;
-                    parent.panStartPosition = details.localPosition;
+          return MouseCursor.defer;
+        }(),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onPanStart: active
+              ? (details) {
+                  parent.panStartRect = parent.widget.image.dstRect;
+                  parent.panStartPosition = details.localPosition;
+                }
+              : null,
+          onPanUpdate: active
+              ? (details) {
+                  final Offset delta =
+                      details.localPosition - parent.panStartPosition;
+
+                  double newWidth;
+                  if (position.dx < 0) {
+                    newWidth = parent.panStartRect.width - delta.dx;
+                  } else if (position.dx > 0) {
+                    newWidth = parent.panStartRect.width + delta.dx;
+                  } else {
+                    newWidth = parent.panStartRect.width;
                   }
-                : null,
-            onPanUpdate: active
-                ? (details) {
-                    final Offset delta =
-                        details.localPosition - parent.panStartPosition;
 
-                    double newWidth;
-                    if (position.dx < 0) {
-                      newWidth = parent.panStartRect.width - delta.dx;
-                    } else if (position.dx > 0) {
-                      newWidth = parent.panStartRect.width + delta.dx;
+                  double newHeight;
+                  if (position.dy < 0) {
+                    newHeight = parent.panStartRect.height - delta.dy;
+                  } else if (position.dy > 0) {
+                    newHeight = parent.panStartRect.height + delta.dy;
+                  } else {
+                    newHeight = parent.panStartRect.height;
+                  }
+
+                  if (newWidth <= 0 || newHeight <= 0) return;
+
+                  // preserve aspect ratio if diagonal
+                  if (position.dx != 0 &&
+                      position.dy != 0 &&
+                      parent.panStartRect.height > 0) {
+                    // if diagonal
+                    final aspectRatio =
+                        parent.panStartRect.width / parent.panStartRect.height;
+                    if (newWidth / newHeight > aspectRatio) {
+                      newHeight = newWidth / aspectRatio;
                     } else {
-                      newWidth = parent.panStartRect.width;
+                      newWidth = newHeight * aspectRatio;
                     }
-
-                    double newHeight;
-                    if (position.dy < 0) {
-                      newHeight = parent.panStartRect.height - delta.dy;
-                    } else if (position.dy > 0) {
-                      newHeight = parent.panStartRect.height + delta.dy;
-                    } else {
-                      newHeight = parent.panStartRect.height;
-                    }
-
-                    if (newWidth <= 0 || newHeight <= 0) return;
-
-                    // preserve aspect ratio if diagonal
-                    if (position.dx != 0 &&
-                        position.dy != 0 &&
-                        parent.panStartRect.height > 0) {
-                      // if diagonal
-                      final aspectRatio =
-                          parent.panStartRect.width / parent.panStartRect.height;
-                      if (newWidth / newHeight > aspectRatio) {
-                        newHeight = newWidth / aspectRatio;
-                      } else {
-                        newWidth = newHeight * aspectRatio;
-                      }
-                    }
-
-                    // resize from the correct corner
-                    double left = image.dstRect.left, top = image.dstRect.top;
-                    if (position.dx < 0) {
-                      left = image.dstRect.right - newWidth;
-                    }
-                    if (position.dy < 0) {
-                      top = image.dstRect.bottom - newHeight;
-                    }
-
-                    image.dstRect = .fromLTWH(left, top, newWidth, newHeight);
-                    afterDrag();
                   }
-                : null,
-            onPanEnd: active
-                ? (details) {
-                    if (parent.panStartRect != image.dstRect) {
-                      image.onMoveImage?.call(
-                        image,
-                        .fromLTRB(
-                          image.dstRect.left - parent.panStartRect.left,
-                          image.dstRect.top - parent.panStartRect.top,
-                          image.dstRect.right - parent.panStartRect.right,
-                          image.dstRect.bottom - parent.panStartRect.bottom,
-                        ),
-                      );
-                    }
-                    parent.panStartRect = .zero;
+
+                  // resize from the correct corner
+                  double left = image.dstRect.left, top = image.dstRect.top;
+                  if (position.dx < 0) {
+                    left = image.dstRect.right - newWidth;
                   }
-                : null,
-            onPanCancel: active
-                ? () {
-                    if (parent.panStartRect != .zero &&
-                        parent.panStartRect != image.dstRect) {
-                      image.onMoveImage?.call(
-                        image,
-                        .fromLTRB(
-                          image.dstRect.left - parent.panStartRect.left,
-                          image.dstRect.top - parent.panStartRect.top,
-                          image.dstRect.right - parent.panStartRect.right,
-                          image.dstRect.bottom - parent.panStartRect.bottom,
-                        ),
-                      );
-                    }
-                    parent.panStartRect = .zero;
+                  if (position.dy < 0) {
+                    top = image.dstRect.bottom - newHeight;
                   }
-                : null,
-            child: AnimatedOpacity(
-              opacity: active ? 1 : 0,
-              duration: const Duration(milliseconds: 100),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: colorScheme.onSurface,
-                  shape: .circle,
-                  border: Border.all(color: colorScheme.surface, width: 2),
-                ),
+
+                  image.dstRect = .fromLTWH(left, top, newWidth, newHeight);
+                  afterDrag();
+                }
+              : null,
+          onPanEnd: active
+              ? (details) {
+                  if (parent.panStartRect != image.dstRect) {
+                    image.onMoveImage?.call(
+                      image,
+                      .fromLTRB(
+                        image.dstRect.left - parent.panStartRect.left,
+                        image.dstRect.top - parent.panStartRect.top,
+                        image.dstRect.right - parent.panStartRect.right,
+                        image.dstRect.bottom - parent.panStartRect.bottom,
+                      ),
+                    );
+                  }
+                  parent.panStartRect = .zero;
+                }
+              : null,
+          onPanCancel: active
+              ? () {
+                  if (parent.panStartRect != .zero &&
+                      parent.panStartRect != image.dstRect) {
+                    image.onMoveImage?.call(
+                      image,
+                      .fromLTRB(
+                        image.dstRect.left - parent.panStartRect.left,
+                        image.dstRect.top - parent.panStartRect.top,
+                        image.dstRect.right - parent.panStartRect.right,
+                        image.dstRect.bottom - parent.panStartRect.bottom,
+                      ),
+                    );
+                  }
+                  parent.panStartRect = .zero;
+                }
+              : null,
+          child: AnimatedOpacity(
+            opacity: active ? 1 : 0,
+            duration: const Duration(milliseconds: 100),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: colorScheme.onSurface,
+                shape: .circle,
+                border: Border.all(color: colorScheme.surface, width: 2),
               ),
             ),
           ),
         ),
       ),
+    );
+    return Positioned(
+      left: (position.dx.sign + 1) / 2 * image.dstRect.width - 20,
+      top: (position.dy.sign + 1) / 2 * image.dstRect.height - 20,
+      child: active ? DeferPointer(paintOnTop: false, child: handleBody) : handleBody,
     );
   }
 }

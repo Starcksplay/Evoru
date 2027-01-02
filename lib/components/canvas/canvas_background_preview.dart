@@ -109,6 +109,7 @@ class CanvasBackgroundPreview extends StatelessWidget {
                 setAsBackground: null,
                 isBackground: true,
                 readOnly: true,
+                manageLifecycle: false,
               ),
           ],
         ),

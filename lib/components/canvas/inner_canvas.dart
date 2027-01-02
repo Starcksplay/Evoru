@@ -15,6 +15,22 @@ import 'package:saber/i18n/strings.g.dart';
 import 'package:sbn/canvas_background_pattern.dart';
 import 'package:sbn/quill_styles.dart';
 
+/// Marker indicating an ancestor [DeferredPointerHandler] already wraps the
+/// viewport (e.g. in [CanvasGestureDetector]), so [InnerCanvas] does not shadow
+/// it with a page-sized handler that would clip out-of-page image handle hits.
+class CanvasDeferredPointerScope extends InheritedWidget {
+  const new({super.key, required super.child});
+
+  static bool exists(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<CanvasDeferredPointerScope>() !=
+        null;
+  }
+
+  @override
+  bool updateShouldNotify(CanvasDeferredPointerScope oldWidget) => false;
+}
+
 class InnerCanvas extends StatefulWidget {
   const new({
     super.key,
@@ -119,6 +135,10 @@ class _InnerCanvasState extends State<InnerCanvas> {
     }
 
     final page = widget.coreInfo.pages[widget.pageIndex];
+    // Prevent dismissed/inactive Quill editors from stealing focus or
+    // bouncing the soft keyboard back open when not in text-editing mode.
+    page.quill.focusNode.canRequestFocus =
+        widget.textEditing && !widget.coreInfo.readOnly;
     _syncMergedListenables(
       page,
       page.eraserCursorPos,
@@ -164,6 +184,47 @@ class _InnerCanvasState extends State<InnerCanvas> {
           )
         : null;
 
+    final imageAndTextStack = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        if (page.backgroundImage != null)
+          CanvasImage(
+            filePath: widget.coreInfo.filePath,
+            image: page.backgroundImage!,
+            pageSize: Size(widget.width, widget.height),
+            setAsBackground: null,
+            isBackground: true,
+            readOnly: true,
+          ),
+        for (int i = 0; i < page.images.length; i++)
+          CanvasImage(
+            filePath: widget.coreInfo.filePath,
+            image: page.images[i],
+            pageSize: Size(widget.width, widget.height),
+            setAsBackground: widget.setAsBackground,
+            readOnly: widget.coreInfo.readOnly || !widget.currentToolIsSelect,
+            selected:
+                widget.currentSelection?.images.contains(page.images[i]) ??
+                false,
+          ),
+        // Text layer sits above placed and background images so typed text
+        // never renders behind photos; IgnorePointer lets pointers pass through
+        // to photos when not in text-editing mode.
+        Positioned(
+          top: 0,
+          left: 0,
+          width: widget.width,
+          height: widget.height,
+          child: IgnorePointer(
+            ignoring: widget.coreInfo.readOnly || !widget.textEditing,
+            child: quillEditor,
+          ),
+        ),
+      ],
+    );
+
+    final hasOuterDeferredHandler = CanvasDeferredPointerScope.exists(context);
+
     // Two sibling RepaintBoundary layers: dry ink (background + strokes)
     // below, editable shapes above. Dragging a shape notifies only the
     // shapes controller's repaint listenable, so the dry layer is not
@@ -174,6 +235,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
       width: widget.width,
       height: widget.height,
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
           RepaintBoundary(
             child: CustomPaint(
@@ -220,46 +282,9 @@ class _InnerCanvasState extends State<InnerCanvas> {
               child: SizedBox(
                 width: widget.width,
                 height: widget.height,
-                child: DeferredPointerHandler(
-                  child: Stack(
-                    children: [
-                      if (page.backgroundImage != null)
-                        CanvasImage(
-                          filePath: widget.coreInfo.filePath,
-                          image: page.backgroundImage!,
-                          pageSize: Size(widget.width, widget.height),
-                          setAsBackground: null,
-                          isBackground: true,
-                          readOnly: true,
-                        ),
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        width: widget.width,
-                        height: widget.height,
-                        child: IgnorePointer(
-                          ignoring: widget.coreInfo.readOnly ||
-                              !widget.textEditing,
-                          child: quillEditor,
-                        ),
-                      ),
-                      for (int i = 0; i < page.images.length; i++)
-                        CanvasImage(
-                          filePath: widget.coreInfo.filePath,
-                          image: page.images[i],
-                          pageSize: Size(widget.width, widget.height),
-                          setAsBackground: widget.setAsBackground,
-                          readOnly: widget.coreInfo.readOnly ||
-                              !widget.currentToolIsSelect,
-                          selected:
-                              widget.currentSelection?.images.contains(
-                                page.images[i],
-                              ) ??
-                              false,
-                        ),
-                    ],
-                  ),
-                ),
+                child: hasOuterDeferredHandler
+                    ? imageAndTextStack
+                    : DeferredPointerHandler(child: imageAndTextStack),
               ),
             ),
           ),
@@ -302,6 +327,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
                         repaint: _shapesRepaint,
                         controller: page.editableShapesController,
                         currentScale: widget.currentScale,
+                        invert: invert,
                       ),
                       isComplex: true,
                       willChange: true,

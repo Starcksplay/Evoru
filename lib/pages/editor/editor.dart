@@ -209,6 +209,66 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   var stylusButtonWasPressed = false;
   var _toolbarCollapsed = false;
   var _isLoadingNote = true;
+  double _lastBottomViewInset = 0;
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    if (!mounted) return;
+    final view = View.maybeOf(context);
+    if (view == null) return;
+    final bottomInset = view.viewInsets.bottom;
+    final wasKeyboardOpen = _lastBottomViewInset > 0;
+    _lastBottomViewInset = bottomInset;
+    // When the user dismisses the Android soft keyboard, unfocus Quill cleanly
+    // so flutter_quill's dirty-focus path cannot bounce the keyboard back open.
+    if (wasKeyboardOpen && bottomInset == 0 && currentTool == Tool.textEditing) {
+      final anyFocused = coreInfo.pages.any((p) => p.quill.focusNode.hasFocus);
+      if (anyFocused) {
+        _dismissTextEditing(keepTool: true);
+      }
+    }
+  }
+
+  void _dismissTextEditing({bool keepTool = false}) {
+    for (final page in coreInfo.pages) {
+      page.quill.controller.skipRequestKeyboard = true;
+      page.quill.controller.ignoreFocusOnTextChange = true;
+      page.quill.focusNode.canRequestFocus = keepTool && !coreInfo.readOnly;
+      page.quill.focusNode.unfocus();
+      if (!page.quill.controller.selection.isCollapsed) {
+        page.quill.controller.updateSelection(
+          TextSelection.collapsed(
+            offset: page.quill.controller.selection.extentOffset,
+          ),
+          flutter_quill.ChangeSource.local,
+        );
+      }
+    }
+    if (!keepTool) {
+      quillFocus.value = null;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.hide'));
+  }
+
+  EditorImage? _hitTestPageImage(
+    EditorPage page,
+    Offset localPos, {
+    bool includeHandles = false,
+  }) {
+    for (int i = page.images.length - 1; i >= 0; i--) {
+      final img = page.images[i];
+      if (CanvasImage.hitTestImage(
+        img,
+        localPos,
+        includeHandles: includeHandles,
+      )) {
+        return img;
+      }
+    }
+    return null;
+  }
 
   // Lenovo Tab Pen Plus Bluetooth button controller (keyCodes 600-604)
   LenovoStylusButtonController? _lenovoStylusController;
@@ -1398,8 +1458,20 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       return false;
     }
 
-    CanvasImage.activeListener
-        .notifyListenersPlease(); // un-select active image
+    final initialPageIdx = onWhichPageIsFocalPoint(details.focalPoint);
+    final startsOnActiveImage = () {
+      if (initialPageIdx == null) return false;
+      final p = coreInfo.pages[initialPageIdx];
+      if (p.renderBox == null || p.images.isEmpty) return false;
+      final local = p.renderBox!.globalToLocal(details.focalPoint);
+      final hit = _hitTestPageImage(p, local, includeHandles: true);
+      return hit != null &&
+          (identical(hit, CanvasImage.activeImage) || currentTool is Select);
+    }();
+    if (!startsOnActiveImage) {
+      CanvasImage.activeListener
+          .notifyListenersPlease(); // un-select active image
+    }
 
     _lastSeenPointerCountTimer?.cancel();
     if (lastSeenPointerCount >= 2) {
@@ -3719,6 +3791,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             Select.currentSelect.selectResult.path.contains(localPos)) {
           return true;
         }
+        if ((currentTool is Select || CanvasImage.activeImage != null) &&
+            _hitTestPageImage(page, localPos, includeHandles: true) != null) {
+          return true;
+        }
         final scale = _transformationController.value.approxScale;
         return page.editableShapesController
             .hitTestShapeForFingerLasso(localPos, scale);
@@ -3736,6 +3812,11 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           final page = coreInfo.pages[pIdx];
           if (page.renderBox == null) return;
           final localPos = page.renderBox!.globalToLocal(globalPos);
+          final hitImg = _hitTestPageImage(page, localPos);
+          if (hitImg != null) {
+            CanvasImage.activateImage(hitImg);
+            return;
+          }
           final scale = _transformationController.value.approxScale.clamp(
             0.4,
             2.5,
@@ -3793,12 +3874,30 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         autosaveAfterDelay();
       },
       onQuickTap: (Offset globalPos) {
-        if (coreInfo.readOnly || currentTool is! Select) return;
+        if (coreInfo.readOnly) return;
         final pIdx = onWhichPageIsFocalPoint(globalPos);
         if (pIdx == null) return;
         final page = coreInfo.pages[pIdx];
         if (page.renderBox == null) return;
         final localPos = page.renderBox!.globalToLocal(globalPos);
+        if (currentTool is Pen &&
+            currentTool is! Highlighter &&
+            !stows.editorFingerDrawing.value) {
+          final hitImg = _hitTestPageImage(page, localPos);
+          if (hitImg != null) {
+            setState(() {
+              currentTool = Select.currentSelect;
+            });
+            CanvasImage.activateImage(hitImg);
+            return;
+          }
+        }
+        if (currentTool is! Select) return;
+        final hitImg = _hitTestPageImage(page, localPos);
+        if (hitImg != null) {
+          CanvasImage.activateImage(hitImg);
+          return;
+        }
         final scale = _transformationController.value.approxScale.clamp(
           0.4,
           2.5,
@@ -3866,6 +3965,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             _toolBeforeFingerLasso = null;
             // Changing tool always recovers from any stuck gesture.
             _canvasGestureDetectorKey.currentState?.resetFingerLasso();
+            if (currentTool == Tool.textEditing && tool != Tool.textEditing) {
+              _dismissTextEditing();
+            }
             if (currentTool is RecolorPen && tool is! RecolorPen) {
               (currentTool as RecolorPen).cancelDrag();
             }
@@ -4071,17 +4173,14 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           toggleTextEditing: () => setState(() {
             if (currentTool == Tool.textEditing) {
               currentTool = Pen.currentPen;
-              for (final page in coreInfo.pages) {
-                // unselect text, but maintain cursor position
-                page.quill.controller.moveCursorToPosition(
-                  page.quill.controller.selection.extentOffset,
-                );
-                page.quill.focusNode.unfocus();
-              }
+              _dismissTextEditing();
             } else {
               currentTool = Tool.textEditing;
-              quillFocus.value = coreInfo.pages[currentPageIndex].quill
-                ..focusNode.requestFocus();
+              final page = coreInfo.pages[currentPageIndex];
+              page.quill.controller.skipRequestKeyboard = false;
+              page.quill.controller.ignoreFocusOnTextChange = false;
+              page.quill.focusNode.canRequestFocus = !coreInfo.readOnly;
+              quillFocus.value = page.quill..focusNode.requestFocus();
             }
           }),
           undo: undo,

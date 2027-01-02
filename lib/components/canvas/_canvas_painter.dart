@@ -631,10 +631,12 @@ class EditableShapesPainter extends CustomPainter {
     super.repaint,
     required this.controller,
     required this.currentScale,
+    this.invert = false,
   });
 
   final EditableShapesController controller;
   final double currentScale;
+  final bool invert;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -649,7 +651,12 @@ class EditableShapesPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(pageRect);
     try {
-      controller.paintOverlay(canvas, currentScale, visibleBounds: pageRect);
+      controller.paintOverlay(
+        canvas,
+        currentScale,
+        visibleBounds: pageRect,
+        invert: invert,
+      );
     } finally {
       canvas.restore();
     }
@@ -658,5 +665,6 @@ class EditableShapesPainter extends CustomPainter {
   @override
   bool shouldRepaint(EditableShapesPainter oldDelegate) =>
       controller != oldDelegate.controller ||
-      currentScale != oldDelegate.currentScale;
+      currentScale != oldDelegate.currentScale ||
+      invert != oldDelegate.invert;
 }

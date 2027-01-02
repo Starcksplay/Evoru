@@ -163,10 +163,10 @@ class PngEditorImage extends EditorImage {
       }
 
       if (!stows.maxImageSize.loaded) await stows.maxImageSize.waitUntilRead();
-      final reducedSize = EditorImage.resize(
-        naturalSize,
-        .square(stows.maxImageSize.value),
+      final maxDim = resolveMaxImageDimension(
+        configuredMaxSize: stows.maxImageSize.value,
       );
+      final reducedSize = EditorImage.resize(naturalSize, .square(maxDim));
       if (naturalSize.width != reducedSize.width && !isThumbnail) {
         await null; // wait for next event-loop iteration
 
@@ -215,6 +215,23 @@ class PngEditorImage extends EditorImage {
     return await precacheImage(imageProvider, context);
   }
 
+  /// Resolves the maximum edge dimension used when resizing canvas images.
+  /// Keeps in-note photos sharp (never clamping to home-card thumbnail width
+  /// like 512px when using default/high settings) while bounding RAM usage.
+  static double resolveMaxImageDimension({
+    required double configuredMaxSize,
+    bool isBackground = false,
+  }) {
+    final safeConfigured =
+        configuredMaxSize.isFinite && configuredMaxSize > 0
+        ? configuredMaxSize
+        : 2000.0;
+    if (isBackground) {
+      return max(safeConfigured, 1600.0);
+    }
+    return safeConfigured;
+  }
+
   @override
   Widget buildImageWidget({
     required BuildContext context,
@@ -233,7 +250,12 @@ class PngEditorImage extends EditorImage {
 
     return InvertWidget(
       invert: invert,
-      child: Image(image: imageProvider, fit: boxFit),
+      child: Image(
+        image: imageProvider,
+        fit: boxFit,
+        filterQuality: isThumbnail ? FilterQuality.low : FilterQuality.high,
+        gaplessPlayback: true,
+      ),
     );
   }
 

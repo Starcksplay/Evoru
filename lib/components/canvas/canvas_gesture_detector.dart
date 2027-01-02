@@ -3,12 +3,14 @@ import 'dart:collection';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:defer_pointer/defer_pointer.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:keybinder/keybinder.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/finger_tap_drag_lasso.dart';
 import 'package:saber/components/canvas/hud/canvas_hud.dart';
+import 'package:saber/components/canvas/inner_canvas.dart';
 import 'package:saber/components/canvas/interactive_canvas.dart';
 import 'package:saber/components/canvas/palm_rejection.dart';
 import 'package:saber/data/editor/page.dart';
@@ -889,44 +891,48 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
               builder: (BuildContext context, BoxConstraints containerBounds) {
                 this.containerBounds = containerBounds;
 
-                return InteractiveCanvasViewer.builder(
-                  minScale: zoomLockedValue ?? CanvasGestureDetector.kMinScale,
-                  maxScale: zoomLockedValue ?? CanvasGestureDetector.kMaxScale,
-                  panEnabled: !singleFingerPanLock && !_fingerLassoActive,
-                  panAxis: axisAlignedPanLock ? .aligned : .free,
+                return CanvasDeferredPointerScope(
+                  child: DeferredPointerHandler(
+                    child: InteractiveCanvasViewer.builder(
+                      minScale: zoomLockedValue ?? CanvasGestureDetector.kMinScale,
+                      maxScale: zoomLockedValue ?? CanvasGestureDetector.kMaxScale,
+                      panEnabled: !singleFingerPanLock && !_fingerLassoActive,
+                      panAxis: axisAlignedPanLock ? .aligned : .free,
 
-                  // Smoother scrolling fling gesture than the default
-                  interactionEndFrictionCoefficient: 0.1,
+                      // Smoother scrolling fling gesture than the default
+                      interactionEndFrictionCoefficient: 0.1,
 
-                  // we need a non-zero boundary margin so we can zoom out
-                  // past the size of the page (for minScale < 1)
-                  boundaryMargin: .symmetric(
-                    vertical: 0,
-                    horizontal: screenSize.width * 2,
+                      // we need a non-zero boundary margin so we can zoom out
+                      // past the size of the page (for minScale < 1)
+                      boundaryMargin: .symmetric(
+                        vertical: 0,
+                        horizontal: screenSize.width * 2,
+                      ),
+
+                      transformationController: widget._transformationController,
+
+                      isDrawGesture: widget.isDrawGesture,
+                      onInteractionEnd: widget.onInteractionEnd,
+                      onDrawStart: (ScaleStartDetails details) {
+                        if (_stylusDownPointerId != null) {
+                          _stylusDrawStarted = true;
+                        }
+                        widget.onDrawStart(details);
+                      },
+                      onDrawUpdate: widget.onDrawUpdate,
+                      onDrawEnd: widget.onDrawEnd,
+
+                      builder: (BuildContext context, Quad viewport) {
+                        return _PagesBuilder(
+                          pages: widget.pages,
+                          pageBuilder: widget.pageBuilder,
+                          placeholderPageBuilder: widget.placeholderPageBuilder,
+                          boundingBox: _axisAlignedBoundingBox(viewport),
+                          containerWidth: containerBounds.maxWidth,
+                        );
+                      },
+                    ),
                   ),
-
-                  transformationController: widget._transformationController,
-
-                  isDrawGesture: widget.isDrawGesture,
-                  onInteractionEnd: widget.onInteractionEnd,
-                  onDrawStart: (ScaleStartDetails details) {
-                    if (_stylusDownPointerId != null) {
-                      _stylusDrawStarted = true;
-                    }
-                    widget.onDrawStart(details);
-                  },
-                  onDrawUpdate: widget.onDrawUpdate,
-                  onDrawEnd: widget.onDrawEnd,
-
-                  builder: (BuildContext context, Quad viewport) {
-                    return _PagesBuilder(
-                      pages: widget.pages,
-                      pageBuilder: widget.pageBuilder,
-                      placeholderPageBuilder: widget.placeholderPageBuilder,
-                      boundingBox: _axisAlignedBoundingBox(viewport),
-                      containerWidth: containerBounds.maxWidth,
-                    );
-                  },
                 );
               },
             ),
