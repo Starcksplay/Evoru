@@ -159,7 +159,7 @@ void main() {
       final ctrl = EditableShapesController();
       final lone = EditableLine(
         id: 'lone',
-        start: const Offset(0, 0),
+        start: Offset.zero,
         end: const Offset(100, 0),
         color: _black,
         strokeWidth: 3,
@@ -617,7 +617,7 @@ void main() {
   // Otros grupos (puntos siguientes) se agregan acá.
   group('rotation', () {
     test('stroke rotateAround 90/360 preserves dimensions', () {
-      final s = _rotStroke([const Offset(0, 0), const Offset(100, 0)]);
+      final s = _rotStroke([Offset.zero, const Offset(100, 0)]);
       s.rotateAround(Offset.zero, math.pi / 2);
       expect(s.points.last.x, closeTo(0, 1e-6));
       expect(s.points.last.y, closeTo(100, 1e-6));
@@ -630,7 +630,7 @@ void main() {
       final shapes = <EditableShape>[
         EditableLine(
             id: 'l',
-            start: const Offset(0, 0),
+            start: Offset.zero,
             end: const Offset(100, 0),
             color: _black,
             strokeWidth: 3),
@@ -661,7 +661,7 @@ void main() {
         EditablePolygon(
             id: 'p',
             vertices: [
-              const Offset(0, 0),
+              Offset.zero,
               const Offset(100, 0),
               const Offset(50, 80)
             ],
@@ -669,7 +669,7 @@ void main() {
             strokeWidth: 3),
         EditableParabola(
             id: 'pa',
-            left: const Offset(0, 0),
+            left: Offset.zero,
             apex: const Offset(50, 60),
             right: const Offset(100, 0),
             color: _black,
@@ -677,7 +677,7 @@ void main() {
         EditableDelimiter(
             id: 'd',
             kind: DelimiterKind.brace,
-            start: const Offset(0, 0),
+            start: Offset.zero,
             end: const Offset(0, 100),
             depth: 30,
             color: _black,
@@ -729,7 +729,7 @@ void main() {
             end: const Offset(660, 600),
             color: _black,
             strokeWidth: 3));
-      select.onDragStart(const Offset(0, 0), 0);
+      select.onDragStart(Offset.zero, 0);
       select.onDragUpdate(const Offset(100, 100));
       select.onDragEnd([inside, outside], const [], controller);
       expect(select.selectResult.strokes, [inside]);

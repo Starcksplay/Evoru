@@ -49,7 +49,7 @@ void main() {
   test('stretching handles keeps symmetry and sharp tip', () {
     final arrow = EditableArrow(
       id: 'a2',
-      tail: const Offset(0, 0),
+      tail: Offset.zero,
       tip: const Offset(200, 0),
       color: const Color(0xFF000000),
       strokeWidth: 3,

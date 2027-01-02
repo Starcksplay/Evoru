@@ -20,7 +20,7 @@ void main() {
   group('adaptive handle radius (visual only)', () {
     test('small shape shrinks, floor 4.5 screen px', () {
       final r = adaptiveHandleRadiusScreen(
-        handlePositions: const [Offset(0, 0), Offset(20, 0)],
+        handlePositions: const [Offset.zero, Offset(20, 0)],
         bounds: const Rect.fromLTWH(0, 0, 20, 10),
         zoom: 1,
       );
@@ -30,7 +30,7 @@ void main() {
 
     test('medium shape shrinks proportionally', () {
       final r = adaptiveHandleRadiusScreen(
-        handlePositions: const [Offset(0, 0), Offset(40, 0)],
+        handlePositions: const [Offset.zero, Offset(40, 0)],
         bounds: const Rect.fromLTWH(0, 0, 40, 40),
         zoom: 1,
       );
@@ -41,7 +41,7 @@ void main() {
     test('close handles shrink even on a large-span shape', () {
       final r = adaptiveHandleRadiusScreen(
         handlePositions: const [
-          Offset(0, 0),
+          Offset.zero,
           Offset(15, 0),
           Offset(400, 0),
         ],
@@ -54,7 +54,7 @@ void main() {
     test('large shape / zoomed in keeps full 11 screen px', () {
       expect(
         adaptiveHandleRadiusScreen(
-          handlePositions: const [Offset(0, 0), Offset(400, 0)],
+          handlePositions: const [Offset.zero, Offset(400, 0)],
           bounds: const Rect.fromLTWH(0, 0, 400, 200),
           zoom: 1,
         ),
@@ -64,7 +64,7 @@ void main() {
       // world radius = 11 / zoom.
       expect(
         adaptiveHandleRadius(
-          handlePositions: const [Offset(0, 0), Offset(40, 0)],
+          handlePositions: const [Offset.zero, Offset(40, 0)],
           bounds: const Rect.fromLTWH(0, 0, 40, 40),
           zoom: 4,
         ),
@@ -74,7 +74,7 @@ void main() {
 
     test('world radius respects floor/zoom when zoomed out', () {
       final r = adaptiveHandleRadius(
-        handlePositions: const [Offset(0, 0), Offset(40, 0)],
+        handlePositions: const [Offset.zero, Offset(40, 0)],
         bounds: const Rect.fromLTWH(0, 0, 40, 40),
         zoom: 0.5,
       );
@@ -85,7 +85,7 @@ void main() {
     test('fewer than 2 handles uses span only', () {
       expect(
         adaptiveHandleRadiusScreen(
-          handlePositions: const [Offset(0, 0)],
+          handlePositions: const [Offset.zero],
           bounds: const Rect.fromLTWH(0, 0, 40, 10),
           zoom: 1,
         ),
@@ -96,7 +96,7 @@ void main() {
 
   group('nearest handle hit-testing (grab radius unchanged)', () {
     test('nearestHandleIndex picks closest, not first in tolerance', () {
-      const handles = [Offset(0, 0), Offset(30, 0), Offset(40, 0)];
+      const handles = [Offset.zero, Offset(30, 0), Offset(40, 0)];
       // Within 34 of handles 1 and 2, closer to 2.
       expect(nearestHandleIndex(handles, const Offset(38, 0), 34), 2);
       expect(nearestHandleIndex(handles, const Offset(100, 0), 34), isNull);

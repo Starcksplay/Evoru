@@ -42,7 +42,7 @@ List<Offset> parabolaPts(double w, double d, {double cx = 0, double top = 0}) =>
 
 void main() {
   group('1. flecha solo dentro de 5 segundos y cerca', () {
-    final shaft = seg(const Offset(0, 0), const Offset(220, 0));
+    final shaft = seg(Offset.zero, const Offset(220, 0));
     final head = chevron(
         const Offset(192, -28), const Offset(224, 0), const Offset(192, 28));
     final t0 = DateTime(2026, 12, 31, 2, 0, 0);
@@ -89,7 +89,7 @@ void main() {
     test('flecha: sin espejo se mueve solo una punta del <', () {
       final a = EditableArrow(
           id: 'a',
-          tail: const Offset(0, 0),
+          tail: Offset.zero,
           tip: const Offset(220, 0),
           color: const Color(0xFF000000),
           strokeWidth: 3);
@@ -103,7 +103,7 @@ void main() {
     test('flecha: con espejo se mueven las dos juntas', () {
       final a = EditableArrow(
           id: 'a',
-          tail: const Offset(0, 0),
+          tail: Offset.zero,
           tip: const Offset(220, 0),
           color: const Color(0xFF000000),
           strokeWidth: 3);
@@ -117,7 +117,7 @@ void main() {
         () {
       EditableParabola make() => EditableParabola(
           id: 'p',
-          left: const Offset(0, 0),
+          left: Offset.zero,
           apex: const Offset(100, 80),
           right: const Offset(200, 0),
           color: const Color(0xFF000000),
@@ -176,7 +176,7 @@ void main() {
       final c = EditableShapesController();
       final p1 = EditableParabola(
           id: 'p1',
-          left: const Offset(0, 0),
+          left: Offset.zero,
           apex: const Offset(100, 80),
           right: const Offset(200, 0),
           color: const Color(0xFF000000),
@@ -239,7 +239,7 @@ void main() {
       // Tight vertical zigzag.
       final zig = <Offset>[
         for (int i = 0; i <= 60; i++)
-          Offset(i * 4.0, (i % 2 == 0) ? 0 : 60),
+          Offset(i * 4.0, (i.isEven) ? 0 : 60),
       ];
       expect(ShapeRecognizer.recognizeOnLift(zig, enabled: true),
           isNot(isA<DetectedSine>()));

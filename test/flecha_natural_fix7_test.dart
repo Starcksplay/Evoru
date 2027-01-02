@@ -23,7 +23,7 @@ void main() {
   const arm1 = Offset(150, -70);
   const headTip = Offset(225, 5);
   const arm2 = Offset(180, 45);
-  final shaftPts = seg(const Offset(0, 0), const Offset(220, 0));
+  final shaftPts = seg(Offset.zero, const Offset(220, 0));
   final headPts = chevronPts(arm1, headTip, arm2);
 
   group('flecha natural (molde apagado, default)', () {
@@ -58,7 +58,7 @@ void main() {
       expect((head.arm1 - head.tip).distance,
           isNot(closeTo(220 * 0.22, 1.0)));
       // Shaft end aligned exactly to the head tip, pieces linked.
-      expect(shaft.start, const Offset(0, 0));
+      expect(shaft.start, Offset.zero);
       expect(shaft.end, head.tip);
       expect(shaft.linkId, isNotNull);
       expect(shaft.linkId, head.linkId);
@@ -67,7 +67,7 @@ void main() {
     });
 
     test('< primero y palo dibujado desde la punta: se da vuelta', () {
-      final shaftFromTip = seg(const Offset(222, 2), const Offset(0, 0));
+      final shaftFromTip = seg(const Offset(222, 2), Offset.zero);
       final match = ShapeRecognizer.tryRecognizeMultiStrokeArrow(
           [headPts, shaftFromTip]);
       expect(match, isNotNull);
@@ -81,7 +81,7 @@ void main() {
       expect(head.arm1, arm1);
       expect(head.tip, headTip);
       expect(head.arm2, arm2);
-      expect(shaft.start, const Offset(0, 0)); // tail, flipped
+      expect(shaft.start, Offset.zero); // tail, flipped
       expect(shaft.end, head.tip);
       expect(shaft.linkId, head.linkId);
     });
@@ -127,7 +127,7 @@ void main() {
       final shaft = EditableLine(
         id: 'shaft',
         start: const Offset(214, 8),
-        end: const Offset(0, 0),
+        end: Offset.zero,
         color: const Color(0xFF000000),
         strokeWidth: 3,
       );
@@ -135,7 +135,7 @@ void main() {
       expect(head.arm1, arm1);
       expect(head.tip, headTip);
       expect(head.arm2, arm2);
-      expect(shaft.start, const Offset(0, 0)); // flipped
+      expect(shaft.start, Offset.zero); // flipped
       expect(shaft.end, head.tip);
       expect(shaft.linkId, head.linkId);
     });
@@ -145,7 +145,7 @@ void main() {
       final ctrl = EditableShapesController();
       final shaft = EditableLine(
         id: 'shaft',
-        start: const Offset(0, 0),
+        start: Offset.zero,
         end: const Offset(214, 8),
         color: const Color(0xFF000000),
         strokeWidth: 3,
@@ -208,7 +208,7 @@ void main() {
       ctrl.addShape(head);
       final shaft = EditableLine(
         id: 'shaft',
-        start: const Offset(0, 0),
+        start: Offset.zero,
         end: const Offset(214, 8),
         color: const Color(0xFF000000),
         strokeWidth: 3,
@@ -255,7 +255,7 @@ void main() {
       final shaft = EditableLine(
         id: 'shaft',
         start: const Offset(214, 8), // drawn tip-first
-        end: const Offset(0, 0), // pen ends here
+        end: Offset.zero, // pen ends here
         color: const Color(0xFF000000),
         strokeWidth: 3,
       );
@@ -263,7 +263,7 @@ void main() {
       ctrl.addShape(shaft);
       expect(shaft.end, head.tip);
       final handle = EditableShapesController.liveAdjustHandleIndex(
-          shaft, const Offset(0, 0), 1.0);
+          shaft, Offset.zero, 1.0);
       expect(handle, 0); // tail under the pen, not the joint (handle 1)
       ctrl.beginLiveAdjustAfterSnap(shaft, handleIndex: handle);
       ctrl.onPointerMove(const Offset(-30, 60), 1.0);
@@ -275,7 +275,7 @@ void main() {
     test('solo el handle bajo el lápiz; si ninguno, null', () {
       final line = EditableLine(
         id: 'line',
-        start: const Offset(0, 0),
+        start: Offset.zero,
         end: const Offset(200, 0),
         color: const Color(0xFF000000),
         strokeWidth: 3,
@@ -306,7 +306,7 @@ void main() {
       // Hold-to-Snap line ending near the tip, pen still down there.
       final shaft = EditableLine(
         id: 'shaft',
-        start: const Offset(0, 0),
+        start: Offset.zero,
         end: const Offset(218, 6),
         color: const Color(0xFF000000),
         strokeWidth: 3,

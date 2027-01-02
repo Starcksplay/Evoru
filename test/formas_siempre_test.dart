@@ -57,7 +57,7 @@ void main() {
   group('flecha siempre', () {
     test('palo + V despareja y lejos', () {
       final m = ShapeRecognizer.tryRecognizeMultiStrokeArrow([
-        seg(const Offset(0, 0), const Offset(220, 6)),
+        seg(Offset.zero, const Offset(220, 6)),
         [...seg(const Offset(196, -34), const Offset(238, 4)),
          ...seg(const Offset(238, 4), const Offset(202, 26)).skip(1)],
       ]);
@@ -67,13 +67,13 @@ void main() {
       final m = ShapeRecognizer.tryRecognizeMultiStrokeArrow([
         [...seg(const Offset(196, -34), const Offset(238, 4)),
          ...seg(const Offset(238, 4), const Offset(202, 26)).skip(1)],
-        seg(const Offset(0, 0), const Offset(220, 6)),
+        seg(Offset.zero, const Offset(220, 6)),
       ]);
       expect(m, isNotNull);
     });
     test('palo + dos alas torcidas', () {
       final m = ShapeRecognizer.tryRecognizeMultiStrokeArrow([
-        seg(const Offset(0, 0), const Offset(220, 0)),
+        seg(Offset.zero, const Offset(220, 0)),
         seg(const Offset(228, 2), const Offset(192, -30)),
         seg(const Offset(224, -2), const Offset(200, 22)),
       ]);
@@ -82,7 +82,7 @@ void main() {
     });
     test('un solo trazo palo-alas', () {
       final pts = [
-        ...seg(const Offset(0, 0), const Offset(220, 0)),
+        ...seg(Offset.zero, const Offset(220, 0)),
         ...seg(const Offset(220, 0), const Offset(190, -26)).skip(1),
         ...seg(const Offset(190, -26), const Offset(220, 0)).skip(1),
         ...seg(const Offset(220, 0), const Offset(192, 24)).skip(1),
@@ -95,7 +95,7 @@ void main() {
   group('handles costados', () {
     test('parabola: estirar costado X no mueve vertice ni otro costado', () {
       final p = EditableParabola(
-          id: 'p', left: const Offset(0, 0), apex: const Offset(100, 80),
+          id: 'p', left: Offset.zero, apex: const Offset(100, 80),
           right: const Offset(200, 0), color: const Color(0xFF000000),
           strokeWidth: 3);
       p.moveHandle(0, const Offset(-60, 0));
@@ -107,7 +107,7 @@ void main() {
     });
     test('flecha: estirar punta de ala espeja la otra (opcion espejo ON)', () {
       final a = EditableArrow(
-          id: 'a', tail: const Offset(0, 0), tip: const Offset(220, 0),
+          id: 'a', tail: Offset.zero, tip: const Offset(220, 0),
           color: const Color(0xFF000000), strokeWidth: 3);
       expect(a.handles.length, 4);
       a.moveHandle(2, const Offset(170, -55), mirrorHandles: true);
@@ -122,7 +122,7 @@ void main() {
     test('lapiz puede agarrar handle de costado', () {
       final c = EditableShapesController();
       final p = EditableParabola(
-          id: 'p', left: const Offset(0, 0), apex: const Offset(100, 80),
+          id: 'p', left: Offset.zero, apex: const Offset(100, 80),
           right: const Offset(200, 0), color: const Color(0xFF000000),
           strokeWidth: 3);
       c.addShape(p);

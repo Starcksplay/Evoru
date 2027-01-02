@@ -909,7 +909,7 @@ void main() {
             // Tiny screen stroke (< 1.5px thick AND < 40px bbox on screen) falls back to low-quality/centerline
             if (!adaptiveInk && zoom == 0.10) {
               final tinyWorldStroke = _makeStroke(
-                const [Offset(0, 0), Offset(40, 10), Offset(80, 0)],
+                const [Offset.zero, Offset(40, 10), Offset(80, 0)],
                 size: 4.0, // 4.0 * 0.10 = 0.4px thick, 80 * 0.10 = 8px bbox
               );
               expect(

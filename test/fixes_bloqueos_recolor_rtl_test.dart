@@ -228,7 +228,7 @@ void _bloqueosMain() {
         apex: const Offset(300, 300),
         right: const Offset(550, 400),
         normalizedPoints: const [
-          Offset(0, 0),
+          Offset.zero,
           Offset(0.25, 0.4),
           Offset(0.5, 0),
           Offset(0.75, -0.4),
@@ -622,4 +622,3 @@ void _rtlMain() {
     );
   });
 }
-

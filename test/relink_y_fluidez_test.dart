@@ -243,7 +243,7 @@ void main() {
     final ctrl = EditableShapesController();
     final head = ctrl.addShape(EditableArrow(
       id: 'fluidez-arrow',
-      tail: const Offset(0, 0),
+      tail: Offset.zero,
       tip: const Offset(200, 0),
       color: black,
       strokeWidth: 3,
@@ -401,7 +401,7 @@ void main() {
       final ctrl = EditableShapesController();
       ctrl.addShape(EditableLine(
         id: 'a',
-        start: const Offset(0, 0),
+        start: Offset.zero,
         end: const Offset(0, 60),
         color: black,
         strokeWidth: 3,
