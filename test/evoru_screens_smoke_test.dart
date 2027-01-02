@@ -263,55 +263,54 @@ void main() {
 
         final prevRetention = stows.trashRetentionDays.value;
         stows.trashRetentionDays.value = 14;
-        addTearDown(() async {
+        try {
+          await tester.runAsync(() async {
+            await TrashService.instance.emptyTrash();
+
+            // Create a folder with a note and a standalone note, then trash both
+            final folderDir = Directory(
+              p.join(FileManager.documentsDirectory, 'QAFolder'),
+            );
+            await folderDir.create(recursive: true);
+            final noteInFolder = File(p.join(folderDir.path, 'Inside.sbn2'));
+            await noteInFolder.writeAsBytes(const [1, 2, 3, 4]);
+            final standalone = File(
+              p.join(FileManager.documentsDirectory, 'Standalone.sbn2'),
+            );
+            await standalone.writeAsBytes(const [5, 6, 7, 8]);
+
+            final trashedFolder = await TrashService.instance
+                .moveFolderNotesToTrash('/QAFolder');
+            expect(trashedFolder.length, 1);
+            expect(trashedFolder.first.isFolderEntry, isTrue);
+            expect(trashedFolder.first.folderNotes.length, 1);
+
+            final trashedNote = await TrashService.instance.moveToTrash(
+              '/Standalone.sbn2',
+            );
+            expect(trashedNote, isNotNull);
+            expect(trashedNote!.isFolderEntry, isFalse);
+          });
+
+          await tester.pumpWidget(_wrapScreen(const TrashPage()));
+          await tester.pump(const Duration(milliseconds: 200));
+
+          expect(find.byIcon(Icons.folder_outlined), findsOneWidget);
+          expect(find.byIcon(Icons.description_outlined), findsOneWidget);
+          expect(find.text(EvoruExtraStrings.trashBanner(14)), findsOneWidget);
+
+          // Switch retention to Never (0) and verify banner updates dynamically
+          stows.trashRetentionDays.value = 0;
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(find.text(EvoruExtraStrings.trashBanner(0)), findsOneWidget);
+          expect(
+            find.textContaining(EvoruExtraStrings.trashNeverExpires),
+            findsNWidgets(2),
+          );
+        } finally {
           stows.trashRetentionDays.value = prevRetention;
           await tester.runAsync(() => TrashService.instance.emptyTrash());
-        });
-
-        await tester.runAsync(() async {
-          await TrashService.instance.emptyTrash();
-
-          // Create a folder with a note and a standalone note, then trash both
-          final folderDir = Directory(
-            p.join(FileManager.documentsDirectory, 'QAFolder'),
-          );
-          await folderDir.create(recursive: true);
-          final noteInFolder = File(p.join(folderDir.path, 'Inside.sbn2'));
-          await noteInFolder.writeAsBytes(const [1, 2, 3, 4]);
-          final standalone = File(
-            p.join(FileManager.documentsDirectory, 'Standalone.sbn2'),
-          );
-          await standalone.writeAsBytes(const [5, 6, 7, 8]);
-
-          final trashedFolder = await TrashService.instance
-              .moveFolderNotesToTrash('/QAFolder');
-          expect(trashedFolder.length, 1);
-          expect(trashedFolder.first.isFolderEntry, isTrue);
-          expect(trashedFolder.first.folderNotes.length, 1);
-
-          final trashedNote = await TrashService.instance.moveToTrash(
-            '/Standalone.sbn2',
-          );
-          expect(trashedNote, isNotNull);
-          expect(trashedNote!.isFolderEntry, isFalse);
-        });
-
-        await tester.pumpWidget(_wrapScreen(const TrashPage()));
-        await tester.runAsync(() => TrashService.instance.reload());
-        await tester.pump(const Duration(milliseconds: 200));
-
-        expect(find.byIcon(Icons.folder_outlined), findsOneWidget);
-        expect(find.byIcon(Icons.description_outlined), findsOneWidget);
-        expect(find.text(EvoruExtraStrings.trashBanner(14)), findsOneWidget);
-
-        // Switch retention to Never (0) and verify banner updates dynamically
-        stows.trashRetentionDays.value = 0;
-        await tester.pump(const Duration(milliseconds: 100));
-        expect(find.text(EvoruExtraStrings.trashBanner(0)), findsOneWidget);
-        expect(
-          find.textContaining(EvoruExtraStrings.trashNeverExpires),
-          findsNWidgets(2),
-        );
+        }
       },
     );
 

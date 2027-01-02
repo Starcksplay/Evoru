@@ -194,7 +194,7 @@ class TrashService extends ChangeNotifier {
   }
 
   Future<void>? _loadFuture;
-  var _saveChain = Future<void>.value();
+  Future<void>? _saveChain;
 
   Future<void> ensureLoaded() async {
     if (_loaded) return;
@@ -256,7 +256,7 @@ class TrashService extends ChangeNotifier {
     try {
       final file = _indexFile;
       if (file.existsSync()) {
-        final raw = jsonDecode(await file.readAsString());
+        final raw = jsonDecode(file.readAsStringSync());
         if (raw is List) {
           for (final entry in raw) {
             if (entry is Map) {
@@ -281,7 +281,8 @@ class TrashService extends ChangeNotifier {
 
   Future<void> _saveIndex() {
     final snapshot = jsonEncode(_items.map((e) => e.toJson()).toList());
-    return _saveChain = _saveChain.catchError((_) {}).then((_) async {
+    final prev = _saveChain;
+    Future<void> writeSnapshot() async {
       try {
         await _trashRootDir.create(recursive: true);
         final tmp = File('${_indexFile.path}.tmp');
@@ -289,6 +290,16 @@ class TrashService extends ChangeNotifier {
         await tmp.rename(_indexFile.path);
       } catch (e) {
         _log.warning('Failed to save trash_index.json: $e');
+      }
+    }
+
+    final next = prev == null
+        ? writeSnapshot()
+        : prev.catchError((_) {}).then((_) => writeSnapshot());
+    _saveChain = next;
+    return next.whenComplete(() {
+      if (identical(_saveChain, next)) {
+        _saveChain = null;
       }
     });
   }
