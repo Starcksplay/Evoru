@@ -69,12 +69,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Directory tempRoot;
-  late String prevDocsDir;
 
   setUpAll(() async {
     FlavorConfig.setup();
     tempRoot = await Directory.systemTemp.createTemp('evoru_phase2_');
-    prevDocsDir = FileManager.documentsDirectory;
     FileManager.documentsDirectory = pJoin(tempRoot.path, 'docs');
     await Directory(FileManager.documentsDirectory).create(recursive: true);
 
@@ -101,7 +99,6 @@ void main() {
   });
 
   tearDownAll(() async {
-    FileManager.documentsDirectory = prevDocsDir;
     if (tempRoot.existsSync()) {
       await tempRoot.delete(recursive: true);
     }
