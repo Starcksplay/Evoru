@@ -129,7 +129,7 @@ class EditorCoreInfo {
     required bool onlyFirstPage,
   }) {
     ReadOnlyReason? readOnlyReason;
-    final fileVersion = json['v'] as int? ?? 0;
+    final fileVersion = (json['v'] as num?)?.toInt() ?? 0;
     if (fileVersion > sbnVersion) {
       readOnlyReason ??= .versionTooNew;
       log.warning(
@@ -166,9 +166,10 @@ class EditorCoreInfo {
       case null:
         backgroundColor = null;
       default:
-        throw Exception(
-          'Invalid color value: (${json['b'].runtimeType}) ${json['b']}',
+        log.warning(
+          'Ignoring invalid color value: (${json['b'].runtimeType}) ${json['b']}',
         );
+        backgroundColor = null;
     }
 
     final assetCache = AssetCache();
@@ -176,13 +177,14 @@ class EditorCoreInfo {
     return EditorCoreInfo._(
         filePath: filePath,
         readOnlyReason: readOnlyReason,
-        nextImageId: json['ni'] as int? ?? 0,
+        nextImageId: (json['ni'] as num?)?.toInt() ?? 0,
         backgroundColor: backgroundColor,
         backgroundPattern: CanvasBackgroundPattern.fromName(
           json['p'] as String?,
         ),
-        lineHeight: json['l'] as int? ?? stows.lastLineHeight.value,
-        lineThickness: json['lt'] as int? ?? stows.lastLineThickness.value,
+        lineHeight: (json['l'] as num?)?.toInt() ?? stows.lastLineHeight.value,
+        lineThickness:
+            (json['lt'] as num?)?.toInt() ?? stows.lastLineThickness.value,
         pages: _parsePagesJson(
           json['z'] as List?,
           inlineAssets: inlineAssets,
@@ -192,7 +194,7 @@ class EditorCoreInfo {
           sbnPath: filePath,
           assetCache: assetCache,
         ),
-        initialPageIndex: json['c'] as int?,
+        initialPageIndex: (json['c'] as num?)?.toInt(),
         assetCache: assetCache,
       )
       .._migrateOldStrokesAndImages(
@@ -256,9 +258,10 @@ class EditorCoreInfo {
     } else {
       return pages
           .take(onlyFirstPage ? 1 : pages.length)
+          .whereType<Map>()
           .map(
-            (dynamic page) => EditorPage.fromJson(
-              page as Map<String, dynamic>,
+            (page) => EditorPage.fromJson(
+              Map<String, dynamic>.from(page),
               inlineAssets: inlineAssets,
               readOnly: readOnlyReason != null,
               fileVersion: fileVersion,
@@ -464,11 +467,7 @@ class EditorCoreInfo {
       }
     } catch (e, st) {
       log.severe('Failed to load file: $e', e, st);
-      if (kDebugMode) {
-        rethrow;
-      } else {
-        coreInfo = EditorCoreInfo(filePath: path, readOnlyReason: .corrupted);
-      }
+      coreInfo = EditorCoreInfo(filePath: path, readOnlyReason: .corrupted);
     }
 
     return coreInfo;
@@ -499,7 +498,7 @@ class EditorCoreInfo {
     }
 
     if (json == null) {
-      throw Exception('Failed to parse json');
+      throw const FormatException('Failed to parse json');
     } else if (json is List) {
       // old format
       return EditorCoreInfo.fromOldJson(
@@ -507,12 +506,14 @@ class EditorCoreInfo {
         filePath: path,
         onlyFirstPage: onlyFirstPage,
       );
-    } else {
+    } else if (json is Map) {
       return EditorCoreInfo.fromJson(
-        json as Map<String, dynamic>,
+        Map<String, dynamic>.from(json),
         filePath: path,
         onlyFirstPage: onlyFirstPage,
       );
+    } else {
+      throw FormatException('Unexpected root JSON type: ${json.runtimeType}');
     }
   }
 

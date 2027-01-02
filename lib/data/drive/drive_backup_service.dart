@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -69,6 +71,7 @@ class DriveBackupService extends ChangeNotifier {
     this._authHeadersOverride,
     this._networkCheckOverride,
     this._supportedPlatformOverride,
+    this._retryDelayOverride,
   ]) : _httpClient = httpClient ?? http.Client();
 
   static final instance = DriveBackupService._();
@@ -80,14 +83,19 @@ class DriveBackupService extends ChangeNotifier {
     authHeadersProvider,
     Future<bool> Function({required bool checkWifiSetting})? networkCheck,
     bool supportedPlatformOverride = true,
+    Future<void> Function(Duration)? retryDelayOverride,
   }) => DriveBackupService._(
     httpClient,
     authHeadersProvider,
     networkCheck,
     supportedPlatformOverride,
+    retryDelayOverride,
   );
 
   static final _log = Logger('DriveBackupService');
+  static final _jitterRng = math.Random();
+  static const _maxHttpAttempts = 3;
+  static const _retryBaseDelayMs = 250;
 
   static const driveScope = 'https://www.googleapis.com/auth/drive.file';
   static const rootFolderName = 'Evoru_Backup';
@@ -109,6 +117,47 @@ class DriveBackupService extends ChangeNotifier {
   final Future<bool> Function({required bool checkWifiSetting})?
   _networkCheckOverride;
   final bool? _supportedPlatformOverride;
+  final Future<void> Function(Duration)? _retryDelayOverride;
+
+  static bool _isRetryableStatus(int statusCode) =>
+      statusCode == 429 || (statusCode >= 500 && statusCode <= 599);
+
+  /// Executes [request] with bounded exponential backoff (up to 3 attempts)
+  /// for transient network errors, timeouts, 429, and 5xx responses.
+  /// Never retries 400, 401, 403, or 404.
+  Future<http.Response> _sendWithRetry(
+    Future<http.Response> Function() request, {
+    required Duration timeout,
+  }) async {
+    for (int attempt = 1; attempt <= _maxHttpAttempts; attempt++) {
+      try {
+        final resp = await request().timeout(timeout);
+        if (!_isRetryableStatus(resp.statusCode) ||
+            attempt == _maxHttpAttempts) {
+          return resp;
+        }
+        _log.fine(
+          'Drive transient HTTP ${resp.statusCode} (attempt $attempt/$_maxHttpAttempts), retrying...',
+        );
+      } on TimeoutException {
+        if (attempt == _maxHttpAttempts) rethrow;
+      } on SocketException {
+        if (attempt == _maxHttpAttempts) rethrow;
+      } on http.ClientException {
+        if (attempt == _maxHttpAttempts) rethrow;
+      }
+
+      final expMs = _retryBaseDelayMs * (1 << (attempt - 1));
+      final jitterMs = _jitterRng.nextInt(120);
+      final delay = Duration(milliseconds: expMs + jitterMs);
+      if (_retryDelayOverride != null) {
+        await _retryDelayOverride(delay);
+      } else {
+        await Future<void>.delayed(delay);
+      }
+    }
+    throw StateError('Unreachable retry loop exit');
+  }
   Future<void>? _initFuture;
   var _initialized = false;
   var _isBusy = false;
@@ -490,16 +539,17 @@ class DriveBackupService extends ChangeNotifier {
     }
 
     try {
-      final resp = await _httpClient
-          .patch(
-            Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed'),
-            headers: {
-              ...headers,
-              'Content-Type': 'application/json; charset=UTF-8',
-            },
-            body: jsonEncode({'trashed': true}),
-          )
-          .timeout(_metaTimeout);
+      final resp = await _sendWithRetry(
+        () => _httpClient.patch(
+          Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed'),
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          body: jsonEncode({'trashed': true}),
+        ),
+        timeout: _metaTimeout,
+      );
       _checkAuthStatus(resp);
       if (resp.statusCode == 200 || resp.statusCode == 404) {
         await _removePendingDriveTrash(fileId);
@@ -533,19 +583,20 @@ class DriveBackupService extends ChangeNotifier {
     try {
       final relPath = _normalizeRelPath(restoredPathWithExt);
       final restoredFileName = p.posix.basename(relPath);
-      final resp = await _httpClient
-          .patch(
-            Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed,md5Checksum'),
-            headers: {
-              ...headers,
-              'Content-Type': 'application/json; charset=UTF-8',
-            },
-            body: jsonEncode({
-              'trashed': false,
-              if (restoredFileName.isNotEmpty) 'name': restoredFileName,
-            }),
-          )
-          .timeout(_metaTimeout);
+      final resp = await _sendWithRetry(
+        () => _httpClient.patch(
+          Uri.parse('$_driveFilesUrl/$fileId?fields=id,trashed,md5Checksum'),
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json; charset=UTF-8',
+          },
+          body: jsonEncode({
+            'trashed': false,
+            if (restoredFileName.isNotEmpty) 'name': restoredFileName,
+          }),
+        ),
+        timeout: _metaTimeout,
+      );
       _checkAuthStatus(resp);
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body) as Map<String, dynamic>;
@@ -1085,9 +1136,10 @@ class DriveBackupService extends ChangeNotifier {
         'pageSize': '10',
       },
     );
-    final listResp = await _httpClient
-        .get(listUri, headers: headers)
-        .timeout(_metaTimeout);
+    final listResp = await _sendWithRetry(
+      () => _httpClient.get(listUri, headers: headers),
+      timeout: _metaTimeout,
+    );
     _checkAuthStatus(listResp);
     if (listResp.statusCode == 200) {
       final data = jsonDecode(listResp.body) as Map<String, dynamic>;
@@ -1223,9 +1275,10 @@ class DriveBackupService extends ChangeNotifier {
           'pageToken': ?pageToken,
         },
       );
-      final resp = await _httpClient
-          .get(uri, headers: headers)
-          .timeout(_metaTimeout);
+      final resp = await _sendWithRetry(
+        () => _httpClient.get(uri, headers: headers),
+        timeout: _metaTimeout,
+      );
       _checkAuthStatus(resp);
       if (resp.statusCode != 200) {
         throw Exception('Drive list failed: ${resp.statusCode}');
@@ -1292,13 +1345,14 @@ class DriveBackupService extends ChangeNotifier {
     final uri = Uri.parse(
       '$_driveUploadUrl/$fileId?uploadType=media&fields=id,md5Checksum',
     );
-    final resp = await _httpClient
-        .patch(
-          uri,
-          headers: {...headers, 'Content-Type': 'application/octet-stream'},
-          body: bytes,
-        )
-        .timeout(_transferTimeout);
+    final resp = await _sendWithRetry(
+      () => _httpClient.patch(
+        uri,
+        headers: {...headers, 'Content-Type': 'application/octet-stream'},
+        body: bytes,
+      ),
+      timeout: _transferTimeout,
+    );
     _checkAuthStatus(resp);
     if (resp.statusCode == 404) {
       throw const _NotFoundDriveException();
@@ -1331,19 +1385,21 @@ class DriveBackupService extends ChangeNotifier {
       ..add(bytes)
       ..add(utf8.encode('\r\n--$boundary--\r\n'));
 
+    final payloadBytes = bodyBuilder.takeBytes();
     final uri = Uri.parse(
       '$_driveUploadUrl?uploadType=multipart&fields=id,md5Checksum',
     );
-    final resp = await _httpClient
-        .post(
-          uri,
-          headers: {
-            ...headers,
-            'Content-Type': 'multipart/related; boundary=$boundary',
-          },
-          body: bodyBuilder.takeBytes(),
-        )
-        .timeout(_transferTimeout);
+    final resp = await _sendWithRetry(
+      () => _httpClient.post(
+        uri,
+        headers: {
+          ...headers,
+          'Content-Type': 'multipart/related; boundary=$boundary',
+        },
+        body: payloadBytes,
+      ),
+      timeout: _transferTimeout,
+    );
     _checkAuthStatus(resp);
     if (resp.statusCode != 200 && resp.statusCode != 201) {
       throw Exception('Drive POST multipart failed: ${resp.statusCode}');
@@ -1357,9 +1413,10 @@ class DriveBackupService extends ChangeNotifier {
     Map<String, String> headers,
   ) async {
     final uri = Uri.parse('$_driveFilesUrl/$fileId?alt=media');
-    final resp = await _httpClient
-        .get(uri, headers: headers)
-        .timeout(_transferTimeout);
+    final resp = await _sendWithRetry(
+      () => _httpClient.get(uri, headers: headers),
+      timeout: _transferTimeout,
+    );
     _checkAuthStatus(resp);
     if (resp.statusCode != 200) {
       throw Exception('Drive download failed ($fileId): ${resp.statusCode}');

@@ -117,11 +117,35 @@ class PngEditorImage extends EditorImage {
       if (imageProvider is MemoryImage) {
         bytes = (imageProvider as MemoryImage).bytes;
       } else if (imageProvider is FileImage) {
-        bytes = await (imageProvider as FileImage).file.readAsBytes();
+        final file = (imageProvider as FileImage).file;
+        if (!file.existsSync()) {
+          // Missing sidecar asset on disk: keep note openable without crashing.
+          if (naturalSize.shortestSide == 0) {
+            naturalSize = dstRect.shortestSide > 0
+                ? dstRect.size
+                : const Size(100, 100);
+          }
+          if (srcRect.shortestSide == 0) {
+            srcRect = srcRect.topLeft & naturalSize;
+          }
+          if (dstRect.shortestSide == 0) {
+            dstRect = dstRect.topLeft & naturalSize;
+          }
+          return;
+        }
+        bytes = await file.readAsBytes();
       } else {
         throw Exception(
           'EditorImage.getImage: imageProvider is ${imageProvider.runtimeType}',
         );
+      }
+      if (bytes.isEmpty) {
+        if (naturalSize.shortestSide == 0) {
+          naturalSize = dstRect.shortestSide > 0
+              ? dstRect.size
+              : const Size(100, 100);
+        }
+        return;
       }
 
       ui.ImmutableBuffer? buffer;
