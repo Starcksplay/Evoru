@@ -577,6 +577,7 @@ class EditorCoreInfo {
   }
 
   void dispose() {
+    if (identical(this, placeholder)) return;
     for (final page in pages) {
       page.dispose();
     }

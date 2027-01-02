@@ -248,20 +248,33 @@ class CanvasBackgroundPainter extends CustomPainter {
             isLine: true,
           );
         }
-        // Diagonal lines (+30 deg and -30 deg)
+        // Diagonal lines (+30 deg and -30 deg), clipped to [0, width] x [startY, height]
+        final slope = dy / dx;
         final totalH = size.height - startY;
-        final spanX = size.width + totalH / math.tan(math.pi / 6);
-        for (double y0 = startY - spanX * (dy / dx); y0 < size.height + spanX * (dy / dx); y0 += dy * 2) {
-          yield PatternElement(
-            Offset(0, y0),
-            Offset(size.width, y0 + size.width * (dy / dx)),
-            isLine: true,
-          );
-          yield PatternElement(
-            Offset(0, y0),
-            Offset(size.width, y0 - size.width * (dy / dx)),
-            isLine: true,
-          );
+        if (totalH > 0) {
+          final spanX = size.width + totalH / math.tan(math.pi / 6);
+          for (double y0 = startY - spanX * slope;
+              y0 < size.height + spanX * slope;
+              y0 += dy * 2) {
+            final x1Min = math.max(0.0, (startY - y0) / slope);
+            final x1Max = math.min(size.width, (size.height - y0) / slope);
+            if (x1Min < x1Max) {
+              yield PatternElement(
+                Offset(x1Min, (y0 + slope * x1Min).clamp(startY, size.height)),
+                Offset(x1Max, (y0 + slope * x1Max).clamp(startY, size.height)),
+                isLine: true,
+              );
+            }
+            final x2Min = math.max(0.0, (y0 - size.height) / slope);
+            final x2Max = math.min(size.width, (y0 - startY) / slope);
+            if (x2Min < x2Max) {
+              yield PatternElement(
+                Offset(x2Min, (y0 - slope * x2Min).clamp(startY, size.height)),
+                Offset(x2Max, (y0 - slope * x2Max).clamp(startY, size.height)),
+                isLine: true,
+              );
+            }
+          }
         }
       case .twoColumns:
         final midX = size.width / 2;

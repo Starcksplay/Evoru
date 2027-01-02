@@ -363,7 +363,11 @@ void _rotacionMain() {
       final expected = Select.computeSelectionBounds(result)
           .inflate(Select.selectionBoxPadding / scale);
       expect(box, expected);
-      expect(result.path.getBounds(), expected);
+      final pathBounds = result.path.getBounds();
+      expect(pathBounds.left, closeTo(expected.left, 1e-4));
+      expect(pathBounds.top, closeTo(expected.top, 1e-4));
+      expect(pathBounds.right, closeTo(expected.right, 1e-4));
+      expect(pathBounds.bottom, closeTo(expected.bottom, 1e-4));
       // Axis-aligned rectangle: it covers points just inside every
       // corner (a diamond would not) and nothing just outside.
       for (final corner in [

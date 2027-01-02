@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/navbar/responsive_navbar.dart';
@@ -46,6 +48,7 @@ class _HomePageState extends State<HomePage> {
   static var _hasCheckedAutoOpen = false;
   static var _hasCheckedAutoUpdate = false;
   static var _updateDialogOpen = false;
+  Timer? _autoOpenTimer;
 
   @override
   void initState() {
@@ -177,7 +180,12 @@ class _HomePageState extends State<HomePage> {
     ]);
 
     // Give external sharing intents a moment to claim startup navigation
-    await Future.delayed(const Duration(milliseconds: 150));
+    final delayCompleter = Completer<void>();
+    _autoOpenTimer?.cancel();
+    _autoOpenTimer = Timer(const Duration(milliseconds: 150), () {
+      if (!delayCompleter.isCompleted) delayCompleter.complete();
+    });
+    await delayCompleter.future;
     if (!mounted || App.openedFromExternalIntent) return;
     if (!stows.openLastNoteOnStartup.value) return;
 
@@ -259,6 +267,8 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _autoOpenTimer?.cancel();
+    _autoOpenTimer = null;
     EvoruUpdater.setNotificationTapHandler(null);
     DynamicMaterialApp.removeFullscreenListener(_setState);
 

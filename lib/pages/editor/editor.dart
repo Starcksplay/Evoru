@@ -853,11 +853,20 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   Future _loadCoreInfo(String filePath) async {
-    // Load the saved scroll position in parallel with the note itself
-    // instead of serially before it; it is only needed afterwards.
-    final positionLoaded = NotePositionService.instance.ensureLoaded();
+    // Load the saved scroll position in parallel only for existing notes
+    // (brand-new unsaved paths have no persisted position to restore).
+    final shouldLoadPos = stows.rememberLastPage.value &&
+        filePath.isNotEmpty &&
+        filePath != Whiteboard.filePath &&
+        (FileManager.doesFileExist('$filePath${Editor.extension}') ||
+            FileManager.doesFileExist('$filePath${Editor.extensionOldJson}'));
+    final positionLoaded = shouldLoadPos
+        ? NotePositionService.instance.ensureLoaded()
+        : null;
     final loadedInfo = await EditorCoreInfo.loadFromFilePath(filePath);
-    await positionLoaded;
+    if (positionLoaded != null) {
+      await positionLoaded;
+    }
     if (!mounted) {
       loadedInfo.dispose();
       return;
@@ -4809,7 +4818,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
   /// The index of the page that is currently centered on screen.
   int get currentPageIndex {
-    if (!mounted) return _lastCurrentPageIndex;
+    if (_disposed || !mounted) return _lastCurrentPageIndex;
 
     final screenWidth = MediaQuery.sizeOf(context).width;
     final transformation = _transformationController.value;
@@ -4858,13 +4867,14 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _disposed = true;
     if (stows.rememberLastPage.value &&
         !_isLoadingNote &&
         coreInfo.filePath.isNotEmpty &&
         coreInfo.filePath != Whiteboard.filePath) {
       NotePositionService.instance.savePosition(
         coreInfo.filePath,
-        pageIndex: currentPageIndex,
+        pageIndex: _lastCurrentPageIndex,
         scrollY: scrollY,
         immediate: true,
       );

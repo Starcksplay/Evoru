@@ -2229,6 +2229,9 @@ class EditableSine extends EditableCurveShape {
     final span = vMax - vMin;
     if (span < 0.05) return const [];
     final apexIsMax = vMax.abs() >= vMin.abs();
+    // Double-parabolas stay on ONE side of the chord (unlike a 2-period
+    // sine wave, which oscillates symmetrically to both sides).
+    if (apexIsMax ? vMin < -span * 0.18 : vMax > span * 0.18) return const [];
     // Apexes are far from chord on same side; junction returns near it.
     final apexIdx = <int>[];
     for (int i = 1; i < template.length - 1; i++) {
@@ -4229,7 +4232,9 @@ class EditableShapesController {
     // and hollow endpoints of the selected table win over body
     // taps. Drawing tools keep drawing: only precise handles of
     // the already-selected shape grab in that mode (below).
-    if (!drawingTool) {
+    final isStylus = kind == PointerDeviceKind.stylus ||
+        kind == PointerDeviceKind.invertedStylus;
+    if (!drawingTool && !isStylus) {
       _lastZoom = zoom;
       final tableTol = 28.0 / zoom;
       final selGroup = _selectedTableGroup;
@@ -4429,8 +4434,6 @@ class EditableShapesController {
       lastSnap = null;
       return false;
     }
-    final isStylus = kind == PointerDeviceKind.stylus ||
-        kind == PointerDeviceKind.invertedStylus;
     // Generous handle grab radius (screen px) for finger AND stylus:
     // previously the stylus cleared the selection and could never grab
     // a handle, so side/wing handles felt like they did not exist.

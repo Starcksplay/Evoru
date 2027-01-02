@@ -327,8 +327,12 @@ class EditorPage extends ChangeNotifier implements HasSize {
     backgroundImage?.pageIndex = pageIndex;
   }
 
+  var _disposed = false;
+
   @override
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
     liveStrokeRepaint.dispose();
     eraserCursorPos.dispose();
     editableShapesController.dispose();

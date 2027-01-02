@@ -44,9 +44,12 @@ class _BrowsePageState extends State<BrowsePage> {
 
   final ValueNotifier<List<String>> selectedFiles = ValueNotifier([]);
 
+  static String? _normalizePath(String? raw) =>
+      (raw == null || raw.isEmpty || raw == '/') ? null : raw;
+
   @override
   void initState() {
-    path = widget.initialPath;
+    path = _normalizePath(widget.initialPath);
 
     findChildrenOfPath();
     fileWriteSubscription = FileManager.fileWriteStream.stream.listen(
@@ -62,10 +65,11 @@ class _BrowsePageState extends State<BrowsePage> {
   @override
   void didUpdateWidget(BrowsePage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialPath != widget.initialPath &&
-        widget.initialPath != path) {
+    final nextPath = _normalizePath(widget.initialPath);
+    if (_normalizePath(oldWidget.initialPath) != nextPath &&
+        nextPath != path) {
       selectedFiles.value = [];
-      path = widget.initialPath;
+      path = nextPath;
       findChildrenOfPath();
     }
   }

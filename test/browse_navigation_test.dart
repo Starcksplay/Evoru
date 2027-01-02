@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/components/theming/saber_theme.dart';
+import 'package:saber/data/evoru_tutorial_logic.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
 import 'package:saber/data/prefs.dart';
@@ -19,6 +20,7 @@ void main() {
       FlavorConfig.setup();
       setupMockPathProvider();
       stows.sentryConsent.value = .granted;
+      stows.evoruOnboardingVersionSeen.value = evoruTutorialVersion;
       FileManager.init(shouldWatchRootDirectory: false);
       BrowsePage.overrideChildren = DirectoryChildren(
         const ['subfolder1', 'subfolder2'],

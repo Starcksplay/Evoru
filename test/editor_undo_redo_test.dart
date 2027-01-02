@@ -3,6 +3,7 @@ import 'package:golden_screenshot/golden_screenshot.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/flavor_config.dart';
+import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
 import 'package:saber/pages/editor/editor.dart';
 
@@ -16,6 +17,8 @@ void main() {
     setupMockPrinting();
 
     FlavorConfig.setup();
+    stows.stylusOnlyOnOpen.value = false;
+    stows.editorFingerDrawing.value = true;
     await tester.runAsync(FileManager.init);
 
     await tester.pumpWidget(

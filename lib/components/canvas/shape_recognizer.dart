@@ -162,17 +162,12 @@ class ShapeRecognizer {
         isClosed && diag >= 18.0 / safeScale && pathLen >= 18.0 / safeScale;
 
     // 1. Closed shapes (circle/oval, rect/square, triangle), any size
-    //    above the anti-tap minimum.
+    //    above the anti-tap minimum. Check before isScratchLike: a
+    //    hand-drawn square/rect with bowed sides crosses back along
+    //    the main axis and can trip isScratchLike even when it fits a
+    //    closed rect cleanly (perimeter ratio, corners, edge distance).
     var closedTried = false;
-    if (isTouch && closedSized) {
-      // A wobbly finger rectangle trips isScratchLike: along the main
-      // axis it goes forward on one long edge, back on the opposite
-      // edge (backtrack ~ span), and the noisy short edges add the
-      // direction reversals. So for touch, a stroke that already fits
-      // a closed shape geometrically is not a tachado. The closed fit
-      // itself rejects scribble-fill (perimeter ratio, mean edge
-      // distance, octant coverage), and every non-closed touch stroke
-      // still goes through the raw scratch check below.
+    if (closedSized) {
       closedTried = true;
       final closed = _fitClosedShape(
         pts,

@@ -392,14 +392,14 @@ void main() {
       stows.lastZoomLock.value = false;
       stows.editorFingerDrawing.value = false;
       final f = await storageFile();
-      if (await f.exists()) await f.delete();
+      if (f.existsSync()) f.deleteSync();
     });
 
     testWidgets(
       'flushSave skips when !_isLoaded/!_dirty, clearBoard sets dirty, Export hidden, eraser & palm rejection work',
       (tester) async {
         final f = await storageFile();
-        if (await f.exists()) await f.delete();
+        if (f.existsSync()) f.deleteSync();
 
         final key = GlobalKey<InfiniteWhiteboardState>();
         final zoomNotifier = ValueNotifier<double>(1.0);
@@ -425,7 +425,7 @@ void main() {
         // Immediately before async load completes: flushSave must NOT write file
         expect(key.currentState!.isLoaded, isFalse);
         await key.currentState!.flushSave();
-        expect(await f.exists(), isFalse);
+        expect(f.existsSync(), isFalse);
 
         // Wait for load
         await tester.pumpAndSettle();
@@ -505,7 +505,7 @@ void main() {
           await key.currentState!.clearBoard();
         });
         expect(key.currentState!.strokes, isEmpty);
-        expect(await f.exists(), isTrue);
+        expect(f.existsSync(), isTrue);
 
         // Clean up any pending autosave timer before test ends
         await tester.pump(const Duration(seconds: 3));
