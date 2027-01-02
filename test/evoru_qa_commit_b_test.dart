@@ -288,13 +288,14 @@ void main() {
         // Bottom-right handle is at page-local (50+350, 50+350) = (400, 400),
         // which is 100px OUTSIDE the 300x300 page rect!
         // In screen coords (with 100px padding), that is (500, 500).
+        // Drag inward to shrink the oversized image back down via its out-of-page handle.
         final initialWidth = img.dstRect.width;
         final gesture = await tester.startGesture(const Offset(500, 500));
-        await gesture.moveBy(const Offset(40, 40));
+        await gesture.moveBy(const Offset(-60, -60));
         await gesture.up();
         await tester.pump();
 
-        expect(img.dstRect.width, greaterThan(initialWidth + 10));
+        expect(img.dstRect.width, lessThan(initialWidth - 10));
       },
     );
   });

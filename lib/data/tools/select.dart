@@ -465,6 +465,7 @@ class Select extends Tool {
         }
       }
       for (final image in images) {
+        if (image.locked) continue;
         final imageBounds = _imageAxisBounds(image);
         if (boundsTouchOrOverlap(imageBounds, rect)) {
           selectResult.images.add(image);
@@ -526,6 +527,7 @@ class Select extends Tool {
 
     for (int i = 0; i < images.length; i++) {
       final image = images[i];
+      if (image.locked) continue;
       if (rectIntersectsLasso(
         _imageAxisBounds(image),
         selectResult.path,

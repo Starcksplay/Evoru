@@ -11,6 +11,7 @@ class PngEditorImage extends EditorImage {
     required super.pageIndex,
     required super.pageSize,
     super.invertible,
+    super.locked,
     super.backgroundFit,
     required super.onMoveImage,
     required super.onDeleteImage,
@@ -163,11 +164,24 @@ class PngEditorImage extends EditorImage {
       }
 
       if (!stows.maxImageSize.loaded) await stows.maxImageSize.waitUntilRead();
+      if (!stows.maxImageSizeMigratedV2.loaded) {
+        await stows.maxImageSizeMigratedV2.waitUntilRead();
+      }
+      if (!stows.maxImageSizeMigratedV2.value) {
+        if (stows.maxImageSize.value <= 1000) {
+          stows.maxImageSize.value = 2000;
+        }
+        stows.maxImageSizeMigratedV2.value = true;
+      }
       final maxDim = resolveMaxImageDimension(
         configuredMaxSize: stows.maxImageSize.value,
       );
       final reducedSize = EditorImage.resize(naturalSize, .square(maxDim));
-      if (naturalSize.width != reducedSize.width && !isThumbnail) {
+      final needsResize =
+          (naturalSize.width > maxDim + 1 || naturalSize.height > maxDim + 1) &&
+          (naturalSize.width != reducedSize.width ||
+              naturalSize.height != reducedSize.height);
+      if (needsResize && !isThumbnail) {
         await null; // wait for next event-loop iteration
 
         final resizedImage = await _resizeImage(
@@ -217,17 +231,17 @@ class PngEditorImage extends EditorImage {
 
   /// Resolves the maximum edge dimension used when resizing canvas images.
   /// Keeps in-note photos sharp (never clamping to home-card thumbnail width
-  /// like 512px when using default/high settings) while bounding RAM usage.
+  /// like 512px or the legacy pre-beta.34 800px default) while bounding RAM.
   static double resolveMaxImageDimension({
     required double configuredMaxSize,
     bool isBackground = false,
   }) {
     final safeConfigured =
         configuredMaxSize.isFinite && configuredMaxSize > 0
-        ? configuredMaxSize
+        ? (configuredMaxSize == 800.0 ? 2000.0 : configuredMaxSize)
         : 2000.0;
     if (isBackground) {
-      return max(safeConfigured, 1600.0);
+      return max(safeConfigured, 2000.0);
     }
     return safeConfigured;
   }
@@ -268,6 +282,7 @@ class PngEditorImage extends EditorImage {
     pageIndex: pageIndex,
     pageSize: .infinite,
     invertible: invertible,
+    locked: locked,
     backgroundFit: backgroundFit,
     onMoveImage: onMoveImage,
     onDeleteImage: onDeleteImage,
@@ -281,7 +296,9 @@ class PngEditorImage extends EditorImage {
   );
 }
 
-/// Resizes the image [rawImage] to [width] and [height].
+/// Resizes [rawImage] to [width] x [height] using filtered canvas downscaling
+/// instead of raw JPEG DCT subsampling, while capping intermediate decode size
+/// so 4 GB RAM devices stay safe on large camera photos.
 Future<Uint8List?> _resizeImage(
   Uint8List rawImage, {
   required int width,
@@ -291,19 +308,60 @@ Future<Uint8List?> _resizeImage(
   try {
     final descriptor = await ui.ImageDescriptor.encoded(buffer);
     try {
+      final srcW = descriptor.width;
+      final srcH = descriptor.height;
+      // Cap intermediate decode edge at 4096px (at least 2x target when source allows)
+      // to avoid blurry DCT subsampling while keeping peak RAM bounded.
+      const maxDecodeEdge = 4096;
+      int? decodeW;
+      int? decodeH;
+      if (srcW > maxDecodeEdge || srcH > maxDecodeEdge) {
+        final s = maxDecodeEdge / max(srcW, srcH);
+        decodeW = max(width, (srcW * s).round());
+        decodeH = max(height, (srcH * s).round());
+      }
       final codec = await descriptor.instantiateCodec(
-        targetWidth: width,
-        targetHeight: height,
+        targetWidth: decodeW,
+        targetHeight: decodeH,
       );
       try {
-        final resizedImage = (await codec.getNextFrame()).image;
+        final decoded = (await codec.getNextFrame()).image;
         try {
-          final byteData = await resizedImage.toByteData(
-            format: ui.ImageByteFormat.png,
+          if (decoded.width == width && decoded.height == height) {
+            final byteData = await decoded.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            return byteData?.buffer.asUint8List();
+          }
+          final recorder = ui.PictureRecorder();
+          final canvas = ui.Canvas(recorder);
+          canvas.drawImageRect(
+            decoded,
+            Rect.fromLTWH(
+              0,
+              0,
+              decoded.width.toDouble(),
+              decoded.height.toDouble(),
+            ),
+            Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+            ui.Paint()
+              ..filterQuality = FilterQuality.medium
+              ..isAntiAlias = true,
           );
-          return byteData?.buffer.asUint8List();
+          final picture = recorder.endRecording();
+          ui.Image? scaled;
+          try {
+            scaled = await picture.toImage(width, height);
+            final byteData = await scaled.toByteData(
+              format: ui.ImageByteFormat.png,
+            );
+            return byteData?.buffer.asUint8List();
+          } finally {
+            scaled?.dispose();
+            picture.dispose();
+          }
         } finally {
-          resizedImage.dispose();
+          decoded.dispose();
         }
       } finally {
         codec.dispose();

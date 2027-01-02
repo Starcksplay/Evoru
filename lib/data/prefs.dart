@@ -393,6 +393,14 @@ class Stows {
     2000,
     volatile: !_isOnMainIsolate,
   );
+  /// One-time migration flag so devices where pre-beta.34 defaulted
+  /// `maxImageSize` to 800 (auto-snapped & persisted to 1000 by Settings)
+  /// are upgraded once to 2000 for crisp JPG rendering.
+  final maxImageSizeMigratedV2 = PlainStow<bool>(
+    'maxImageSizeMigratedV2',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
 
   final autoClearWhiteboardOnExit = PlainStow(
     'autoClearWhiteboardOnExit',

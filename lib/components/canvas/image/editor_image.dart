@@ -84,6 +84,10 @@ sealed class EditorImage extends ChangeNotifier {
   /// If the image is new, it will be [active] (draggable) when loaded
   var newImage = false;
 
+  /// Whether this image is locked against accidental tap/drag/resize/lasso.
+  /// Stored as optional JSON key `'l'` (omitted when false) so sbnVersion stays 19.
+  bool locked;
+
   /// Whether this image is inverted if Prefs.editorAutoInvert.value
   bool invertible;
 
@@ -99,6 +103,7 @@ sealed class EditorImage extends ChangeNotifier {
     required this.pageSize,
     this.naturalSize = .zero,
     this.invertible = true,
+    this.locked = false,
     this.backgroundFit = .contain,
     required this.onMoveImage,
     required this.onDeleteImage,
@@ -145,6 +150,7 @@ sealed class EditorImage extends ChangeNotifier {
       );
     }
     image.rotation = (json['rot'] as num?)?.toDouble() ?? 0;
+    image.locked = json['l'] == true;
     return image;
   }
 
@@ -167,6 +173,7 @@ sealed class EditorImage extends ChangeNotifier {
     if (naturalSize.width != 0) 'nw': naturalSize.width,
     if (naturalSize.height != 0) 'nh': naturalSize.height,
     if (rotation != 0) 'rot': rotation,
+    if (locked) 'l': true,
   };
 
   /// Images are loaded out after 5 seconds of not being visible.

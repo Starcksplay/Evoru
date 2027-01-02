@@ -6,7 +6,6 @@ import 'dart:math' as math;
 import 'package:collapsible/collapsible.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -192,6 +191,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
   Timer? _drivePeriodicBackupTimer;
   var _lastStylusActivityTime = DateTime.fromMillisecondsSinceEpoch(0);
   var _hasUnsyncedDriveChanges = false;
+  var _consecutiveSaveFailures = 0;
+  var _exitPending = false;
+  var _allowForcedPop = false;
+  @visibleForTesting
+  Future<void> Function()? debugSaveOverride;
+  @visibleForTesting
+  var exitSaveTimeout = const Duration(seconds: 4);
 
   // used to prevent accidentally drawing when pinch zooming
   var lastSeenPointerCount = 0;
@@ -269,6 +275,32 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       }
     }
     return null;
+  }
+
+  EditorImage? _hitTestPageImageLockBadge(EditorPage page, Offset localPos) {
+    for (int i = page.images.length - 1; i >= 0; i--) {
+      final img = page.images[i];
+      if (CanvasImage.hitTestLockBadge(img, localPos, page.size)) {
+        return img;
+      }
+    }
+    return null;
+  }
+
+  bool _isImageInteractionAt(Offset globalPos) {
+    if (coreInfo.readOnly) return false;
+    final pIdx = onWhichPageIsFocalPoint(globalPos);
+    if (pIdx == null) return false;
+    final page = coreInfo.pages[pIdx];
+    if (page.renderBox == null || page.images.isEmpty) return false;
+    final localPos = page.renderBox!.globalToLocal(globalPos);
+    if (currentTool is Select &&
+        _hitTestPageImageLockBadge(page, localPos) != null) {
+      return true;
+    }
+    final hit = _hitTestPageImage(page, localPos, includeHandles: true);
+    if (hit == null) return false;
+    return identical(hit, CanvasImage.activeImage) || currentTool is Select;
   }
 
   // Lenovo Tab Pen Plus Bluetooth button controller (keyCodes 600-604)
@@ -1483,18 +1515,26 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     }
 
     final initialPageIdx = onWhichPageIsFocalPoint(details.focalPoint);
-    final startsOnActiveImage = () {
+    final startsOnInteractiveImage = () {
       if (initialPageIdx == null) return false;
       final p = coreInfo.pages[initialPageIdx];
       if (p.renderBox == null || p.images.isEmpty) return false;
       final local = p.renderBox!.globalToLocal(details.focalPoint);
+      if (currentTool is Select &&
+          _hitTestPageImageLockBadge(p, local) != null) {
+        return true;
+      }
       final hit = _hitTestPageImage(p, local, includeHandles: true);
       return hit != null &&
           (identical(hit, CanvasImage.activeImage) || currentTool is Select);
     }();
-    if (!startsOnActiveImage) {
+    if (!startsOnInteractiveImage) {
       CanvasImage.activeListener
           .notifyListenersPlease(); // un-select active image
+    } else if (details.pointerCount == 1) {
+      // Let CanvasImage handle single-pointer tap/drag/resize/unlock without
+      // Select lasso or InteractiveCanvasViewer stealing the gesture.
+      return false;
     }
 
     _lastSeenPointerCountTimer?.cancel();
@@ -3154,6 +3194,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     if (history.isCurrentStateSaved && !_hasUnsavedNonHistoryChanges) {
       return cancelAutosaveAndMarkSaved();
     }
+    _consecutiveSaveFailures = 0;
 
     late final void Function() callback;
 
@@ -3167,6 +3208,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     }
 
     callback = () {
+      if (_disposed) return;
       if (Pen.currentStroke != null) {
         // don't save yet if the pen is currently drawing
         startTimer();
@@ -3175,7 +3217,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       saveToFile();
     };
 
-    savingState.value = .waitingToSave;
+    if (!_disposed && savingState.value != .saving) {
+      savingState.value = .waitingToSave;
+    }
     startTimer();
   }
 
@@ -3188,6 +3232,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
   void cancelAutosaveAndMarkSaved() {
     _delayedSaveTimer?.cancel();
+    _consecutiveSaveFailures = 0;
     if (!_disposed) {
       savingState.value = .saved;
     }
@@ -3206,8 +3251,12 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         // avoid saving if nothing has changed
         return;
       case .saving:
-        // avoid saving if already saving
+        // avoid re-entrant concurrent saves; wait for the active save to finish
         log.warning('saveToFile() called while already saving');
+        final inFlight = _activeSaveFuture;
+        if (inFlight != null) {
+          await inFlight;
+        }
         return;
       case .waitingToSave:
         // continue
@@ -3226,40 +3275,52 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       if (identical(_activeSaveFuture, future)) {
         _activeSaveFuture = null;
       }
+      // Never leave savingState wedged in SavingState.saving after any throw/exit.
+      if (!_disposed && savingState.value == .saving) {
+        savingState.value = .waitingToSave;
+      }
     }
   }
 
   Future<void> _saveToFileImpl() async {
-    await _renameFileNow();
-
-    final filePath = coreInfo.filePath + Editor.extension;
-    final Uint8List bson;
-    final OrderedAssetCache assets;
-    final Historic? savedSnapshot = history.lastChange;
     final bool writingNonHistory = _hasUnsavedNonHistoryChanges;
-    coreInfo.assetCache.allowRemovingAssets = false;
+    final Historic? savedSnapshot = history.lastChange;
+    String filePath = coreInfo.filePath + Editor.extension;
     try {
-      (bson, assets) = coreInfo.saveToBinary(
-        currentPageIndex: currentPageIndex,
-      );
-    } finally {
-      coreInfo.assetCache.allowRemovingAssets = true;
-    }
-    try {
-      await Future.wait([
-        FileManager.writeFile(filePath, bson, awaitWrite: true),
-        for (int i = 0; i < assets.length; ++i)
-          assets
-              .getBytes(i)
-              .then(
-                (bytes) => FileManager.writeFile(
-                  '$filePath.$i',
-                  bytes,
-                  awaitWrite: true,
+      if (debugSaveOverride != null) {
+        await debugSaveOverride!().timeout(const Duration(seconds: 15));
+      } else {
+        await _renameFileNow().timeout(const Duration(seconds: 10));
+        filePath = coreInfo.filePath + Editor.extension;
+
+        final Uint8List bson;
+        final OrderedAssetCache assets;
+        coreInfo.assetCache.allowRemovingAssets = false;
+        try {
+          (bson, assets) = coreInfo.saveToBinary(
+            currentPageIndex: currentPageIndex,
+          );
+        } finally {
+          coreInfo.assetCache.allowRemovingAssets = true;
+        }
+
+        await Future.wait([
+          FileManager.writeFile(filePath, bson, awaitWrite: true),
+          for (int i = 0; i < assets.length; ++i)
+            assets
+                .getBytes(i)
+                .then(
+                  (bytes) => FileManager.writeFile(
+                    '$filePath.$i',
+                    bytes,
+                    awaitWrite: true,
+                  ),
                 ),
-              ),
-        FileManager.removeUnusedAssets(filePath, numAssets: assets.length),
-      ]);
+          FileManager.removeUnusedAssets(filePath, numAssets: assets.length),
+        ]).timeout(const Duration(seconds: 15));
+      }
+
+      _consecutiveSaveFailures = 0;
       history.markLastChangeAsSaved(savedSnapshot);
       if (writingNonHistory) _hasUnsavedNonHistoryChanges = false;
       final stillDirty =
@@ -3270,14 +3331,19 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       _hasUnsyncedDriveChanges = true;
       if (stillDirty && mounted) autosaveAfterDelay();
     } catch (e, st) {
-      log.severe('Failed to save file: $e', e, st);
+      _consecutiveSaveFailures++;
+      log.severe(
+        'Failed to save file (attempt $_consecutiveSaveFailures): $e',
+        e,
+        st,
+      );
       if (!_disposed) {
         savingState.value = .waitingToSave;
       }
-      if (kDebugMode) rethrow;
       return;
     }
 
+    if (debugSaveOverride != null) return;
     if (!mounted || coreInfo.pages.isEmpty) return;
     try {
       final page = coreInfo.pages.first;
@@ -3309,6 +3375,42 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     } catch (e, st) {
       log.warning('Failed to generate preview thumbnail: $e', e, st);
     }
+  }
+
+  Future<void> _handleExitWhileUnsaved() async {
+    if (_exitPending) {
+      // Second back press while save is still running/failing: never trap user.
+      if (!mounted) return;
+      setState(() => _allowForcedPop = true);
+      Navigator.of(context).pop();
+      return;
+    }
+
+    _exitPending = true;
+    snackBarNeedsToSaveBeforeExiting();
+    try {
+      final saveFuture = savingState.value == .saving
+          ? (_activeSaveFuture ?? Future<void>.value())
+          : saveToFile();
+      await saveFuture.timeout(exitSaveTimeout);
+    } catch (e) {
+      log.warning('Save on exit timed out or failed: $e');
+    } finally {
+      _exitPending = false;
+    }
+
+    if (!mounted) return;
+    if (savingState.value == .saved) {
+      Navigator.of(context).pop();
+      return;
+    }
+
+    // Save failed or timed out: allow clean exit instead of trapping the user.
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(EvoruExtraStrings.saveFailedExiting)),
+    );
+    setState(() => _allowForcedPop = true);
+    Navigator.of(context).pop();
   }
 
   late final _filenameFormKey = GlobalKey<FormState>();
@@ -3851,6 +3953,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             Select.currentSelect.selectResult.path.contains(localPos)) {
           return true;
         }
+        if (currentTool is Select &&
+            _hitTestPageImageLockBadge(page, localPos) != null) {
+          return true;
+        }
         if ((currentTool is Select || CanvasImage.activeImage != null) &&
             _hitTestPageImage(page, localPos, includeHandles: true) != null) {
           return true;
@@ -3859,6 +3965,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         return page.editableShapesController
             .hitTestShapeForFingerLasso(localPos, scale);
       },
+      imageInteractionAt: _isImageInteractionAt,
       onFingerLassoStart: _onFingerLassoStart,
       onFingerLassoUpdate: _onFingerLassoUpdate,
       onFingerLassoEnd: _onFingerLassoEnd,
@@ -3872,6 +3979,14 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
           final page = coreInfo.pages[pIdx];
           if (page.renderBox == null) return;
           final localPos = page.renderBox!.globalToLocal(globalPos);
+          final lockedHit = _hitTestPageImageLockBadge(page, localPos);
+          if (lockedHit != null) {
+            lockedHit.locked = false;
+            lockedHit.onMiscChange?.call();
+            CanvasImage.activateImage(lockedHit);
+            setState(() {});
+            return;
+          }
           final hitImg = _hitTestPageImage(page, localPos);
           if (hitImg != null) {
             CanvasImage.activateImage(hitImg);
@@ -4347,21 +4462,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     return ValueListenableBuilder(
       valueListenable: savingState,
       builder: (context, savingState, child) {
-        // don't allow user to go back until saving is done
+        // Trigger save on exit, with bounded timeout & safe fallback so a failed
+        // or hung save never traps the user on the editor screen.
         return PopScope(
-          canPop: savingState == .saved,
+          canPop: savingState == .saved || _allowForcedPop,
           onPopInvokedWithResult: (didPop, _) {
-            switch (savingState) {
-              case .waitingToSave:
-                assert(!didPop);
-                saveToFile(); // trigger save now
-                snackBarNeedsToSaveBeforeExiting();
-              case .saving:
-                assert(!didPop);
-                snackBarNeedsToSaveBeforeExiting();
-              case .saved:
-                break;
-            }
+            if (didPop) return;
+            unawaited(_handleExitWhileUnsaved());
           },
           child: child!,
         );
@@ -5083,13 +5190,19 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       // disposing coreInfo so we never dispose pages mid-serialization.
       final pendingSave = _activeSaveFuture;
       if (pendingSave != null) {
-        await pendingSave;
+        await pendingSave
+            .timeout(const Duration(seconds: 6))
+            .catchError((_) {});
       }
       if (_renameTimer?.isActive ?? false) {
         _renameTimer!.cancel();
-        await _renameFileNow();
+        await _renameFileNow()
+            .timeout(const Duration(seconds: 4))
+            .catchError((_) {});
       }
-      await saveToFile();
+      await saveToFile()
+          .timeout(const Duration(seconds: 6))
+          .catchError((_) {});
       if (!coreInfo.readOnly && coreInfo.filePath.isNotEmpty) {
         unawaited(
           DriveBackupService.instance.backupSingleNote(coreInfo.filePath),

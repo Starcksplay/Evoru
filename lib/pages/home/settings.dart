@@ -708,9 +708,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.photo_size_select_large,
                   pref: stows.maxImageSize,
                   options: const <ToggleButtonsOption<double>>[
-                    ToggleButtonsOption(500, Text('500')),
                     ToggleButtonsOption(1000, Text('1000')),
                     ToggleButtonsOption(2000, Text('2000')),
+                    ToggleButtonsOption(3000, Text('3000')),
                   ],
                 ),
                 SettingsSelection(

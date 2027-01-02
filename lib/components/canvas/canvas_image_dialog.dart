@@ -10,6 +10,7 @@ import 'package:saber/components/theming/adaptive_switch.dart';
 import 'package:saber/components/theming/saber_theme.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/prefs.dart';
+import 'package:saber/i18n/evoru_extra_strings.dart';
 import 'package:saber/i18n/strings.g.dart';
 
 class CanvasImageDialog extends StatefulWidget {
@@ -122,6 +123,26 @@ class _CanvasImageDialogState extends State<CanvasImageDialog> {
           cupertinoIcon: CupertinoIcons.arrow_down_circle_fill,
         ),
       ),
+      if (!widget.isBackground)
+        _CanvasImageDialogItem(
+          onTap: () {
+            widget.image.locked = !widget.image.locked;
+            widget.image.onMiscChange?.call();
+            widget.redrawImage();
+            Navigator.of(context).pop();
+          },
+          title: widget.image.locked
+              ? EvoruExtraStrings.imageUnlock
+              : EvoruExtraStrings.imageLock,
+          child: AdaptiveIcon(
+            icon: widget.image.locked
+                ? Icons.lock_open_rounded
+                : Icons.lock_rounded,
+            cupertinoIcon: widget.image.locked
+                ? CupertinoIcons.lock_open_fill
+                : CupertinoIcons.lock_fill,
+          ),
+        ),
       if (widget.toggleAsBackground != null)
         _CanvasImageDialogItem(
           onTap: () {

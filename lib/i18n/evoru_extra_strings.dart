@@ -65,4 +65,24 @@ abstract final class EvoruExtraStrings {
   static String get pngExportFailed => _isSpanish
       ? 'No se pudo exportar la imagen PNG'
       : 'Failed to export PNG image';
+
+  static String get _lang => LocaleSettings.currentLocale.languageCode;
+
+  static String get imageLock => switch (_lang) {
+    'es' => 'Bloquear',
+    'he' => 'נעילה',
+    _ => 'Lock',
+  };
+
+  static String get imageUnlock => switch (_lang) {
+    'es' => 'Desbloquear',
+    'he' => 'ביטול נעילה',
+    _ => 'Unlock',
+  };
+
+  static String get saveFailedExiting => switch (_lang) {
+    'es' => 'No se pudo guardar; saliendo sin bloquear la nota',
+    'he' => 'השמירה נכשלה; יוצא מהפתק',
+    _ => 'Could not save right now; leaving note safely',
+  };
 }

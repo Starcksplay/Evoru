@@ -8,6 +8,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:keybinder/keybinder.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:saber/components/canvas/canvas_image.dart';
 import 'package:saber/components/canvas/finger_tap_drag_lasso.dart';
 import 'package:saber/components/canvas/hud/canvas_hud.dart';
 import 'package:saber/components/canvas/inner_canvas.dart';
@@ -34,6 +35,7 @@ class CanvasGestureDetector extends StatefulWidget {
     this.onStylusTap,
     this.fingerLassoAllowed,
     this.fingerLassoBlockedAt,
+    this.imageInteractionAt,
     this.onFingerLassoStart,
     this.onFingerLassoUpdate,
     this.onFingerLassoEnd,
@@ -77,6 +79,11 @@ class CanvasGestureDetector extends StatefulWidget {
   /// an editable shape body/handle, so tap+drag lasso must not
   /// steal the touch. Empty cell interiors return false.
   final bool Function(Offset globalPos)? fingerLassoBlockedAt;
+
+  /// Position gate (global coords): true when a single pointer lands on an
+  /// active/interactive [CanvasImage] (or its handles/lock chip), locking
+  /// page pan so dragging a photo never scrolls the canvas.
+  final bool Function(Offset globalPos)? imageInteractionAt;
   final void Function(Offset startGlobalPos, Offset currentGlobalPos)?
       onFingerLassoStart;
   final ValueChanged<Offset>? onFingerLassoUpdate;
@@ -337,10 +344,19 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   }
 
   var _didInitTransform = false;
+  var _imagePointerLock = false;
+  int? _imagePointerId;
+
+  void _onCanvasImageInteractingChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     widget._transformationController.addListener(onTransformChanged);
+    CanvasImage.isInteractingNotifier.addListener(
+      _onCanvasImageInteractingChanged,
+    );
     _assignKeybindings();
     super.initState();
   }
@@ -614,6 +630,24 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
         }
         _touchCount++;
       }
+      if (_touchCount <= 1 &&
+          (widget.imageInteractionAt?.call(event.position) ?? false)) {
+        _imagePointerId = event.pointer;
+        if (!_imagePointerLock) {
+          if (mounted) {
+            setState(() => _imagePointerLock = true);
+          } else {
+            _imagePointerLock = true;
+          }
+        }
+      } else if (_touchCount >= 2 && _imagePointerLock) {
+        _imagePointerId = null;
+        if (mounted) {
+          setState(() => _imagePointerLock = false);
+        } else {
+          _imagePointerLock = false;
+        }
+      }
       {
         final action = _fingerLassoDetector.onPointerDown(
           pointerId: event.pointer,
@@ -764,6 +798,15 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final wasIgnoredTouch = _ignoredTouchPointers.remove(event.pointer);
     _touchEnded(event);
+    if (_imagePointerLock &&
+        (event.pointer == _imagePointerId || _touchCount == 0)) {
+      _imagePointerId = null;
+      if (mounted) {
+        setState(() => _imagePointerLock = false);
+      } else {
+        _imagePointerLock = false;
+      }
+    }
     if (event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus) {
       StylusPalmGuard.stylusUp(event.pointer);
@@ -839,6 +882,15 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       } catch (_) {}
     }
     _touchEnded(event);
+    if (_imagePointerLock &&
+        (event.pointer == _imagePointerId || _touchCount == 0)) {
+      _imagePointerId = null;
+      if (mounted) {
+        setState(() => _imagePointerLock = false);
+      } else {
+        _imagePointerLock = false;
+      }
+    }
     if (event.kind == PointerDeviceKind.stylus ||
         event.kind == PointerDeviceKind.invertedStylus) {
       StylusPalmGuard.stylusUp(event.pointer);
@@ -896,7 +948,11 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
                     child: InteractiveCanvasViewer.builder(
                       minScale: zoomLockedValue ?? CanvasGestureDetector.kMinScale,
                       maxScale: zoomLockedValue ?? CanvasGestureDetector.kMaxScale,
-                      panEnabled: !singleFingerPanLock && !_fingerLassoActive,
+                      panEnabled:
+                          !singleFingerPanLock &&
+                          !_fingerLassoActive &&
+                          !_imagePointerLock &&
+                          !CanvasImage.isInteractingNotifier.value,
                       panAxis: axisAlignedPanLock ? .aligned : .free,
 
                       // Smoother scrolling fling gesture than the default
@@ -973,6 +1029,9 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
       widget._transformationController.value,
     );
     widget._transformationController.removeListener(onTransformChanged);
+    CanvasImage.isInteractingNotifier.removeListener(
+      _onCanvasImageInteractingChanged,
+    );
     if (widget._ownsTransformationController) {
       widget._transformationController.dispose();
     }
