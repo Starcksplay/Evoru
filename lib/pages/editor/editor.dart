@@ -287,6 +287,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     return null;
   }
 
+  bool get _isLockBadgeVisible =>
+      !coreInfo.readOnly &&
+      (currentTool is Select || stows.alwaysShowImageLock.value);
+
   bool _isImageInteractionAt(Offset globalPos) {
     if (coreInfo.readOnly) return false;
     final pIdx = onWhichPageIsFocalPoint(globalPos);
@@ -294,13 +298,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
     final page = coreInfo.pages[pIdx];
     if (page.renderBox == null || page.images.isEmpty) return false;
     final localPos = page.renderBox!.globalToLocal(globalPos);
-    if (currentTool is Select &&
-        _hitTestPageImageLockBadge(page, localPos) != null) {
-      return true;
-    }
     final hit = _hitTestPageImage(page, localPos, includeHandles: true);
-    if (hit == null) return false;
-    return identical(hit, CanvasImage.activeImage) || currentTool is Select;
+    if (hit == null || hit.locked) return false;
+    return identical(hit, CanvasImage.activeImage);
   }
 
   // Lenovo Tab Pen Plus Bluetooth button controller (keyCodes 600-604)
@@ -1520,12 +1520,13 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       final p = coreInfo.pages[initialPageIdx];
       if (p.renderBox == null || p.images.isEmpty) return false;
       final local = p.renderBox!.globalToLocal(details.focalPoint);
-      if (currentTool is Select &&
+      if (_isLockBadgeVisible &&
           _hitTestPageImageLockBadge(p, local) != null) {
         return true;
       }
       final hit = _hitTestPageImage(p, local, includeHandles: true);
       return hit != null &&
+          !hit.locked &&
           (identical(hit, CanvasImage.activeImage) || currentTool is Select);
     }();
     if (!startsOnInteractiveImage) {
@@ -4014,7 +4015,7 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
             Select.currentSelect.selectResult.path.contains(localPos)) {
           return true;
         }
-        if (currentTool is Select &&
+        if (_isLockBadgeVisible &&
             _hitTestPageImageLockBadge(page, localPos) != null) {
           return true;
         }
@@ -4034,20 +4035,31 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       updatePointerData: updatePointerData,
       onStylusTap: (Offset globalPos) {
         if (coreInfo.readOnly) return;
+        if (_isLockBadgeVisible) {
+          final pIdx = onWhichPageIsFocalPoint(globalPos);
+          if (pIdx != null) {
+            final page = coreInfo.pages[pIdx];
+            if (page.renderBox != null) {
+              final localPos = page.renderBox!.globalToLocal(globalPos);
+              final lockedHit = _hitTestPageImageLockBadge(page, localPos);
+              if (lockedHit != null) {
+                lockedHit.locked = false;
+                lockedHit.onMiscChange?.call();
+                if (currentTool is Select) {
+                  CanvasImage.activateImage(lockedHit);
+                }
+                setState(() {});
+                return;
+              }
+            }
+          }
+        }
         if (currentTool is Select) {
           final pIdx = onWhichPageIsFocalPoint(globalPos);
           if (pIdx == null) return;
           final page = coreInfo.pages[pIdx];
           if (page.renderBox == null) return;
           final localPos = page.renderBox!.globalToLocal(globalPos);
-          final lockedHit = _hitTestPageImageLockBadge(page, localPos);
-          if (lockedHit != null) {
-            lockedHit.locked = false;
-            lockedHit.onMiscChange?.call();
-            CanvasImage.activateImage(lockedHit);
-            setState(() {});
-            return;
-          }
           final hitImg = _hitTestPageImage(page, localPos);
           if (hitImg != null) {
             CanvasImage.activateImage(hitImg);
@@ -4116,6 +4128,10 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
         final page = coreInfo.pages[pIdx];
         if (page.renderBox == null) return;
         final localPos = page.renderBox!.globalToLocal(globalPos);
+        if (_isLockBadgeVisible &&
+            _hitTestPageImageLockBadge(page, localPos) != null) {
+          return;
+        }
         if (currentTool is Pen &&
             currentTool is! Highlighter &&
             !stows.editorFingerDrawing.value) {

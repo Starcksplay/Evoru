@@ -203,6 +203,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
             pageSize: Size(widget.width, widget.height),
             setAsBackground: widget.setAsBackground,
             readOnly: widget.coreInfo.readOnly || !widget.currentToolIsSelect,
+            allowAlwaysShowLockBadge: !widget.coreInfo.readOnly,
             selected:
                 widget.currentSelection?.images.contains(page.images[i]) ??
                 false,

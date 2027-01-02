@@ -20,6 +20,7 @@ class CanvasImage extends StatefulHookWidget {
     required this.setAsBackground,
     this.isBackground = false,
     this.readOnly = false,
+    this.allowAlwaysShowLockBadge = false,
     this.selected = false,
     this.manageLifecycle = true,
   }) : super(key: Key('CanvasImage$filePath/${image.id}'));
@@ -32,6 +33,11 @@ class CanvasImage extends StatefulHookWidget {
   final void Function(EditorImage image)? setAsBackground;
   final bool isBackground;
   final bool readOnly;
+
+  /// When true (writable note) and [stows.alwaysShowImageLock] is enabled,
+  /// locked images keep their small unlock badge visible even when [readOnly]
+  /// is true (e.g. Pen/Eraser tool active).
+  final bool allowAlwaysShowLockBadge;
   final bool selected;
 
   /// Whether this widget owns calling [EditorImage.loadIn]/[EditorImage.loadOut].
@@ -224,6 +230,42 @@ class CanvasImage extends StatefulHookWidget {
     return Rect.fromLTWH(left, top, newWidth, newHeight);
   }
 
+  /// Computes a bounded destination rect during an interactive drag/move.
+  ///
+  /// - Clamps images that fit inside [pageSize] strictly within
+  ///   `[0, pageSize.width - width]` and `[0, pageSize.height - height]`.
+  /// - For a legacy image already larger than [pageSize] along either axis,
+  ///   clamps the fitting axis normally and bounds the oversized axis within
+  ///   `[pageSize - size, 0]` so the image can still be nudged/centered
+  ///   without sliding completely off-screen.
+  @visibleForTesting
+  static Rect computeDraggedRect({
+    required Rect currentRect,
+    required Offset delta,
+    required Size pageSize,
+  }) {
+    final hasFinitePage =
+        pageSize.width.isFinite &&
+        pageSize.height.isFinite &&
+        pageSize.width > 0 &&
+        pageSize.height > 0;
+    var left = currentRect.left + delta.dx;
+    var top = currentRect.top + delta.dy;
+    if (hasFinitePage) {
+      if (currentRect.width <= pageSize.width) {
+        left = left.clamp(0.0, pageSize.width - currentRect.width).toDouble();
+      } else {
+        left = left.clamp(pageSize.width - currentRect.width, 0.0).toDouble();
+      }
+      if (currentRect.height <= pageSize.height) {
+        top = top.clamp(0.0, pageSize.height - currentRect.height).toDouble();
+      } else {
+        top = top.clamp(pageSize.height - currentRect.height, 0.0).toDouble();
+      }
+    }
+    return Rect.fromLTWH(left, top, currentRect.width, currentRect.height);
+  }
+
   /// The minimum size of the interactive area for the image.
   static double minInteractiveSize = 50;
 
@@ -276,8 +318,9 @@ class _CanvasImageState extends State<CanvasImage> {
   void _toggleLock() {
     widget.image.locked = !widget.image.locked;
     if (widget.image.locked) {
+      _setDragging(false);
       active = false;
-    } else {
+    } else if (!widget.readOnly) {
       active = true;
     }
     widget.image.onMiscChange?.call();
@@ -347,8 +390,14 @@ class _CanvasImageState extends State<CanvasImage> {
     final colorScheme = ColorScheme.of(context);
 
     useListenable(widget.image);
+    final alwaysShowLock = useListenable(stows.alwaysShowImageLock).value;
     final isLocked = widget.image.locked && !widget.isBackground;
+    final showLockBadge =
+        isLocked &&
+        (!widget.readOnly ||
+            (widget.allowAlwaysShowLockBadge && alwaysShowLock));
     if (widget.readOnly || isLocked) {
+      _setDragging(false);
       if (_active && identical(CanvasImage.activeImage, widget.image)) {
         CanvasImage.activeImage = null;
       }
@@ -383,10 +432,6 @@ class _CanvasImageState extends State<CanvasImage> {
           onPanUpdate: active
               ? (details) {
                   setState(() {
-                    final fivePercent = min(
-                      widget.pageSize.width * 0.05,
-                      widget.pageSize.height * 0.05,
-                    );
                     final angle = widget.image.rotation;
                     final dx = angle == 0
                         ? details.delta.dx
@@ -396,21 +441,10 @@ class _CanvasImageState extends State<CanvasImage> {
                         ? details.delta.dy
                         : details.delta.dx * sin(angle) +
                               details.delta.dy * cos(angle);
-                    widget.image.dstRect = .fromLTWH(
-                      (widget.image.dstRect.left + dx)
-                          .clamp(
-                            fivePercent - widget.image.dstRect.width,
-                            widget.pageSize.width - fivePercent,
-                          )
-                          .toDouble(),
-                      (widget.image.dstRect.top + dy)
-                          .clamp(
-                            fivePercent - widget.image.dstRect.height,
-                            widget.pageSize.height - fivePercent,
-                          )
-                          .toDouble(),
-                      widget.image.dstRect.width,
-                      widget.image.dstRect.height,
+                    widget.image.dstRect = CanvasImage.computeDraggedRect(
+                      currentRect: widget.image.dstRect,
+                      delta: Offset(dx, dy),
+                      pageSize: widget.pageSize,
                     );
                   });
                 }
@@ -539,20 +573,25 @@ class _CanvasImageState extends State<CanvasImage> {
         children: [
           // Clip the rendered photo body strictly to the page rect so an
           // oversized or protruding photo never paints over neighbouring pages
-          // or the toolbar.
-          ClipRect(
-            clipper: _PageRectClipper(pageClipInLocal),
-            child: Transform.rotate(
-              angle: widget.image.rotation,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  imageBody,
-                  if (widget.selected)
-                    ColoredBox(
-                      color: colorScheme.primary.withValues(alpha: 0.5),
-                    ),
-                ],
+          // or the toolbar. IgnorePointer on the entire clipped body guarantees
+          // locked/readOnly images pass swipes/scrolls straight through to
+          // InteractiveCanvasViewer.
+          IgnorePointer(
+            ignoring: widget.readOnly || isLocked,
+            child: ClipRect(
+              clipper: _PageRectClipper(pageClipInLocal),
+              child: Transform.rotate(
+                angle: widget.image.rotation,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    imageBody,
+                    if (widget.selected)
+                      ColoredBox(
+                        color: colorScheme.primary.withValues(alpha: 0.5),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -608,9 +647,9 @@ class _CanvasImageState extends State<CanvasImage> {
                 ],
               ),
             ),
-          // Locked image: show a subtle unlock chip ONLY in Select mode so
-          // drawing/writing never touches the photo while unlocking stays 1 tap.
-          if (!widget.readOnly && isLocked)
+          // Locked image: show a subtle unlock chip in Select mode, or in any
+          // tool when the user enabled "Always show image lock icon".
+          if (showLockBadge)
             Positioned(
               left: lockBadgePageRect.left - widget.image.dstRect.left,
               top: lockBadgePageRect.top - widget.image.dstRect.top,

@@ -473,6 +473,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.cloud_sync_rounded,
                   pref: stows.showTopSyncButton,
                 ),
+                SettingsSwitch(
+                  title: EvoruExtraStrings.alwaysShowImageLockTitle,
+                  subtitle: EvoruExtraStrings.alwaysShowImageLockSubtitle,
+                  icon: Icons.lock_outline_rounded,
+                  pref: stows.alwaysShowImageLock,
+                ),
 
                 SettingsSubtitle(subtitle: t.settings.prefCategories.writing),
                 SettingsSwitch(

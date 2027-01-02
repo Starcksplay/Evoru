@@ -519,11 +519,17 @@ class CanvasGestureDetectorState extends State<CanvasGestureDetector> {
   void resetFingerLasso() {
     _fingerLassoDetector.reset();
     _preSecondTapTransform = null;
-    if (_fingerLassoActive) {
+    _imagePointerId = null;
+    final needsSetState = _fingerLassoActive || _imagePointerLock;
+    if (needsSetState) {
       if (mounted) {
-        setState(() => _fingerLassoActive = false);
+        setState(() {
+          _fingerLassoActive = false;
+          _imagePointerLock = false;
+        });
       } else {
         _fingerLassoActive = false;
+        _imagePointerLock = false;
       }
     }
   }

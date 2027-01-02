@@ -221,6 +221,12 @@ class Stows {
     true,
     volatile: !_isOnMainIsolate,
   );
+  /// Keep the lock/unlock badge visible on locked images regardless of active tool.
+  final alwaysShowImageLock = PlainStow(
+    'evoruAlwaysShowImageLock',
+    false,
+    volatile: !_isOnMainIsolate,
+  );
   /// Experimental pen tuning (One Euro stabilization, pressure sensitivity, tapered tips) - OFF by default.
   final evoruExperimentalPenTuning = PlainStow(
     'evoruExperimentalPenTuning',

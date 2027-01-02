@@ -75,11 +75,11 @@ class ExportPagesSelection {
 ///
 /// - In PDF mode (`isPdfMode: true`): starts with a "Merge all pages into one PDF"
 ///   switch enabled (`true`) and circles collapsed. Turning the switch off reveals
-///   all numbered circles unselected by default so the user can pick exact pages.
-/// - In Image mode (`isPdfMode: false`): omits the "merge all" switch and immediately
-///   shows all numbered circles unselected by default.
-/// - Whenever circle selection is visible and `>= 2` pages are selected, dynamically
-///   shows a "Merge selected pages into one PDF" switch defaulting to `false`.
+///   all numbered circles unselected by default so the user can pick exact pages,
+///   plus a "Merge selected pages into one PDF" switch when `>= 2` pages are picked.
+/// - In Image mode (`isPdfMode: false`): omits all PDF switches and immediately
+///   shows all numbered circles unselected by default, plus a "Combine pages into
+///   one PNG image" switch when `>= 2` pages are picked.
 Future<ExportPagesSelection?> showExportPagesDialog({
   required BuildContext context,
   required int totalPages,
@@ -229,7 +229,20 @@ class _ExportPagesDialogState extends State<ExportPagesDialog> {
                   ),
                 ),
                 if (showMergeSelectedSwitch) ...[
-                  if (!widget.isPdfMode) ...[
+                  if (widget.isPdfMode) ...[
+                    const SizedBox(height: 8),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(t.evoru.exportPdf.mergeSelectedInOnePdf),
+                      value: _mergeSelectedInOnePdf,
+                      onChanged: (value) {
+                        setState(() {
+                          _mergeSelectedInOnePdf = value;
+                          if (value) _mergeSelectedInOneImage = false;
+                        });
+                      },
+                    ),
+                  ] else ...[
                     const SizedBox(height: 8),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
@@ -243,18 +256,6 @@ class _ExportPagesDialogState extends State<ExportPagesDialog> {
                       },
                     ),
                   ],
-                  const SizedBox(height: 4),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(t.evoru.exportPdf.mergeSelectedInOnePdf),
-                    value: _mergeSelectedInOnePdf,
-                    onChanged: (value) {
-                      setState(() {
-                        _mergeSelectedInOnePdf = value;
-                        if (value) _mergeSelectedInOneImage = false;
-                      });
-                    },
-                  ),
                 ],
               ],
             ],
@@ -280,7 +281,9 @@ class _ExportPagesDialogState extends State<ExportPagesDialog> {
                       selectedIndices: sorted,
                       fileName: sanitizedName,
                       mergeSelectedInOnePdf:
-                          showMergeSelectedSwitch && _mergeSelectedInOnePdf,
+                          showMergeSelectedSwitch &&
+                          widget.isPdfMode &&
+                          _mergeSelectedInOnePdf,
                       mergeSelectedInOneImage:
                           showMergeSelectedSwitch &&
                           !widget.isPdfMode &&
