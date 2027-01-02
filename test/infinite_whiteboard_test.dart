@@ -1722,7 +1722,7 @@ void main() {
           );
         }
 
-        // 4) Wait past cooldown -> large palm contact (radiusMajor >= 40 / size >= 0.35) rejected
+        // 4) Wait past cooldown -> large palm contact (radiusMajor >= 55 / size >= 0.5) rejected
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 500)),
         );
@@ -1732,7 +1732,7 @@ void main() {
               pointer: 901,
               kind: PointerDeviceKind.touch,
               position: Offset(300, 300),
-              radiusMajor: 48.0,
+              radiusMajor: 58.0,
             ),
           ),
           isTrue,
@@ -1743,7 +1743,7 @@ void main() {
               pointer: 902,
               kind: PointerDeviceKind.touch,
               position: Offset(300, 300),
-              size: 0.42,
+              size: 0.52,
             ),
           ),
           isTrue,

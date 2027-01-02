@@ -1204,7 +1204,7 @@ class ShapeRecognizer {
     // tachados rejected. Requiring reverseTravel > span ensures a single
     // unclosed square with bowed edges (reverseTravel < span) is not
     // misclassified as a multi-pass scribble.
-    final hyst = 1.5 / safeScale;
+    final hyst = 2.2 / safeScale;
     var reversals = 0;
     var lastSign = 0;
     var extremum = horizontal ? pts.first.dx : pts.first.dy;
@@ -1476,7 +1476,7 @@ class ShapeRecognizer {
 
       if (!quadRmse.isFinite || !linRmse.isFinite || linRmse < 1e-4) return null;
       if (quadRmse >= (shapesMode ? 0.90 : 0.78) * linRmse) return null;
-      if (quadRmse / diag >= (shapesMode ? 0.21 : 0.15)) return null;
+      if (quadRmse / diag >= (shapesMode ? 0.23 : 0.15)) return null;
 
       // Reject sharp 'V' corners: compare against piecewise-linear V anchored at extreme v
       int vIdx = 0;
