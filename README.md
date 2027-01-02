@@ -2,79 +2,103 @@
 
 # ✍️ Evoru
 
-**Tu cuaderno digital para escribir con lápiz en la tablet**
-**Your digital notebook for stylus writing · המחברת הדיגיטלית שלכם לכתיבה עם עט**
+**המחברת הדיגיטלית שלכם לכתיבה עם עט בטאבלט**
+**Tu cuaderno digital para escribir con lápiz · Your digital notebook for stylus writing**
 
-[![Descargar / Download / להורדה](https://img.shields.io/badge/⬇️_Descargar_·_Download_·_להורדה-APK_Android-2ea44f?style=for-the-badge)](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/app-arm64-v8a-release.apk)
+[![להורדה / Descargar / Download](https://img.shields.io/badge/⬇️_להורדה_·_Descargar_·_Download-APK_Android-2ea44f?style=for-the-badge)](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/app-arm64-v8a-release.apk)
 
-Gratis · Free · חינם — 28 idiomas / languages / שפות
+חינם · Gratis · Free — 28 שפות / idiomas / languages
 
 </div>
 
 ---
 
-## 🇪🇸 Español
+## 🇮🇱 עברית
 
-**✏️ Escribir** — Lapicera, lápiz, resaltador y texto. Rechazo de palma para apoyar la mano, botón del lápiz Lenovo Tab Pen Plus, y opción de volver solo a la lapicera después de borrar. Estabilización del trazo para que quede suave y presión del lápiz.
+**✏️ כתיבה**
+- עט, עיפרון, מרקר וטקסט, עם **ייצוב קו** ורגישות ללחץ העט — הכתב יוצא חלק.
+- **דחיית כף יד** חזקה: מניחים את היד וכותבים בטבעיות.
+- **כפתור העט** Lenovo Tab Pen Plus עובד.
+- אפשרות לחזור אוטומטית לעט אחרי מחיקה.
 
-**🔷 Formas que entiende sola** — Líneas, flechas, rectángulos, círculos, triángulos, rombos, parábolas, ondas y **{ } [ ] ( )**. Se acomodan al soltar el lápiz o manteniendo presionado, y quedan editables. La flecha se arma con el palo y la punta **<** o **>**. También se pueden recolorear.
+**🔷 צורות שהיא מבינה לבד**
+- קווים, חצים, מלבנים, עיגולים, משולשים, מעוינים, פרבולות, גלי סינוס ו**סוגריים { } [ ] ( )**.
+- מתיישרות **כשמרימים את העט** או **בלחיצה ממושכת**, ונשארות ניתנות לעריכה ולצביעה מחדש.
+- החץ נבנה מהקו ומהראש **<** או **>**, וגם כחץ אחד שלם.
 
-**🧹 Borrar y pintar** — Tachás algo y se borra. Goma común o precisa. Recolorear pasando el pincel por encima. Puntero láser para explicar. Sensibilidad ajustable del tachón y lazo que rota y redimensiona.
+**🧹 מחיקה, צביעה ובחירה**
+- **משרבטים מעל משהו וזה נמחק**, עם רגישות ניתנת לכיוון.
+- מחק רגיל או מדויק, עם סמן עגול.
+- **צביעה מחדש:** מעבירים את המברשת מעל הכתב וזה צובע אותו בצבע החדש.
+- לאסו באצבע אחת: בוחרים, מזיזים, מסובבים ומשנים גודל.
+- **מצביע לייזר** להסברים.
 
-**🧮 Tablas** — Dibujás la tabla a mano y queda ordenada y prolija. Cada línea se mueve desde su punto **●**.
+**🧮 טבלאות**
+- מציירים טבלה ביד והיא יוצאת **מסודרת ונקייה**.
+- מזיזים כל קו מהנקודה **●** שלו, ובוחרים טקסט בתוך תא בלי לגרור את כל הטבלה.
 
-**📓 Cuadernos y pizarra** — Cuadernos A4 y pizarra infinita (zoom 10%–1000%). Copiar/pegar entre cuadernos, imágenes bloqueables, lazo con un dedo, fondos a elección y modo oscuro AMOLED. Guardar/exportar la pizarra a una hoja A4 y bloqueo de zoom.
+**♾️ לוח אינסופי ומחברות**
+- מחברות A4 ולוח אינסופי עם זום **10%–1000%** ונעילת זום.
+- אפשר **לשמור את הלוח כדף A4**, מסך מלא והסתרת סרגל הכלים.
+- **העתקה והדבקה בין מחברות** ומהלוח למחברת ובחזרה.
+- תמונות שאפשר להזיז, להגדיל ו**לנעול**, רקעי דף לבחירה ומצב כהה AMOLED.
+- זוכרת את הדף האחרון, ויכולה לפתוח את המחברת האחרונה בהפעלה. כפתור לניקוי הדף.
 
-**☁️ Guardar y compartir** — Respaldo en Google Drive, papelera para recuperar lo borrado, exportar a PDF/PNG, compatible con `.sbn2` de Saber, guardado automático y tutorial. Exportar varias páginas unidas en un solo PNG, actualizador con canal estable/beta, recuerda la última página y puede abrir el último cuaderno al iniciar, y botón para limpiar la página.
+**☁️ שמירה, גיבוי ושיתוף**
+- גיבוי ל־**Google Drive** עם כרטיס פרופיל וכפתור סנכרון.
+- **פח אשפה** לשחזור מה שנמחק בטעות, עם זמן שמירה לבחירה.
+- שמירה אוטומטית ובטוחה, עם שחזור במקרה של תקלה.
+- ייצוא **PDF** ו־**PNG** (אפשר גם לאחד כמה דפים לתמונה אחת), תואם למחברות `.sbn2` של Saber.
+- מדריך קבלת פנים, עדכונים מתוך האפליקציה (ערוץ יציב או בטא), וביצועים קלים גם בטאבלטים פשוטים.
 
 <table>
 <tr>
 <td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-delimitadores.gif" width="400"><br><b>{ } [ ] ( )</b></td>
-<td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-mantener-forma.gif" width="400"><br><b>Mantener presionado</b></td>
+<td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-mantener-forma.gif" width="400"><br><b>לחיצה ממושכת</b></td>
 </tr>
 <tr>
-<td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-tachar-borrar.gif" width="400"><br><b>Tachar y borrar</b></td>
-<td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-recolorear.gif" width="400"><br><b>Recolorear</b></td>
+<td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-tachar-borrar.gif" width="400"><br><b>שרבוט ומחיקה</b></td>
+<td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-recolorear.gif" width="400"><br><b>צביעה מחדש</b></td>
 </tr>
 <tr>
-<td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-tablas-manual.gif" width="400"><br><b>Tablas prolijas</b></td>
-<td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-pizarra-infinita.gif" width="400"><br><b>Pizarra infinita</b></td>
+<td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-tablas-manual.gif" width="400"><br><b>טבלאות מסודרות</b></td>
+<td align="center"><img src="https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-pizarra-infinita.gif" width="400"><br><b>לוח אינסופי</b></td>
 </tr>
 </table>
 
 ---
 
 <details>
-<summary><b>🇬🇧 English</b></summary>
+<summary><b>🇪🇸 Español</b></summary>
 
-**✏️ Writing** — Pen, pencil, highlighter and text. Palm rejection, Lenovo Tab Pen Plus button, and an option to switch back to the pen after erasing. Stroke stabilization for smooth lines and pen pressure.
+**✏️ Escribir** — Lapicera, lápiz, resaltador y texto, con estabilización del trazo y presión del lápiz. Rechazo de palma, botón del Lenovo Tab Pen Plus y opción de volver solo a la lapicera después de borrar.
 
-**🔷 Shapes it understands** — Lines, arrows, rectangles, circles, triangles, diamonds, parabolas, sine waves and **{ } [ ] ( )**. They snap when you lift the pen or press and hold, and stay editable. Arrows are built from a shaft and a **<** or **>** head. They can also be recolored.
+**🔷 Formas que entiende sola** — Líneas, flechas, rectángulos, círculos, triángulos, rombos, parábolas, ondas y **{ } [ ] ( )**. Se acomodan al soltar o manteniendo presionado, quedan editables y recoloreables. La flecha se arma con el palo y la punta **<** o **>**, o de una sola pieza.
 
-**🧹 Erasing & painting** — Scribble over something to erase it. Regular or precise eraser. Recolor by passing the brush over your writing. Laser pointer. Adjustable scribble-erase sensitivity and a lasso that rotates and resizes.
+**🧹 Borrar, pintar y seleccionar** — Tachás algo y se borra, con sensibilidad ajustable. Goma común o precisa con cursor. Recolorear pasando el pincel por encima. Lazo con un dedo para mover, rotar y redimensionar. Puntero láser.
 
-**🧮 Tables** — Draw a table by hand and it comes out neat and tidy. Move each line from its **●** point.
+**🧮 Tablas** — Dibujás la tabla a mano y queda ordenada y prolija. Cada línea se mueve desde su **●** y podés seleccionar texto de una celda sin arrastrar toda la tabla.
 
-**📓 Notebooks & whiteboard** — A4 notebooks and an infinite whiteboard (10%–1000% zoom). Copy/paste between notebooks, lockable images, one-finger lasso, page backgrounds and AMOLED dark mode. Save/export the whiteboard to an A4 page and zoom lock.
+**♾️ Pizarra infinita y cuadernos** — A4 y pizarra infinita con zoom 10%–1000% y bloqueo de zoom. Guardar la pizarra como hoja A4, pantalla completa y ocultar la barra. Copiar/pegar entre cuadernos. Imágenes bloqueables, fondos a elección, AMOLED, recuerda la última página, puede abrir el último cuaderno al iniciar y botón para limpiar la página.
 
-**☁️ Saving & sharing** — Google Drive backup, trash bin, PDF/PNG export, Saber `.sbn2` compatible, autosave and tutorial. Export several pages joined into a single PNG, updater with stable/beta channel, remembers the last page and can open the last notebook on start, and a clear-page button.
+**☁️ Guardar y compartir** — Google Drive con perfil y botón de sincronizar, papelera con retención a elección, guardado automático y seguro con recuperación, exportar PDF/PNG (varias páginas unidas en un PNG), compatible `.sbn2` de Saber, tutorial, actualizaciones estable/beta y liviana en tablets modestas.
 
 </details>
 
 <details>
-<summary><b>🇮🇱 עברית</b></summary>
+<summary><b>🇬🇧 English</b></summary>
 
-**✏️ כתיבה** — עט, עיפרון, מרקר וטקסט. דחיית כף יד, כפתור העט Lenovo Tab Pen Plus, ואפשרות לחזור אוטומטית לעט אחרי מחיקה. ייצוב משיכה לקווים חלקים ולחץ עט.
+**✏️ Writing** — Pen, pencil, highlighter and text, with stroke stabilization and pen pressure. Palm rejection, Lenovo Tab Pen Plus button, and an option to switch back to the pen after erasing.
 
-**🔷 צורות שהיא מבינה** — קווים, חצים, מלבנים, עיגולים, משולשים, מעוינים, פרבולות, גלי סינוס ו־**{ } [ ] ( )**. הן מתיישרות כשמרימים את העט או לוחצים ומחזיקים, ונשארות ניתנות לעריכה. החץ נבנה מקו ומראש **<** או **>**. אפשר גם לצבוע אותן מחדש.
+**🔷 Shapes it understands** — Lines, arrows, rectangles, circles, triangles, diamonds, parabolas, sine waves and **{ } [ ] ( )**. They snap when you lift the pen or press and hold, and stay editable and recolorable. Arrows from a shaft plus **<** or **>** head, or in one piece.
 
-**🧹 מחיקה וצביעה** — משרבטים מעל משהו כדי למחוק אותו. מחק רגיל או מדויק. צביעה מחדש במעבר המברשת מעל הכתב. מצביע לייזר. רגישות מחיקת־שרבוט ניתנת לכוונון ולאסו שמסובב ומשנה גודל.
+**🧹 Erasing, painting & selecting** — Scribble over something to erase it, adjustable sensitivity. Regular or precise eraser with cursor. Recolor by passing the brush over your writing. One-finger lasso to move, rotate and resize. Laser pointer.
 
-**🧮 טבלאות** — מציירים טבלה ביד והיא יוצאת מסודרת ונקייה. מזיזים כל קו מהנקודה **●** שלו.
+**🧮 Tables** — Draw a table by hand and it comes out neat and tidy. Move each line from its **●** and select cell text without dragging the whole table.
 
-**📓 מחברות ולוח** — מחברות A4 ולוח אינסופי (זום 10%–1000%). העתקה והדבקה בין מחברות, תמונות ניתנות לנעילה, לאסו באצבע אחת, רקעי דף ומצב כהה AMOLED. שמירה/ייצוא של הלוח לדף A4 ונעילת זום.
+**♾️ Infinite whiteboard & notebooks** — A4 and infinite whiteboard with 10%–1000% zoom and zoom lock. Save the whiteboard as an A4 page, fullscreen, hideable toolbar. Copy/paste between notebooks. Lockable images, page backgrounds, AMOLED, remembers your last page, can open your last notebook on launch, clear-page button.
 
-**☁️ שמירה ושיתוף** — גיבוי ל־Google Drive, פח אשפה, ייצוא PDF/PNG, תואם `.sbn2` של Saber, שמירה אוטומטית ומדריך. ייצוא כמה דפים מחוברים ל־PNG אחד, מעדכן עם ערוץ יציב/בטא, זוכר את הדף האחרון ויכול לפתוח את המחברת האחרונה בהפעלה, וכפתור לניקוי הדף.
+**☁️ Saving & sharing** — Google Drive with profile card and sync button, trash bin with chosen retention, safe autosave with recovery, PDF/PNG export (merge pages into one PNG), Saber `.sbn2` compatible, tutorial, stable/beta updates, light on modest tablets.
 
 </details>
 
@@ -82,7 +106,7 @@ Gratis · Free · חינם — 28 idiomas / languages / שפות
 
 <div align="center">
 
-⬇️ **[Descargar Evoru v1.1.0 (Android) · Download · להורדה](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/app-arm64-v8a-release.apk)**
+⬇️ **[להורדת Evoru v1.1.0 (Android) · Descargar · Download](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/app-arm64-v8a-release.apk)**
 
 </div>
 
