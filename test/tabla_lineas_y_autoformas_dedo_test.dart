@@ -1443,7 +1443,13 @@ void main() {
       expect(h2.start, const Offset(100, 280));
       expect(h2.end, const Offset(500, 280));
 
-      // Arrastrar handle de extremo de h2 cerca de v2 (x = 482) se imanta rasante a x = 500.
+      // Seleccionar h2 tocando su cuerpo, luego arrastrar su punta derecha cerca de v2 (x = 482):
+      // debe imantarse rasante a x = 500.
+      expect(
+        c.onPointerDown(const Offset(300, 280), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      c.onPointerUp();
       expect(
         c.onPointerDown(const Offset(500, 280), 1.0, PointerDeviceKind.touch),
         isTrue,

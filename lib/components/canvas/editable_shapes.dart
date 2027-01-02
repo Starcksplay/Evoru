@@ -3426,7 +3426,7 @@ class EditableShapesController {
         line.end = moved;
       }
     }
-    _normalizeLineTable(canonical, line, math.max(snapRadius, tableSnapRadius));
+    _normalizeLineTable(canonical, line, math.max(snapRadius, 28.0));
     return true;
   }
 

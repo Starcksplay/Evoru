@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:defer_pointer/defer_pointer.dart';
+import 'package:flutter_quill/flutter_quill.dart' show FlutterQuillLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/canvas/_asset_cache.dart';
@@ -53,6 +54,20 @@ Future<Uint8List> _createSolidPngBytes(int width, int height) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory suiteTempDir;
+
+  setUpAll(() async {
+    EditorImage.shouldLoadOutImmediately = true;
+    suiteTempDir = await Directory.systemTemp.createTemp('evoru_commit_a_');
+    FileManager.documentsDirectory = suiteTempDir.path;
+  });
+
+  tearDownAll(() async {
+    if (suiteTempDir.existsSync()) {
+      suiteTempDir.deleteSync(recursive: true);
+    }
+  });
 
   group('Beta.34 Commit A QA fixes (#1, #4, #7, #10, #11)', () {
     test('#1 Interactive image growth is clamped to page bounds while oversized shrink is allowed', () {
@@ -230,9 +245,12 @@ void main() {
 
       // While dragging the now-active unlocked image, isInteractingNotifier is true.
       final gesture = await tester.startGesture(const Offset(120, 120));
+      // First move crosses kTouchSlop and triggers onPanStart; second translates.
       await gesture.moveBy(const Offset(25, 25));
       await tester.pump();
       expect(CanvasImage.isInteractingNotifier.value, isTrue);
+      await gesture.moveBy(const Offset(30, 30));
+      await tester.pump();
       await gesture.up();
       await tester.pump();
       expect(CanvasImage.isInteractingNotifier.value, isFalse);
@@ -378,6 +396,11 @@ void main() {
     });
 
     testWidgets('#7 Failed or hung save never leaves savingState stuck or traps exit', (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       final navKey = GlobalKey<NavigatorState>();
       final editorKey = GlobalKey<EditorState>();
 
@@ -385,6 +408,9 @@ void main() {
         TranslationProvider(
           child: MaterialApp(
             navigatorKey: navKey,
+            localizationsDelegates:
+                FlutterQuillLocalizations.localizationsDelegates,
+            supportedLocales: const [Locale('en'), Locale('es')],
             home: Scaffold(
               body: Builder(
                 builder: (context) => ElevatedButton(
@@ -428,10 +454,14 @@ void main() {
       unawaited(navKey.currentState!.maybePop());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 350));
 
       expect(find.text('Open'), findsOneWidget);
       expect(find.byType(Editor), findsNothing);
+
+      // Resolve hung completer and flush Editor.dispose cleanup timers cleanly.
+      neverCompletes.complete();
+      await tester.pump(const Duration(seconds: 16));
     });
   });
 }
