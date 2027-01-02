@@ -382,10 +382,26 @@ void main() {
         expect(v.start.dy, closeTo(r.rect.top, 1.5));
         expect(v.end.dy, closeTo(r.rect.bottom, 1.5));
 
-        // 2nd tap on horizontal divider isolates it
+        // Filled button (●) drag moves divider inside the table & produces 1-step Undo delta
+        final btnCenter = ctrl.tableLineButtonCenter(h, zoom: 1.0);
+        final yBeforeBtn = h.start.dy;
+        expect(
+          ctrl.onPointerDown(btnCenter, 1.0, PointerDeviceKind.touch),
+          isTrue,
+        );
+        ctrl.onPointerMove(btnCenter + const Offset(0, 20), 1.0);
+        final btnDelta = ctrl.onPointerUp();
+        expect(btnDelta, isNotNull);
+        expect(h.start.dy, closeTo(yBeforeBtn + 20, 1.5));
+        expect(h.linkId, r.linkId);
+
+        // 2nd tap on horizontal divider body (away from filled button & handles) isolates it
+        final bodyTapX = (btnCenter.dx < r.rect.center.dx)
+            ? r.rect.right - 50
+            : r.rect.left + 50;
         expect(
           ctrl.onPointerDown(
-            Offset(180, h.start.dy),
+            Offset(bodyTapX, h.start.dy),
             1.0,
             PointerDeviceKind.touch,
           ),
@@ -399,13 +415,13 @@ void main() {
         final origY = h.start.dy;
         expect(
           ctrl.onPointerDown(
-            Offset(180, origY),
+            Offset(bodyTapX, origY),
             1.0,
             PointerDeviceKind.touch,
           ),
           isTrue,
         );
-        ctrl.onPointerMove(const Offset(180, 500), 1.0);
+        ctrl.onPointerMove(Offset(bodyTapX, 500), 1.0);
         ctrl.onPointerUp();
         expect(h.linkId, isNull);
 
@@ -414,13 +430,13 @@ void main() {
         final farY = r.rect.bottom + 22;
         expect(
           ctrl.onPointerDown(
-            Offset(180, h.start.dy),
+            Offset(bodyTapX, h.start.dy),
             1.0,
             PointerDeviceKind.touch,
           ),
           isTrue,
         );
-        ctrl.onPointerMove(Offset(180, farY), 1.0);
+        ctrl.onPointerMove(Offset(bodyTapX, farY), 1.0);
         ctrl.onPointerUp();
         expect(
           h.linkId,
@@ -872,7 +888,7 @@ void main() {
         expect(File('${target.path}.tmp').existsSync(), isFalse);
         expect(File('${target.path}.bak').existsSync(), isFalse);
 
-        // Second overwrite should also leave zero .tmp / .bak artifacts
+        // Second overwrite preserves previous valid bytes in .bak and leaves zero .tmp artifacts
         await FileManager.writeFile(
           path,
           payload2,
@@ -881,7 +897,15 @@ void main() {
         );
         expect(await target.readAsBytes(), payload2);
         expect(File('${target.path}.tmp').existsSync(), isFalse);
-        expect(File('${target.path}.bak').existsSync(), isFalse);
+        expect(File('${target.path}.bak.tmp').existsSync(), isFalse);
+        final bakFile = File('${target.path}.bak');
+        expect(bakFile.existsSync(), isTrue);
+        expect(await bakFile.readAsBytes(), payload1);
+
+        // Deleting the note cleans up its .bak companion
+        await FileManager.deleteFile(path, alsoUpload: false);
+        expect(target.existsSync(), isFalse);
+        expect(bakFile.existsSync(), isFalse);
       },
     );
 
