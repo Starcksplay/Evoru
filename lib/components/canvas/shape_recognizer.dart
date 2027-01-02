@@ -174,6 +174,18 @@ class ShapeRecognizer {
         toleranceFactor: toleranceFactor,
       );
       if (closed != null) return closed;
+    } else if (!isTouch && closedSized) {
+      // A smooth hand-drawn square/rect with gently bowed sides has a
+      // clean single-perimeter pathLen (ratio < 1.05) and fits all 4
+      // corners; check it before isScratchLike so bowed vertical edges
+      // cannot trip the scribble guard, while jagged/noisy rects and
+      // multi-pass tachados (ratio >= 1.05) still go through isScratchLike.
+      final perim = 2.0 * (bounds.width + bounds.height);
+      if (perim > 0 && pathLen / perim < 1.05) {
+        final rect = _fitRect(pts, bounds, diag, pathLen, safeScale,
+            toleranceFactor: toleranceFactor);
+        if (rect != null) return rect;
+      }
     }
     // Scratch-to-erase must never become any shape in Shapes Mode.
     if (isScratchLike(rawPoints, scale: safeScale)) return null;
@@ -1202,7 +1214,7 @@ class ShapeRecognizer {
     // Hysteresis prevents 1-2px hand jitter near a parabola apex or
     // smooth bowed square edges from counting as scribble reversals,
     // while keeping dense noisy scribbles and tachados rejected.
-    final hyst = math.max(3.5 / safeScale, span * 0.055);
+    final hyst = math.max(3.5 / safeScale, span * 0.035);
     var reversals = 0;
     var lastSign = 0;
     var extremum = horizontal ? pts.first.dx : pts.first.dy;
@@ -1473,7 +1485,7 @@ class ShapeRecognizer {
       final linRmse = math.sqrt(linSq / n);
 
       if (!quadRmse.isFinite || !linRmse.isFinite || linRmse < 1e-4) return null;
-      if (quadRmse >= 0.78 * linRmse) return null;
+      if (quadRmse >= (shapesMode ? 0.90 : 0.78) * linRmse) return null;
       if (quadRmse / diag >= (shapesMode ? 0.19 : 0.15)) return null;
 
       // Reject sharp 'V' corners: compare against piecewise-linear V anchored at extreme v
@@ -2252,9 +2264,7 @@ class ShapeRecognizer {
     // sideways parabolas still go to DetectedParabola. The soft
     // paren profile ((0,0), (0.14,0.56), (0.30,1.0), (0.50,1.0))
     // in delimiterProfile matches those lower shoulders.
-    final shoulderFloor = isVertical
-        ? (ratio <= 0.22 ? 0.54 : 0.62)
-        : 0.58;
+    final shoulderFloor = (isVertical && ratio <= 0.22) ? 0.54 : 0.62;
     final shoulder1 = f.shoulderAvg(0);
     final shoulder2 = f.shoulderAvg(1);
     if (shoulder1 < shoulderFloor || shoulder1 > 0.84) return null;

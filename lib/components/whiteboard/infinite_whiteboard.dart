@@ -356,7 +356,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
     try {
       final file = await _getStorageFile();
       if (file.existsSync()) {
-        final raw = await file.readAsString();
+        final raw = file.readAsStringSync();
         final decodedMap = await InfiniteWhiteboardDocument.decodeInIsolate(raw);
         if (!mounted) return;
         if (decodedMap != null) {
@@ -2686,6 +2686,12 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         readOnly: false,
         enableSelectModeMenu: true,
         setTool: (tool) {
+          if (tool is Select) {
+            // Promote any active temporary finger-lasso selection instead of
+            // discarding it inside _resetTransientGestureState().
+            _toolBeforeFingerLasso = null;
+            _isTempFingerLassoActive = false;
+          }
           _resetTransientGestureState();
           _lastStylusActivityMs = -1000000;
           _toolBeforeFingerLasso = null;

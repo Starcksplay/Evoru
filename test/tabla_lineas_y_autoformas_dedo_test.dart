@@ -435,13 +435,14 @@ void main() {
         {'v1', 'v2', 'h1'},
       );
 
-      // Agarrar el cuerpo de una vertical (fuera de handles y botón relleno) mueve todo el bloque.
+      // Agarrar el cuerpo de una vertical (deseleccionado) mueve todo el bloque.
+      ctrl.deselect();
       expect(
         ctrl.onPointerDown(
-            const Offset(300, 360), 1.0, PointerDeviceKind.touch),
+            const Offset(300, 300), 1.0, PointerDeviceKind.touch),
         isTrue,
       );
-      ctrl.onPointerMove(const Offset(250, 320), 1.0);
+      ctrl.onPointerMove(const Offset(250, 260), 1.0);
       final delta2 = ctrl.onPointerUp();
       expect(_byId(ctrl, 'v1').start, const Offset(250, 160));
       expect(_byId(ctrl, 'h2').start, const Offset(250, 310));
@@ -632,7 +633,7 @@ void main() {
       ctrl2.onPointerUp();
       expect(ctrl2.isolatedTableLineId, 'h1');
       ctrl2.onPointerDown(const Offset(240, 200), 1.0, PointerDeviceKind.touch);
-      ctrl2.onPointerMove(const Offset(240, 260), 1.0);
+      ctrl2.onPointerMove(const Offset(240, 350), 1.0);
       ctrl2.onPointerUp();
       expect(h.linkId, isNull);
       expect(v.linkId, isNull);

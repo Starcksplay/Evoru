@@ -464,11 +464,13 @@ void main() {
         await tester.pump();
 
         // Hover shows eraser cursor matching hit-test world radius (screenRadius / scale)
-        final hover = await tester.createGesture(
-          kind: PointerDeviceKind.stylus,
+        final hoverPtr = TestPointer(777, PointerDeviceKind.stylus);
+        await tester.sendEventToBinding(
+          hoverPtr.hover(canvasCenter + const Offset(20, 0)),
         );
-        await hover.addPointer(location: canvasCenter + const Offset(20, 0));
-        await hover.moveTo(canvasCenter + const Offset(30, 0));
+        await tester.sendEventToBinding(
+          hoverPtr.hover(canvasCenter + const Offset(30, 0)),
+        );
         await tester.pump();
         expect(key.currentState!.eraserCursorWorld, isNotNull);
         expect(
@@ -478,7 +480,6 @@ void main() {
             1e-6,
           ),
         );
-        await hover.removePointer();
 
         final eraserDrag = await tester.startGesture(
           canvasCenter + const Offset(40, -10),
@@ -964,7 +965,7 @@ void main() {
           if (zoom != 1.0) {
             state.setCameraForTest(
               InfiniteCamera.fromWorldCenter(
-                worldCenter: const Offset(1024, 200),
+                worldCenter: const Offset(1024, 400),
                 scale: zoom,
                 viewportSize: const Size(800, 600),
               ),
@@ -973,7 +974,7 @@ void main() {
           } else {
             state.setCameraForTest(
               InfiniteCamera.fromWorldCenter(
-                worldCenter: const Offset(1024, 200),
+                worldCenter: const Offset(1024, 400),
                 scale: 1.0,
                 viewportSize: const Size(800, 600),
               ),
@@ -1696,12 +1697,11 @@ void main() {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 500)),
         );
-        final hover = await tester.createGesture(
-          kind: PointerDeviceKind.stylus,
-          pointer: 777,
+        final hoverPtr = TestPointer(778, PointerDeviceKind.stylus);
+        await tester.sendEventToBinding(hoverPtr.hover(center));
+        await tester.sendEventToBinding(
+          hoverPtr.hover(center + const Offset(15, 0)),
         );
-        await hover.addPointer(location: center);
-        await hover.moveTo(center + const Offset(15, 0));
         await tester.pump();
 
         final hoverPalm = await tester.startGesture(
@@ -1710,7 +1710,6 @@ void main() {
         );
         await hoverPalm.moveBy(const Offset(100, -50));
         await hoverPalm.up();
-        await hover.removePointer();
         await tester.pump();
         expect(state.camera.offset, camAfterCooldown.offset);
 

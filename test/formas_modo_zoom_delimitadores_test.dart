@@ -150,10 +150,25 @@ void main() {
         expect(right.depth, lessThan(0));
       });
       test('$kind horizontal ambos lados', () {
-        final down = lift(horizontal(kind, 20)) as DetectedDelimiter;
+        List<Offset> horizPts(double depth) {
+          if (kind != DelimiterKind.paren) return horizontal(kind, depth);
+          // Horizontal paren requires fuller circular-arc shoulders (>= 0.62)
+          // so flat quadratic parabolas stay DetectedParabola.
+          return [
+            for (int i = 0; i <= 48; i++)
+              Offset(
+                50.0 + 100.0 * i / 48,
+                100.0 +
+                    depth *
+                        math.pow(math.sin(math.pi * i / 48), 0.55).toDouble(),
+              ),
+          ];
+        }
+
+        final down = lift(horizPts(20)) as DetectedDelimiter;
         expect(down.kind, kind);
         expect(down.depth, greaterThan(0));
-        final up = lift(horizontal(kind, -20)) as DetectedDelimiter;
+        final up = lift(horizPts(-20)) as DetectedDelimiter;
         expect(up.kind, kind);
         expect(up.depth, lessThan(0));
       });
