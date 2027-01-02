@@ -123,13 +123,21 @@ class EditorCoreInfo {
     _handleEmptyImageIds();
   }
 
+  static int? _asInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is Int64) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
   factory fromJson(
     Map<String, dynamic> json, {
     required String filePath,
     required bool onlyFirstPage,
   }) {
     ReadOnlyReason? readOnlyReason;
-    final fileVersion = (json['v'] as num?)?.toInt() ?? 0;
+    final fileVersion = _asInt(json['v']) ?? 0;
     if (fileVersion > sbnVersion) {
       readOnlyReason ??= .versionTooNew;
       log.warning(
@@ -177,16 +185,15 @@ class EditorCoreInfo {
     return EditorCoreInfo._(
         filePath: filePath,
         readOnlyReason: readOnlyReason,
-        nextImageId: (json['ni'] as num?)?.toInt() ?? 0,
+        nextImageId: _asInt(json['ni']) ?? 0,
         backgroundColor: backgroundColor,
         backgroundPattern: CanvasBackgroundPattern.fromName(
-          json['p'] as String?,
+          json['p'] is String ? json['p'] as String : null,
         ),
-        lineHeight: (json['l'] as num?)?.toInt() ?? stows.lastLineHeight.value,
-        lineThickness:
-            (json['lt'] as num?)?.toInt() ?? stows.lastLineThickness.value,
+        lineHeight: _asInt(json['l']) ?? stows.lastLineHeight.value,
+        lineThickness: _asInt(json['lt']) ?? stows.lastLineThickness.value,
         pages: _parsePagesJson(
-          json['z'] as List?,
+          json['z'] is List ? json['z'] as List : null,
           inlineAssets: inlineAssets,
           readOnlyReason: readOnlyReason,
           onlyFirstPage: onlyFirstPage,
@@ -194,7 +201,7 @@ class EditorCoreInfo {
           sbnPath: filePath,
           assetCache: assetCache,
         ),
-        initialPageIndex: (json['c'] as num?)?.toInt(),
+        initialPageIndex: _asInt(json['c']),
         assetCache: assetCache,
       )
       .._migrateOldStrokesAndImages(
