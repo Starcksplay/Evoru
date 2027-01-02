@@ -17,6 +17,8 @@ import 'package:printing/printing.dart';
 import 'package:saber/components/canvas/pencil_shader.dart';
 import 'package:saber/components/theming/dynamic_material_app.dart';
 import 'package:saber/data/drive/drive_backup_service.dart';
+import 'package:saber/data/editor/sdocx_importer.dart';
+import 'package:saber/data/editor/sdocx_reader.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/file_manager/note_position_service.dart';
 import 'package:saber/data/file_manager/trash_service.dart';
@@ -191,10 +193,51 @@ class const App({super.key}) extends StatefulWidget {
 
     var extension = p.extension(filePath).toLowerCase();
     if (extension.isEmpty) {
-      extension = '.sbn2';
+      // Some Android share intents strip file extensions on cached URIs.
+      // Sniff ZIP header + note.note marker before falling back to `.sbn2`.
+      try {
+        final headerBytes = await File(filePath).readAsBytes();
+        if (SdocxReader.looksLikeZip(headerBytes)) {
+          try {
+            SdocxReader.parse(headerBytes);
+            extension = '.sdocx';
+          } on SdocxImportException catch (e) {
+            if (e.error != SdocxImportError.notSdocx) {
+              extension = '.sdocx';
+            }
+          }
+        }
+      } catch (_) {}
+      if (extension.isEmpty) {
+        extension = '.sbn2';
+      }
     }
 
-    if (extension == '.sbn' || extension == '.sbn2' || extension == '.sba') {
+    if (extension == '.sdocx') {
+      try {
+        final path = await FileManager.importFile(
+          filePath,
+          null,
+          extension: '.sdocx',
+        );
+        if (path == null) return;
+
+        // allow file to finish writing
+        await Future.delayed(const Duration(milliseconds: 100));
+
+        _router.push(RoutePaths.editFilePath(path));
+      } on SdocxImportException catch (e) {
+        log.warning('openFile: failed to import .sdocx: $e');
+        final ctx = _router.routerDelegate.navigatorKey.currentContext;
+        if (ctx != null && ctx.mounted) {
+          ScaffoldMessenger.of(ctx).showSnackBar(
+            SnackBar(content: Text(SdocxImporter.localizedErrorMessage(e.error))),
+          );
+        }
+      } catch (e, st) {
+        log.warning('openFile: unexpected error importing .sdocx: $e', e, st);
+      }
+    } else if (extension == '.sbn' || extension == '.sbn2' || extension == '.sba') {
       final path = await FileManager.importFile(
         filePath,
         null,

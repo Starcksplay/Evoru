@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:saber/components/home/sort_button.dart';
 import 'package:saber/data/drive/drive_backup_service.dart';
+import 'package:saber/data/editor/sdocx_importer.dart';
 import 'package:saber/data/file_manager/note_position_service.dart';
 import 'package:saber/data/prefs.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -1209,7 +1210,16 @@ class FileManager {
 
     final writeFutures = <Future>[];
 
-    if (extension.toLowerCase() == '.sba') {
+    if (extension.toLowerCase() == '.sdocx') {
+      final file = File(path);
+      final fileContents = await file.readAsBytes();
+      return await SdocxImporter.importBytesToFile(
+        fileContents,
+        suggestedName: fileName,
+        parentDir: parentDir,
+        awaitWrite: awaitWrite,
+      );
+    } else if (extension.toLowerCase() == '.sba') {
       final inputStream = InputFileStream(path);
       try {
         final archive = ZipDecoder().decodeStream(inputStream);

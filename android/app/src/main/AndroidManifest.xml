@@ -63,6 +63,8 @@
 
                 <data android:mimeType="application/sba" />
                 <data android:mimeType="application/zip" />
+                <data android:mimeType="application/sdocx" />
+                <data android:mimeType="application/vnd.samsung.sdocx" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -81,6 +83,22 @@
                 <data android:mimeType="application/octet-stream" />
 
                 <data android:mimeType="application/sba" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
+
+            <!-- Support opening Samsung Notes (.sdocx) files -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:pathAdvancedPattern=".*\.sdocx"/>
+
+                <data android:mimeType="application/sdocx" />
+                <data android:mimeType="application/vnd.samsung.sdocx" />
+                <data android:mimeType="application/octet-stream" />
                 <data android:mimeType="application/zip" />
             </intent-filter>
 

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:saber/components/navbar/bottom_navbar.dart';
 import 'package:saber/components/theming/saber_theme.dart';
+import 'package:saber/data/editor/sdocx_importer.dart';
+import 'package:saber/data/editor/sdocx_reader.dart';
 import 'package:saber/data/file_manager/file_manager.dart';
 import 'package:saber/data/routes.dart';
 import 'package:saber/i18n/strings.g.dart';
@@ -128,18 +130,65 @@ class _NewNoteButtonState extends State<NewNoteButton> {
             final fileName = file.name;
             if (filePath == null) return;
 
-            if (filePath.toLowerCase().endsWith('.sbn') ||
-                filePath.toLowerCase().endsWith('.sbn2') ||
-                filePath.toLowerCase().endsWith('.sba')) {
+            final lowerPath = filePath.toLowerCase();
+            final lowerName = fileName.toLowerCase();
+            final isSdocx =
+                lowerPath.endsWith('.sdocx') || lowerName.endsWith('.sdocx');
+
+            if (isSdocx) {
+              try {
+                final path = await FileManager.importFile(
+                  filePath,
+                  '${widget.path ?? ''}/',
+                  extension: '.sdocx',
+                );
+                if (path == null) return;
+                if (!context.mounted) return;
+
+                context.push(RoutePaths.editFilePath(path));
+              } on SdocxImportException catch (e) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(SdocxImporter.localizedErrorMessage(e.error)),
+                    ),
+                  );
+                }
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        SdocxImporter.localizedErrorMessage(
+                          SdocxImportError.corrupted,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+              }
+            } else if (lowerPath.endsWith('.sbn') ||
+                lowerPath.endsWith('.sbn2') ||
+                lowerPath.endsWith('.sba') ||
+                lowerName.endsWith('.sbn') ||
+                lowerName.endsWith('.sbn2') ||
+                lowerName.endsWith('.sba')) {
+              final ext = lowerName.endsWith('.sba') || lowerPath.endsWith('.sba')
+                  ? '.sba'
+                  : lowerName.endsWith('.sbn') || lowerPath.endsWith('.sbn')
+                  ? '.sbn'
+                  : '.sbn2';
               final path = await FileManager.importFile(
                 filePath,
                 '${widget.path ?? ''}/',
+                extension: ext,
               );
               if (path == null) return;
               if (!context.mounted) return;
 
               context.push(RoutePaths.editFilePath(path));
-            } else if (filePath.toLowerCase().endsWith('.pdf')) {
+            } else if (lowerPath.endsWith('.pdf') ||
+                lowerName.endsWith('.pdf')) {
               if (!Editor.canRasterPdf) return;
               if (!mounted) return;
 

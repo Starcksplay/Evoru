@@ -915,4 +915,188 @@ abstract final class EvoruExtraStrings {
     AppLocale.zhHansCn => '无限白板上已跳过图片',
     AppLocale.zhHantTw => '無限白板上已略過圖片',
   };
+
+  static String get sdocxEncryptedError => switch (_locale) {
+    AppLocale.en =>
+      'This Samsung Notes file is locked or encrypted and cannot be imported.',
+    AppLocale.ar =>
+      'ملف Samsung Notes هذا مقفل أو مشفر ولا يمكن استيراده.',
+    AppLocale.ca =>
+      'Aquest fitxer de Samsung Notes està bloquejat o xifrat i no es pot importar.',
+    AppLocale.cs =>
+      'Tento soubor Samsung Notes je uzamčen nebo zašifrován a nelze jej importovat.',
+    AppLocale.de =>
+      'Diese Samsung Notes-Datei ist gesperrt oder verschlüsselt und kann nicht importiert werden.',
+    AppLocale.eo =>
+      'Ĉi tiu Samsung Notes-dosiero estas ŝlosita aŭ ĉifrita kaj ne povas esti importita.',
+    AppLocale.es =>
+      'Este archivo de Samsung Notes está protegido con contraseña o cifrado y no se puede importar.',
+    AppLocale.eu =>
+      'Samsung Notes fitxategi hau blokeatuta edo zifratuta dago eta ezin da inportatu.',
+    AppLocale.fa =>
+      'این فایل Samsung Notes قفل یا رمزگذاری شده است و قابل وارد کردن نیست.',
+    AppLocale.fr =>
+      'Ce fichier Samsung Notes est verrouillé ou chiffré et ne peut pas être importé.',
+    AppLocale.he =>
+      'קובץ Samsung Notes זה נעול או מוצפן ולא ניתן לייבא אותו.',
+    AppLocale.hu =>
+      'Ez a Samsung Notes fájl zárolva vagy titkosítva van, és nem importálható.',
+    AppLocale.id =>
+      'File Samsung Notes ini terkunci atau terenkripsi dan tidak dapat diimpor.',
+    AppLocale.it =>
+      'Questo file Samsung Notes è bloccato o crittografato e non può essere importato.',
+    AppLocale.ja =>
+      'このSamsung Notesファイルはロックまたは暗号化されているためインポートできません。',
+    AppLocale.ko =>
+      '이 Samsung Notes 파일은 잠겨 있거나 암호화되어 있어 가져올 수 없습니다.',
+    AppLocale.nl =>
+      'Dit Samsung Notes-bestand is vergrendeld of versleuteld en kan niet worden geïmporteerd.',
+    AppLocale.pl =>
+      'Ten plik Samsung Notes jest zablokowany lub zaszyfrowany i nie można go zaimportować.',
+    AppLocale.pt =>
+      'Este ficheiro Samsung Notes está bloqueado ou encriptado e não pode ser importado.',
+    AppLocale.ptBr =>
+      'Este arquivo do Samsung Notes está bloqueado ou criptografado e não pode ser importado.',
+    AppLocale.ru =>
+      'Этот файл Samsung Notes заблокирован или зашифрован и не может быть импортирован.',
+    AppLocale.sl =>
+      'Ta datoteka Samsung Notes je zaklenjena ali šifrirana in je ni mogoče uvoziti.',
+    AppLocale.th =>
+      'ไฟล์ Samsung Notes นี้ถูกล็อกหรือเข้ารหัสไว้ จึงไม่สามารถนำเข้าได้',
+    AppLocale.tr =>
+      'Bu Samsung Notes dosyası kilitli veya şifreli olduğu için içe aktarılamıyor.',
+    AppLocale.uk =>
+      'Цей файл Samsung Notes заблоковано або зашифровано, його неможливо імпортувати.',
+    AppLocale.vi =>
+      'Tệp Samsung Notes này bị khóa hoặc mã hóa và không thể nhập.',
+    AppLocale.zhHansCn => '此 Samsung Notes 文件已锁定或加密，无法导入。',
+    AppLocale.zhHantTw => '此 Samsung Notes 檔案已鎖定或加密，無法匯入。',
+  };
+
+  static String get sdocxNotValidError => switch (_locale) {
+    AppLocale.en => 'This file is not a valid Samsung Notes (.sdocx) file.',
+    AppLocale.ar => 'هذا الملف ليس ملف Samsung Notes (.sdocx) صالحاً.',
+    AppLocale.ca =>
+      'Aquest fitxer no és un fitxer de Samsung Notes (.sdocx) vàlid.',
+    AppLocale.cs => 'Tento soubor není platným souborem Samsung Notes (.sdocx).',
+    AppLocale.de =>
+      'Diese Datei ist keine gültige Samsung Notes-Datei (.sdocx).',
+    AppLocale.eo => 'Ĉi tiu dosiero ne estas valida Samsung Notes (.sdocx).',
+    AppLocale.es =>
+      'Este archivo no es un archivo válido de Samsung Notes (.sdocx).',
+    AppLocale.eu =>
+      'Fitxategi hau ez da baliozko Samsung Notes (.sdocx) fitxategia.',
+    AppLocale.fa => 'این فایل یک فایل معتبر Samsung Notes (.sdocx) نیست.',
+    AppLocale.fr =>
+      'Ce fichier n\'est pas un fichier Samsung Notes (.sdocx) valide.',
+    AppLocale.he => 'קובץ זה אינו קובץ Samsung Notes (.sdocx) תקין.',
+    AppLocale.hu => 'Ez nem érvényes Samsung Notes (.sdocx) fájl.',
+    AppLocale.id => 'File ini bukan file Samsung Notes (.sdocx) yang valid.',
+    AppLocale.it =>
+      'Questo file non è un file Samsung Notes (.sdocx) valido.',
+    AppLocale.ja => '有効なSamsung Notes (.sdocx) ファイルではありません。',
+    AppLocale.ko => '유효한 Samsung Notes (.sdocx) 파일이 아닙니다.',
+    AppLocale.nl => 'Dit is geen geldig Samsung Notes-bestand (.sdocx).',
+    AppLocale.pl => 'Ten plik nie jest prawidłowym plikiem Samsung Notes (.sdocx).',
+    AppLocale.pt =>
+      'Este ficheiro não é um ficheiro Samsung Notes (.sdocx) válido.',
+    AppLocale.ptBr =>
+      'Este arquivo não é um arquivo Samsung Notes (.sdocx) válido.',
+    AppLocale.ru => 'Этот файл не является корректным файлом Samsung Notes (.sdocx).',
+    AppLocale.sl => 'Ta datoteka ni veljavna datoteka Samsung Notes (.sdocx).',
+    AppLocale.th => 'ไฟล์นี้ไม่ใช่ไฟล์ Samsung Notes (.sdocx) ที่ถูกต้อง',
+    AppLocale.tr => 'Bu dosya geçerli bir Samsung Notes (.sdocx) dosyası değil.',
+    AppLocale.uk => 'Цей файл не є дійсним файлом Samsung Notes (.sdocx).',
+    AppLocale.vi => 'Đây không phải là tệp Samsung Notes (.sdocx) hợp lệ.',
+    AppLocale.zhHansCn => '此文件不是有效的 Samsung Notes (.sdocx) 文件。',
+    AppLocale.zhHantTw => '此檔案不是有效的 Samsung Notes (.sdocx) 檔案。',
+  };
+
+  static String get sdocxCorruptedError => switch (_locale) {
+    AppLocale.en =>
+      'Could not read this Samsung Notes file. It may be corrupted or unsupported.',
+    AppLocale.ar =>
+      'تعذرت قراءة ملف Samsung Notes هذا. قد يكون تالفاً أو غير مدعوم.',
+    AppLocale.ca =>
+      'No s\'ha pogut llegir aquest fitxer de Samsung Notes. Pot estar malmès o no ser compatible.',
+    AppLocale.cs =>
+      'Tento soubor Samsung Notes se nepodařilo přečíst. Může být poškozený nebo nepodporovaný.',
+    AppLocale.de =>
+      'Diese Samsung Notes-Datei konnte nicht gelesen werden. Sie ist möglicherweise beschädigt oder wird nicht unterstützt.',
+    AppLocale.eo =>
+      'Ne eblis legi ĉi tiun Samsung Notes-dosieron. Ĝi eble estas difektita aŭ nesubtenata.',
+    AppLocale.es =>
+      'No se pudo leer este archivo de Samsung Notes. Puede estar dañado o no ser compatible.',
+    AppLocale.eu =>
+      'Ezin izan da Samsung Notes fitxategi hau irakurri. Hondatuta edo onartu gabe egon daiteke.',
+    AppLocale.fa =>
+      'خواندن این فایل Samsung Notes ممکن نشد. ممکن است خراب یا پشتیبانی‌نشده باشد.',
+    AppLocale.fr =>
+      'Impossible de lire ce fichier Samsung Notes. Il est peut-être corrompu ou non pris en charge.',
+    AppLocale.he =>
+      'לא ניתן לקרוא את קובץ Samsung Notes זה. ייתכן שהוא פגום או שאינו נתמך.',
+    AppLocale.hu =>
+      'Nem sikerült beolvasni ezt a Samsung Notes fájlt. Lehet, hogy sérült vagy nem támogatott.',
+    AppLocale.id =>
+      'Tidak dapat membaca file Samsung Notes ini. File mungkin rusak atau tidak didukung.',
+    AppLocale.it =>
+      'Impossibile leggere questo file Samsung Notes. Potrebbe essere danneggiato o non supportato.',
+    AppLocale.ja =>
+      'このSamsung Notesファイルを読み込めませんでした。破損しているか非対応の形式です。',
+    AppLocale.ko =>
+      '이 Samsung Notes 파일을 읽을 수 없습니다. 손상되었거나 지원되지 않는 형식일 수 있습니다.',
+    AppLocale.nl =>
+      'Kan dit Samsung Notes-bestand niet lezen. Het is mogelijk beschadigd of niet ondersteund.',
+    AppLocale.pl =>
+      'Nie udało się odczytać pliku Samsung Notes. Może być uszkodzony lub nieobsługiwany.',
+    AppLocale.pt =>
+      'Não foi possível ler este ficheiro Samsung Notes. Pode estar corrompido ou não ser suportado.',
+    AppLocale.ptBr =>
+      'Não foi possível ler este arquivo do Samsung Notes. Ele pode estar corrompido ou não ser compatível.',
+    AppLocale.ru =>
+      'Не удалось прочитать этот файл Samsung Notes. Возможно, он повреждён или не поддерживается.',
+    AppLocale.sl =>
+      'Te datoteke Samsung Notes ni bilo mogoče prebrati. Morda je poškodovana ali ni podprta.',
+    AppLocale.th =>
+      'ไม่สามารถอ่านไฟล์ Samsung Notes นี้ได้ ไฟล์อาจเสียหายหรือไม่รองรับ',
+    AppLocale.tr =>
+      'Bu Samsung Notes dosyası okunamadı. Bozuk veya desteklenmeyen bir biçimde olabilir.',
+    AppLocale.uk =>
+      'Не вдалося прочитати цей файл Samsung Notes. Можливо, він пошкоджений або не підтримується.',
+    AppLocale.vi =>
+      'Không thể đọc tệp Samsung Notes này. Tệp có thể bị hỏng hoặc không được hỗ trợ.',
+    AppLocale.zhHansCn => '无法读取此 Samsung Notes 文件。它可能已损坏或不受支持。',
+    AppLocale.zhHantTw => '無法讀取此 Samsung Notes 檔案。它可能已損毀或不支援。',
+  };
+
+  static String get sdocxEmptyError => switch (_locale) {
+    AppLocale.en => 'This Samsung Notes file does not contain any pages.',
+    AppLocale.ar => 'لا يحتوي ملف Samsung Notes هذا على أي صفحات.',
+    AppLocale.ca => 'Aquest fitxer de Samsung Notes no conté cap pàgina.',
+    AppLocale.cs => 'Tento soubor Samsung Notes neobsahuje žádné stránky.',
+    AppLocale.de => 'Diese Samsung Notes-Datei enthält keine Seiten.',
+    AppLocale.eo => 'Ĉi tiu Samsung Notes-dosiero ne enhavas paĝojn.',
+    AppLocale.es => 'Este archivo de Samsung Notes no contiene páginas.',
+    AppLocale.eu => 'Samsung Notes fitxategi honek ez du orririk.',
+    AppLocale.fa => 'این فایل Samsung Notes هیچ صفحه‌ای ندارد.',
+    AppLocale.fr => 'Ce fichier Samsung Notes ne contient aucune page.',
+    AppLocale.he => 'קובץ Samsung Notes זה אינו מכיל עמודים.',
+    AppLocale.hu => 'Ez a Samsung Notes fájl nem tartalmaz oldalakat.',
+    AppLocale.id => 'File Samsung Notes ini tidak berisi halaman apa pun.',
+    AppLocale.it => 'Questo file Samsung Notes non contiene alcuna pagina.',
+    AppLocale.ja => 'このSamsung Notesファイルにはページが含まれていません。',
+    AppLocale.ko => '이 Samsung Notes 파일에 페이지가 없습니다.',
+    AppLocale.nl => 'Dit Samsung Notes-bestand bevat geen pagina\'s.',
+    AppLocale.pl => 'Ten plik Samsung Notes nie zawiera żadnych stron.',
+    AppLocale.pt => 'Este ficheiro Samsung Notes não contém páginas.',
+    AppLocale.ptBr => 'Este arquivo do Samsung Notes não contém páginas.',
+    AppLocale.ru => 'Этот файл Samsung Notes не содержит страниц.',
+    AppLocale.sl => 'Ta datoteka Samsung Notes ne vsebuje nobene strani.',
+    AppLocale.th => 'ไฟล์ Samsung Notes นี้ไม่มีหน้าใดๆ',
+    AppLocale.tr => 'Bu Samsung Notes dosyasında hiç sayfa bulunmuyor.',
+    AppLocale.uk => 'Цей файл Samsung Notes не містить сторінок.',
+    AppLocale.vi => 'Tệp Samsung Notes này không chứa trang nào.',
+    AppLocale.zhHansCn => '此 Samsung Notes 文件不包含任何页面。',
+    AppLocale.zhHantTw => '此 Samsung Notes 檔案不包含任何頁面。',
+  };
 }
