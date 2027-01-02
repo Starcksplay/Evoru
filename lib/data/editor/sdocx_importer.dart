@@ -72,6 +72,12 @@ abstract final class SdocxImporter {
       filePath: filePath,
       onlyFirstPage: false,
     )..backgroundColor = null;
+    // EditorCoreInfo.fromJson initializes one blank page when `z` is omitted;
+    // replace it cleanly with the imported Samsung Notes pages.
+    for (final existing in coreInfo.pages) {
+      existing.dispose();
+    }
+    coreInfo.pages.clear();
 
     final sourcePages = doc.pages.isNotEmpty
         ? doc.pages

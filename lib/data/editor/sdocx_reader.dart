@@ -245,6 +245,16 @@ abstract final class SdocxReader {
       throw SdocxImportException(SdocxImportError.corrupted, e.toString());
     }
 
+    // `package:archive` returns an empty Archive on truncated/corrupted ZIPs
+    // whose local header (`PK\x03\x04`) promises entries but lacks a valid
+    // central directory.
+    if (archive.files.isEmpty && bytes[2] == 0x03 && bytes[3] == 0x04) {
+      throw const SdocxImportException(
+        SdocxImportError.corrupted,
+        'Truncated or corrupted ZIP archive',
+      );
+    }
+
     final entries = <String, Uint8List>{};
     var sawEncryptedOrLockMarker = false;
 
