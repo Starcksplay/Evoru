@@ -101,6 +101,7 @@ class SdocxMediaAsset {
     required this.extension,
     required this.bytes,
     required this.isPdf,
+    this.mediaId,
     this.pageIndex = 0,
   });
 
@@ -108,7 +109,25 @@ class SdocxMediaAsset {
   final String extension;
   final Uint8List bytes;
   final bool isPdf;
+  final int? mediaId;
   final int pageIndex;
+}
+
+/// Exact placement of an embedded image (`OBJ type=3`) on a Samsung Notes page.
+class SdocxImagePlacement {
+  const new({
+    required this.mediaId,
+    required this.left,
+    required this.top,
+    required this.right,
+    required this.bottom,
+  });
+
+  final int mediaId;
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
 }
 
 /// A single parsed Samsung Notes page.
@@ -119,6 +138,9 @@ class SdocxPage {
     required this.height,
     required this.strokes,
     required this.textBlocks,
+    this.imagePlacements = const [],
+    this.pdfMediaId,
+    this.pdfPageIndex,
   });
 
   final String pageId;
@@ -126,6 +148,9 @@ class SdocxPage {
   final int height;
   final List<SdocxStroke> strokes;
   final List<SdocxTextBlock> textBlocks;
+  final List<SdocxImagePlacement> imagePlacements;
+  final int? pdfMediaId;
+  final int? pdfPageIndex;
 }
 
 /// Complete decoded Samsung Notes `.sdocx` document.
@@ -519,9 +544,9 @@ abstract final class SdocxReader {
   ) {
     final s = _ByteSource(data);
     final layerOffset = s.i32();
-    s.skip(4); // flexOffset
+    final flexOffset = s.i32();
     s.skip(s.u8()); // prop mask
-    s.skip(s.u8()); // field mask
+    final fieldMask = maskValue(s.bytes(s.u8()));
     s.skip(4); // orientation
     final rawWidth = s.i32();
     final rawHeight = s.i32();
@@ -529,8 +554,30 @@ abstract final class SdocxReader {
     final width = rawWidth > 0 ? rawWidth : defaultPageWidth;
     final height = rawHeight > 0 ? rawHeight : (width * 1.4).round();
 
+    int? pdfMediaId;
+    int? pdfPageIndex;
+    if ((fieldMask & (1 << 8)) != 0 &&
+        flexOffset > 0 &&
+        flexOffset < data.length &&
+        (layerOffset <= 0 || flexOffset < layerOffset)) {
+      final flexEnd = (layerOffset > flexOffset && layerOffset <= data.length)
+          ? layerOffset
+          : data.length;
+      final parsedBg = _readPagePdfBackground(
+        data,
+        flexOffset,
+        flexEnd,
+        fieldMask,
+      );
+      if (parsedBg != null) {
+        pdfMediaId = parsedBg.mediaId;
+        pdfPageIndex = parsedBg.pdfPageIndex;
+      }
+    }
+
     final strokes = <SdocxStroke>[];
     final textBlocks = <SdocxTextBlock>[];
+    final imagePlacements = <SdocxImagePlacement>[];
 
     if (layerOffset > 0 && layerOffset + 4 <= data.length) {
       s.pos = layerOffset;
@@ -547,7 +594,14 @@ abstract final class SdocxReader {
         final objectCount = s.i32();
         for (var obj = 0; obj < objectCount; obj++) {
           if (s.remaining < 7) break;
-          _readObject(s, pageIndex, penNames, strokes, textBlocks);
+          _readObject(
+            s,
+            pageIndex,
+            penNames,
+            strokes,
+            textBlocks,
+            imagePlacements,
+          );
         }
         if (s.remaining >= 32) {
           s.skip(32); // layer hash
@@ -561,7 +615,47 @@ abstract final class SdocxReader {
       height: height,
       strokes: strokes,
       textBlocks: textBlocks,
+      imagePlacements: imagePlacements,
+      pdfMediaId: pdfMediaId,
+      pdfPageIndex: pdfPageIndex,
     );
+  }
+
+  /// Reads the PDF background reference from a page header's flex section.
+  ///
+  /// Layout verified against real Samsung Notes `.page` files:
+  /// - bit 0 (`0x01`): 4 × float64 content bounds (32 bytes)
+  /// - bit 4 (`0x10`): u32 page flags (4 bytes)
+  /// - bit 5 (`0x20`): u32 background color ARGB (4 bytes)
+  /// - bit 6 (`0x40`): u32 page width (4 bytes)
+  /// - bit 8 (`0x100`): PDF background ref (26 bytes: u32 type, u16 mediaId,
+  ///   u32 pdfPageIndex, u32, u32, u32 width, u32 height)
+  static ({int mediaId, int pdfPageIndex})? _readPagePdfBackground(
+    Uint8List data,
+    int flexOffset,
+    int flexEnd,
+    int fieldMask,
+  ) {
+    try {
+      final s = _ByteSource(data)..pos = flexOffset;
+      if ((fieldMask & (1 << 0)) != 0) s.skip(32);
+      if ((fieldMask & (1 << 1)) != 0) return null;
+      if ((fieldMask & (1 << 2)) != 0) return null;
+      if ((fieldMask & (1 << 3)) != 0) return null;
+      if ((fieldMask & (1 << 4)) != 0) s.skip(4);
+      if ((fieldMask & (1 << 5)) != 0) s.skip(4);
+      if ((fieldMask & (1 << 6)) != 0) s.skip(4);
+      if ((fieldMask & (1 << 7)) != 0) return null;
+
+      if (s.pos + 10 > flexEnd) return null;
+      final bgKind = s.i32();
+      final mediaId = s.u16();
+      final pdfPageIdx = s.i32();
+      if (bgKind != 1 || pdfPageIdx < 0 || pdfPageIdx > 10000) return null;
+      return (mediaId: mediaId, pdfPageIndex: pdfPageIdx);
+    } catch (_) {
+      return null;
+    }
   }
 
   static void _readObject(
@@ -570,6 +664,7 @@ abstract final class SdocxReader {
     Map<int, String> penNames,
     List<SdocxStroke> strokes,
     List<SdocxTextBlock> textBlocks,
+    List<SdocxImagePlacement> imagePlacements,
   ) {
     if (s.remaining < 7) return;
     final type = s.u8();
@@ -594,6 +689,19 @@ abstract final class SdocxReader {
         }
       } catch (_) {
         // Skip malformed stroke without aborting page import.
+      }
+    } else if (type == 3 && declared > 32) {
+      try {
+        final placement = _decodeImageObject(
+          s.data,
+          payloadStart,
+          declared - 32,
+        );
+        if (placement != null) {
+          imagePlacements.add(placement);
+        }
+      } catch (_) {
+        // Skip malformed image placement without aborting page import.
       }
     } else if (type == 2 || type == 7) {
       // Samsung Notes stores text objects as type 2 (text box) or type 7
@@ -623,8 +731,72 @@ abstract final class SdocxReader {
 
     for (var i = 0; i < children; i++) {
       if (s.remaining < 7) break;
-      _readObject(s, pageIndex, penNames, strokes, textBlocks);
+      _readObject(
+        s,
+        pageIndex,
+        penNames,
+        strokes,
+        textBlocks,
+        imagePlacements,
+      );
     }
+  }
+
+  /// Decodes an embedded image object (`OBJ type=3`) into its `mediaId` and
+  /// exact `(left, top, right, bottom)` page rectangle.
+  static SdocxImagePlacement? _decodeImageObject(
+    Uint8List data,
+    int start,
+    int length,
+  ) {
+    final end = start + length;
+    if (length < 104 || end > data.length) return null;
+
+    final s = _ByteSource(data)..pos = start;
+    final baseSize = s.i32();
+    if (baseSize < 100 || start + baseSize > end) return null;
+
+    // Exact object bounding rect sits at offset +68 in the base section
+    // right after the 36-byte UUID and 8-byte metadata timestamp.
+    s.pos = start + 68;
+    final left = s.f64();
+    final top = s.f64();
+    final right = s.f64();
+    final bottom = s.f64();
+    if (!left.isFinite ||
+        !top.isFinite ||
+        !right.isFinite ||
+        !bottom.isFinite ||
+        right <= left ||
+        bottom <= top) {
+      return null;
+    }
+
+    // Walk trailing frames to locate frameType == 7 which carries mediaId at flex + 6.
+    int? mediaId;
+    var fp = start + baseSize;
+    while (fp + 12 <= end) {
+      s.pos = fp;
+      final fSize = s.i32();
+      final fType = s.i16();
+      final fFlex = s.i32();
+      if (fSize < 12 || fp + fSize > end) break;
+      if (fType == 7 && fFlex > 0 && fp + fFlex + 8 <= fp + fSize) {
+        s.pos = fp + fFlex + 6;
+        mediaId = s.u16();
+        break;
+      }
+      fp += fSize;
+    }
+    if (mediaId == null) return null;
+
+    return SdocxImagePlacement(
+      mediaId: mediaId,
+      left: left,
+      top: top,
+      right: right,
+      bottom: bottom,
+    );
   }
 
   static SdocxStroke? _decodeStroke(
@@ -834,6 +1006,10 @@ abstract final class SdocxReader {
         pageIdToIndex,
         pageCount,
       );
+      final mediaIdMatch = RegExp(r'^(\d+)@').firstMatch(fileName);
+      final mediaId = mediaIdMatch != null
+          ? int.tryParse(mediaIdMatch.group(1) ?? '')
+          : null;
       totalBytes += data.length;
       assets.add(
         SdocxMediaAsset(
@@ -841,6 +1017,7 @@ abstract final class SdocxReader {
           extension: detectedExt,
           bytes: Uint8List.fromList(data),
           isPdf: detectedExt == '.pdf',
+          mediaId: mediaId,
           pageIndex: pageIndex,
         ),
       );

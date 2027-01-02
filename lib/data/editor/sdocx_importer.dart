@@ -91,10 +91,22 @@ abstract final class SdocxImporter {
             ),
           ];
 
-    final mediaByPage = <int, List<SdocxMediaAsset>>{};
+    final mediaById = <int, SdocxMediaAsset>{};
+    final mediaByFallbackPage = <int, List<SdocxMediaAsset>>{};
     for (final asset in doc.mediaAssets) {
+      if (asset.mediaId != null) {
+        mediaById[asset.mediaId!] = asset;
+      }
       final targetPage = asset.pageIndex.clamp(0, sourcePages.length - 1);
-      mediaByPage.putIfAbsent(targetPage, () => []).add(asset);
+      mediaByFallbackPage.putIfAbsent(targetPage, () => []).add(asset);
+    }
+
+    final referencedMediaIds = <int>{};
+    for (final p in sourcePages) {
+      if (p.pdfMediaId != null) referencedMediaIds.add(p.pdfMediaId!);
+      for (final placement in p.imagePlacements) {
+        referencedMediaIds.add(placement.mediaId);
+      }
     }
 
     for (var pageIndex = 0; pageIndex < sourcePages.length; pageIndex++) {
@@ -127,6 +139,30 @@ abstract final class SdocxImporter {
       final editorPage = EditorPage(size: pageSize, quill: quill);
       final hasSize = HasSize(pageSize);
 
+      // Attach PDF page strictly as page backgroundImage so strokes and
+      // foreground images above it remain 100% selectable and erasable.
+      if (srcPage.pdfMediaId != null && srcPage.pdfPageIndex != null) {
+        final pdfAsset = mediaById[srcPage.pdfMediaId!];
+        if (pdfAsset != null && pdfAsset.isPdf) {
+          editorPage.backgroundImage = PdfEditorImage(
+            id: coreInfo.nextImageId++,
+            assetCache: coreInfo.assetCache,
+            pdfBytes: pdfAsset.bytes,
+            pdfFile: null,
+            pdfPage: srcPage.pdfPageIndex!,
+            pageIndex: pageIndex,
+            pageSize: pageSize,
+            invertible: false,
+            onMoveImage: null,
+            onDeleteImage: null,
+            onMiscChange: null,
+            newImage: false,
+            dstRect: Rect.fromLTWH(0, 0, pageSize.width, pageSize.height),
+            naturalSize: pageSize,
+          );
+        }
+      }
+
       for (final srcStroke in srcPage.strokes) {
         final stroke = _convertStroke(
           srcStroke,
@@ -139,14 +175,51 @@ abstract final class SdocxImporter {
         }
       }
 
-      final pageMedia = mediaByPage[pageIndex] ?? const <SdocxMediaAsset>[];
-      _attachMediaAssets(
-        coreInfo: coreInfo,
-        editorPage: editorPage,
-        pageIndex: pageIndex,
-        pageSize: pageSize,
-        assets: pageMedia,
-      );
+      // Place referenced image objects at their exact page and coordinates.
+      for (final placement in srcPage.imagePlacements) {
+        final asset = mediaById[placement.mediaId];
+        if (asset == null || asset.isPdf) continue;
+        final left = (placement.left * scale).clamp(0.0, pageSize.width - 16.0);
+        final top = (placement.top * scale).clamp(0.0, pageSize.height - 16.0);
+        final width = ((placement.right - placement.left) * scale)
+            .clamp(16.0, pageSize.width - left);
+        final height = ((placement.bottom - placement.top) * scale)
+            .clamp(16.0, pageSize.height - top);
+
+        editorPage.images.add(
+          PngEditorImage(
+            id: coreInfo.nextImageId++,
+            assetCache: coreInfo.assetCache,
+            extension: asset.extension,
+            imageProvider: MemoryImage(asset.bytes),
+            pageIndex: pageIndex,
+            pageSize: pageSize,
+            invertible: false,
+            onMoveImage: null,
+            onDeleteImage: null,
+            onMiscChange: null,
+            newImage: false,
+            dstRect: Rect.fromLTWH(left, top, width, height),
+            srcRect: .zero,
+            naturalSize: .zero,
+          ),
+        );
+      }
+
+      // Fallback only for unreferenced media assets (never pile referenced
+      // PDFs/images onto page 0).
+      final fallbackMedia = (mediaByFallbackPage[pageIndex] ?? const [])
+          .where((a) => a.mediaId == null || !referencedMediaIds.contains(a.mediaId!))
+          .toList();
+      if (fallbackMedia.isNotEmpty) {
+        _attachFallbackMediaAssets(
+          coreInfo: coreInfo,
+          editorPage: editorPage,
+          pageIndex: pageIndex,
+          pageSize: pageSize,
+          assets: fallbackMedia,
+        );
+      }
 
       coreInfo.pages.add(editorPage);
     }
@@ -311,7 +384,7 @@ abstract final class SdocxImporter {
     );
   }
 
-  static void _attachMediaAssets({
+  static void _attachFallbackMediaAssets({
     required EditorCoreInfo coreInfo,
     required EditorPage editorPage,
     required int pageIndex,
@@ -321,7 +394,9 @@ abstract final class SdocxImporter {
     var stackY = 48.0;
     for (final asset in assets) {
       if (asset.isPdf) {
-        final pdfImg = PdfEditorImage(
+        // Always place unreferenced PDFs as backgroundImage so they never
+        // cover strokes or block lasso/selection tools.
+        editorPage.backgroundImage ??= PdfEditorImage(
           id: coreInfo.nextImageId++,
           assetCache: coreInfo.assetCache,
           pdfBytes: asset.bytes,
@@ -337,7 +412,6 @@ abstract final class SdocxImporter {
           dstRect: Rect.fromLTWH(0, 0, pageSize.width, pageSize.height),
           naturalSize: pageSize,
         );
-        editorPage.images.add(pdfImg);
       } else {
         final imgW = min(640.0, pageSize.width * 0.64);
         final imgH = min(440.0, pageSize.height * 0.35);

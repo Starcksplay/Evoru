@@ -503,6 +503,175 @@ void main() {
       );
     });
 
+    test('places PDF pages as backgroundImage and OBJ type=3 images on their exact pages', () {
+      Uint8List buildPageWithPdfAndImage({
+        required int width,
+        required int height,
+        required int? pdfMediaId,
+        required int? pdfPageIndex,
+        List<({int mediaId, double l, double t, double r, double b})> images =
+            const [],
+      }) {
+        final flex = _ByteSink()
+          ..zeros(32) // bit 0: content bbox
+          ..i32(0xFFFCFCFC) // bit 5: bg color
+          ..i32(width); // bit 6: page width
+        var fieldMask = 0x61; // bits 0, 5, 6
+        if (pdfMediaId != null && pdfPageIndex != null) {
+          fieldMask |= 0x100; // bit 8: PDF background ref
+          flex
+            ..i32(1)
+            ..u16(pdfMediaId)
+            ..i32(pdfPageIndex)
+            ..zeros(16);
+        }
+        final flexBytes = flex.toBytes();
+
+        final header = _ByteSink();
+        const headerFixedLen = 4 + 4 + 1 + 1 + 1 + 2 + 4 + 4 + 4; // 25 bytes
+        const flexOffset = headerFixedLen;
+        final layerOffset = flexOffset + flexBytes.length;
+
+        header
+          ..i32(layerOffset)
+          ..i32(flexOffset)
+          ..u8(1)
+          ..u8(0)
+          ..u8(2)
+          ..u8(fieldMask & 0xFF)
+          ..u8((fieldMask >> 8) & 0xFF)
+          ..i32(0)
+          ..i32(width)
+          ..i32(height)
+          ..bytes(flexBytes);
+
+        // Layers
+        header
+          ..u16(1)
+          ..u16(0)
+          ..i32(4)
+          ..i32(images.length);
+
+        for (final img in images) {
+          // Base section: baseSize(4) + 64 bytes header/uuid/ts + 32 bytes rect(l,t,r,b) + 22 bytes tail = 122
+          const baseSize = 122;
+          final base = _ByteSink()
+            ..i32(baseSize)
+            ..zeros(64)
+            ..f64(img.l)
+            ..f64(img.t)
+            ..f64(img.r)
+            ..f64(img.b)
+            ..zeros(22);
+
+          // frameType == 7 with mediaId at flex + 6
+          final frame = _ByteSink()
+            ..i32(28) // fSize
+            ..i16(7) // fType
+            ..i32(12) // fFlex
+            ..u8(1)
+            ..u8(0)
+            ..i32(12) // flex payload header
+            ..u16(2)
+            ..u16(img.mediaId)
+            ..zeros(8);
+
+          final payload = _ByteSink()
+            ..bytes(base.toBytes())
+            ..bytes(frame.toBytes())
+            ..zeros(32); // trailing hash
+          final payloadBytes = payload.toBytes();
+
+          header
+            ..u8(3) // OBJ type=3 (image)
+            ..u16(0)
+            ..i32(payloadBytes.length)
+            ..bytes(payloadBytes);
+        }
+
+        header.zeros(32); // layer hash
+        return header.toBytes();
+      }
+
+      final fakePdf = Uint8List.fromList('%PDF-1.4\n%%EOF\n'.codeUnits);
+      final sdocxBytes = _buildSyntheticSdocx(
+        title: 'PDF + Images',
+        penNames: const {},
+        pages: [
+          (
+            id: 'p0',
+            bytes: buildPageWithPdfAndImage(
+              width: 1000,
+              height: 1400,
+              pdfMediaId: 0,
+              pdfPageIndex: 0,
+              images: const [(mediaId: 1, l: 100, t: 200, r: 400, b: 500)],
+            ),
+          ),
+          (
+            id: 'p1',
+            bytes: buildPageWithPdfAndImage(
+              width: 1000,
+              height: 1400,
+              pdfMediaId: 0,
+              pdfPageIndex: 1,
+            ),
+          ),
+          (
+            id: 'p2',
+            bytes: buildPageWithPdfAndImage(
+              width: 1000,
+              height: 1400,
+              pdfMediaId: null,
+              pdfPageIndex: null,
+              // Reuse mediaId 1 on page 2 as well.
+              images: const [(mediaId: 1, l: 500, t: 50, r: 900, b: 350)],
+            ),
+          ),
+        ],
+        extraEntries: {
+          'media/0@pdf_123.pdf': fakePdf,
+          'media/1@paste_456.png': _kSamplePng,
+        },
+      );
+
+      final doc = SdocxReader.parse(sdocxBytes);
+      expect(doc.pages.length, 3);
+      expect(doc.pages[0].pdfMediaId, 0);
+      expect(doc.pages[0].pdfPageIndex, 0);
+      expect(doc.pages[1].pdfMediaId, 0);
+      expect(doc.pages[1].pdfPageIndex, 1);
+      expect(doc.pages[2].pdfMediaId, isNull);
+
+      final core = SdocxImporter.toEditorCoreInfo(
+        doc,
+        filePath: '/pdf_plus_images',
+      );
+      addTearDown(core.dispose);
+
+      // PDFs must be backgroundImage (never blocking foreground images).
+      expect(core.pages[0].backgroundImage, isA<PdfEditorImage>());
+      expect((core.pages[0].backgroundImage! as PdfEditorImage).pdfPage, 0);
+      expect(core.pages[1].backgroundImage, isA<PdfEditorImage>());
+      expect((core.pages[1].backgroundImage! as PdfEditorImage).pdfPage, 1);
+      expect(core.pages[2].backgroundImage, isNull);
+
+      // Images must sit on their own exact pages & rects (not piled onto page 0).
+      expect(core.pages[0].images.length, 1);
+      expect(core.pages[0].images.first.dstRect.left, closeTo(100, 0.5));
+      expect(core.pages[0].images.first.dstRect.top, closeTo(200, 0.5));
+      expect(core.pages[0].images.first.dstRect.width, closeTo(300, 0.5));
+      expect(core.pages[0].images.first.dstRect.height, closeTo(300, 0.5));
+
+      expect(core.pages[1].images, isEmpty);
+
+      expect(core.pages[2].images.length, 1);
+      expect(core.pages[2].images.first.dstRect.left, closeTo(500, 0.5));
+      expect(core.pages[2].images.first.dstRect.top, closeTo(50, 0.5));
+      expect(core.pages[2].images.first.dstRect.width, closeTo(400, 0.5));
+      expect(core.pages[2].images.first.dstRect.height, closeTo(300, 0.5));
+    });
+
     test('handles encrypted, non-ZIP, corrupted, and empty inputs gracefully', () {
       // Non-ZIP garbage
       expect(
