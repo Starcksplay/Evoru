@@ -3070,7 +3070,9 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
 
   void cancelAutosaveAndMarkSaved() {
     _delayedSaveTimer?.cancel();
-    savingState.value = .saved;
+    if (!_disposed) {
+      savingState.value = .saved;
+    }
     history.markLastChangeAsSaved();
     _hasUnsavedNonHistoryChanges = false;
   }

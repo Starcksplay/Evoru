@@ -355,7 +355,8 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
   Future<void> _loadFromDisk() async {
     try {
       final file = await _getStorageFile();
-      if (file.existsSync()) {
+      // ignore: avoid_slow_async_io
+      if (await file.exists()) {
         final raw = await file.readAsString();
         final decodedMap = await InfiniteWhiteboardDocument.decodeInIsolate(raw);
         if (!mounted) return;

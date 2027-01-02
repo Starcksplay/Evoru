@@ -4549,13 +4549,17 @@ class EditableShapesController {
       } else if (shape is EditableDelimiter && activeHandleIndex != 1) {
         anchor = activeHandleIndex == 0 ? shape.end : shape.start;
       }
-      final snap = findSnapPoint(
-        rawPos: worldPos,
-        excludeId: shape.id,
-        zoom: zoom,
-        angleAnchor: anchor,
-        snapKey: '${shape.id}:handle:$activeHandleIndex',
-      );
+      final snap = (shape is EditableLine &&
+              !shape.isArrow &&
+              shape.linkId == null)
+          ? SnapResult(worldPos, SnapKind.none)
+          : findSnapPoint(
+              rawPos: worldPos,
+              excludeId: shape.id,
+              zoom: zoom,
+              angleAnchor: anchor,
+              snapKey: '${shape.id}:handle:$activeHandleIndex',
+            );
       // A4 hard wall: the dragged handle itself stops at the page
       // edge (snap target included); the partner push-in below keeps
       // the rest of a linked arrow / mirrored wing inside too.

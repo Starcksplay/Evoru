@@ -1143,20 +1143,26 @@ class InfiniteWhiteboardDocument {
       streamline: streamline,
       isComplete: true,
       simulatePressure: false,
-      start: StrokeEndOptions.start(
-        cap: !squareCaps,
-        taperEnabled: startTaper,
-        customTaper: startTaper && (startCustomTaper?.isFinite ?? false)
-            ? startCustomTaper
-            : null,
-      ),
-      end: StrokeEndOptions.end(
-        cap: !squareCaps,
-        taperEnabled: endTaper,
-        customTaper: endTaper && (endCustomTaper?.isFinite ?? false)
-            ? endCustomTaper
-            : null,
-      ),
+      start: startTaper
+          ? StrokeEndOptions.start(
+              taperEnabled: true,
+              customTaper: (startCustomTaper != null &&
+                      startCustomTaper.isFinite &&
+                      startCustomTaper > 0)
+                  ? startCustomTaper
+                  : null,
+            )
+          : StrokeEndOptions.start(cap: !squareCaps, taperEnabled: false),
+      end: endTaper
+          ? StrokeEndOptions.end(
+              taperEnabled: true,
+              customTaper: (endCustomTaper != null &&
+                      endCustomTaper.isFinite &&
+                      endCustomTaper > 0)
+                  ? endCustomTaper
+                  : null,
+            )
+          : StrokeEndOptions.end(cap: !squareCaps, taperEnabled: false),
     );
 
     final shapeType = json['shape'] as String?;

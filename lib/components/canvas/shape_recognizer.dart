@@ -162,12 +162,9 @@ class ShapeRecognizer {
         isClosed && diag >= 18.0 / safeScale && pathLen >= 18.0 / safeScale;
 
     // 1. Closed shapes (circle/oval, rect/square, triangle), any size
-    //    above the anti-tap minimum. Check before isScratchLike: a
-    //    hand-drawn square/rect with bowed sides crosses back along
-    //    the main axis and can trip isScratchLike even when it fits a
-    //    closed rect cleanly (perimeter ratio, corners, edge distance).
+    //    above the anti-tap minimum.
     var closedTried = false;
-    if (closedSized) {
+    if (isTouch && closedSized) {
       closedTried = true;
       final closed = _fitClosedShape(
         pts,
@@ -408,13 +405,29 @@ class ShapeRecognizer {
     if (rawPoints.length < 6) return null;
 
     final start = rawPoints.first;
-    int tipIdx = 0;
-    double shaftLen = 0.0;
+    var maxDist = 0.0;
     for (int i = 1; i < rawPoints.length; i++) {
       final d = (rawPoints[i] - start).distance;
-      if (d > shaftLen) {
-        shaftLen = d;
-        tipIdx = i;
+      if (d > maxDist) maxDist = d;
+    }
+    // Use the FIRST peak near maxDist as the arrow tip: when drawing a
+    // 1-stroke arrow (shaft -> wing1 -> back to tip -> wing2), returning
+    // to the tip can slightly overshoot by 1-2px of wobble, which would
+    // otherwise swallow wing1 into the shaft and drop twoWings.
+    final peakFloor = maxDist - math.max(12.0 / safeScale, maxDist * 0.08);
+    int tipIdx = 0;
+    double shaftLen = 0.0;
+    var enteredPeak = false;
+    for (int i = 1; i < rawPoints.length; i++) {
+      final d = (rawPoints[i] - start).distance;
+      if (d >= peakFloor) {
+        enteredPeak = true;
+        if (d > shaftLen) {
+          shaftLen = d;
+          tipIdx = i;
+        }
+      } else if (enteredPeak) {
+        break;
       }
     }
 
@@ -676,7 +689,7 @@ class ShapeRecognizer {
     final chord = (b - a).distance;
     if (chord < minLen) return null;
     final pathLen = _pathLength(pts);
-    if (pathLen <= 1e-6 || (chord / pathLen) < 0.74) return null;
+    if (pathLen <= 1e-6 || (chord / pathLen) < 0.55) return null;
     final maxPerp = math.max(9.0 / safeScale, chord * 0.20);
     for (int i = 1; i < pts.length - 1; i++) {
       if (distPointToSegment(pts[i], a, b) > maxPerp) return null;
@@ -1184,26 +1197,49 @@ class ShapeRecognizer {
     final pts = _downsamplePoints(rawPoints, maxPoints: 120);
     final bounds = _computeBounds(pts);
     final horizontal = bounds.width >= bounds.height;
+    final span = horizontal ? bounds.width : bounds.height;
+    if (span <= 0) return false;
+    // Hysteresis prevents 1-2px hand jitter near a parabola apex or
+    // smooth bowed square edges from counting as scribble reversals,
+    // while keeping dense noisy scribbles and tachados rejected.
+    final hyst = math.max(4.0 / safeScale, span * 0.075);
     var reversals = 0;
     var lastSign = 0;
+    var extremum = horizontal ? pts.first.dx : pts.first.dy;
     var backtrack = 0.0;
     var forward = 0.0;
     for (int i = 1; i < pts.length; i++) {
-      final d = horizontal
-          ? pts[i].dx - pts[i - 1].dx
-          : pts[i].dy - pts[i - 1].dy;
-      if (d.abs() < 1.0 / safeScale) continue;
-      final sign = d > 0 ? 1 : -1;
-      if (lastSign != 0 && sign != lastSign) reversals++;
-      lastSign = sign;
-      if (sign > 0) {
-        forward += d;
+      final cur = horizontal ? pts[i].dx : pts[i].dy;
+      final prev = horizontal ? pts[i - 1].dx : pts[i - 1].dy;
+      final step = cur - prev;
+      if (step > 0) {
+        forward += step;
+      } else if (step < 0) {
+        backtrack += -step;
+      }
+      if (lastSign == 0) {
+        if ((cur - extremum).abs() >= hyst) {
+          lastSign = cur > extremum ? 1 : -1;
+          extremum = cur;
+        }
+      } else if (lastSign > 0) {
+        if (cur > extremum) {
+          extremum = cur;
+        } else if (extremum - cur >= hyst) {
+          reversals++;
+          lastSign = -1;
+          extremum = cur;
+        }
       } else {
-        backtrack += -d;
+        if (cur < extremum) {
+          extremum = cur;
+        } else if (cur - extremum >= hyst) {
+          reversals++;
+          lastSign = 1;
+          extremum = cur;
+        }
       }
     }
-    final span = horizontal ? bounds.width : bounds.height;
-    if (span <= 0) return false;
     // Tachado: goes back over itself several times (direction-symmetric).
     final reverseTravel = math.min(forward, backtrack);
     return reversals >= 4 && reverseTravel > span * 0.8;
@@ -1495,7 +1531,10 @@ class ShapeRecognizer {
       }
       if (nearCount >= 2) {
         final nearRmse = math.sqrt(nearVertSq / nearCount);
-        if (!nearRmse.isFinite || nearRmse > diag * 0.11) return null;
+        final nearLimit = shapesMode
+            ? math.max(9.0 / safeScale, diag * 0.13)
+            : diag * 0.11;
+        if (!nearRmse.isFinite || nearRmse > nearLimit) return null;
       }
 
       // Always symmetric and STRAIGHT: if one side was drawn shorter,
@@ -1524,7 +1563,8 @@ class ShapeRecognizer {
       // Keep the opening on the same side after rectification.
       final perpSign =
           (perpClean.dx * perp.dx + perpClean.dy * perp.dy) < 0 ? -1.0 : 1.0;
-      const sampleCount = 56;
+      // Odd sample count so index (sampleCount ~/ 2) lands exactly on xn = 0 (the vertex).
+      const sampleCount = 57;
       final out = <Offset>[];
       for (int i = 0; i < sampleCount; i++) {
         final t = i / (sampleCount - 1);
@@ -1975,7 +2015,7 @@ class ShapeRecognizer {
     for (int i = 1; i < pts.length - 1; i++) {
       final corner1 = pts[i];
       final t1 = f.tOf(corner1);
-      if (t1 < -0.15 || t1 > 0.32) continue;
+      if (t1 < -0.15 || t1 > 0.28) continue;
       final v1 = f.vOf(corner1);
       if (v1 * f.depth <= 0 || v1.abs() < f.depth.abs() * 0.55) continue;
       final leg1 = (corner1 - tip1).distance / f.span;
@@ -1983,7 +2023,7 @@ class ShapeRecognizer {
       for (int j = i + 1; j < pts.length - 1; j++) {
         final corner2 = pts[j];
         final t2 = f.tOf(corner2);
-        if (t2 < 0.68 || t2 > 1.15) continue;
+        if (t2 < 0.72 || t2 > 1.15) continue;
         final v2 = f.vOf(corner2);
         if (v2 * f.depth <= 0 || v2.abs() < f.depth.abs() * 0.55) continue;
         final leg2 = (tip2 - corner2).distance / f.span;
@@ -1991,7 +2031,7 @@ class ShapeRecognizer {
         if ((corner2 - corner1).distance < f.span * 0.34) continue;
         final a1 = angleAt(tip1, corner1, corner2);
         final a2 = angleAt(corner1, corner2, tip2);
-        if (a1 < 55.0 || a1 > 135.0 || a2 < 55.0 || a2 > 135.0) continue;
+        if (a1 < 55.0 || a1 > 122.0 || a2 < 55.0 || a2 > 122.0) continue;
         final spineDir = _normalize(corner2 - corner1);
         if ((spineDir.dx * f.u.dx + spineDir.dy * f.u.dy).abs() < 0.84) {
           continue;
@@ -2015,7 +2055,7 @@ class ShapeRecognizer {
           final tp = f.tOf(p);
           if (tp <= t1 + 0.05 || tp >= t2 - 0.05) continue;
           if ((f.vOf(p) - spineV).abs() >
-              math.max(5.0 / safeScale, f.depth.abs() * 0.13)) {
+              math.max(5.0 / safeScale, f.depth.abs() * 0.10)) {
             spineFlat = false;
             break;
           }
@@ -2166,9 +2206,10 @@ class ShapeRecognizer {
     // fast braces with soft or exaggerated hooks. (A '3' never
     // reaches here: _tryFitThreeBrace claims it first.)
     final chordDev = f.chordDeviationMid();
-    // chordDev bounds are NOT loosened for touch: the upper bound is
-    // what keeps a noisy '<' / '(' belly (chordDev ~0.41+) out.
-    if (chordDev < 0.055 || chordDev > 0.40) return null;
+    // chordDev bounds are NOT loosened for touch: the lower bound keeps
+    // straight/wobbly '<' chevrons (~0..0.075) out, while the upper bound
+    // keeps noisy '(' bellies (chordDev ~0.41+) out.
+    if (chordDev < 0.080 || chordDev > 0.40) return null;
     // Hooks may leave the tips fully sideways (horizontal hooks
     // read ~1.0) or curl a little past the tip line: only reject
     // a gross sign inversion at the tips.
@@ -2211,7 +2252,7 @@ class ShapeRecognizer {
     // sideways parabolas still go to DetectedParabola. The soft
     // paren profile ((0,0), (0.14,0.56), (0.30,1.0), (0.50,1.0))
     // in delimiterProfile matches those lower shoulders.
-    final shoulderFloor = (isVertical && ratio <= 0.22) ? 0.54 : 0.62;
+    final shoulderFloor = (isVertical && ratio <= 0.26) ? 0.52 : 0.60;
     final shoulder1 = f.shoulderAvg(0);
     final shoulder2 = f.shoulderAvg(1);
     if (shoulder1 < shoulderFloor || shoulder1 > 0.84) return null;
@@ -2226,7 +2267,7 @@ class ShapeRecognizer {
     final sign = f.depth >= 0 ? 1.0 : -1.0;
     final headPerp = (headDir.dx * f.perp.dx + headDir.dy * f.perp.dy) * sign;
     final tailPerp = (tailDir.dx * f.perp.dx + tailDir.dy * f.perp.dy) * sign;
-    if (headPerp > 0.95 || tailPerp < -0.95) return null;
+    if (headPerp > 0.985 || tailPerp < -0.985) return null;
     if (f.vAtT(0.04) / f.depth > 0.52) return null;
     if (f.vAtT(0.96) / f.depth > 0.52) return null;
     if (!f.matchesProfile(DelimiterKind.paren, safeScale,

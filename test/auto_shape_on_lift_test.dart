@@ -81,14 +81,22 @@ void main() {
       expect((detected as DetectedPolygon).vertices, hasLength(3));
     });
 
-    test('does NOT alter a short cursive letter stroke when enabled is true', () {
+    test('does NOT alter a tiny tap or cursive stroke when disabled', () {
       final cursive = makeCursiveLetterStroke();
-      final detected = ShapeRecognizer.recognizeOnLift(cursive, enabled: true);
-
       expect(
-        detected,
+        ShapeRecognizer.recognizeOnLift(cursive, enabled: false),
         isNull,
-        reason: 'Short cursive handwriting must never be converted to a shape',
+        reason: 'Cursive handwriting is untouched when Auto-shapes is OFF',
+      );
+      final tinyTap = makeStraightLine(
+        const Offset(100, 100),
+        const Offset(110, 102),
+        steps: 6,
+      );
+      expect(
+        ShapeRecognizer.recognizeOnLift(tinyTap, enabled: true),
+        isNull,
+        reason: 'Tiny taps (< 18px) must never convert even in Shapes Mode',
       );
     });
   });

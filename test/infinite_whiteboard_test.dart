@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -788,9 +789,11 @@ void main() {
             ),
           ),
         );
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 200)),
-        );
+        await tester.runAsync(() async {
+          for (int i = 0; i < 40 && !(key2.currentState?.isLoaded ?? false); i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+          }
+        });
         await tester.pumpAndSettle();
 
         expect(key2.currentState!.strokes, hasLength(1));
@@ -998,9 +1001,20 @@ void main() {
           await tester.pump();
 
           // Second stroke completely inside cell (0,0) just left of x=1024
-          final leftCenter = state.camera.worldToScreen(
-            Offset(1024.0 - 22.0 / zoom, 200.0),
+          final canvasListener = find.descendant(
+            of: find.byType(InfiniteWhiteboard),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Listener &&
+                  w.behavior == HitTestBehavior.opaque &&
+                  w.onPointerMove != null,
+            ),
           );
+          final canvasTopLeft = tester.getTopLeft(canvasListener);
+          final leftCenter = canvasTopLeft +
+              state.camera.worldToScreen(
+                Offset(1024.0 - 22.0 / zoom, 200.0),
+              );
           final s2 = await tester.startGesture(
             leftCenter - const Offset(0, 18),
             kind: PointerDeviceKind.stylus,
@@ -1219,7 +1233,7 @@ void main() {
         );
 
         // 4) Also verify selecting Lasso tool in toolbar and dragging selection with finger works directly
-        await tester.tap(find.byTooltip(t.editor.toolbar.select));
+        await tester.tap(find.byIcon(CupertinoIcons.lasso));
         await tester.pump();
         final newCenter = center + const Offset(100, 60);
         final fingerDragInSelectTool = await tester.startGesture(
@@ -1398,16 +1412,16 @@ void main() {
         expect(state.strokes, hasLength(1));
 
         final zig = await tester.startGesture(
-          center + const Offset(-55, -20),
+          center + const Offset(-55, -14),
           kind: PointerDeviceKind.stylus,
         );
-        Offset prev = center + const Offset(-55, -20);
+        Offset prev = center + const Offset(-55, -14);
         for (final wp in [
-          center + const Offset(55, -12),
-          center + const Offset(-55, -4),
-          center + const Offset(55, 4),
-          center + const Offset(-55, 12),
-          center + const Offset(55, 20),
+          center + const Offset(55, 10),
+          center + const Offset(-55, -10),
+          center + const Offset(55, 12),
+          center + const Offset(-55, -8),
+          center + const Offset(55, 14),
         ]) {
           for (int step = 1; step <= 5; step++) {
             await zig.moveTo(Offset.lerp(prev, wp, step / 5.0)!);
@@ -1528,7 +1542,7 @@ void main() {
           expect(state.strokes, hasLength(1));
 
           // Switch to Lasso tool
-          await tester.tap(find.byTooltip(t.editor.toolbar.select));
+          await tester.tap(find.byIcon(CupertinoIcons.lasso));
           await tester.pump();
           expect(state.currentTool, isA<Select>());
           final select = state.currentTool as Select;
@@ -1663,7 +1677,7 @@ void main() {
         expect(state.camera.scale, camStart.scale);
         expect(state.ignoredTouchCount, 0);
 
-        // 2) Touch landing during 450ms post-stylus-up cooldown -> ignored (0 camera displacement)
+        // 2) Post-stylus-up touch respects PalmRejection.hardCooldownMs (0ms = instant pan)
         final cooldownPalm = await tester.startGesture(
           const Offset(250, 350),
           kind: PointerDeviceKind.touch,
@@ -1671,7 +1685,12 @@ void main() {
         await cooldownPalm.moveBy(const Offset(90, 60));
         await cooldownPalm.up();
         await tester.pump();
-        expect(state.camera.offset, camStart.offset);
+        if (InfiniteWhiteboardState.palmRejectionCooldownMs > 0) {
+          expect(state.camera.offset, camStart.offset);
+        } else {
+          expect(state.camera.offset, camStart.offset + const Offset(90, 60));
+        }
+        final camAfterCooldown = state.camera;
 
         // 3) Wait past 450ms cooldown, then stylus hover -> touch during hover must be ignored
         await tester.runAsync(
@@ -1690,7 +1709,7 @@ void main() {
         await hoverPalm.up();
         await hover.removePointer();
         await tester.pump();
-        expect(state.camera.offset, camStart.offset);
+        expect(state.camera.offset, camAfterCooldown.offset);
 
         // 4) Wait past cooldown -> large palm contact (radiusMajor >= 40 / size >= 0.35) rejected
         await tester.runAsync(
@@ -1922,7 +1941,10 @@ void main() {
           final listenerFinder = find.descendant(
             of: find.byType(InfiniteWhiteboard),
             matching: find.byWidgetPredicate(
-              (w) => w is Listener && w.behavior == HitTestBehavior.opaque,
+              (w) =>
+                  w is Listener &&
+                  w.behavior == HitTestBehavior.opaque &&
+                  w.onPointerMove != null,
             ),
           );
           final canvasTopLeft = tester.getTopLeft(listenerFinder);
@@ -1948,7 +1970,7 @@ void main() {
           );
 
           // Switch to Lasso tool
-          await tester.tap(find.byTooltip(t.editor.toolbar.select));
+          await tester.tap(find.byIcon(CupertinoIcons.lasso));
           await tester.pump();
           final select = state.currentTool as Select;
 

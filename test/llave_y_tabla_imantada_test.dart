@@ -269,11 +269,14 @@ void main() {
 
       expect(
         ctrl.onPointerDown(
-            const Offset(200, 180), 1.0, PointerDeviceKind.touch),
+            const Offset(150, 180), 1.0, PointerDeviceKind.touch),
         isTrue,
       );
-      // Arrastre diagonal: solo baja, x queda pared a pared.
-      ctrl.onPointerMove(const Offset(260, 230), 1.0);
+      ctrl.onPointerUp();
+      final btn = ctrl.tableLineButtonCenter(row);
+      expect(ctrl.onPointerDown(btn, 1.0, PointerDeviceKind.touch), isTrue);
+      // Arrastre diagonal del botón relleno: solo baja, x queda pared a pared.
+      ctrl.onPointerMove(btn + const Offset(60, 50), 1.0);
       ctrl.onPointerUp();
       expect(row.start, const Offset(100, 230));
       expect(row.end, const Offset(300, 230));

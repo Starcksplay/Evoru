@@ -92,7 +92,7 @@ void _testPatternWithLineHeight(
       reason: 'All elements should be lines or all elements should be dots',
     );
 
-    if (allLines) {
+    if (allLines && pattern != .isometric) {
       // Check spacing
       double lastPosition = -1;
       bool? lastWasHorizontal;

@@ -188,12 +188,13 @@ void main() {
         expect(
           select.selectResult.strokes,
           contains(wordStroke),
-          reason: 'Lasso cutting through a word/stroke must select it',
+          reason: 'Lasso containing real stroke points must select the stroke',
         );
         expect(
           select.selectResult.strokes,
-          contains(crossingLine),
-          reason: 'Lasso crossed by a stroke segment must select it',
+          isNot(contains(crossingLine)),
+          reason:
+              'Strict lasso: a 2-point line with no points inside the polygon must not be selected',
         );
         expect(
           select.selectResult.strokes,
@@ -258,8 +259,8 @@ void main() {
         expect(select.selectResult.strokes, contains(tStem));
         expect(
           select.selectResult.strokes,
-          contains(tTop),
-          reason: 'Top horizontal bar of "T" must be pulled in by Pass 2',
+          isNot(contains(tTop)),
+          reason: 'Strict lasso: top bar outside polygon must NOT be auto-pulled',
         );
         expect(
           select.selectResult.strokes,
@@ -305,19 +306,20 @@ void main() {
             page,
           );
 
-          // Select only "1" (near the fraction bar, 10px gap <= 14px)
-          select.onDragStart(const Offset(135, 75), 0);
-          select.onDragUpdate(const Offset(165, 75));
-          select.onDragUpdate(const Offset(165, 112));
-          select.onDragUpdate(const Offset(135, 112));
+          // Enclose both "1" and the fraction bar inside the lasso (strict lasso)
+          select.onDragStart(const Offset(120, 75), 0);
+          select.onDragUpdate(const Offset(180, 75));
+          select.onDragUpdate(const Offset(180, 125));
+          select.onDragUpdate(const Offset(120, 125));
           select.onDragEnd([num1, fracBar, num2], const []);
 
           expect(
             select.selectResult.strokes,
             containsAll([num1, fracBar]),
             reason:
-                'Selecting numerator "1" near bar ($barToolId) must grab the fraction bar',
+                'Lasso enclosing numerator "1" and bar ($barToolId) must select both',
           );
+          expect(select.selectResult.strokes, isNot(contains(num2)));
         }
       },
     );
@@ -347,18 +349,20 @@ void main() {
           page,
         );
 
+        // Enclose "1" and "/" inside the lasso (strict lasso)
         select.onDragStart(const Offset(90, 95), 0);
-        select.onDragUpdate(const Offset(104, 95));
-        select.onDragUpdate(const Offset(104, 130));
-        select.onDragUpdate(const Offset(90, 130));
+        select.onDragUpdate(const Offset(130, 95));
+        select.onDragUpdate(const Offset(130, 134));
+        select.onDragUpdate(const Offset(90, 134));
         select.onDragEnd([num1, slash, num2], const []);
 
         expect(select.selectResult.strokes, contains(num1));
         expect(
           select.selectResult.strokes,
           contains(slash),
-          reason: 'Short diagonal "/" bar must be included',
+          reason: 'Short diagonal "/" bar inside lasso must be included',
         );
+        expect(select.selectResult.strokes, isNot(contains(num2)));
       },
     );
 

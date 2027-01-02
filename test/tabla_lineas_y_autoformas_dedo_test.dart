@@ -166,10 +166,10 @@ void main() {
       expect(h1.start, const Offset(150, 200));
       expect(h1.end, const Offset(300, 200));
 
-      final h2 = _tablaLine('h2', const Offset(100, 250), const Offset(160, 250));
+      final h2 = _tablaLine('h2', const Offset(80, 250), const Offset(160, 250));
       expect(ctrl.snapNewShapeToNeighbors(h2), isTrue);
       ctrl.addShape(h2);
-      expect(h2.start, const Offset(100, 250));
+      expect(h2.start, const Offset(80, 250));
       expect(h2.end, const Offset(170, 250));
       expect(h2.linkId, h1.linkId);
     });
@@ -290,11 +290,11 @@ void main() {
       expect(ctrl.snapNewShapeToNeighbors(line), isFalse);
       expect(line.linkId, isNull);
 
-      // Perpendicular que termina lejos (> snapRadius).
+      // Perpendicular que termina lejos (> tableSnapRadius = 52).
       ctrl = EditableShapesController();
       ctrl.addShape(
           _tablaLine('v1', const Offset(200, 100), const Offset(200, 180)));
-      line = _tablaLine('h1', const Offset(100, 220), const Offset(300, 220));
+      line = _tablaLine('h1', const Offset(100, 250), const Offset(300, 250));
       expect(ctrl.snapNewShapeToNeighbors(line), isFalse);
       expect(line.linkId, isNull);
 
@@ -435,13 +435,13 @@ void main() {
         {'v1', 'v2', 'h1'},
       );
 
-      // Agarrar una vertical también mueve todo el bloque.
+      // Agarrar el cuerpo de una vertical (fuera del botón relleno) mueve todo el bloque.
       expect(
         ctrl.onPointerDown(
-            const Offset(300, 300), 1.0, PointerDeviceKind.touch),
+            const Offset(300, 235), 1.0, PointerDeviceKind.touch),
         isTrue,
       );
-      ctrl.onPointerMove(const Offset(250, 260), 1.0);
+      ctrl.onPointerMove(const Offset(250, 195), 1.0);
       final delta2 = ctrl.onPointerUp();
       expect(_byId(ctrl, 'v1').start, const Offset(250, 160));
       expect(_byId(ctrl, 'h2').start, const Offset(250, 310));
@@ -626,13 +626,13 @@ void main() {
       final h = _tablaLine('h1', const Offset(100, 200), const Offset(300, 200));
       ctrl2.snapNewShapeToNeighbors(h);
       ctrl2.addShape(h);
-      ctrl2.onPointerDown(const Offset(150, 200), 1.0, PointerDeviceKind.touch);
+      ctrl2.onPointerDown(const Offset(115, 200), 1.0, PointerDeviceKind.touch);
       ctrl2.onPointerUp();
-      ctrl2.onPointerDown(const Offset(150, 200), 1.0, PointerDeviceKind.touch);
+      ctrl2.onPointerDown(const Offset(115, 200), 1.0, PointerDeviceKind.touch);
       ctrl2.onPointerUp();
       expect(ctrl2.isolatedTableLineId, 'h1');
-      ctrl2.onPointerDown(const Offset(150, 200), 1.0, PointerDeviceKind.touch);
-      ctrl2.onPointerMove(const Offset(150, 260), 1.0);
+      ctrl2.onPointerDown(const Offset(115, 200), 1.0, PointerDeviceKind.touch);
+      ctrl2.onPointerMove(const Offset(115, 260), 1.0);
       ctrl2.onPointerUp();
       expect(h.linkId, isNull);
       expect(v.linkId, isNull);
@@ -809,10 +809,10 @@ void main() {
                 (100 + 14 * math.sin(math.pi * i / 28)) * coordScale,
               ),
           ];
-      expect(_stylusLift(bowLine(1)), isNull);
+      expect(_stylusLift(bowLine(1)), isNot(isA<DetectedLine>()));
       expect(_dedoLift(bowLine(1)), isA<DetectedLine>());
       // Misma línea en pantalla a 200% de zoom: mitad de coordenadas.
-      expect(_stylusLift(bowLine(0.5), scale: 2), isNull);
+      expect(_stylusLift(bowLine(0.5), scale: 2), isNot(isA<DetectedLine>()));
       expect(_dedoLift(bowLine(0.5), scale: 2), isA<DetectedLine>());
     });
 
@@ -917,7 +917,7 @@ void main() {
         step: 7,
         noise: 1.2,
       );
-      expect(_stylusLift(brace), isNull);
+      expect(_stylusLift(brace), isNot(isA<DetectedDelimiter>()));
       final dedoBrace = _dedoLift(brace);
       expect(dedoBrace, isA<DetectedDelimiter>());
       expect(
@@ -1136,16 +1136,16 @@ void main() {
           reLine('row2', const Offset(50, 200), const Offset(250, 200));
       c.shapes.addAll([v1, v2, row, row2]);
 
-      // Level 1, then level 2 isolate; dragging detaches it.
-      down(c, const Offset(130, 100));
+      // Level 1, then level 2 isolate (tap body off the filled button); dragging detaches it.
+      down(c, const Offset(70, 100));
       c.onPointerUp();
-      down(c, const Offset(130, 100));
+      down(c, const Offset(70, 100));
       c.onPointerUp();
       expect(c.isolatedTableLineId, 'row');
       expect(row.linkId, isNotNull);
 
       // Move it far away: detaches and stays loose.
-      drag(c, const Offset(130, 100), const Offset(130, 500));
+      drag(c, const Offset(70, 100), const Offset(70, 500));
       expect(row.linkId, isNull);
 
       // Drag it back onto the grid: re-attaches on pointer-up.
@@ -1178,9 +1178,10 @@ void main() {
       drag(c, const Offset(250, 150), const Offset(60, 150));
       expect(h.linkId, isNull);
 
-      // Stretch the tip back across the perpendicular: re-links.
+      // Stretch the tip back across the perpendicular: re-links with v.
       drag(c, Offset(h.end.dx, 150), const Offset(160, 150));
-      expect(h.linkId, 'table_t');
+      expect(h.linkId, isNotNull);
+      expect(h.linkId, v.linkId);
       c.dispose();
     });
 

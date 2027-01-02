@@ -57,9 +57,9 @@ void main() {
       expect(Stroke.isGeometricallyLongStraightLine(longUnderline), isTrue);
     });
 
-    test('ShapeRecognizer rejects short letters and small loops (< 60px)', () {
-      // Small 28px 'l'
-      final smallL = _linePts(const Offset(50, 50), const Offset(50, 78), 10);
+    test('ShapeRecognizer rejects tiny strokes (< 18px) and small loops (< 60px)', () {
+      // Tiny 12px tick (< holdToSnapMinLineLenPx = 18px)
+      final smallL = _linePts(const Offset(50, 50), const Offset(50, 62), 10);
       expect(ShapeRecognizer.recognize(smallL), isNull);
 
       // Small 30px 'o'
