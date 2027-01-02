@@ -625,6 +625,32 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       var shape = _buildEditableShapeFromDetected(detected, stroke);
       _shapesController.canonicalArrowMold =
           stows.evoruCanonicalArrowMold.value;
+      if (shape is EditableLine) {
+        final merged = _shapesController.tryMergeContinuationLine(
+          shape,
+          snapRadius: 28.0 / _camera.scale,
+        );
+        if (merged != null) {
+          final (mergedLine, beforeJson) = merged;
+          _shapesController.selectedShape = mergedLine;
+          _history.record(
+            ModifyShapeOp(
+              shapeId: mergedLine.id,
+              beforeJson: beforeJson,
+              afterJson: mergedLine.toJson(),
+            ),
+          );
+          _currentStroke = null;
+          Pen.currentStroke = null;
+          _isDrawingStroke = false;
+          _cancelHoldToSnap();
+          HapticFeedback.selectionClick();
+          setState(() {});
+          _repaintAll();
+          _scheduleAutosave();
+          return;
+        }
+      }
       _shapesController.snapNewShapeToNeighbors(
         shape,
         snapRadius: 28.0 / _camera.scale,
@@ -1066,6 +1092,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
       if (_currentTool is! Eraser &&
           _currentTool is! RecolorPen &&
           (_currentTool is! Select || !(_currentTool as Select).doneSelecting)) {
+        final hadSelectedShape = _shapesController.selectedShape != null;
         if ((_shapesController
               ..mirrorHandles = stows.evoruMirrorShapeHandles.value
               ..pageBounds = null) // infinite: no hard walls
@@ -1085,9 +1112,10 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
           _editingShapeBeforeJson = sel?.toJson();
           _repaintAll();
           return;
-        } else if (_shapesController.selectedShape != null) {
+        } else if (hadSelectedShape ||
+            _shapesController.selectedShape != null) {
           _shapesController.selectedShape = null;
-          _repaintLive();
+          _repaintAll();
         }
       }
 
@@ -1174,6 +1202,7 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         !(_currentTool is Select &&
             (_hitActiveSelection(_currentTool as Select, worldPos) ||
                 _isRotationHandleHit(_currentTool as Select, worldPos)))) {
+      final hadSelectedShape = _shapesController.selectedShape != null;
       final hit = (_shapesController
             ..mirrorHandles = stows.evoruMirrorShapeHandles.value
             ..pageBounds = null) // infinite: no hard walls
@@ -1193,9 +1222,9 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
         _editingShapeBeforeJson = sel?.toJson();
         _repaintAll();
         return;
-      } else if (_shapesController.selectedShape != null) {
+      } else if (hadSelectedShape || _shapesController.selectedShape != null) {
         _shapesController.selectedShape = null;
-        _repaintLive();
+        _repaintAll();
       }
     }
 
@@ -1949,6 +1978,30 @@ class InfiniteWhiteboardState extends State<InfiniteWhiteboard>
               var shape = _buildEditableShapeFromDetected(detected, finished);
               _shapesController.canonicalArrowMold =
                   stows.evoruCanonicalArrowMold.value;
+              if (shape is EditableLine) {
+                final merged = _shapesController.tryMergeContinuationLine(
+                  shape,
+                  snapRadius: 28.0 / _camera.scale,
+                );
+                if (merged != null) {
+                  final (mergedLine, beforeJson) = merged;
+                  _shapesController.selectedShape = mergedLine;
+                  _history.record(
+                    ModifyShapeOp(
+                      shapeId: mergedLine.id,
+                      beforeJson: beforeJson,
+                      afterJson: mergedLine.toJson(),
+                    ),
+                  );
+                  _dirty = true;
+                  _currentStroke = null;
+                  _repaintAll();
+                  HapticFeedback.selectionClick();
+                  setState(() {});
+                  _scheduleAutosave();
+                  return;
+                }
+              }
               _shapesController.snapNewShapeToNeighbors(
                 shape,
                 snapRadius: 28.0 / _camera.scale,

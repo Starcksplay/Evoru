@@ -3761,6 +3761,96 @@ class EditableShapesController {
     }
   }
 
+  /// Checks whether a newly drawn plain [incoming] line continues an existing
+  /// collinear table line (same axis orientation, close cross-axis, starting
+  /// near or overlapping an endpoint and extending further). When matched,
+  /// extends the existing [EditableLine] in place (preserving its id, linkId,
+  /// color and strokeWidth) and returns `(mergedLine, beforeJson)` so callers
+  /// can record a single-step Undo/Redo edit instead of adding a second piece.
+  (EditableLine, Map<String, dynamic>)? tryMergeContinuationLine(
+    EditableLine incoming, {
+    double snapRadius = 28.0,
+  }) {
+    if (incoming.isArrow) return null;
+    final horizontal = _nearAxisHorizontal(incoming);
+    if (horizontal == null) return null;
+    final r = snapRadius.isFinite && snapRadius > 0 ? snapRadius : 28.0;
+    final crossTol = math.max(r * 0.65, 18.0);
+    double ax(Offset p) => horizontal ? p.dx : p.dy;
+    final iLo = math.min(ax(incoming.start), ax(incoming.end));
+    final iHi = math.max(ax(incoming.start), ax(incoming.end));
+    if (iHi - iLo < 4.0) return null;
+    final iCross = _crossOf(incoming, horizontal);
+
+    EditableLine? best;
+    var bestScore = double.infinity;
+    for (final s in shapes) {
+      if (s is! EditableLine || s.id == incoming.id || s.isArrow) continue;
+      if (!_isTableLink(s.linkId)) continue;
+      if (_nearAxisHorizontal(s) != horizontal) continue;
+      final eCross = _crossOf(s, horizontal);
+      final crossDist = (iCross - eCross).abs();
+      if (crossDist > crossTol) continue;
+      final eLo = math.min(ax(s.start), ax(s.end));
+      final eHi = math.max(ax(s.start), ax(s.end));
+      final newLo = math.min(eLo, iLo);
+      final newHi = math.max(eHi, iHi);
+      final extensionGain = (eLo - newLo) + (newHi - eHi);
+      if (extensionGain < 8.0) continue;
+      // Gap > 0 means small space before endpoint; <= 0 means overlap/touch.
+      final gap = math.max(iLo - eHi, eLo - iHi);
+      if (gap > r) continue;
+      final score = crossDist + math.max(0.0, gap);
+      if (score < bestScore) {
+        bestScore = score;
+        best = s;
+      }
+    }
+    if (best == null) return null;
+
+    final beforeJson = best.toJson();
+    final eCross = _crossOf(best, horizontal);
+    final eLo = math.min(ax(best.start), ax(best.end));
+    final eHi = math.max(ax(best.start), ax(best.end));
+    var newLo = math.min(eLo, iLo);
+    var newHi = math.max(eHi, iHi);
+
+    final rect = _tableRectOf(best);
+    if (rect != null && rect.rotation == 0) {
+      final wallLo = horizontal ? rect.rect.left : rect.rect.top;
+      final wallHi = horizontal ? rect.rect.right : rect.rect.bottom;
+      if ((newLo - wallLo).abs() <= r) newLo = wallLo;
+      if ((newHi - wallHi).abs() <= r) newHi = wallHi;
+      newLo = newLo.clamp(wallLo, wallHi).toDouble();
+      newHi = newHi.clamp(wallLo, wallHi).toDouble();
+    } else if (_isTableLink(best.linkId)) {
+      // Snap newly extended endpoint onto a perpendicular line of the same table.
+      for (final s in shapes) {
+        if (s is! EditableLine || s.id == best.id || s.linkId != best.linkId) {
+          continue;
+        }
+        if (_nearAxisHorizontal(s) != !horizontal) continue;
+        final pCoord = _crossOf(s, !horizontal);
+        final pSpanLo = math.min(
+          horizontal ? s.start.dy : s.start.dx,
+          horizontal ? s.end.dy : s.end.dx,
+        );
+        final pSpanHi = math.max(
+          horizontal ? s.start.dy : s.start.dx,
+          horizontal ? s.end.dy : s.end.dx,
+        );
+        if (eCross < pSpanLo - r || eCross > pSpanHi + r) continue;
+        if (newLo < eLo && (newLo - pCoord).abs() <= r) newLo = pCoord;
+        if (newHi > eHi && (newHi - pCoord).abs() <= r) newHi = pCoord;
+      }
+    }
+
+    _setCross(best, horizontal, eCross);
+    _setAlongRange(best, horizontal, newLo, newHi);
+    repaint.notify();
+    return (best, beforeJson);
+  }
+
   /// Magnetically snaps a newly created [EditableChevron] (`<` / `>`) onto a
   /// nearby [EditableLine] endpoint (or snaps a newly created [EditableLine]'s
   /// endpoint onto a nearby [EditableChevron.tip]) to seamlessly form an arrow.
@@ -4826,6 +4916,38 @@ class EditableShapesController {
               ? (cur + cross).clamp(lo, hi).toDouble()
               : (lo + hi) * 0.5;
           cross = next - cur;
+        } else if (_isTableLink(shape.linkId)) {
+          // Lines-only table: clamp cross-axis to the span of perpendicular
+          // lines NOT in _buttonFollowers so an interior line cannot escape
+          // the table (preserving follower resize when all perpendiculars rest
+          // on a dragged border line).
+          final followerIds = {
+            for (final (f, _) in _buttonFollowers) f.id,
+          };
+          var lo = double.infinity;
+          var hi = -double.infinity;
+          var perpCount = 0;
+          for (final s in shapes) {
+            if (s is! EditableLine ||
+                s.id == shape.id ||
+                s.linkId != shape.linkId ||
+                followerIds.contains(s.id)) {
+              continue;
+            }
+            if (_nearAxisHorizontal(s) != !horizontal) continue;
+            perpCount++;
+            final a = horizontal ? s.start.dy : s.start.dx;
+            final b = horizontal ? s.end.dy : s.end.dx;
+            lo = math.min(lo, math.min(a, b));
+            hi = math.max(hi, math.max(a, b));
+          }
+          if (perpCount >= 1) {
+            final cur = horizontal ? shape.start.dy : shape.start.dx;
+            final next = lo < hi
+                ? (cur + cross).clamp(lo, hi).toDouble()
+                : (lo + hi) * 0.5;
+            cross = next - cur;
+          }
         }
         var d = horizontal ? Offset(0, cross) : Offset(cross, 0);
         if (wall != null) {
@@ -4968,10 +5090,11 @@ class EditableShapesController {
     // away instead of dragging the whole table.
     final sel = selectedShape;
     var detachedByShrink = false;
-    if (activeHandleIndex != null &&
+    if ((activeHandleIndex != null || _draggingTableLineButton) &&
         sel is EditableLine &&
         _isTableLink(sel.linkId) &&
-        (_isLinesOnlyTableLink(sel.linkId) ||
+        (_draggingTableLineButton ||
+            _isLinesOnlyTableLink(sel.linkId) ||
             sel.id == _isolatedTableLineId)) {
       final touches = shapes.any((s) {
         if (s.id == sel.id || s.linkId != sel.linkId) return false;

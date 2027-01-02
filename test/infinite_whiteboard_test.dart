@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart';
@@ -2124,6 +2125,91 @@ void main() {
           FileManager.deleteFile(second, alsoUpload: false),
           FileManager.deleteFile(third, alsoUpload: false),
         ]);
+      },
+    );
+  });
+
+  group('#3 InfiniteWhiteboard selected table stays visible when starting next stroke', () {
+    testWidgets(
+      'clearing selected table on pointer down repaints dry layer so table never vanishes mid-stroke',
+      (tester) async {
+        tester.view.physicalSize = const Size(1024, 768);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final ctrl = EditableShapesController();
+        final v = EditableLine(
+          id: 'wb_v',
+          start: const Offset(200, 100),
+          end: const Offset(200, 300),
+          color: Colors.black,
+          strokeWidth: 4,
+        )..linkId = 'table_wb';
+        final h = EditableLine(
+          id: 'wb_h',
+          start: const Offset(100, 200),
+          end: const Offset(300, 200),
+          color: Colors.black,
+          strokeWidth: 4,
+        )..linkId = 'table_wb';
+        ctrl.addShape(v);
+        ctrl.addShape(h);
+        // Select the table (as if user tapped it).
+        expect(
+          ctrl.onPointerDown(
+            const Offset(200, 200),
+            1.0,
+            PointerDeviceKind.touch,
+          ),
+          isTrue,
+        );
+        ctrl.onPointerUp();
+        expect(ctrl.selectedShape, isNotNull);
+
+        // Starting a new stroke elsewhere clears selection inside onPointerDown.
+        final hadSelected = ctrl.selectedShape != null;
+        final hit = ctrl.onPointerDown(
+          const Offset(500, 500),
+          1.0,
+          PointerDeviceKind.stylus,
+          drawingTool: true,
+        );
+        expect(hit, isFalse);
+        expect(hadSelected, isTrue);
+        expect(ctrl.selectedShape, isNull);
+
+        // Verify dry painter now includes both table lines (does not skip them).
+        final grid = InfiniteSpatialGrid();
+        final cache = InfiniteCellPictureCache();
+        final dryPainter = InfiniteWhiteboardDryPainter(
+          getCamera: () => const InfiniteCamera(),
+          grid: grid,
+          pictureCache: cache,
+          editableShapesController: ctrl,
+          isDark: false,
+          primaryColor: Colors.blue,
+        );
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder);
+        canvas.drawRect(
+          const Rect.fromLTWH(0, 0, 400, 400),
+          Paint()..color = Colors.white,
+        );
+        dryPainter.paint(canvas, const Size(400, 400));
+        final pic = recorder.endRecording();
+        final img = await pic.toImage(400, 400);
+        final bytes = (await img.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        ))!;
+        img.dispose();
+        pic.dispose();
+        cache.dispose();
+
+        // Pixel at table intersection (200, 200) must be black (drawn by dry layer).
+        const idx = (200 * 400 + 200) * 4;
+        expect(bytes.getUint8(idx), lessThan(40));
+        ctrl.dispose();
       },
     );
   });

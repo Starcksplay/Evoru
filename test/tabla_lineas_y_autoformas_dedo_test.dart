@@ -1302,5 +1302,97 @@ void main() {
       expect(v.end.dy, closeTo(rect.rect.bottom, 1));
       c.dispose();
     });
+
+    test('#2 tabla solo líneas: botón relleno de divisora se acota al rango '
+        'perpendicular y no escapa de la tabla', () {
+      final ctrl = _tablaGrid();
+      // v1: (150,100)-(150,300), v2: (350,100)-(350,300),
+      // h1: (150,150)-(350,150), h2: (150,250)-(350,250).
+      // Nivel 1: tocar h2 para mostrar botones rellenos.
+      expect(
+        ctrl.onPointerDown(const Offset(200, 250), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      ctrl.onPointerUp();
+      final h2 = _byId(ctrl, 'h2');
+      final btn = ctrl.tableLineButtonCenter(h2);
+      expect(ctrl.onPointerDown(btn, 1.0, PointerDeviceKind.touch), isTrue);
+      // Intentar arrastrar el botón relleno muy abajo (y=520, fuera de 100..300).
+      ctrl.onPointerMove(Offset(btn.dx, 520), 1.0);
+      ctrl.onPointerUp();
+      // Debe quedar acotado al tope inferior de las perpendiculares (y <= 300)
+      // y seguir conectado a la tabla.
+      expect(h2.start.dy, lessThanOrEqualTo(300.0));
+      expect(h2.start.dy, greaterThanOrEqualTo(100.0));
+      expect(h2.linkId, isNotNull);
+      ctrl.dispose();
+    });
+
+    test('#2 tabla solo líneas: si botón relleno termina desconectado (>8px), '
+        'se desengancha automáticamente', () {
+      final c = EditableShapesController();
+      // Una horizontal y una vertical que no se tocan con ninguna otra
+      // perpendicular no-follower si se arrastra lo bastante lejos con follower
+      // ausente o separación directa.
+      final h = _tablaLine('h', const Offset(100, 200), const Offset(300, 200))
+        ..linkId = 'table_iso';
+      final h2 = _tablaLine('h2', const Offset(100, 100), const Offset(300, 100))
+        ..linkId = 'table_iso';
+      c.addShape(h);
+      c.addShape(h2);
+      // Seleccionar tabla y arrastrar botón relleno de h (sin perpendiculares).
+      expect(
+        c.onPointerDown(const Offset(180, 200), 1.0, PointerDeviceKind.touch),
+        isTrue,
+      );
+      c.onPointerUp();
+      final btn = c.tableLineButtonCenter(h);
+      expect(c.onPointerDown(btn, 1.0, PointerDeviceKind.touch), isTrue);
+      c.onPointerMove(Offset(btn.dx, 450), 1.0);
+      c.onPointerUp();
+      expect(h.linkId, isNull);
+      expect(h2.linkId, isNull);
+      c.dispose();
+    });
+
+    test('#7 tabla: continuar una línea a medio trazar fusiona en la misma '
+        'EditableLine con linkId y Undo en 1 paso', () {
+      final c = EditableShapesController();
+      final rect = EditableRect(
+        id: 'r1',
+        rect: const Rect.fromLTRB(100, 100, 400, 300),
+        color: const Color(0xFF000000),
+        strokeWidth: 3,
+      )..linkId = 'table_r1';
+      final half = _tablaLine(
+        'half',
+        const Offset(100, 200),
+        const Offset(240, 200),
+      )..linkId = 'table_r1';
+      c.addShape(rect);
+      c.addShape(half);
+
+      // Usuario continúa la línea desde ~235 hasta ~392 (cerca de la pared derecha).
+      final continuation = _tablaLine(
+        'cont',
+        const Offset(235, 203),
+        const Offset(392, 199),
+      );
+      final merged = c.tryMergeContinuationLine(continuation, snapRadius: 28.0);
+      expect(merged, isNotNull);
+      final (mergedLine, beforeJson) = merged!;
+      expect(mergedLine.id, 'half');
+      expect(mergedLine.linkId, 'table_r1');
+      expect(c.shapes, hasLength(2)); // rect + 1 línea fusionada (no 2 líneas)
+      expect(mergedLine.start, const Offset(100, 200));
+      expect(mergedLine.end, const Offset(400, 200));
+
+      // Undo en 1 paso restaura el estado previo exacto.
+      c.replaceFromJson(beforeJson);
+      final restored = _byId(c, 'half');
+      expect(restored.start, const Offset(100, 200));
+      expect(restored.end, const Offset(240, 200));
+      c.dispose();
+    });
   });
 }

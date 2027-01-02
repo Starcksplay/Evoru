@@ -787,6 +787,29 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
       controller.canonicalArrowMold = stows.evoruCanonicalArrowMold.value;
       controller.mirrorHandles = stows.evoruMirrorShapeHandles.value;
       controller.pageBounds = _pageWallRect(page.size);
+      if (shape is EditableLine) {
+        final merged = controller.tryMergeContinuationLine(
+          shape,
+          snapRadius: 28.0 / _transformationController.value.approxScale,
+        );
+        if (merged != null) {
+          final (mergedLine, beforeJson) = merged;
+          controller.selectedShape = mergedLine;
+          _cancelHoldToSnap();
+          history.recordChange(
+            HistoricShapeEdit(
+              pageIndex: dragPageIndex!,
+              beforeJson: beforeJson,
+              afterJson: mergedLine.toJson(),
+            ),
+          );
+          HapticFeedback.selectionClick();
+          page.redrawStrokes();
+          setState(() {});
+          autosaveAfterDelay();
+          return;
+        }
+      }
       controller.snapNewShapeToNeighbors(
         shape,
         snapRadius: 28.0 / _transformationController.value.approxScale,
@@ -2728,6 +2751,28 @@ class EditorState extends State<Editor> with WidgetsBindingObserver {
               createPage(newStroke.pageIndex);
               page.editableShapesController.canonicalArrowMold =
                   stows.evoruCanonicalArrowMold.value;
+              if (shape is EditableLine) {
+                final merged = page.editableShapesController
+                    .tryMergeContinuationLine(
+                      shape,
+                      snapRadius:
+                          28.0 / _transformationController.value.approxScale,
+                    );
+                if (merged != null) {
+                  final (mergedLine, beforeJson) = merged;
+                  page.editableShapesController.selectedShape = mergedLine;
+                  page.redrawStrokes();
+                  history.recordChange(
+                    HistoricShapeEdit(
+                      pageIndex: newStroke.pageIndex,
+                      beforeJson: beforeJson,
+                      afterJson: mergedLine.toJson(),
+                    ),
+                  );
+                  HapticFeedback.selectionClick();
+                  return;
+                }
+              }
               page.editableShapesController.snapNewShapeToNeighbors(
                 shape,
                 snapRadius: 28.0 / _transformationController.value.approxScale,
