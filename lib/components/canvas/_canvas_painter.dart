@@ -101,6 +101,7 @@ class CanvasPainter extends CustomPainter {
   }
 
   void _drawHighlighterStrokes(Canvas canvas, Rect canvasRect) {
+    if (strokes.isEmpty) return;
     final layerPaint = Paint()
       ..blendMode = invert ? BlendMode.lighten : BlendMode.darken
       ..color = Colors.white.withAlpha(Highlighter.alpha);
@@ -140,11 +141,13 @@ class CanvasPainter extends CustomPainter {
   }
 
   void _drawNonHighlighterStrokes(Canvas canvas) {
+    if (strokes.isEmpty) return;
     final paint = Paint();
     final shapePaint = Paint()
       ..style = .stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
+    final background = invert ? Colors.black : Colors.white;
 
     // O(1) selection lookup instead of scanning the selection list
     // for every stroke on the page (O(strokes x selected) per repaint).
@@ -173,7 +176,6 @@ class CanvasPainter extends CustomPainter {
           paint.maskFilter = _getPencilMaskFilter(stroke.options.size);
         } else {
           // Fast imitation of pencil when zoomed out
-          final background = invert ? Colors.black : Colors.white;
           paint.color = Color.lerp(background, color, 0.6)!;
         }
       }
@@ -335,6 +337,8 @@ class CanvasPainter extends CustomPainter {
     }
   }
 
+  static final _laserInnerPaint = Paint()..color = const Color(0xDDffffff);
+
   void _drawLaserStroke(Canvas canvas, LaserStroke stroke) {
     canvas.drawPath(
       _selectPath(stroke),
@@ -345,7 +349,7 @@ class CanvasPainter extends CustomPainter {
           stroke.options.size * 0.4,
         ),
     );
-    canvas.drawPath(stroke.innerPath, Paint()..color = const Color(0xDDffffff));
+    canvas.drawPath(stroke.innerPath, _laserInnerPaint);
   }
 
   void _drawDetectedShape(Canvas canvas) {
@@ -526,24 +530,17 @@ class CanvasPainter extends CustomPainter {
     final strokeWidth = (1.5 / safeScale).clamp(0.6, 3.0);
 
     // Outer dark semi-opaque ring (visible on light pages)
-    canvas.drawCircle(
-      pos,
-      radius,
-      Paint()
-        ..color = const Color(0xAA000000)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth * 2.0,
-    );
+    final ringPaint = Paint()
+      ..color = const Color(0xAA000000)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth * 2.0;
+    canvas.drawCircle(pos, radius, ringPaint);
 
     // Inner thin white ring (visible on dark pages)
-    canvas.drawCircle(
-      pos,
-      radius,
-      Paint()
-        ..color = Colors.white
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth,
-    );
+    ringPaint
+      ..color = Colors.white
+      ..strokeWidth = strokeWidth;
+    canvas.drawCircle(pos, radius, ringPaint);
   }
 
   static const double _pageIndicatorFontSize = 20;
@@ -641,12 +638,18 @@ class EditableShapesPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (controller.shapes.isEmpty &&
+        controller.selectedShape == null &&
+        controller.lastSnap == null) {
+      return;
+    }
     // A4 page clip (the infinite whiteboard paints shapes through its
     // own painter without a page rect).
+    final pageRect = Offset.zero & size;
     canvas.save();
-    canvas.clipRect(Offset.zero & size);
+    canvas.clipRect(pageRect);
     try {
-      controller.paintOverlay(canvas, currentScale);
+      controller.paintOverlay(canvas, currentScale, visibleBounds: pageRect);
     } finally {
       canvas.restore();
     }

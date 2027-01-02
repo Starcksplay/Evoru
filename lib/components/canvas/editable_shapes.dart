@@ -5237,6 +5237,7 @@ class EditableShapesController {
     Canvas canvas,
     double zoom, {
     bool onlySelectedAndPartner = false,
+    Rect? visibleBounds,
   }) {
     if (shapes.isEmpty && selectedShape == null && lastSnap == null) return;
     final safeZoom = zoom.isFinite && zoom > 0 ? zoom : 1.0;
@@ -5247,6 +5248,10 @@ class EditableShapesController {
         sel == null ? const <EditableShape>[] : dragGroupOf(sel);
     for (final s in shapes) {
       if (onlySelectedAndPartner && !liveGroup.contains(s)) continue;
+      if (visibleBounds != null && !liveGroup.contains(s)) {
+        final pad = s.strokeWidth + 8.0;
+        if (!s.bounds.inflate(pad).overlaps(visibleBounds)) continue;
+      }
       try {
         s.paint(canvas, paint);
       } catch (_) {
@@ -5274,12 +5279,16 @@ class EditableShapesController {
         if (g is EditableLine) {
           canvas.drawLine(g.start, g.end, blue);
         } else if (g is EditableRect) {
-          canvas.save();
-          canvas.translate(g.rect.center.dx, g.rect.center.dy);
-          canvas.rotate(g.rotation);
-          canvas.translate(-g.rect.center.dx, -g.rect.center.dy);
-          canvas.drawRect(g.rect, blue);
-          canvas.restore();
+          if (g.rotation == 0) {
+            canvas.drawRect(g.rect, blue);
+          } else {
+            canvas.save();
+            canvas.translate(g.rect.center.dx, g.rect.center.dy);
+            canvas.rotate(g.rotation);
+            canvas.translate(-g.rect.center.dx, -g.rect.center.dy);
+            canvas.drawRect(g.rect, blue);
+            canvas.restore();
+          }
         }
       }
       final hollowCenters = <Offset>[];

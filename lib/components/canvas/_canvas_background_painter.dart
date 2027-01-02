@@ -40,6 +40,8 @@ class CanvasBackgroundPainter extends CustomPainter {
     paint.color = backgroundColor.withInversion(invert);
     canvas.drawRect(canvasRect, paint);
 
+    if (backgroundPattern == .none) return;
+
     paint.strokeWidth = lineThickness.toDouble();
 
     if (backgroundPattern.requiresClipping) {
@@ -51,24 +53,25 @@ class CanvasBackgroundPainter extends CustomPainter {
       final baseAlpha = preview
           ? 0.5
           : stows.paperPatternOpacity.value.clamp(0.08, 0.6);
+      final primaryPaintColor = primaryColor.withValues(alpha: baseAlpha);
+      final secondaryPaintColor = secondaryColor.withValues(
+        alpha: (baseAlpha * 1.25).clamp(0.1, 0.75),
+      );
+      final dotRadius = paint.strokeWidth * 4 / 3;
 
       for (final element in getPatternElements(
         pattern: backgroundPattern,
         size: size,
         lineHeight: lineHeight,
       )) {
-        if (element.secondaryColor) {
-          paint.color = secondaryColor.withValues(
-            alpha: (baseAlpha * 1.25).clamp(0.1, 0.75),
-          );
-        } else {
-          paint.color = primaryColor.withValues(alpha: baseAlpha);
-        }
+        paint.color = element.secondaryColor
+            ? secondaryPaintColor
+            : primaryPaintColor;
 
         if (element.isLine) {
           canvas.drawLine(element.start, element.end, paint);
         } else {
-          canvas.drawCircle(element.start, paint.strokeWidth * 4 / 3, paint);
+          canvas.drawCircle(element.start, dotRadius, paint);
         }
       }
     } finally {

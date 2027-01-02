@@ -60,6 +60,35 @@ class InnerCanvas extends StatefulWidget {
 class _InnerCanvasState extends State<InnerCanvas> {
   final _quillScrollController = ScrollController();
 
+  Listenable? _cachedPageListenable;
+  Object? _cachedPageIdentity;
+  Listenable? _dryRepaint;
+  Listenable? _liveRepaint;
+  Listenable? _shapesRepaint;
+
+  void _syncMergedListenables(Object page, Listenable eraserCursorPos,
+      Listenable liveStrokeRepaint, Listenable shapesRepaint) {
+    if (identical(_cachedPageIdentity, page) &&
+        identical(_cachedPageListenable, widget.redrawPageListenable)) {
+      return;
+    }
+    _cachedPageIdentity = page;
+    _cachedPageListenable = widget.redrawPageListenable;
+    final pageListenable = widget.redrawPageListenable;
+    _dryRepaint = Listenable.merge([
+      ?pageListenable,
+      eraserCursorPos,
+    ]);
+    _liveRepaint = Listenable.merge([
+      liveStrokeRepaint,
+      ?pageListenable,
+    ]);
+    _shapesRepaint = Listenable.merge([
+      shapesRepaint,
+      ?pageListenable,
+    ]);
+  }
+
   @override
   void dispose() {
     _quillScrollController.dispose();
@@ -90,6 +119,12 @@ class _InnerCanvasState extends State<InnerCanvas> {
     }
 
     final page = widget.coreInfo.pages[widget.pageIndex];
+    _syncMergedListenables(
+      page,
+      page.eraserCursorPos,
+      page.liveStrokeRepaint,
+      page.editableShapesController.repaint,
+    );
 
     // Building a QuillEditor is comparatively expensive, and most pages
     // have no typed text: only build it when there is text to show or
@@ -164,11 +199,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
                 secondaryColor: secondaryColor,
               ),
               foregroundPainter: CanvasPainter(
-                repaint: Listenable.merge([
-                  if (widget.redrawPageListenable != null)
-                    widget.redrawPageListenable!,
-                  page.eraserCursorPos,
-                ]),
+                repaint: _dryRepaint,
                 invert: invert,
                 strokes: page.strokes,
                 laserStrokes: page.laserStrokes,
@@ -237,11 +268,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
               child: IgnorePointer(
                 child: CustomPaint(
                   painter: CanvasPainter(
-                    repaint: Listenable.merge([
-                      page.liveStrokeRepaint,
-                      if (widget.redrawPageListenable != null)
-                        widget.redrawPageListenable!,
-                    ]),
+                    repaint: _liveRepaint,
                     invert: invert,
                     strokes: const [],
                     laserStrokes: const [],
@@ -272,11 +299,7 @@ class _InnerCanvasState extends State<InnerCanvas> {
                 child: IgnorePointer(
                   child: CustomPaint(
                       painter: EditableShapesPainter(
-                        repaint: Listenable.merge([
-                          page.editableShapesController.repaint,
-                          if (widget.redrawPageListenable != null)
-                            widget.redrawPageListenable!,
-                        ]),
+                        repaint: _shapesRepaint,
                         controller: page.editableShapesController,
                         currentScale: widget.currentScale,
                       ),

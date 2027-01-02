@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -440,13 +441,22 @@ class InfiniteWhiteboardDryPainter extends CustomPainter {
     // shapes are never double-painted between dry and live layers.
     final visibleOverflow = grid.queryOverflowVisible(visibleWorld);
     final selectedShape = editableShapesController.selectedShape;
-    final liveGroup = selectedShape == null
-        ? const <EditableShape>[]
-        : editableShapesController.dragGroupOf(selectedShape);
-    final visibleShapes = InfiniteWhiteboardCulling.cullShapes(
+    final culledShapes = InfiniteWhiteboardCulling.cullShapes(
       editableShapesController.shapes,
       visibleWorld,
-    ).where((s) => !liveGroup.contains(s)).toList();
+    );
+    final List<EditableShape> visibleShapes;
+    if (selectedShape == null || culledShapes.isEmpty) {
+      visibleShapes = culledShapes;
+    } else {
+      final liveGroup = editableShapesController.dragGroupOf(selectedShape);
+      final liveSet = liveGroup.length > 2 ? liveGroup.toSet() : null;
+      visibleShapes = [
+        for (final s in culledShapes)
+          if (liveSet != null ? !liveSet.contains(s) : !liveGroup.contains(s))
+            s,
+      ];
+    }
 
     if (visibleOverflow.isNotEmpty || visibleShapes.isNotEmpty) {
       canvas.save();
@@ -509,14 +519,20 @@ class InfiniteWhiteboardDryPainter extends CustomPainter {
       ..strokeWidth = dotRadius * 2
       ..strokeCap = StrokeCap.round;
 
-    final dots = <Offset>[];
-    for (double x = startX; x <= endX; x += spacing) {
-      for (double y = startY; y <= endY; y += spacing) {
-        dots.add(Offset(x, y));
+    final cols = ((endX - startX) / spacing).floor() + 1;
+    final rows = ((endY - startY) / spacing).floor() + 1;
+    if (cols > 0 && rows > 0) {
+      final totalFloats = cols * rows * 2;
+      final rawDots = Float32List(totalFloats);
+      var idx = 0;
+      for (int c = 0; c < cols; c++) {
+        final x = startX + c * spacing;
+        for (int r = 0; r < rows; r++) {
+          rawDots[idx++] = x;
+          rawDots[idx++] = startY + r * spacing;
+        }
       }
-    }
-    if (dots.isNotEmpty) {
-      canvas.drawPoints(ui.PointMode.points, dots, dotPaint);
+      canvas.drawRawPoints(ui.PointMode.points, rawDots, dotPaint);
     }
 
     // Subtle origin crosshair at (0, 0) when visible
@@ -608,18 +624,17 @@ class InfiniteWhiteboardLivePainter extends CustomPainter {
 
     // 1b. Ephemeral laser strokes over everything, in world space so
     // they follow camera pan/zoom while fading. Never saved.
-    for (final laser in laserStrokes) {
-      canvas.drawPath(
-        laser.highQualityPath,
-        Paint()
+    if (laserStrokes.isNotEmpty) {
+      final laserOuterPaint = Paint();
+      final laserInnerPaint = Paint()..color = const Color(0xDDffffff);
+      for (final laser in laserStrokes) {
+        laserOuterPaint
           ..color = laser.color
           ..maskFilter =
-              MaskFilter.blur(BlurStyle.solid, laser.options.size * 0.4),
-      );
-      canvas.drawPath(
-        laser.innerPath,
-        Paint()..color = const Color(0xDDffffff),
-      );
+              MaskFilter.blur(BlurStyle.solid, laser.options.size * 0.4);
+        canvas.drawPath(laser.highQualityPath, laserOuterPaint);
+        canvas.drawPath(laser.innerPath, laserInnerPaint);
+      }
     }
 
     // 2. Selection outline + rotation handle. Same geometry as the
