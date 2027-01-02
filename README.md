@@ -1,39 +1,159 @@
-# Evoru
+<div align="center">
 
-**Evoru** (`com.starcksplay.evoru`) es una aplicación de notas manuscritas de código abierto para Android pensada para tablets con lápiz óptico (stylus), construida como un fork independiente y personalizado de [Saber](https://github.com/saber-notes/saber).
+# ✍️ Evoru
 
-> **English summary:** Evoru is an independent, open-source handwritten note-taking app for Android stylus tablets derived from [Saber](https://github.com/saber-notes/saber) under the **GNU GPLv3** license. It preserves full `.sbn2` notebook compatibility while adding geometric scratch-to-erase, fast vector shape rendering, editable shapes, atomic saves, a safe trash bin, Google Drive sync, and tablet performance optimizations.
+### Tu cuaderno digital para escribir con lápiz en la tablet
+### Your digital notebook for stylus writing on tablet
+### המחברת הדיגיטלית שלכם לכתיבה עם עט בטאבלט
 
----
+[![Descargar / Download / להורדה](https://img.shields.io/badge/⬇️_Descargar_·_Download_·_להורדה-APK_Android-2ea44f?style=for-the-badge)](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/app-arm64-v8a-release.apk)
 
-## Características principales
+**Gratis · Free · חינם** — 28 idiomas / languages / שפות
 
-### Escritura, dibujo y borrado
-- **Tachado automático geométrico (`GestureEraser`):** Borrá trazos o formas tachándolos con un garabato rápido al levantar el lápiz (solo en `Pen` normal, nunca en resaltador ni herramienta de formas).
-  - Usa intersección física real segmento-a-segmento, veto anti-rulos (`o`, `O`, `0`, `g`, `a`, `e`, `8`, `ס`, `ם`, `os`), proyección en 6 ángulos con histéresis y 3 niveles de sensibilidad (**Sensible / Normal / Estricto**).
-  - Borrado quirúrgico (solo elimina lo realmente cruzado) con **1 solo Deshacer atómico y reversible**.
-- **Goma en 2 modos:** Borrado por trazo completo y borrado preciso por segmento.
-- **Formas vectoriales rápidas y editables:**
-  - Herramienta de formas (`ShapePen`: línea, flecha, rectángulo, círculo, triángulo, rombo) con renderizado vectorial liviano directo en `Canvas` (sin `perfect_freehand` en polilíneas), manteniendo carga fluida incluso en cuadernos con decenas de formas.
-  - Formas editables (`EditableShape`) con *hold-to-snap* (`shape_ai`), manijas de ajuste, imantado a vértices/bordes y selección con lazo.
-- **Patrones de fondo personalizables** y modo oscuro con inversión automática de tinta, imágenes y PDFs.
-
-### Organización, respaldo y seguridad de datos
-- **100% compatible con `.sbn2`:** Mantiene compatibilidad total con cuadernos en formato `.sbn2` de Saber.
-- **Guardado atómico con recuperación `.bak`:** Evita corrupción de notas ante cierres inesperados.
-- **Papelera segura:** Permite recuperar notas eliminadas antes del borrado definitivo.
-- **Sincronización con Google Drive:** Respaldo opcional en tu propia cuenta de Google Drive, botón *Sincronizar ahora* y soporte de mover/renombrar sin duplicados.
-- **Exportación a PDF vectorial** y compartido rápido (incluyendo Telegram).
-
-### Rendimiento e idiomas
-- **Optimizado para tablets Android de gama media (4 GB RAM, ej. Lenovo Tab M11):** Deserialización en `Isolate` en segundo plano, caché liviana de bounding boxes (`fastBounds`), liberación de cachés derivadas en páginas fuera de pantalla, recordar última página y opción de abrir el último cuaderno al iniciar.
-- **Interfaz multilingüe completa (28 idiomas):** todas las funciones y ajustes de Evoru traducidos a los 28 idiomas soportados por la app.
+</div>
 
 ---
 
-## Descarga (Android ARM64)
+## 🇪🇸 Español
 
-Descargá el último APK desde la sección de **[Releases](https://github.com/Starcksplay/Evoru/releases/latest)**.
+La versión estable de Evoru ya está acá 🎉 Escribir en la tablet, simple y fluido, como en papel pero mejor. Todo lo que trae:
+
+**✏️ Para escribir**
+- Lapicera, lápiz, resaltador y texto, con tus colores.
+- **Rechazo de palma:** apoyás la mano y escribís tranquilo.
+- Funciona el **botón del lápiz** Lenovo Tab Pen Plus.
+- Opción de **volver solo a la lapicera después de borrar**.
+
+**🔷 Formas que entiende sola**
+- Dibujás a mano y se acomodan: **líneas, flechas, rectángulos, círculos, triángulos, rombos, parábolas, ondas** y hasta **llaves y paréntesis { } [ ] ( )**.
+- Dos maneras: se acomoda **al soltar** el lápiz, o **mantenés presionado** y se convierte en la forma.
+- La flecha se arma en 2 piezas: dibujás el palo y la punta **<** o **>** y se imantan.
+- Todas quedan **editables**: las movés y les cambiás el tamaño con los puntos de agarre.
+
+![Delimitadores](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-delimitadores.gif)
+![Mantener presionado](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-mantener-forma.gif)
+
+**🧹 Para borrar y pintar**
+- **Tachás algo y se borra** solo, sin cambiar de herramienta.
+- Goma común o goma precisa, que borra solo el pedacito que tocás.
+- **Recolorear:** pasás el pincel por encima de lo escrito y lo pinta del color nuevo.
+- **Puntero láser** para explicar sin marcar la hoja.
+
+![Tachar y borrar](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-tachar-borrar.gif)
+![Recolorear](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-recolorear.gif)
+
+**🧮 Tablas**
+- Las filas y columnas **las dibujás vos a mano** y las líneas **se imantan** entre sí, quedando prolijas.
+- Movés cada línea desde su punto **●**, y podés seleccionar el texto de una celda sin arrastrar toda la tabla.
+
+![Tablas](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-tablas-manual.gif)
+
+**📓 Cuadernos y pizarra**
+- Cuadernos **A4** y **pizarra infinita** con zoom de 10% a 1000%.
+- Fondos y patrones de hoja a elección, modo oscuro **AMOLED**.
+- **Copiar y pegar entre cuadernos** (también de la pizarra al cuaderno y al revés).
+- Imágenes que se pueden mover, agrandar y **bloquear** para que no se muevan.
+- Selección con lazo con **un solo dedo**.
+
+![Pizarra infinita](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-pizarra-infinita.gif)
+
+**☁️ Guardar y compartir**
+- Respaldo en **Google Drive**.
+- **Papelera**: si borrás algo sin querer, lo recuperás.
+- Exportar a **PDF y PNG**, compatible con cuadernos `.sbn2` de Saber.
+- Guardado automático, tutorial de bienvenida y actualizaciones desde la app.
+
+---
+
+## 🇬🇧 English
+
+Evoru's stable version is here 🎉 Writing on your tablet, simple and smooth — like paper, but better. Everything it brings:
+
+**✏️ Writing**
+- Pen, pencil, highlighter and text, in your colors.
+- **Palm rejection:** rest your hand and write naturally.
+- The **Lenovo Tab Pen Plus button** works.
+- Option to **switch back to the pen automatically after erasing**.
+
+**🔷 Shapes it understands on its own**
+- Draw by hand and they tidy themselves: **lines, arrows, rectangles, circles, triangles, diamonds, parabolas, sine waves**, even **braces and brackets { } [ ] ( )**.
+- Two ways: it snaps **when you lift** the pen, or **press and hold** and it becomes the shape.
+- Arrows are built in 2 pieces: draw the shaft and the head **<** or **>** and they snap together.
+- Every shape stays **editable**: move and resize it with its handles.
+
+![Auto-shapes](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/evoru-auto-formas.gif)
+
+**🧹 Erasing & painting**
+- **Scribble over something and it erases** itself, no tool switching.
+- Regular eraser or precise eraser that removes only the bit you touch.
+- **Recolor:** pass the brush over your writing and it paints it the new color.
+- **Laser pointer** for explaining without marking the page.
+
+**🧮 Tables**
+- You **draw the rows and columns by hand** and the lines **snap together**, staying neat.
+- Move each line from its **●** point, and select text inside a cell without dragging the whole table.
+
+**📓 Notebooks & whiteboard**
+- **A4 notebooks** and an **infinite whiteboard** with 10%–1000% zoom.
+- Page backgrounds and patterns, **AMOLED** dark mode.
+- **Copy/paste between notebooks** (whiteboard to notebook and back too).
+- Images you can move, resize and **lock** in place.
+- Lasso selection with **one finger**.
+
+**☁️ Saving & sharing**
+- **Google Drive** backup.
+- **Trash bin**: deleted something by mistake? Get it back.
+- Export to **PDF and PNG**, compatible with Saber `.sbn2` notebooks.
+- Autosave, welcome tutorial and in-app updates.
+
+---
+
+## 🇮🇱 עברית
+
+הגרסה היציבה של Evoru כבר כאן 🎉 כתיבה בטאבלט, פשוטה וחלקה — כמו על נייר, אבל טוב יותר. כל מה שיש בה:
+
+**✏️ כתיבה**
+- עט, עיפרון, מרקר וטקסט, בצבעים שלכם.
+- **דחיית כף יד:** מניחים את היד וכותבים בטבעיות.
+- **כפתור העט** Lenovo Tab Pen Plus עובד.
+- אפשרות **לחזור אוטומטית לעט אחרי מחיקה**.
+
+**🔷 צורות שהיא מבינה לבד**
+- מציירים ביד והן מתיישרות: **קווים, חצים, מלבנים, עיגולים, משולשים, מעוינים, פרבולות, גלי סינוס**, ואפילו **סוגריים { } [ ] ( )**.
+- שתי דרכים: זה מתיישר **כשמרימים** את העט, או **לוחצים ומחזיקים** וזה הופך לצורה.
+- החץ נבנה בשני חלקים: מציירים את הקו ואת הראש **<** או **>** והם נצמדים.
+- כל צורה נשארת **ניתנת לעריכה**: מזיזים ומשנים גודל עם הידיות.
+
+**🧹 מחיקה וצביעה**
+- **משרבטים מעל משהו וזה נמחק** לבד, בלי להחליף כלי.
+- מחק רגיל או מחק מדויק שמוחק רק את החלק שנוגעים בו.
+- **צביעה מחדש:** מעבירים את המברשת מעל הכתב וזה צובע אותו בצבע החדש.
+- **מצביע לייזר** להסברים בלי לסמן את הדף.
+
+**🧮 טבלאות**
+- את השורות והעמודות **מציירים ביד** והקווים **נצמדים** זה לזה ונשארים מסודרים.
+- מזיזים כל קו מהנקודה **●** שלו, ואפשר לבחור טקסט בתוך תא בלי לגרור את כל הטבלה.
+
+**📓 מחברות ולוח**
+- מחברות **A4** ו**לוח אינסופי** עם זום מ־10% עד 1000%.
+- רקעים ודוגמאות דף לבחירה, מצב כהה **AMOLED**.
+- **העתקה והדבקה בין מחברות** (גם מהלוח למחברת ובחזרה).
+- תמונות שאפשר להזיז, להגדיל ו**לנעול** במקום.
+- בחירת לאסו עם **אצבע אחת**.
+
+**☁️ שמירה ושיתוף**
+- גיבוי ל־**Google Drive**.
+- **פח אשפה**: מחקתם בטעות? אפשר לשחזר.
+- ייצוא ל־**PDF ו־PNG**, תואם למחברות `.sbn2` של Saber.
+- שמירה אוטומטית, מדריך קבלת פנים ועדכונים מתוך האפליקציה.
+
+---
+
+<div align="center">
+
+⬇️ **[Descargar Evoru v1.1.0 (Android) · Download · להורדה](https://github.com/Starcksplay/Evoru/releases/download/v1.1.0/app-arm64-v8a-release.apk)**
+
+</div>
 
 ---
 
