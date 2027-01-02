@@ -15,11 +15,20 @@ import 'package:saber/data/list_eq.dart';
 /// There should be one instance of this class per
 /// [EditorCoreInfo] instance.
 class AssetCache {
+  new({
+    this.maxEntries = defaultMaxEntries,
+    PdfDocumentCache? pdfDocumentCache,
+  }) : assert(maxEntries >= 1),
+       pdfDocumentCache = pdfDocumentCache ?? PdfDocumentCache();
+
+  static const defaultMaxEntries = 32;
+
+  final int maxEntries;
   final log = Logger('AssetCache');
 
-  final pdfDocumentCache = PdfDocumentCache();
+  final PdfDocumentCache pdfDocumentCache;
 
-  /// Maps a file path to its value.
+  /// Maps a file path to its value (LinkedHashMap preserves LRU insertion order).
   final Map<String, Object> _cache = {};
 
   /// Maps a file path to the visible images that use it.
@@ -28,6 +37,8 @@ class AssetCache {
   /// Whether items from the cache can be removed:
   /// set to false during file save.
   var allowRemovingAssets = true;
+
+  int get cachedCount => _cache.length;
 
   /// Marks [image] as currently visible.
   ///
@@ -38,13 +49,42 @@ class AssetCache {
   void addImage<T extends Object>(EditorImage image, File? file, T value) {
     if (file == null) return;
     _images.putIfAbsent(file.path, () => {}).add(image);
+    // Refresh LRU order on update
+    _cache.remove(file.path);
     _cache[file.path] = value;
+    _evictOverflow(protectedKey: file.path);
   }
 
   /// Returns null if [file] is not found.
   T? get<T extends Object>(File file) {
-    final value = _cache[file.path];
+    final value = _cache.remove(file.path);
+    if (value == null) return null;
+    // Refresh LRU position on hit
+    _cache[file.path] = value;
     return value is T ? value : null;
+  }
+
+  void _evictOverflow({String? protectedKey}) {
+    if (!allowRemovingAssets) return;
+    while (_cache.length > maxEntries) {
+      String? victim;
+      // Prefer evicting unreferenced entries first, then oldest overall
+      for (final key in _cache.keys) {
+        if (key == protectedKey) continue;
+        final refs = _images[key];
+        if (refs == null || refs.isEmpty) {
+          victim = key;
+          break;
+        }
+      }
+      victim ??= _cache.keys.firstWhere(
+        (k) => k != protectedKey,
+        orElse: () => '',
+      );
+      if (victim.isEmpty) break;
+      _cache.remove(victim);
+      _images.remove(victim);
+    }
   }
 
   /// Marks [image] as no longer visible.

@@ -39,8 +39,10 @@ class PngEditorImage extends EditorImage {
           '$sbnPath${Editor.extension}.$assetIndex',
         );
         bytes = assetCache.get(imageFile);
-      } else {
+      } else if (assetIndex >= 0 && assetIndex < inlineAssets.length) {
         bytes = inlineAssets[assetIndex];
+      } else {
+        bytes = Uint8List(0);
       }
     } else if (json['b'] != null) {
       bytes = Uint8List.fromList((json['b'] as List<dynamic>).cast<int>());
@@ -173,8 +175,16 @@ class PngEditorImage extends EditorImage {
 
   @override
   Future<void> loadIn() async => await super.loadIn();
+
   @override
-  Future<bool> loadOut() async => await super.loadOut();
+  Future<bool> loadOut() async {
+    final shouldLoadOut = await super.loadOut();
+    if (shouldLoadOut) {
+      // Release decoded GPU bitmap from Flutter's ImageCache when off-screen.
+      unawaited(imageProvider.evict());
+    }
+    return shouldLoadOut;
+  }
 
   @override
   Future<void> precache(BuildContext context) async {

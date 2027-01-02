@@ -159,10 +159,30 @@ class PdfEditorImage extends EditorImage {
   }
 
   @override
-  Future<void> loadIn() async => await super.loadIn();
+  Future<void> loadIn() async {
+    await super.loadIn();
+    if (_disposed || _pdfDocument.value != null) return;
+    if (assetCache.pdfDocumentCache.isDisposed) return;
+    final doc = await assetCache.pdfDocumentCache.load(
+      pdfFile?.path ?? 'inline_pdf_${pdfBytes?.hashCode ?? id}.pdf',
+      pdfBytes: pdfBytes,
+    );
+    if (_disposed || !loadedIn) return;
+    _pdfDocument.value = doc;
+    if (pdfPage >= 0 && pdfPage < doc.pages.length) {
+      await doc.pages[pdfPage].ensureLoaded();
+    }
+  }
 
   @override
-  Future<bool> loadOut() async => await super.loadOut();
+  Future<bool> loadOut() async {
+    final shouldLoadOut = await super.loadOut();
+    if (shouldLoadOut && !_disposed) {
+      // Detach rendered PdfPageView from document so its page bitmap can be freed.
+      _pdfDocument.value = null;
+    }
+    return shouldLoadOut;
+  }
 
   @override
   Future<void> precache(BuildContext context) async {

@@ -167,6 +167,7 @@ class _PreviewCardState extends State<PreviewCard> {
       expanded.value = widget.selected;
     }
     if (oldWidget.filePath != widget.filePath) {
+      unawaited(thumbnail.image?.evict());
       _loadedThumbnailPath = null;
       _loadThumbnailImage();
     }
@@ -548,6 +549,7 @@ class _PreviewCardState extends State<PreviewCard> {
   void dispose() {
     _refreshThumbnailTimer?.cancel();
     fileWriteSubscription?.cancel();
+    unawaited(thumbnail.image?.evict());
     expanded.dispose();
     thumbnail.dispose();
     super.dispose();
